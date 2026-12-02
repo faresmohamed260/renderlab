@@ -53,6 +53,7 @@ image = (
     .add_local_file(str(root / "gateway.py"), "/opt/renderlab/gateway.py")
     .add_local_file(str(root / "model_manager.py"), "/opt/renderlab/model_manager.py")
     .add_local_file(str(root / "submission_keys.py"), "/opt/renderlab/submission_keys.py")
+    .add_local_file(str(root / "scratch_lifecycle.py"), "/opt/renderlab/scratch_lifecycle.py")
     .add_local_file(str(root / "extra_model_paths.yaml"), f"{COMFY}/extra_model_paths.yaml")
 )
 
@@ -84,28 +85,37 @@ class Inference:
         from aiohttp import web
         sys.path.insert(0, "/opt/renderlab")
         import gateway
+        from scratch_lifecycle import ScratchBatch
 
         self.commit_lock = threading.Lock()
         self.task_id = os.environ["MODAL_TASK_ID"]
-        for name in ("input", "output", "user", "proxy", "receipts", "submission-keys"):
+        for name in ("receipts", "submission-keys"):
             Path(DATA, name).mkdir(parents=True, exist_ok=True)
+        self.history_state = modal.Volume.from_name("renderlab-history-state", environment_name="main")
+        self.scratch = ScratchBatch(DATA, gateway.CLAIMS, gateway.RECEIPTS, self.read_archive_ack)
+        self.reclaim_scratch()
+        self.scratch_epoch = self.scratch.ensure()
+        self.commit_state()
+        work = str(self.scratch.path)
+        for name in ("input", "output", "user", "proxy"):
+            Path(work, name).mkdir(parents=True, exist_ok=True)
         self.comfy = subprocess.Popen(
             [sys.executable, f"{COMFY}/main.py", "--listen", "127.0.0.1", "--port", "8188",
-             "--input-directory", f"{DATA}/input", "--output-directory", f"{DATA}/output",
-             "--user-directory", f"{DATA}/user", "--preview-method", "auto"],
+             "--input-directory", f"{work}/input", "--output-directory", f"{work}/output",
+             "--user-directory", f"{work}/user", "--preview-method", "auto"],
             cwd=COMFY,
         )
         wait_http("http://127.0.0.1:8188/system_stats", self.comfy)
         self.proxy = subprocess.Popen(
             ["comfy-api-proxy", "--comfyui", "http://127.0.0.1:8188", "--port", "8189",
-             "--comfyui-base-dir", DATA, "--state-dir", f"{DATA}/proxy"]
+             "--comfyui-base-dir", work, "--state-dir", f"{work}/proxy"]
         )
         wait_http("http://127.0.0.1:8189/api/v2/health", self.proxy)
         logging.basicConfig(level=logging.INFO)
 
         def serve_http():
             asyncio.set_event_loop(asyncio.new_event_loop())
-            web.run_app(gateway.make_app(self.commit_state, self.spawn_hold),
+            web.run_app(gateway.make_app(self.commit_state, self.spawn_hold, self.scratch_epoch),
                         host="0.0.0.0", port=8000, handle_signals=False)
 
         threading.Thread(target=serve_http, daemon=True).start()
@@ -118,15 +128,46 @@ class Inference:
                 time.sleep(0.2)
         else:
             raise RuntimeError("Gateway failed to start")
+        self.stopping = threading.Event()
         threading.Thread(target=self.commit_periodically, daemon=True).start()
+
+    def read_archive_ack(self, job_id):
+        import json
+        try:
+            return json.loads(b"".join(self.history_state.read_file("acks/" + job_id + ".json")))
+        except FileNotFoundError:
+            return None
+
+    def reclaim_scratch(self):
+        try:
+            reclaimed, reason = self.scratch.reclaim(self.commit_state)
+            print(f"Scratch batch: {reason}", flush=True)
+        except Exception as exc:
+            print(f"Scratch retained: {type(exc).__name__}", flush=True)
+
+    @modal.exit()
+    def shutdown(self):
+        # No incoming requests or active native inputs. Stop local writers.
+        if hasattr(self, "stopping"):
+            self.stopping.set()
+        for proc in (getattr(self, "proxy", None), getattr(self, "comfy", None)):
+            if proc is not None and proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+        if hasattr(self, "scratch"):
+            self.commit_state()
+            self.reclaim_scratch()
 
     def commit_state(self):
         with self.commit_lock:
             state.commit()
 
     def commit_periodically(self):
-        while True:
-            time.sleep(20)
+        while not self.stopping.wait(20):
             try:
                 self.commit_state()
             except Exception as exc:

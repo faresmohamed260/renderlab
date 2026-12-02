@@ -96,7 +96,8 @@ async def submit(request, headers):
             app["holding"].difference_update([j for j in app["holding"] if read_receipt(j) is not None])
             if len(app["holding"]) >= 16:
                 return failure(429, "concurrency_limit_exceeded", "Too many active jobs")
-        reserve(key)
+        epoch = app.get("scratch_epoch")
+        reserve(key, epoch)
         try:
             await commit(app)
         except Exception:
@@ -112,7 +113,7 @@ async def submit(request, headers):
             return failure(503, "submission_unknown", "Submission outcome unknown; durable claim retained")
         if status in (200, 201):
             job = json.loads(data)
-            atomic_json(path, {"phase": "accepted", "job_id": job["id"]})
+            atomic_json(path, {"phase": "accepted", "job_id": job["id"], **({"scratch_epoch": epoch} if epoch else {})})
             try:
                 await commit(app)
                 await track(app, job)
@@ -120,7 +121,7 @@ async def submit(request, headers):
                 log.exception("Render accepted but native hold setup failed")
                 return failure(503, "tracking_setup_failed", "Render accepted; recover using job ID", {"job_id": job["id"]})
         elif 400 <= status < 500:
-            atomic_json(path, {"phase": "refused", "upstream_status": status})
+            atomic_json(path, {"phase": "refused", "upstream_status": status, **({"scratch_epoch": epoch} if epoch else {})})
             try:
                 await commit(app)
             except Exception:
@@ -197,12 +198,13 @@ async def cleanup(app):
     await app["session"].close()
 
 
-def make_app(commit_state, spawn_hold):
+def make_app(commit_state, spawn_hold, scratch_epoch=None):
     if not TOKEN:
         raise RuntimeError("RENDERLAB_INFERENCE_TOKEN required")
     app = web.Application(middlewares=[auth], client_max_size=100 * 1024 * 1024)
     app["commit_state"] = commit_state
     app["spawn_hold"] = spawn_hold
+    app["scratch_epoch"] = scratch_epoch
     app.router.add_post("/models/prepare", model_manager.prepare)
     app.router.add_get("/models/status", model_manager.status)
     app.router.add_get("/models/inventory", model_manager.models)

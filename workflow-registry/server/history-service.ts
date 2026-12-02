@@ -2,7 +2,8 @@
  * One writer; no public HTTP or browser-supplied identity.
  * Parent commits the volume synchronously before acknowledging state transitions.
  */
-import {readSync,writeSync} from "node:fs";
+import {readSync,writeSync,existsSync} from "node:fs";
+import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {RenderLabRunner,type Prepared} from "../renderlab.ts";
 import {R2MediaStore} from "./media-storage.ts";
@@ -43,6 +44,9 @@ async function main(){
     // Refuse ambiguous and incomplete runs. A verified terminal run alone is eligible.
     const entry=history.get(request.id,owner);
     if(entry&&!["succeeded","failed","canceled"].includes(entry.status))throw new Error("Resolve outstanding job before deletion");
+    if(entry?.job && (!/^[0-9a-fA-F-]{36}$/.test(entry.job) ||
+      !existsSync(join(required("RENDERLAB_HISTORY_DIR"),"..","acks",entry.job+".json"))))
+      throw new Error("Recover and acknowledge the archived job before deletion");
     return history.remove(request.id,owner);
   }
   if(typeof request.key!=="string"||!request.key||request.key.length>200)throw new Error("Stable action key required");

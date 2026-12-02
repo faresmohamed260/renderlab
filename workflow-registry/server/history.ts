@@ -34,7 +34,7 @@ export type Entry = {
   values: Record<string, unknown>;
   preset: string | null;
   inputs: { id: string; type: string; file: string; name: string }[];
-  outputs: { file: string; type: string; name: string; node: string }[];
+  outputs: { file: string; type: string; name: string; node: string; size_bytes?: number; sha256?: string }[];
   error: { message: string; class_type?: string | null; node?: string | null } | null;
   /** the visitor who started it, on a hosted demo; never sent to the browser */
   owner: string;
@@ -445,7 +445,7 @@ export class History {
             const ext = safeExt(out.name, out.contentType);
             const file = `out-${String(++n).padStart(2, "0")}${ext}`;
             await this.media.put(entry.id, file, bytes, out.contentType || "application/octet-stream");
-            outputs.push({ file, type: mediaKind(ext, out.type), name: out.name, node: out.nodeId });
+            outputs.push({ file, type: mediaKind(ext, out.type), name: out.name, node: out.nodeId, size_bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
           }
           entry.outputs = outputs;
           entry.status = "succeeded";

@@ -30,10 +30,10 @@ def claim_path(key):
         raise ValueError("Invalid Idempotency-Key")
     return CLAIMS / (hashlib.sha256(key.encode("utf-8")).hexdigest() + ".json")
 
-def reserve(key):
+def reserve(key, scratch_epoch=None):
     """Caller holds submit lock and commits the returned file before forwarding."""
     path = claim_path(key)
     existing = load_json(path)
     if existing is None:
-        atomic_json(path, {"phase": "reserved"})
+        atomic_json(path, {"phase": "reserved", **({"scratch_epoch": scratch_epoch} if scratch_epoch else {})})
     return path, existing

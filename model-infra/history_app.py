@@ -1,12 +1,14 @@
 """Durable CPU history service, adapted from Freefield's CPU deployment pattern.
 Native Modal API only: trusted operator/server, no public web endpoint.
 One writer; keep native invocation alive through archive; synchronous commits.
-GPU state is intentionally unchanged until safe scratch cleanup is qualified.
+Verified archive acknowledgments allow the GPU to reclaim an entire scratch batch.
 """
 import hashlib
 import json
 import os
+import re
 import subprocess
+import uuid
 from pathlib import Path
 
 import modal
@@ -38,15 +40,58 @@ def gateway_key(owner, key):
     return hashlib.sha256(json.dumps([owner,key],ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
 
 
-def accepted_job(owner, key):
+def read_claim(owner, key):
     """Read the already committed claim without contacting/waking the GPU."""
     claims = modal.Volume.from_name("renderlab-inference-state", environment_name="main")
     name = hashlib.sha256(gateway_key(owner,key).encode()).hexdigest()
     try:
         claim = json.loads(b"".join(claims.read_file("submission-keys/"+name+".json")))
     except FileNotFoundError:
-        return None
-    return claim.get("job_id") if claim.get("phase") == "accepted" else None
+        return name, None
+    return name, claim
+
+
+def accepted_job(owner, key):
+    _, claim = read_claim(owner,key)
+    return claim.get("job_id") if claim and claim.get("phase") == "accepted" else None
+
+
+def acknowledge_archive(request, result, directory=Path("/history/acks"), commit=None):
+    """Only trusted, committed History results can acknowledge a submission.
+    No GPU call; the GPU independently checks its terminal receipt.
+    """
+    if request["action"] not in {"run","recover"} or not isinstance(result,dict):
+        return False
+    job = result.get("job")
+    status = result.get("status")
+    if not isinstance(job,str) or not re.fullmatch(r"[0-9a-fA-F-]{36}",job) or status not in {"succeeded","failed","canceled"}:
+        return False
+    name, claim = read_claim(request["owner"],request["key"])
+    if not claim or claim.get("phase") != "accepted" or claim.get("job_id") != job:
+        raise RuntimeError("Archive cannot be acknowledged: accepted claim mismatch")
+    outputs = result.get("outputs",[])
+    if status == "succeeded":
+        if not outputs or any(not isinstance(o.get("size_bytes"),int) or o["size_bytes"]<=0 or
+            not re.fullmatch(r"[0-9a-f]{64}",o.get("sha256","")) for o in outputs):
+            # Older already-archived runs predate the checksum manifest. They
+            # are not members of a managed scratch batch.
+            if claim.get("scratch_epoch"):
+                raise RuntimeError("Archive checksum manifest missing")
+    ack = {"job_id":job,"claim":name,"epoch":claim.get("scratch_epoch"),
+        "status":status,"run_id":result["id"],"outputs":outputs}
+    directory.mkdir(parents=True,exist_ok=True)
+    path = directory/(job+".json")
+    tmp = directory/(job+"."+uuid.uuid4().hex+".tmp")
+    try:
+        with tmp.open("w",encoding="utf-8") as f:
+            json.dump(ack,f,separators=(",",":"))
+            f.flush()
+            os.fsync(f.fileno())
+        tmp.replace(path)
+        (commit or state.commit)()
+    finally:
+        tmp.unlink(missing_ok=True)
+    return True
 
 
 @app.function(image=image, cpu=1, memory=2048, timeout=8*3600,
@@ -87,7 +132,9 @@ def history_action(request: dict):
             elif "result" in message:
                 if proc.wait()!=0:
                     raise RuntimeError("History child failed")
-                return message["result"]
+                result = message["result"]
+                acknowledge_archive(request,result)
+                return result
             else:
                 raise RuntimeError("History action failed; inspect durable state before retry")
         raise RuntimeError("History child terminated before acknowledgment")
