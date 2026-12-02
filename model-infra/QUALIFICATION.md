@@ -45,3 +45,10 @@ Never put credentials in frontend JavaScript, Git, or logs.
 - Recycled the idle test GPU. Distinct fresh worker returned succeeded for the original job, downloaded original PNG (1909098 bytes), and rejected reused key (422 with original job ID). No extra render submitted.
 - Protected live preview (54163 bytes), reconnect and cancellation regression passed on revised runtime.
 - Limitations: active jobs can still be lost during crashes, forced termination or redeploy; no render auto-retries/health-alert scheduler. A committed claim with unknown outcome rejects reuse rather than risking duplicate billing; client must preserve keys per user action. Historical job/asset lookup may wake the GPU. Video/edit workflows and load tests remain separate qualification tasks. No frontend or application features added.
+
+## Follow-up: FIBO 2.0 model integration
+
+- Three pinned model weights staged and size-verified (8,408,562,474 + 4,858,559,240 + 336,211,292 bytes). Native FIBO-capable ComfyUI revision deployed on the existing protected A10G service; CPU workflow-preparation endpoint deployed in the same app.
+- 20/20 local regression tests passed (eight new workflow-preparation tests).
+- Real manual-VGL synthetic renders: text-to-image 512x512, 210140 bytes, 39.8s end-to-end (includes cold GPU startup); single-reference 1024x1024, 265111 bytes, 32.3s; two-reference 1024x1024, 427300 bytes, 45.0s; masked edit 1024x1024, 324442 bytes, 30.6s. All output PNGs decoded and verified. These establish execution, not subjective editing fidelity.
+- CPU prepare health: manual_vgl=true, gemini_configured=false, gpu_required=false. Gemini worker code ported from the locally verified official-SDK integration; live cloud Gemini remains blocked on owner-created Modal secret renderlab-gemini (GEMINI_API_KEY). No credential values transferred or logged. Four-reference live render, inspiration-mode live Gemini call and cloud VGL quality comparisons remain untested.
