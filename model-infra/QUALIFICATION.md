@@ -85,3 +85,8 @@ Owner provisioned renderlab-gemini in main; enabled by default on CPU preparatio
 
 - Removed the three deprecated /freefield model-management routes, the dedicated prepare_fibo Modal web function, the legacy preparation response builder and its obsolete validation script. Canonical /models/* routes and shared prepare_workflow remain unchanged.
 - 24 infrastructure, 8 model and 4 registry tests passed; authenticated requests to the three retired gateway routes return 404 in regression tests. Redeployed the existing Modal app while idle. Verified via Modal function lookup that prepare_fibo no longer exists and prepare_workflow retains its canonical URL. No live GPU render repeated for this endpoint-only cleanup. No model files, job records, storage volumes or secrets changed.
+
+## Private R2 lifecycle qualification (2026-12-03)
+
+- Owner provisioned renderlab-r2 for the new private renderlab-media bucket. CPU-only qualification used the actual Freefield-derived history manager and S3 adapter with synthetic fixtures. All six checks passed: input/output writes and read-back SHA-256, restart-style metadata reopening and retrieval without GPU, owner isolation, and deletion with both test objects confirmed absent. Modal run ap-kJYUFO4qmIZ2msbvdPcU37.
+- Shared runner now supports archived runs and prepared original media, records stable action identity and avoids retrying ambiguous submissions. Ten registry tests passed. Real GPU-to-R2 qualification harness staged; requires a CPU-specific proxy token secret. No production deployment, existing media migration, worker cleanup or volume change performed. R2 owner checks are not yet integrated with application accounts.

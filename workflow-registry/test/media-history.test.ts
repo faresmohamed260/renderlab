@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {History,type JobLike} from "../server/history.ts";
 import {R2MediaStore,type MediaStore} from "../server/media-storage.ts";
 import {loadRegistry} from "../server/registry.ts";
+import {RenderLabRunner,type Prepared} from "../renderlab.ts";
 const app=loadRegistry().apps.find(a=>a.id==="fibo-edit-1")!;
 const image=new Uint8Array([137,80,78,71,1,2,3]);
 const result=new Uint8Array([137,80,78,71,4,5,6]);
@@ -118,4 +119,51 @@ test("R2 adapter verifies bytes, restricts paths and deletes only the selected r
   corrupt=false;await store.removeRun(run);
   assert.equal(objects.size,1);
   assert.deepEqual((await store.get(other,"out-01.png")).bytes,image);
+});
+
+test("shared runner archives original inputs before submission and preserves action identity",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const runner=Object.create(RenderLabRunner.prototype) as RenderLabRunner;
+    let calls=0;
+    runner.submit=async(workflowId,resolved,key)=>{
+      calls++;
+      assert.equal(workflowId,"fibo-edit-1");
+      assert.equal(key,"stable-action");
+      assert.deepEqual((resolved.image_1 as any).bytes,Buffer.from([9,8,7]));
+      const original=[...store.objects.values()][0];
+      assert.deepEqual(original.bytes,image);
+      return job() as any;
+    };
+    const history=new History(dir,store);
+    const prep:Prepared={model_id:"fibo-2",workflow_id:"fibo-edit-1",values:{vgl:"test"},
+      uploads:[{input_id:"image_1",file_path:"prepared.png",content_type:"image/png",data_base64:Buffer.from([9,8,7]).toString("base64")}],
+      metadata:{}};
+    await assert.rejects(runner.runPreparedArchived(history,prep,"alice","stable-action",[]),/Original uploads/);
+    const originals=[{id:"source",kind:"image" as const,bytes:image,name:"source.png",type:"image/png"}];
+    const completed=await runner.runPreparedArchived(history,prep,"alice","stable-action",originals);
+    assert.equal(completed?.status,"succeeded");
+    assert.equal(calls,1);
+    const reopened=new History(dir,store);
+    const duplicate=await runner.runPreparedArchived(reopened,prep,"alice","stable-action",originals);
+    assert.equal(duplicate?.id,completed?.id);
+    assert.equal(calls,1);
+    assert.deepEqual((await reopened.file(completed!.id,"input-source.png","alice"))?.bytes,image);
+    assert.equal(reopened.findAction("bob","stable-action"),null);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("shared runner fails closed after ambiguous submission and does not resend",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const runner=Object.create(RenderLabRunner.prototype) as RenderLabRunner;
+    let calls=0;runner.submit=async()=>{calls++;throw new Error("network error");};
+    const history=new History(dir,store);
+    const e=await runner.runArchived(history,app.id,values,"alice","ambiguous");
+    assert.equal(e?.status,"lost");
+    const reopened=new History(dir,store);
+    const duplicate=await runner.runArchived(reopened,app.id,values,"alice","ambiguous");
+    assert.equal(duplicate?.id,e?.id);
+    assert.equal(calls,1);
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

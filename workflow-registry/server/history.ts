@@ -9,7 +9,7 @@
 // Owner identity must come from the trusted application server, never the browser.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import type { MediaStore } from "./media-storage.ts";
 import type { ComfyEvent } from "@comfyorg/sdk";
 import { isFileInput, type App } from "./registry.ts";
@@ -38,6 +38,7 @@ export type Entry = {
   error: { message: string; class_type?: string | null; node?: string | null } | null;
   /** the visitor who started it, on a hosted demo; never sent to the browser */
   owner: string;
+  actionHash?: string;
   /** "lite" when it ran the lite version (lite/README.md); absent for the full one */
   variant?: "lite";
 };
@@ -61,6 +62,9 @@ export type JobLike = {
 /** What the history needs to know about an app: its declared output nodes, how many nodes its workflow
  * has (for the progress bar) and the class of a node id (for the "KSampler 4/8" label). */
 export type AppInfo = { outputs: string[]; nodes: number; classOf: (id: string) => string | null };
+
+export type OriginalMedia = FileValue & {id:string; kind:"image"|"video"|"audio"};
+export type StartOptions = { actionKey?: string; originals?: readonly OriginalMedia[] };
 
 export type HistoryOptions = {
   onContact?: () => void;
@@ -232,11 +236,12 @@ export class History {
   }
 
   /** Record a run before it is submitted. `values` are the resolved values (defaults filled, seed picked). */
-  async start(app: App, values: Values, preset: string | undefined, owner: string, variant: "full" | "lite" = "full"): Promise<Entry> {
+  async start(app: App, values: Values, preset: string | undefined, owner: string, variant: "full" | "lite" = "full", options: StartOptions = {}): Promise<Entry> {
     if (typeof owner !== "string" || !owner.trim()) throw new Error("Authenticated owner required");
+    const actionHash = options.actionKey === undefined ? undefined : this.actionHash(owner, options.actionKey);
+    if (actionHash && this.entries().some(e=>e.owner===owner && e.actionHash===actionHash)) throw new Error("Action already recorded; recover existing run");
     const id = newId();
     const folder = join(this.dir, id);
-    mkdirSync(folder);
     const inputs: Entry["inputs"] = [];
     const shown: Record<string, unknown> = {};
     const pending: {file:string; bytes:Uint8Array; type:string}[] = [];
@@ -244,6 +249,7 @@ export class History {
       const v = values[input.id];
       if (v === undefined) continue;
       if (isFileInput(input)) {
+        if (options.originals !== undefined) continue;
         const f = v as FileValue;
         const file = `input-${input.id}${safeExt(f.name, f.type)}`;
         pending.push({file, bytes:f.bytes, type:f.type || "application/octet-stream"});
@@ -252,10 +258,21 @@ export class History {
         shown[input.id] = v;
       }
     }
+    if (options.originals !== undefined) {
+      const ids = new Set<string>();
+      for (const original of options.originals) {
+        if (!/^[a-z0-9_-]{1,64}$/.test(original.id) || ids.has(original.id) || !MEDIA.has(original.kind) || !(original.bytes instanceof Uint8Array) || !original.bytes.length) throw new Error("Invalid original media");
+        ids.add(original.id);
+        const file = `input-${original.id}${safeExt(original.name, original.type)}`;
+        pending.push({file,bytes:original.bytes,type:original.type || "application/octet-stream"});
+        inputs.push({id:original.id,type:original.kind,file,name:original.name || file});
+      }
+    }
+    mkdirSync(folder);
     const entry: Entry = {
       id, app: app.id, status: "starting", job: null, created: new Date().toISOString(), started: null, finished: null,
       seconds: null, total: null, values: shown, preset: preset ?? null, inputs, outputs: [], error: null,
-      owner, ...(variant === "lite" ? { variant } : {}),
+      owner, ...(actionHash ? {actionHash} : {}), ...(variant === "lite" ? { variant } : {}),
     };
     this.save(entry);
     this.live.set(id, { progress: null, queue: null, preview: null });
@@ -266,6 +283,18 @@ export class History {
       throw new Error("Input media storage failed; render not submitted");
     }
     return entry;
+  }
+
+  private actionHash(owner:string,key:string) {
+    if (!key || key.length>200) throw new Error("Stable action key required");
+    return createHash("sha256").update(JSON.stringify([owner,key])).digest("hex");
+  }
+
+  findAction(owner:string,key:string) {
+    if(!owner?.trim())return null;
+    const hash=this.actionHash(owner,key);
+    const entry=this.entries().find(e=>e.owner===owner && e.actionHash===hash);
+    return entry && entry.status!=="deleting" ? this.view(entry) : null;
   }
 
   /** The submit failed (bad workflow, backend unreachable, missing models): keep the reason with the run. */
@@ -516,7 +545,7 @@ export class History {
   view(e: Entry) {
     const base = `/api/history/${e.id}`;
     const live = this.live.get(e.id);
-    const { owner: _owner, ...shown } = e;
+    const { owner: _owner, actionHash: _actionHash, ...shown } = e;
     return {
       ...shown,
       inputs: e.inputs.map((i) => ({ ...i, url: `${base}/files/${i.file}` })),
