@@ -10,8 +10,10 @@ Only model infrastructure. No frontend, billing, auth/accounts, Supabase, R2, or
 - Operator-only pinned model staging; no large model packs downloaded by default.
 - API v2 supports submit, poll, cancel and SSE. Keep bearer token server-side.
 - State records and output bytes are separate from the ComfyUI process-local execution queue.
-  Active jobs are not durable across GPU failure or shutdown; status and completed output recovery
-  must be tested, not assumed. Keep a client polling while jobs are active. No multi-GPU routing.
+  Completed-job receipts are captured by a lightweight in-container observer and stored on the state volume;
+  direct job-ID lookup and output download after GPU recycle passed. Volume commits run every 20 seconds.
+  Active jobs are not durable across GPU failure or shutdown. Keep a trusted client polling or streaming
+  while long jobs run; the observer does not prevent idle shutdown. No multi-GPU routing.
   Modal native proxy authentication rejects unauthenticated traffic before reaching
   the GPU. A dedicated Modal proxy token must be supplied by a trusted client. Spend limits are pending.
 

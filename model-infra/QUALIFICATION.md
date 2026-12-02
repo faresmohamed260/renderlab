@@ -24,3 +24,13 @@ Do not claim production readiness or multi-GPU scaling.
 Security: enable Modal native proxy authentication to block unauthenticated GPU startups.
 A Modal proxy token must be provisioned by the workspace owner; keep both proxy headers and gateway bearer on trusted server-side clients.
 Never put credentials in frontend JavaScript, Git, or logs.
+
+## Follow-up: edge authentication and durable completion receipts
+
+- Protected access, preview (52231 bytes), reconnect to running job and cancellation verified with operator-provisioned proxy credentials.
+- Unauthorized access rejected before any GPU started (401; zero containers before and after).
+- Receipt unit tests: 5/5 passed.
+- Diffusion job 0603813d-9091-4422-bee3-c057c7deb0bf submitted and client disconnected without polling. ComfyUI completed it in 4.51s; receipt verified on mounted Modal Volume.
+- Test GPU recycled after receipt committed. A distinct new GPU returned the original job with status succeeded, and the original 500420-byte PNG was downloaded and verified (SHA256 c7278052cad25ee5da639baf85c7e0b2e521522bb628f345e1fb886485640a6e).
+- The earlier expired-after-restart finding is addressed for captured terminal receipts via GET /api/v2/jobs/{id}; existing jobs before this change are not retroactively restored. List endpoints and SSE history replay are not covered by the receipt layer. A long render still needs ongoing trusted client requests to prevent idle scale-down; no crash retry or durable queue has been added. Commit interval leaves a short exposure to abrupt worker loss. Retrieving archived jobs currently wakes the GPU; no additional CPU service has been introduced.
+- No production video or image-edit workflow, concurrent-user load, or spend-limit test yet.
