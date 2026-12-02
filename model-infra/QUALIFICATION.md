@@ -34,3 +34,14 @@ Never put credentials in frontend JavaScript, Git, or logs.
 - Test GPU recycled after receipt committed. A distinct new GPU returned the original job with status succeeded, and the original 500420-byte PNG was downloaded and verified (SHA256 c7278052cad25ee5da639baf85c7e0b2e521522bb628f345e1fb886485640a6e).
 - The earlier expired-after-restart finding is addressed for captured terminal receipts via GET /api/v2/jobs/{id}; existing jobs before this change are not retroactively restored. List endpoints and SSE history replay are not covered by the receipt layer. A long render still needs ongoing trusted client requests to prevent idle scale-down; no crash retry or durable queue has been added. Commit interval leaves a short exposure to abrupt worker loss. Retrieving archived jobs currently wakes the GPU; no additional CPU service has been introduced.
 - No production video or image-edit workflow, concurrent-user load, or spend-limit test yet.
+
+## Follow-up: native unattended holds and durable duplicate protection
+
+- Runtime deployed at the same protected URL; native Modal class pool has one GPU and zero minimum containers, with 120s idle scale-down.
+- CPU-only probe verified native hold and web request shared a container beyond the 10s test idle window; temporary probe app stopped.
+- 12/12 local tests passed, including concurrent duplicate claims, restart, missing key, uncertain claim, commit failure, hold setup failure and distinct intentional keys.
+- Protected short diffusion smoke and output download passed on revised runtime.
+- Real unattended test job 4b0f0a89-f3d0-44c4-9d2f-2df47ca9ddcf: 1024x1024, 1200 sampling steps, A10G. Client disconnected after same-key duplicate was rejected (422). ComfyUI finished in 296.00s; native hold finished succeeded after 297.3s, exceeding the 120s idle window. Receipt and key were present in persistent volume.
+- Recycled the idle test GPU. Distinct fresh worker returned succeeded for the original job, downloaded original PNG (1909098 bytes), and rejected reused key (422 with original job ID). No extra render submitted.
+- Protected live preview (54163 bytes), reconnect and cancellation regression passed on revised runtime.
+- Limitations: active jobs can still be lost during crashes, forced termination or redeploy; no render auto-retries/health-alert scheduler. A committed claim with unknown outcome rejects reuse rather than risking duplicate billing; client must preserve keys per user action. Historical job/asset lookup may wake the GPU. Video/edit workflows and load tests remain separate qualification tasks. No frontend or application features added.
