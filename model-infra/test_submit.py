@@ -23,6 +23,7 @@ class SubmitTests(unittest.IsolatedAsyncioTestCase):
         self.commits = 0
         self.holds = []
         self.fail_commit = False
+        self.fail_hold = False
         async def upstream(request):
             self.submits += 1
             await request.json()
@@ -40,7 +41,11 @@ class SubmitTests(unittest.IsolatedAsyncioTestCase):
             self.commits += 1
             if self.fail_commit:
                 raise RuntimeError("simulated failure")
-        self.client = TestClient(TestServer(gateway.make_app(commit, self.holds.append)))
+        def spawn_hold(job_id):
+            if self.fail_hold:
+                raise RuntimeError("simulated hold failure")
+            self.holds.append(job_id)
+        self.client = TestClient(TestServer(gateway.make_app(commit, spawn_hold)))
         await self.client.start_server()
 
     async def asyncTearDown(self):
@@ -77,8 +82,25 @@ class SubmitTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.submit("commit-fail"))[0], 503)
         self.assertEqual(self.submits, 0)
         self.fail_commit = False
+        self.fail_hold = False
         self.assertEqual((await self.submit("commit-fail"))[0], 422)
         self.assertEqual(self.submits, 0)
+
+    async def test_hold_setup_failure_never_resubmits(self):
+        self.fail_hold = True
+        status, response = await self.submit("hold-failed")
+        self.assertEqual(status, 503)
+        self.assertEqual(response["error"]["details"]["job_id"], JOB)
+        self.fail_hold = False
+        status, response = await self.submit("hold-failed")
+        self.assertEqual(status, 422)
+        self.assertEqual(response["error"]["details"]["job_id"], JOB)
+        self.assertEqual(self.submits, 1)
+
+    async def test_distinct_keys_are_intentional_submissions(self):
+        self.assertEqual((await self.submit("action-1"))[0], 201)
+        self.assertEqual((await self.submit("action-2"))[0], 201)
+        self.assertEqual(self.submits, 2)
 
     async def test_missing_key(self):
         self.assertEqual((await self.submit())[0], 422)
