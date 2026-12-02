@@ -1,0 +1,7 @@
+{"cases":[
+  {"id":"fibo-generation","app":"fibo-generate","values":{"vgl":"{\"short_description\":\"A red cube on a white background.\"}","width":512,"height":512,"seed":42,"steps":4}},
+  {"id":"fibo-single-reference","app":"fibo-edit-1","values":{"vgl":"{\"edit_instruction\":\"Change the red rectangle to green.\"}","image_1":"asset:source.png","seed":42,"steps":4}},
+  {"id":"fibo-two-references","app":"fibo-edit-2","values":{"vgl":"{\"edit_instruction\":\"Combine the red rectangle and blue circle.\"}","image_1":"asset:source.png","image_2":"asset:ref.png","seed":42,"steps":4}},
+  {"id":"fibo-three-references","app":"fibo-edit-3","values":{"vgl":"{\"edit_instruction\":\"Combine the objects in the references.\"}","image_1":"asset:source.png","image_2":"asset:ref.png","image_3":"asset:source.png","seed":42,"steps":4}},
+  {"id":"fibo-four-references","app":"fibo-edit-4","values":{"vgl":"{\"edit_instruction\":\"Combine the objects in the references.\"}","image_1":"asset:source.png","image_2":"asset:ref.png","image_3":"asset:source.png","image_4":"asset:ref.png","seed":42,"steps":4}}
+]}

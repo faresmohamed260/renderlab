@@ -42,3 +42,7 @@ The Gemini writer is enabled by default using the owner-provisioned Modal secret
 ## Shared workflow registry
 
 The graph definitions now live in ../workflow-registry/apps. The legacy preparation response fills those same templates for backwards compatibility. New trusted Node clients should request format=registry via the Freefield-derived RenderLabRunner and use the official Comfy SDK. See ../workflow-registry/README.md for model integration and pack generation. Existing GPU execution, authentication, persistence and native holds are unchanged.
+
+## Operational adaptations
+
+The pinned Freefield Pantry hook, model inventory and pack staging, custom-node image installation, workflow importer and isolated qualification lab are now integrated. See workflow-registry/README.md for operator commands. The lab uses its own persistent renderlab-lab volume and an on-demand GPU function; no extra web service or scheduler. See QUALIFICATION.md for verified results and outstanding live tests.

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from aiohttp import ClientSession, ClientTimeout, web, ClientError
 from submission_keys import atomic_json, reserve, claim_path, load_json, CLAIMS
+import freefield_pantry
 
 PROXY = os.environ.get("RENDERLAB_PROXY_URL", "http://127.0.0.1:8189")
 HOP = {"host", "authorization", "content-length", "transfer-encoding",
@@ -189,6 +190,7 @@ async def startup(app):
     CLAIMS.mkdir(parents=True, exist_ok=True)
     app["holding"] = set()
     app["submit_lock"] = asyncio.Lock()
+    app["pantry"] = freefield_pantry.Pantry(app["session"], os.environ.get("RENDERLAB_COMFY_URL", "http://127.0.0.1:8188"))
 
 
 async def cleanup(app):
@@ -201,6 +203,9 @@ def make_app(commit_state, spawn_hold):
     app = web.Application(middlewares=[auth], client_max_size=100 * 1024 * 1024)
     app["commit_state"] = commit_state
     app["spawn_hold"] = spawn_hold
+    app.router.add_post("/freefield/prepare", freefield_pantry.prepare)
+    app.router.add_get("/freefield/status", freefield_pantry.status)
+    app.router.add_get("/freefield/models", freefield_pantry.models)
     app.router.add_route("*", "/{tail:.*}", forward)
     app.on_startup.append(startup)
     app.on_cleanup.append(cleanup)

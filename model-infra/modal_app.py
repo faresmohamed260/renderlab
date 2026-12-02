@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 import modal
+import re
 
 COMFY = "/opt/ComfyUI"
 DATA = "/data"
@@ -22,6 +23,10 @@ models = modal.Volume.from_name("renderlab-models", create_if_missing=True, envi
 state = modal.Volume.from_name("renderlab-inference-state", create_if_missing=True, environment_name="main")
 secret = modal.Secret.from_name("renderlab-inference-auth", environment_name="main")
 root = Path(__file__).resolve().parent
+sys.path.insert(0, str(root))
+if modal.is_local():
+    from pack_runtime import custom_nodes
+registry = root.parent / "workflow-registry"
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("git", "ffmpeg", "libgl1", "libglib2.0-0")
@@ -33,7 +38,20 @@ image = (
         "pip check",
     )
     .pip_install(f"comfy-api-proxy=={PROXY_VERSION}", "aiohttp", "huggingface_hub[hf-xet]")
+)
+# Freefield's pack-driven installation pattern. Pins are validated before shell use.
+for repo, revision in (custom_nodes(registry / "packs") if modal.is_local() else {}).items():
+    name = repo.rsplit("/", 1)[-1].removesuffix(".git")
+    target = f"{COMFY}/custom_nodes/{name}"
+    image = image.run_commands(
+        f"git clone {repo} {target} && git -C {target} checkout {revision}",
+        f"if [ -f {target}/requirements.txt ]; then pip install -r {target}/requirements.txt; fi",
+        "pip check",
+    )
+image = (
+    image
     .add_local_file(str(root / "gateway.py"), "/opt/renderlab/gateway.py")
+    .add_local_file(str(root / "freefield_pantry.py"), "/opt/renderlab/freefield_pantry.py")
     .add_local_file(str(root / "submission_keys.py"), "/opt/renderlab/submission_keys.py")
     .add_local_file(str(root / "extra_model_paths.yaml"), f"{COMFY}/extra_model_paths.yaml")
 )
@@ -166,9 +184,8 @@ def stage_model(repo: str, filename: str, revision: str, folder: str = "checkpoi
     from huggingface_hub import hf_hub_download
     from pathlib import PurePosixPath
     import shutil
-    allowed = {"checkpoints", "diffusion_models", "text_encoders", "vae", "loras",
-               "upscale_models", "clip_vision", "controlnet"}
-    if folder not in allowed or not filename.endswith(".safetensors") or not revision or revision == "main":
+    allowed = {"checkpoints", "diffusion_models", "text_encoders", "vae", "loras", "upscale_models", "clip_vision", "controlnet", "latent_upscale_models", "model_patches", "geometry_estimation", "background_removal", "frame_interpolation", "audio_encoders", "embeddings", "detection"}
+    if folder not in allowed or not filename.endswith(".safetensors") or not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Use an explicit revision and safetensors model file in a supported folder")
     target = Path("/models", folder, PurePosixPath(filename).name)
     if target.exists():
@@ -202,3 +219,104 @@ def prepare_fibo():
     sys.path.insert(0, "/opt/renderlab")
     from fibo_api import make_app
     return make_app()
+
+# Operator-only model management. No web endpoint or GPU is needed.
+# Optional gated repo credential: provision renderlab-huggingface (HF_TOKEN) explicitly.
+hf_secrets = []
+if os.environ.get("RENDERLAB_ENABLE_HF") == "1":
+    hf_secrets = [modal.Secret.from_name("renderlab-huggingface", environment_name="main", required_keys=["HF_TOKEN"])]
+pack_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install("huggingface_hub[hf-xet]")
+    .add_local_file(str(root / "pack_runtime.py"), "/opt/renderlab/pack_runtime.py")
+    .add_local_file(str(root / "freefield_hf.py"), "/opt/renderlab/freefield_hf.py")
+    .add_local_dir(str(registry / "packs"), "/opt/renderlab/packs")
+)
+
+@app.function(image=pack_image, volumes={"/models": models}, secrets=hf_secrets,
+              cpu=0.5, memory=512, min_containers=0, max_containers=1, scaledown_window=10, timeout=180)
+def inspect_models(pack: str, check_hub: bool = False):
+    sys.path.insert(0, "/opt/renderlab")
+    from pack_runtime import load_pack, inspect_pack
+    models.reload()
+    return inspect_pack(load_pack("/opt/renderlab/packs", pack), "/models", check_hub, os.environ.get("HF_TOKEN"))
+
+@app.function(image=pack_image, volumes={"/models": models}, secrets=hf_secrets,
+              cpu=2, memory=4096, min_containers=0, max_containers=1, scaledown_window=10, timeout=4*3600)
+def download_pack(pack: str):
+    sys.path.insert(0, "/opt/renderlab")
+    from pack_runtime import load_pack, ensure_models
+    models.reload()
+    return ensure_models(load_pack("/opt/renderlab/packs", pack), "/models", os.environ.get("HF_TOKEN"), models.commit)
+
+# Isolated, operator-invoked Freefield lab, not another web service.
+# Separate output volume prevents qualification runs from touching customer media.
+lab_volume = modal.Volume.from_name("renderlab-lab", create_if_missing=True, environment_name="main")
+lab_image = (
+    image
+    .add_local_dir(str(registry / "apps"), "/opt/renderlab/apps")
+    .add_local_dir(str(registry / "packs"), "/opt/renderlab/packs")
+    .add_local_dir(str(registry / "lab"), "/opt/renderlab/lab", ignore=["results"])
+    .add_local_file(str(root / "pack_runtime.py"), "/opt/renderlab/pack_runtime.py")
+)
+
+@app.function(image=lab_image, gpu=GPU, cpu=2, memory=16384,
+              volumes={"/models": models, "/lab": lab_volume},
+              min_containers=0, max_containers=1, scaledown_window=10, timeout=3*3600)
+def qualify(run_id: str, only: list[str] | None = None):
+    import json
+    sys.path.insert(0, "/opt/renderlab")
+    sys.path.insert(0, "/opt/renderlab/lab")
+    from core import Lab, in_run_order, models_for_cases
+    from pack_runtime import load_pack, inspect_pack
+    if not re.fullmatch(r"[a-z0-9-]{1,80}", run_id):
+        raise ValueError("Invalid run ID")
+    lab_volume.reload()
+    dest = Path("/lab", run_id)
+    if dest.exists():
+        raise ValueError("Run ID already exists")
+    apps_dir = Path("/opt/renderlab/apps")
+    cases = json.loads(Path("/opt/renderlab/lab/cases.json").read_text(encoding="utf-8"))["cases"]
+    if only is not None:
+        if not set(only).issubset({c["id"] for c in cases}):
+            raise ValueError("Unknown qualification case")
+        cases = [c for c in cases if c["id"] in only]
+    if not cases:
+        raise ValueError("No selected cases")
+    # No implicit model downloads. Fail preflight rather than spending time on missing weights.
+    models.reload()
+    for c in cases:
+        manifest = json.loads((apps_dir / c["app"] / "app.json").read_text(encoding="utf-8"))
+        pack_name = manifest["pack"] + ("-lite" if c.get("variant") == "lite" else "")
+        pack = load_pack("/opt/renderlab/packs", pack_name)
+        if not inspect_pack(pack, "/models")["ready"]:
+            raise RuntimeError(f"Stage pack {pack_name} before qualification")
+    needed = models_for_cases(cases, apps_dir)
+    for m in needed:
+        if not (Path("/models") / m["dir"] / m["file"].rsplit("/", 1)[-1]).is_file():
+            raise RuntimeError("Missing case dependency: " + m["file"])
+    import tempfile
+    with tempfile.TemporaryDirectory() as scratch:
+        work = Path(scratch)
+        for n in ("input", "output", "user"):
+            (work / n).mkdir()
+        log = work / "comfy.log"
+        with log.open("w", encoding="utf-8") as stream:
+            proc = subprocess.Popen([sys.executable, f"{COMFY}/main.py", "--listen", "127.0.0.1", "--port", "8188",
+                "--input-directory", str(work/"input"), "--output-directory", str(work/"output"),
+                "--user-directory", str(work/"user")], cwd=COMFY, stdout=stream, stderr=subprocess.STDOUT)
+            try:
+                wait_http("http://127.0.0.1:8188/system_stats", proc)
+                lab = Lab("http://127.0.0.1:8188", work/"input", work/"output", dest,
+                    apps_dir=apps_dir, assets_dir=Path("/opt/renderlab/lab/assets"),
+                    on_case_done=lab_volume.commit, comfy_pid=proc.pid, comfy_log=log)
+                results = lab.run_all(in_run_order(cases))
+                lab_volume.commit()
+                return results
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()

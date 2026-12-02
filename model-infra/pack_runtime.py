@@ -1,0 +1,109 @@
+"""Freefield-derived pack runtime helpers; MIT b9540bc7 infra/common.py.
+Only checked-in packs are accepted. Revision pins are mandatory.
+"""
+import json
+import re
+from pathlib import Path, PurePosixPath
+
+MODEL_DIRS = frozenset(("diffusion_models", "text_encoders", "vae", "loras", "checkpoints",
+    "clip_vision", "latent_upscale_models", "upscale_models", "model_patches",
+    "geometry_estimation", "background_removal", "frame_interpolation", "audio_encoders",
+    "embeddings", "detection", "controlnet"))
+# Do not enable pickle-based checkpoints merely because an importer found them.
+EXTENSIONS = frozenset((".safetensors", ".gguf", ".onnx", ".json", ".model", ".txt", ".tiktoken"))
+PIN = re.compile(r"[0-9a-f]{40}")
+REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+NODE_REPO = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?")
+
+def custom_nodes(packs):
+    """Upstream discovery with strict pins, collision detection and safe clone URLs."""
+    out, names = {}, {}
+    for path in sorted(Path(packs).glob("*.json")):
+        if path.name == "index.json":
+            continue
+        for c in json.loads(path.read_text(encoding="utf-8")).get("custom_nodes", []):
+            repo, commit = c["repo"], c["commit"]
+            hit = NODE_REPO.fullmatch(repo)
+            if not hit or not PIN.fullmatch(commit) or hit[2] in (".", "..") or hit[1] in (".", ".."):
+                raise ValueError("Custom nodes require a pinned HTTPS GitHub repository")
+            canonical = f"https://github.com/{hit[1]}/{hit[2]}.git"
+            name = hit[2].lower()
+            if (canonical in out and out[canonical] != commit) or (name in names and names[name] != canonical):
+                raise ValueError("Conflicting custom-node pins or directory names")
+            out[canonical], names[name] = commit, canonical
+    return out
+
+def model_spec(m):
+    repo, file, revision, folder = (m[k] for k in ("repo", "file", "revision", "dir"))
+    if not REPO.fullmatch(repo) or any(x in (".","..") for x in repo.split("/")) or not PIN.fullmatch(revision):
+        raise ValueError("Model repository and commit must be pinned")
+    p = PurePosixPath(file)
+    if p.is_absolute() or any(x in ("..", ".") for x in p.parts) or "\\" in file or p.suffix.lower() not in EXTENSIONS or folder not in MODEL_DIRS:
+        raise ValueError("Unsupported model file or directory")
+    if not re.fullmatch(r"[A-Za-z0-9_. /+()@-]+", file):
+        raise ValueError("Unsupported model filename")
+    return folder, p.name
+
+def load_pack(packs, name):
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or name == "index":
+        raise ValueError("Invalid pack")
+    pack = json.loads((Path(packs) / (name + ".json")).read_text(encoding="utf-8"))
+    for m in pack["models"]:
+        model_spec(m)
+    return pack
+
+def inspect_pack(pack, model_root, check_hub=False, token=None):
+    """Use the mounted model volume; no GPU. Optional pinned HF access probes."""
+    from pathlib import Path
+    files = []
+    for m in pack["models"]:
+        folder, name = model_spec(m)
+        target = Path(model_root) / folder / name
+        expected = round(m["gb"] * 1e9)
+        actual = target.stat().st_size if target.is_file() else 0
+        status = "installed" if actual == expected else ("size_mismatch" if actual else "missing")
+        result = {**m, "status": status, "bytes": actual, "expected_bytes": expected}
+        if check_hub:
+            from freefield_hf import access
+            result["access"] = access(m["repo"], m["file"], token or "", m["revision"])
+        files.append(result)
+    return {"pack": pack["pack"], "ready": all(f["status"] == "installed" for f in files), "files": files}
+
+def ensure_models(pack, model_root, token=None, commit=lambda: None):
+    """Freefield's per-file staging approach; pin revisions and verify bytes before moving."""
+    import shutil
+    import time
+    import tempfile
+    from huggingface_hub import hf_hub_download
+    fetched, failed = [], {}
+    for m in inspect_pack(pack, model_root)["files"]:
+        if m["status"] == "installed":
+            print("Already present:", m["file"], flush=True)
+            continue
+        folder, name = model_spec(m)
+        dest = Path(model_root) / folder / name
+        if dest.exists():
+            failed[m["file"]] = "Existing file size mismatch; refusing to overwrite"
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        start = time.monotonic()
+        try:
+            path = hf_hub_download(repo_id=m["repo"], filename=m["file"],
+                                   revision=m["revision"], token=token or False)
+            if Path(path).stat().st_size != m["expected_bytes"]:
+                raise ValueError("Downloaded size mismatch")
+            fd, temp = tempfile.mkstemp(dir=dest.parent, suffix=".partial")
+            import os
+            os.close(fd)
+            try:
+                shutil.copyfile(path, temp)
+                Path(temp).replace(dest)
+                commit()
+            finally:
+                Path(temp).unlink(missing_ok=True)
+            fetched.append(m["file"])
+            print(f"Staged {name} in {time.monotonic()-start:.1f}s", flush=True)
+        except Exception as exc:
+            failed[m["file"]] = type(exc).__name__
+            print(f"Failed {name}: {type(exc).__name__}", flush=True)
+    return {"fetched": fetched, "failed": failed, "inventory": inspect_pack(pack, model_root)}

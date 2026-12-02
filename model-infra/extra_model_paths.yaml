@@ -8,3 +8,11 @@ renderlab:
   upscale_models: upscale_models
   clip_vision: clip_vision
   controlnet: controlnet
+  latent_upscale_models: latent_upscale_models
+  model_patches: model_patches
+  geometry_estimation: geometry_estimation
+  background_removal: background_removal
+  frame_interpolation: frame_interpolation
+  audio_encoders: audio_encoders
+  embeddings: embeddings
+  detection: detection
