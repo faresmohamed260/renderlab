@@ -34,6 +34,7 @@ image = (
     )
     .pip_install(f"comfy-api-proxy=={PROXY_VERSION}", "aiohttp", "huggingface_hub[hf-xet]")
     .add_local_file(str(root / "gateway.py"), "/opt/renderlab/gateway.py")
+    .add_local_file(str(root / "submission_keys.py"), "/opt/renderlab/submission_keys.py")
     .add_local_file(str(root / "extra_model_paths.yaml"), f"{COMFY}/extra_model_paths.yaml")
 )
 
@@ -51,38 +52,113 @@ def wait_http(url, proc, timeout=600):
         time.sleep(1)
     raise TimeoutError(f"Service not ready: {url}")
 
-def commit_periodically():
-    while True:
-        time.sleep(20)
-        try:
-            state.commit()
-        except Exception as exc:
-            print(f"State commit failed: {type(exc).__name__}", flush=True)
+@app.cls(image=image, gpu=GPU, cpu=2, memory=16384,
+         volumes={"/models": models, DATA: state}, secrets=[secret],
+         min_containers=0, max_containers=1, scaledown_window=120,
+         timeout=24 * 3600)
+@modal.concurrent(max_inputs=64)
+class Inference:
+    @modal.enter()
+    def boot(self):
+        import logging
+        import asyncio
+        import socket
+        from aiohttp import web
+        sys.path.insert(0, "/opt/renderlab")
+        import gateway
 
-@app.function(image=image, gpu=GPU, cpu=2, memory=16384,
-              volumes={"/models": models, DATA: state}, secrets=[secret],
-              min_containers=0, max_containers=1, scaledown_window=120,
-              timeout=24 * 3600)
-@modal.concurrent(max_inputs=32)
-@modal.web_server(8000, startup_timeout=900, requires_proxy_auth=True)
-def serve():
-    # Persistent files, but ComfyUI's in-flight queue is process-local.
-    for name in ("input", "output", "user", "proxy"):
-        Path(DATA, name).mkdir(parents=True, exist_ok=True)
-    comfy = subprocess.Popen(
-        [sys.executable, f"{COMFY}/main.py", "--listen", "127.0.0.1", "--port", "8188",
-         "--input-directory", f"{DATA}/input", "--output-directory", f"{DATA}/output",
-         "--user-directory", f"{DATA}/user", "--preview-method", "auto"],
-        cwd=COMFY,
-    )
-    wait_http("http://127.0.0.1:8188/system_stats", comfy)
-    proxy = subprocess.Popen(
-        ["comfy-api-proxy", "--comfyui", "http://127.0.0.1:8188", "--port", "8189",
-         "--comfyui-base-dir", DATA, "--state-dir", f"{DATA}/proxy"]
-    )
-    wait_http("http://127.0.0.1:8189/api/v2/health", proxy)
-    threading.Thread(target=commit_periodically, daemon=True).start()
-    subprocess.Popen([sys.executable, "/opt/renderlab/gateway.py"])
+        self.commit_lock = threading.Lock()
+        self.task_id = os.environ["MODAL_TASK_ID"]
+        for name in ("input", "output", "user", "proxy", "receipts", "submission-keys"):
+            Path(DATA, name).mkdir(parents=True, exist_ok=True)
+        self.comfy = subprocess.Popen(
+            [sys.executable, f"{COMFY}/main.py", "--listen", "127.0.0.1", "--port", "8188",
+             "--input-directory", f"{DATA}/input", "--output-directory", f"{DATA}/output",
+             "--user-directory", f"{DATA}/user", "--preview-method", "auto"],
+            cwd=COMFY,
+        )
+        wait_http("http://127.0.0.1:8188/system_stats", self.comfy)
+        self.proxy = subprocess.Popen(
+            ["comfy-api-proxy", "--comfyui", "http://127.0.0.1:8188", "--port", "8189",
+             "--comfyui-base-dir", DATA, "--state-dir", f"{DATA}/proxy"]
+        )
+        wait_http("http://127.0.0.1:8189/api/v2/health", self.proxy)
+        logging.basicConfig(level=logging.INFO)
+
+        def serve_http():
+            asyncio.set_event_loop(asyncio.new_event_loop())
+            web.run_app(gateway.make_app(self.commit_state, self.spawn_hold),
+                        host="0.0.0.0", port=8000, handle_signals=False)
+
+        threading.Thread(target=serve_http, daemon=True).start()
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            try:
+                with socket.create_connection(("127.0.0.1", 8000), timeout=1):
+                    break
+            except OSError:
+                time.sleep(0.2)
+        else:
+            raise RuntimeError("Gateway failed to start")
+        threading.Thread(target=self.commit_periodically, daemon=True).start()
+
+    def commit_state(self):
+        with self.commit_lock:
+            state.commit()
+
+    def commit_periodically(self):
+        while True:
+            time.sleep(20)
+            try:
+                self.commit_state()
+            except Exception as exc:
+                print(f"State commit failed: {type(exc).__name__}", flush=True)
+
+    def spawn_hold(self, job_id):
+        # Native asynchronous Modal method in the same single-container class pool.
+        target = modal.Cls.from_name(APP, "Inference", environment_name="main")()
+        call = target.hold.spawn(job_id, self.task_id)
+        print(f"Started native job hold {job_id}: {call.object_id}", flush=True)
+
+    @modal.web_server(8000, startup_timeout=900,
+                      label="renderlab-inference-serve", requires_proxy_auth=True)
+    def serve(self):
+        pass
+
+    @modal.method()
+    def hold(self, job_id: str, expected_task: str):
+        """Hold a native Modal input until completion. Never resubmit a render."""
+        import json
+        import gateway
+        if self.task_id != expected_task:
+            print(f"Job {job_id}: original GPU worker disappeared", flush=True)
+            return {"status": "lost"}
+        started = time.monotonic()
+        expired = 0
+        failures = 0
+        print(f"Native hold active for {job_id} on original GPU", flush=True)
+        while time.monotonic() - started < 23 * 3600:
+            record = gateway.read_receipt(job_id)
+            if record is not None:
+                self.commit_state()
+                return {"status": record["status"]}
+            try:
+                with urlopen(f"http://127.0.0.1:8189/api/v2/jobs/{job_id}", timeout=15) as res:
+                    record = json.load(res)
+                failures = 0
+                if record.get("id") == job_id and gateway.save_receipt(record):
+                    self.commit_state()
+                    print(f"Native hold finished {job_id}: {record['status']} after {time.monotonic()-started:.1f}s", flush=True)
+                    return {"status": record["status"]}
+                expired = expired + 1 if record.get("status") == "expired" else 0
+                if expired >= 4:
+                    return {"status": "expired"}
+            except (OSError, ValueError):
+                failures += 1
+                if failures >= 30:
+                    raise RuntimeError("Job status unavailable for an extended period")
+            time.sleep(2)
+        raise TimeoutError("Native hold exceeded maximum render duration")
 
 @app.function(image=image, cpu=2, memory=4096, volumes={"/models": models}, timeout=1800)
 def stage_model(repo: str, filename: str, revision: str, folder: str = "checkpoints"):

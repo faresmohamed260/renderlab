@@ -12,7 +12,8 @@ import re
 import time
 from pathlib import Path
 
-from aiohttp import ClientSession, ClientTimeout, web
+from aiohttp import ClientSession, ClientTimeout, web, ClientError
+from submission_keys import atomic_json, reserve, claim_path, load_json, CLAIMS
 
 PROXY = os.environ.get("RENDERLAB_PROXY_URL", "http://127.0.0.1:8189")
 HOP = {"host", "authorization", "content-length", "transfer-encoding",
@@ -44,51 +45,86 @@ def save_receipt(job):
     # An output-less success can be legitimate for non-media workflows.
     path = receipt_path(job["id"])
     RECEIPTS.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8") as file:
-        json.dump(job, file, separators=(",", ":"))
-        file.flush()
-        os.fsync(file.fileno())
-    tmp.replace(path)
+    if not path.exists():
+        atomic_json(path, job)
     return True
 
 
-async def observe(app, job_id):
-    """Record completion while this worker is alive; never dispatch or retry renders."""
-    deadline = time.monotonic() + 24 * 3600
-    expired_count = 0
-    try:
-        while time.monotonic() < deadline:
-            try:
-                async with app["session"].get(f"{PROXY}/api/v2/jobs/{job_id}",
-                                             timeout=ClientTimeout(total=15)) as res:
-                    if res.status == 200:
-                        job = await res.json()
-                        if job.get("id") == job_id and save_receipt(job):
-                            return
-                        if job.get("status") == "expired":
-                            expired_count += 1
-                            # Proxy can race a job's queue -> history transition.
-                            if expired_count >= 4:
-                                return
-                        else:
-                            expired_count = 0
-            except (OSError, asyncio.TimeoutError, ValueError):
-                log.warning("Receipt lookup failed for %s", job_id)
-            await asyncio.sleep(2)
-    finally:
-        app["observers"].pop(job_id, None)
+async def commit(app):
+    await asyncio.to_thread(app["commit_state"])
 
 
-def track(app, job):
+async def track(app, job):
     job_id = job.get("id")
     if not isinstance(job_id, str) or not re.fullmatch(r"[0-9a-fA-F-]{36}", job_id):
+        raise ValueError("Invalid upstream job identifier")
+    if save_receipt(job):
+        await commit(app)
+        app["holding"].discard(job_id)
         return
-    if save_receipt(job) or job.get("status") == "expired":
+    if job.get("status") == "expired" or job_id in app["holding"]:
         return
-    if job_id not in app["observers"]:
-        app["observers"][job_id] = asyncio.create_task(observe(app, job_id))
+    app["holding"].add(job_id)
+    try:
+        await asyncio.to_thread(app["spawn_hold"], job_id)
+    except Exception:
+        app["holding"].discard(job_id)
+        raise
 
+
+def failure(status, code, message, details=None):
+    err = {"code": code, "message": message}
+    if details is not None:
+        err["details"] = details
+    return web.json_response({"error": err}, status=status)
+
+
+async def submit(request, headers):
+    key = request.headers.get("Idempotency-Key")
+    if not key or len(key) > 200:
+        return failure(422, "invalid_idempotency_key", "A unique Idempotency-Key is required")
+    raw = await request.read()
+    app = request.app
+    async with app["submit_lock"]:
+        path = claim_path(key)
+        existing = load_json(path)
+        if existing is not None:
+            details = {"job_id": existing["job_id"]} if existing.get("job_id") else {"submission": "unknown"}
+            return failure(422, "idempotency_key_reuse", "Key already claimed; no render was resubmitted", details)
+        if len(app["holding"]) >= 16:
+            app["holding"].difference_update([j for j in app["holding"] if read_receipt(j) is not None])
+            if len(app["holding"]) >= 16:
+                return failure(429, "concurrency_limit_exceeded", "Too many active jobs")
+        reserve(key)
+        try:
+            await commit(app)
+        except Exception:
+            log.exception("Claim commit failed")
+            return failure(503, "claim_commit_failed", "Render was not forwarded; do not reuse this key")
+        try:
+            async with app["session"].post(f"{PROXY}/api/v2/jobs", headers=headers, data=raw,
+                                           timeout=ClientTimeout(total=60)) as upstream:
+                data = await upstream.read()
+                status = upstream.status
+                response_headers = {k: v for k, v in upstream.headers.items() if k.lower() not in HOP}
+        except (OSError, ClientError, asyncio.TimeoutError):
+            return failure(503, "submission_unknown", "Submission outcome unknown; durable claim retained")
+        if status in (200, 201):
+            job = json.loads(data)
+            atomic_json(path, {"phase": "accepted", "job_id": job["id"]})
+            try:
+                await commit(app)
+                await track(app, job)
+            except Exception:
+                log.exception("Render accepted but native hold setup failed")
+                return failure(503, "tracking_setup_failed", "Render accepted; recover using job ID", {"job_id": job["id"]})
+        elif 400 <= status < 500:
+            atomic_json(path, {"phase": "refused", "upstream_status": status})
+            try:
+                await commit(app)
+            except Exception:
+                log.exception("Refusal commit failed")
+        return web.Response(status=status, body=relink(data, request), headers=response_headers)
 
 def relink(data, request):
     return data.replace(PROXY.encode(), f"https://{request.host}".encode())
@@ -119,6 +155,9 @@ async def forward(request):
     session = request.app["session"]
     headers = {k: v for k, v in request.headers.items() if k.lower() not in HOP}
 
+    if request.method == "POST" and request.path == "/api/v2/jobs":
+        return await submit(request, headers)
+
     async def body():
         async for chunk in request.content.iter_chunked(65536):
             yield chunk
@@ -134,7 +173,7 @@ async def forward(request):
             if upstream.status in (200, 201) and (is_submit or is_status):
                 job = json.loads(data)
                 if isinstance(job, dict):
-                    track(request.app, job)
+                    await track(request.app, job)
             return web.Response(status=upstream.status, body=relink(data, request), headers=passthrough)
         response = web.StreamResponse(status=upstream.status, headers=passthrough)
         await response.prepare(request)
@@ -147,27 +186,22 @@ async def forward(request):
 async def startup(app):
     RECEIPTS.mkdir(parents=True, exist_ok=True)
     app["session"] = ClientSession(timeout=ClientTimeout(total=None, sock_connect=30))
-    app["observers"] = {}
+    CLAIMS.mkdir(parents=True, exist_ok=True)
+    app["holding"] = set()
+    app["submit_lock"] = asyncio.Lock()
 
 
 async def cleanup(app):
-    tasks = list(app["observers"].values())
-    for task in tasks:
-        task.cancel()
-    await asyncio.gather(*tasks, return_exceptions=True)
     await app["session"].close()
 
 
-def make_app():
+def make_app(commit_state, spawn_hold):
     if not TOKEN:
         raise RuntimeError("RENDERLAB_INFERENCE_TOKEN required")
     app = web.Application(middlewares=[auth], client_max_size=100 * 1024 * 1024)
+    app["commit_state"] = commit_state
+    app["spawn_hold"] = spawn_hold
     app.router.add_route("*", "/{tail:.*}", forward)
     app.on_startup.append(startup)
     app.on_cleanup.append(cleanup)
     return app
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    web.run_app(make_app(), host="0.0.0.0", port=8000)

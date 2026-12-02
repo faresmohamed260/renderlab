@@ -3,6 +3,7 @@
 Run with --secret-file and --proxy-secret-file outside the repository.
 A previous job ID is optional and explicitly tests post-restart job lookup.
 """
+import uuid
 import argparse
 import base64
 import json
@@ -20,7 +21,7 @@ parser.add_argument("--previous-job-id")
 args = parser.parse_args()
 token = json.loads(args.secret_file.read_text())["RENDERLAB_INFERENCE_TOKEN"]
 headers = {**json.loads(args.proxy_secret_file.read_text()), "Authorization": "Bearer " + token}
-base = modal.Function.from_name("renderlab-inference", "serve", environment_name="main").get_web_url().rstrip("/")
+base = modal.Cls.from_name("renderlab-inference", "Inference", environment_name="main")().serve.get_web_url().rstrip("/")
 origin = urlsplit(base).netloc
 
 def req(method, path, body=None, stream=False):
@@ -29,6 +30,7 @@ def req(method, path, body=None, stream=False):
     h = {**headers, "Accept": "text/event-stream" if stream else "*/*"}
     if body is not None:
         h["Content-Type"] = "application/json"
+        h["Idempotency-Key"] = str(uuid.uuid4())
     try:
         response = urlopen(Request(url, headers=h, method=method,
                             data=json.dumps(body).encode() if body is not None else None), timeout=150)

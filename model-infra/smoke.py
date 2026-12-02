@@ -21,7 +21,7 @@ parser.add_argument("--workflow", type=Path, default=ROOT / "workflows/smoke.jso
 args = parser.parse_args()
 token = json.loads(args.secret_file.read_text())["RENDERLAB_INFERENCE_TOKEN"]
 proxy_headers = json.loads(args.proxy_secret_file.read_text())
-base = modal.Function.from_name("renderlab-inference", "serve", environment_name="main").get_web_url().rstrip("/")
+base = modal.Cls.from_name("renderlab-inference", "Inference", environment_name="main")().serve.get_web_url().rstrip("/")
 origin = urlsplit(base).netloc
 
 def request(method, url, payload=None, authorized=True, key=None):
