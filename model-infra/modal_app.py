@@ -13,7 +13,7 @@ import modal
 
 COMFY = "/opt/ComfyUI"
 DATA = "/data"
-COMFY_REV = "e3bee7ffcb7d6547ed0bcd15221792f3b8646b17"
+COMFY_REV = "dea870e1a36614b3614c0008a820734d0fecdf4f"
 PROXY_VERSION = "0.1.6"
 APP = "renderlab-inference"
 GPU = os.environ.get("RENDERLAB_GPU", "A10G")
@@ -180,3 +180,24 @@ def stage_model(repo: str, filename: str, revision: str, folder: str = "checkpoi
     tmp.replace(target)
     models.commit()
     return {"file": str(target), "bytes": target.stat().st_size}
+
+# CPU-only preparation, inside the same app. The Gemini key is never needed by GPU workers.
+# Operator explicitly enables the secret after creating it in the Modal dashboard.
+fibo_secrets = [secret]
+if os.environ.get("RENDERLAB_ENABLE_GEMINI") == "1":
+    fibo_secrets.append(modal.Secret.from_name("renderlab-gemini", environment_name="main", required_keys=["GEMINI_API_KEY"]))
+fibo_cpu_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install("fastapi", "pillow", "bria-vgl==0.10.2", "litellm==1.112.0", "openai==3.62.2")
+    .add_local_file(str(root / "fibo_workflows.py"), "/opt/renderlab/fibo_workflows.py")
+    .add_local_file(str(root / "fibo_vgl_worker.py"), "/opt/renderlab/fibo_vgl_worker.py")
+    .add_local_file(str(root / "fibo_api.py"), "/opt/renderlab/fibo_api.py")
+)
+
+@app.function(image=fibo_cpu_image, cpu=0.5, memory=2048, secrets=fibo_secrets,
+              min_containers=0, max_containers=2, scaledown_window=15, timeout=300)
+@modal.asgi_app(label="renderlab-fibo-prepare", requires_proxy_auth=True)
+def prepare_fibo():
+    sys.path.insert(0, "/opt/renderlab")
+    from fibo_api import make_app
+    return make_app()
