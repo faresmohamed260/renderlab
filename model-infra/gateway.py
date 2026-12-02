@@ -206,10 +206,6 @@ def make_app(commit_state, spawn_hold):
     app.router.add_post("/models/prepare", model_manager.prepare)
     app.router.add_get("/models/status", model_manager.status)
     app.router.add_get("/models/inventory", model_manager.models)
-    # Deprecated compatibility aliases; canonical routes are /models/*.
-    app.router.add_post("/freefield/prepare", model_manager.prepare)
-    app.router.add_get("/freefield/status", model_manager.status)
-    app.router.add_get("/freefield/models", model_manager.models)
     app.router.add_route("*", "/{tail:.*}", forward)
     app.on_startup.append(startup)
     app.on_cleanup.append(cleanup)

@@ -5,11 +5,11 @@ import os
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
-from preparation_contract import catalog, load_processor, prepare_model, legacy_response
+from preparation_contract import catalog, prepare_model
 
 MAX_BODY = 32 * 1024 * 1024
 
-def make_app(legacy_model_id=None):
+def make_app():
     token = os.environ.get("RENDERLAB_INFERENCE_TOKEN")
     if not token:
         raise RuntimeError("Missing inference auth")
@@ -27,11 +27,6 @@ def make_app(legacy_model_id=None):
         info = {mid: {"workflows":m["workflows"],"preprocessing":bool(m.get("preprocessor"))}
                 for mid,m in entries.items()}
         result = {"service":"workflow-preparation","models":info,"gpu_required":False}
-        if legacy_model_id:
-            result.update({"model":entries[legacy_model_id]["name"]})
-            proc = load_processor(legacy_model_id)
-            if hasattr(proc,"capabilities"):
-                result.update(proc.capabilities())
         return result
 
     @app.post("/prepare")
@@ -45,9 +40,6 @@ def make_app(legacy_model_id=None):
             data = json.loads(chunks)
             if not isinstance(data,dict):
                 raise ValueError("Expected JSON object")
-            if legacy_model_id and "model_id" not in data:
-                result = await run_in_threadpool(prepare_model,legacy_model_id,data)
-                return legacy_response(result,data.get("format","legacy"))
             return await run_in_threadpool(prepare_model,data["model_id"],data["inputs"])
         except (ValueError,TypeError,KeyError):
             return JSONResponse({"error":"Invalid model or workflow inputs"},status_code=422)

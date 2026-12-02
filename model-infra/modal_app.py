@@ -227,15 +227,6 @@ def prepare_workflow():
     from preparation_api import make_app
     return make_app()
 
-# Temporary old endpoint, same image and dispatcher. No dedicated FIBO implementation.
-@app.function(image=preparation_image, cpu=0.5, memory=2048, secrets=preparation_secrets,
-              min_containers=0, max_containers=2, scaledown_window=15, timeout=300)
-@modal.asgi_app(label="renderlab-fibo-prepare", requires_proxy_auth=True)
-def prepare_fibo():
-    sys.path.insert(0, "/opt/renderlab")
-    from preparation_api import make_app
-    return make_app(legacy_model_id="fibo-2")
-
 # Operator-only model management. No web endpoint or GPU is needed.
 # Optional gated repo credential: provision renderlab-huggingface (HF_TOKEN) explicitly.
 hf_secrets = []

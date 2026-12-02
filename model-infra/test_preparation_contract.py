@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from fastapi.testclient import TestClient
-from preparation_contract import REGISTRY, catalog, prepare_model, legacy_response, qualification_cases, deployment_dependencies
+from preparation_contract import REGISTRY, catalog, prepare_model, qualification_cases, deployment_dependencies
 from preparation_api import make_app
 
 class PreparationTests(unittest.TestCase):
@@ -18,21 +18,19 @@ class PreparationTests(unittest.TestCase):
         self.assertIn("bria-vgl==0.10.2",reqs)
         self.assertEqual(secrets[0]["name"],"renderlab-gemini")
         self.assertEqual(len(qualification_cases()),5)
-    def test_manual_preparation_and_legacy_graph(self):
+    def test_manual_preparation_contract(self):
         inputs={"mode":"generate","vgl_json":{"short_description":"red cube"},"width":512,"height":512}
         result=prepare_model("fibo-2",inputs)
         self.assertEqual(set(result),{"model_id","workflow_id","values","uploads","metadata"})
         self.assertEqual(result["workflow_id"],"fibo-generate")
         self.assertEqual(result["metadata"]["vgl_writer"],"manual")
-        legacy=legacy_response(result)
-        self.assertEqual(legacy["workflow"]["5"]["inputs"]["width"],512)
-        self.assertEqual(legacy["vgl_writer"],"manual")
+        self.assertEqual(result["values"]["width"],512)
     def test_mask_and_explicit_upload_binding(self):
         fixture=REGISTRY/"models/fibo-2/tests/fixtures"
         b64=lambda p:base64.b64encode((fixture/p).read_bytes()).decode()
         result=prepare_model("fibo-2",{"mode":"edit","images":[b64("source.png")],"mask":b64("mask.png"),"vgl_json":{"edit_instruction":"change"}})
         self.assertEqual(result["uploads"][0]["input_id"],"image_1")
-        self.assertEqual(legacy_response(result)["workflow"]["image-1"]["inputs"]["image"],result["uploads"][0]["file_path"])
+        self.assertTrue(result["uploads"][0]["file_path"].endswith(".png"))
     def test_model_without_processor(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
@@ -48,7 +46,7 @@ class PreparationTests(unittest.TestCase):
             for bad in ([upload,upload],[{**upload,"input_id":"image_1"}],[]):
                 with self.assertRaises(ValueError): prepare_model("example",{**inp,"uploads":bad},root)
             with self.assertRaises(ValueError):prepare_model("example",{**inp,"workflow_id":"fibo-generate"},root)
-    def test_shared_api_and_legacy(self):
+    def test_shared_api(self):
         with patch.dict(os.environ,{"RENDERLAB_INFERENCE_TOKEN":"unit-test"}):
             headers={"Authorization":"Bearer unit-test"}
             payload={"mode":"generate","vgl_json":{"short_description":"test"}}
@@ -60,9 +58,5 @@ class PreparationTests(unittest.TestCase):
                 self.assertNotIn("workflow",r.json())
                 self.assertEqual(client.post("/prepare",json={"model_id":"../x","inputs":{}},headers=headers).status_code,422)
                 self.assertEqual(client.post("/prepare",json=payload,headers=headers).status_code,422)
-            with TestClient(make_app("fibo-2")) as client:
-                r=client.post("/prepare",json=payload,headers=headers)
-                self.assertEqual(r.status_code,200)
-                self.assertIn("workflow",r.json())
 
 if __name__=="__main__":unittest.main()

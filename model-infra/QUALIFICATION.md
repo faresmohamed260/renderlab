@@ -80,3 +80,8 @@ Owner provisioned renderlab-gemini in main; enabled by default on CPU preparatio
 - Real cloud Gemini 3.5 Flash-Lite renders through canonical preparation and shared SDK runner: generation 196071 bytes 53.9s; single-reference 243934 bytes 50.8s; multi-reference 430964 bytes 62.7s; masked edit 327949 bytes 50.6s. All four returned valid PNGs. Times include preparation and end-to-end requests.
 - Model-owned lab discovery and fixture loading verified with isolated single-reference FIBO case: 31.3s measured generation, peak VRAM 16.84 GB, result persisted in renderlab-lab/qualification-eb2c7449b1a04aea8c5ee9027aa45cad. No production state or existing model files removed.
 - Live switching between distinct model families, actual custom-node installation, gated downloads, and three/four-reference FIBO renders remain unqualified. Legacy endpoint aliases are retained temporarily; no new model should depend on them.
+
+## Compatibility endpoint retirement (2026-12-02)
+
+- Removed the three deprecated /freefield model-management routes, the dedicated prepare_fibo Modal web function, the legacy preparation response builder and its obsolete validation script. Canonical /models/* routes and shared prepare_workflow remain unchanged.
+- 24 infrastructure, 8 model and 4 registry tests passed; authenticated requests to the three retired gateway routes return 404 in regression tests. Redeployed the existing Modal app while idle. Verified via Modal function lookup that prepare_fibo no longer exists and prepare_workflow retains its canonical URL. No live GPU render repeated for this endpoint-only cleanup. No model files, job records, storage volumes or secrets changed.

@@ -86,27 +86,6 @@ def prepare_model(mid, inputs, root=REGISTRY):
             raise ValueError("Missing required scalar input")
     return {"model_id":mid,"workflow_id":result["workflow_id"],"values":values,"uploads":uploads,"metadata":metadata}
 
-def legacy_response(result, fmt="legacy", root=REGISTRY):
-    """Temporary adapter, not a second workflow builder."""
-    from copy import deepcopy
-    if fmt not in ("legacy","registry"):
-        raise ValueError("Invalid preparation format")
-    result = deepcopy(result)
-    result.update(result["metadata"])
-    if fmt == "legacy":
-        folder = Path(root)/"apps"/result["workflow_id"]
-        manifest = json.loads((folder/"app.json").read_text(encoding="utf-8"))
-        graph = json.loads((folder/manifest["workflow"]).read_text(encoding="utf-8"))
-        values = {**result["values"],**{u["input_id"]:u["file_path"] for u in result["uploads"]}}
-        for field in manifest["inputs"]:
-            if field["id"] in values:
-                for binding in field.get("bind",[]):
-                    if binding.get("template"):
-                        raise ValueError("Legacy templates unsupported")
-                    graph[binding["node"]]["inputs"][binding["field"]] = values[field["id"]]
-        result["workflow"] = graph
-    return result
-
 def deployment_dependencies(root=REGISTRY):
     requirements,secrets = [],{}
     for info in catalog(root).values():

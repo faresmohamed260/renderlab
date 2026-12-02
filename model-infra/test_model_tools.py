@@ -63,6 +63,12 @@ class ModelManagerTests(unittest.IsolatedAsyncioTestCase):
         self.busy=False
         self.assertTrue((await self.prepare("b","b"))[1]["freed"])
         self.assertEqual(self.frees,1)
+    async def test_retired_routes_return_404(self):
+        headers={"Authorization":"Bearer test"}
+        for method,path in (("POST","/freefield/prepare"),("GET","/freefield/status"),("GET","/freefield/models")):
+            response=await self.client.request(method,path,headers=headers)
+            self.assertEqual(response.status,404)
+
     async def test_inventory(self):
         r=await self.client.get("/models/inventory",headers={"Authorization":"Bearer test"})
         self.assertEqual((await r.json())["folders"],{"checkpoints":["test.safetensors"]})
