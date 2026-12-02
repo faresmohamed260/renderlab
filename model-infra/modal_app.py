@@ -192,6 +192,7 @@ fibo_cpu_image = (
     .add_local_file(str(root / "fibo_workflows.py"), "/opt/renderlab/fibo_workflows.py")
     .add_local_file(str(root / "fibo_vgl_worker.py"), "/opt/renderlab/fibo_vgl_worker.py")
     .add_local_file(str(root / "fibo_api.py"), "/opt/renderlab/fibo_api.py")
+    .add_local_dir(str(root.parent / "workflow-registry" / "apps"), "/opt/renderlab/registry-apps")
 )
 
 @app.function(image=fibo_cpu_image, cpu=0.5, memory=2048, secrets=fibo_secrets,

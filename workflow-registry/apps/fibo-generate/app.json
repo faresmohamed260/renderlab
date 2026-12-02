@@ -1,0 +1,150 @@
+{
+  "$schema": "../../schema/app.schema.json",
+  "id": "fibo-generate",
+  "name": "FIBO 2.0 Generate",
+  "section": "image",
+  "pack": "fibo-2",
+  "status": "ready",
+  "workflow": "workflow.api.json",
+  "inputs": [
+    {
+      "id": "vgl",
+      "type": "textarea",
+      "label": "VGL JSON",
+      "bind": [
+        {
+          "node": "5",
+          "field": "prompt"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "label": "Seed",
+      "bind": [
+        {
+          "node": "6",
+          "field": "seed"
+        }
+      ],
+      "default": 42,
+      "min": 1,
+      "max": 2147483647
+    },
+    {
+      "id": "steps",
+      "type": "slider",
+      "label": "Steps",
+      "bind": [
+        {
+          "node": "6",
+          "field": "steps"
+        }
+      ],
+      "default": 4,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "id": "negative_prompt",
+      "type": "text",
+      "label": "Negative prompt",
+      "bind": [
+        {
+          "node": "5",
+          "field": "negative_prompt"
+        }
+      ],
+      "default": ""
+    },
+    {
+      "id": "cfg",
+      "type": "number",
+      "label": "Guidance",
+      "bind": [
+        {
+          "node": "6",
+          "field": "cfg"
+        }
+      ],
+      "default": 1,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "id": "prefix",
+      "type": "text",
+      "label": "Output prefix",
+      "bind": [
+        {
+          "node": "8",
+          "field": "filename_prefix"
+        }
+      ],
+      "default": "fibo"
+    },
+    {
+      "id": "width",
+      "type": "number",
+      "label": "Width",
+      "bind": [
+        {
+          "node": "5",
+          "field": "width"
+        }
+      ],
+      "default": 1024,
+      "min": 256,
+      "max": 1536,
+      "step": 16
+    },
+    {
+      "id": "height",
+      "type": "number",
+      "label": "Height",
+      "bind": [
+        {
+          "node": "5",
+          "field": "height"
+        }
+      ],
+      "default": 1024,
+      "min": 256,
+      "max": 1536,
+      "step": 16
+    }
+  ],
+  "outputs": [
+    {
+      "node": "8",
+      "type": "image"
+    }
+  ],
+  "models": [
+    {
+      "repo": "Comfy-Org/Fibo-2.0",
+      "file": "diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors",
+      "dir": "diffusion_models",
+      "gb": 8.408562474,
+      "phase": "denoise"
+    },
+    {
+      "repo": "Comfy-Org/Fibo-2.0",
+      "file": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+      "dir": "text_encoders",
+      "gb": 4.85855924,
+      "phase": "encode"
+    },
+    {
+      "repo": "Comfy-Org/Fibo-2.0",
+      "file": "vae/flux2-vae.safetensors",
+      "dir": "vae",
+      "gb": 0.336211292,
+      "phase": "decode"
+    }
+  ],
+  "notes": "Prepared by the FIBO adapter; manual or Gemini VGL. Masked editing uses the single-reference graph after mask preprocessing."
+}

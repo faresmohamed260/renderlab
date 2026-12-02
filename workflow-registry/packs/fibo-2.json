@@ -1,0 +1,66 @@
+{
+  "pack": "fibo-2",
+  "apps": [
+    "fibo-edit-1",
+    "fibo-edit-2",
+    "fibo-edit-3",
+    "fibo-edit-4",
+    "fibo-generate"
+  ],
+  "download_gb": 13.6,
+  "needs_hf_token": false,
+  "custom_nodes": [],
+  "models": [
+    {
+      "repo": "Comfy-Org/Fibo-2.0",
+      "file": "diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors",
+      "dir": "diffusion_models",
+      "gb": 8.408562474,
+      "name": "fibo2_edit_turbo_int8_convrot.safetensors",
+      "gated": false,
+      "license": null,
+      "used_by": [
+        "fibo-edit-1",
+        "fibo-edit-2",
+        "fibo-edit-3",
+        "fibo-edit-4",
+        "fibo-generate"
+      ],
+      "revision": "4742d4bec410034142c8e65559e5f00c6f29eccb"
+    },
+    {
+      "repo": "Comfy-Org/Fibo-2.0",
+      "file": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+      "dir": "text_encoders",
+      "gb": 4.85855924,
+      "name": "qwen3vl_4b_int8_convrot.safetensors",
+      "gated": false,
+      "license": null,
+      "used_by": [
+        "fibo-edit-1",
+        "fibo-edit-2",
+        "fibo-edit-3",
+        "fibo-edit-4",
+        "fibo-generate"
+      ],
+      "revision": "4742d4bec410034142c8e65559e5f00c6f29eccb"
+    },
+    {
+      "repo": "Comfy-Org/Fibo-2.0",
+      "file": "vae/flux2-vae.safetensors",
+      "dir": "vae",
+      "gb": 0.336211292,
+      "name": "flux2-vae.safetensors",
+      "gated": false,
+      "license": null,
+      "used_by": [
+        "fibo-edit-1",
+        "fibo-edit-2",
+        "fibo-edit-3",
+        "fibo-edit-4",
+        "fibo-generate"
+      ],
+      "revision": "4742d4bec410034142c8e65559e5f00c6f29eccb"
+    }
+  ]
+}

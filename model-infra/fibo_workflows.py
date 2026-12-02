@@ -25,27 +25,31 @@ WEIGHTS = (
 MAX_IMAGE_BYTES = 24 * 1024 * 1024
 MAX_PIXELS = 16 * 1024 * 1024
 
-def node(kind, **inputs):
-    return {"class_type": kind, "inputs": inputs}
+def registry_id(count):
+    return "fibo-generate" if count == 0 else f"fibo-edit-{count}"
+
+
+def registry_root():
+    local = Path(__file__).resolve().parent.parent / "workflow-registry" / "apps"
+    return local if local.is_dir() else Path("/opt/renderlab/registry-apps")
+
 
 def build_graph(files, prompt, seed, steps, prefix, *, size=None, negative_prompt=""):
-    """Same graph and sampler settings as Studio's comfy_backend.build_graph."""
-    width, height = size or (0, 0)
-    images = {f"images.image_{i}": [f"image-{i}", 0] for i in range(1, len(files) + 1)}
-    graph = {
-        "1": node("UNETLoader", unet_name=UNET, weight_dtype="default"),
-        "2": node("CLIPLoader", clip_name=CLIP, type="fibo2", device="default"),
-        "3": node("VAELoader", vae_name=VAE),
-        "5": node("TextEncodeFibo2", clip=["2", 0], vae=["3", 0], prompt=prompt,
-                  negative_prompt=negative_prompt, width=width, height=height, batch_size=1, **images),
-        "6": node("KSampler", model=["1", 0], seed=seed, steps=steps,
-                  cfg=2.0 if negative_prompt else 1.0, sampler_name="euler",
-                  scheduler="simple", positive=["5", 0], negative=["5", 1], latent_image=["5", 2], denoise=1.0),
-        "7": node("VAEDecode", samples=["6", 0], vae=["3", 0]),
-        "8": node("SaveImage", images=["7", 0], filename_prefix=prefix),
-    }
-    for i, name in enumerate(files, 1):
-        graph[f"image-{i}"] = node("LoadImage", image=name)
+    """Legacy response only: materialize the same declarative graph as Freefield.
+    New clients use the registry response and the upstream TypeScript runner.
+    """
+    folder = registry_root() / registry_id(len(files))
+    manifest = json.loads((folder / "app.json").read_text(encoding="utf-8"))
+    graph = json.loads((folder / manifest["workflow"]).read_text(encoding="utf-8"))
+    values = {"vgl": prompt, "seed": seed, "steps": steps, "prefix": prefix,
+              "negative_prompt": negative_prompt, "cfg": 2.0 if negative_prompt else 1.0}
+    if size:
+        values.update(width=size[0], height=size[1])
+    values.update({f"image_{i}": name for i, name in enumerate(files, 1)})
+    for item in manifest["inputs"]:
+        if item["id"] in values:
+            for binding in item.get("bind", []):
+                graph[binding["node"]]["inputs"][binding["field"]] = values[item["id"]]
     return graph
 
 def decode(value, mode="RGB"):
@@ -145,6 +149,15 @@ def prepare(data, writer=None):
     uploads = [{"file_path": name, "content_type": "image/png", "data_base64": encode(image)}
                for name, image in zip(names, images)]
     caption = json.dumps(manual, ensure_ascii=False, indent=2)
-    return {"workflow": build_graph(names, caption, seed, steps, prefix, size=size, negative_prompt=negative),
-            "uploads": uploads, "vgl_json": manual, "vgl_writer": source, "vgl_model": model,
-            "vgl_seconds": seconds, "seed": seed, "steps": steps}
+    values = {"vgl": caption, "seed": seed, "steps": steps, "prefix": prefix,
+              "negative_prompt": negative, "cfg": 2.0 if negative else 1.0}
+    if size:
+        values.update(width=size[0], height=size[1])
+    response = {"workflow_id": registry_id(len(images)), "values": values,
+                "uploads": uploads, "vgl_json": manual, "vgl_writer": source, "vgl_model": model,
+                "vgl_seconds": seconds, "seed": seed, "steps": steps}
+    if data.get("format", "legacy") == "legacy":
+        response["workflow"] = build_graph(names, caption, seed, steps, prefix, size=size, negative_prompt=negative)
+    elif data.get("format") != "registry":
+        raise ValueError("Invalid preparation format")
+    return response
