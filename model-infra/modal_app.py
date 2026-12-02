@@ -64,7 +64,7 @@ def commit_periodically():
               min_containers=0, max_containers=1, scaledown_window=120,
               timeout=24 * 3600)
 @modal.concurrent(max_inputs=32)
-@modal.web_server(8000, startup_timeout=900)
+@modal.web_server(8000, startup_timeout=900, requires_proxy_auth=True)
 def serve():
     # Persistent files, but ComfyUI's in-flight queue is process-local.
     for name in ("input", "output", "user", "proxy"):

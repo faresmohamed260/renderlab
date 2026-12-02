@@ -16,15 +16,17 @@ ROOT = Path(__file__).resolve().parent
 TERMINAL = {"succeeded", "failed", "canceled", "expired"}
 parser = argparse.ArgumentParser()
 parser.add_argument("--secret-file", type=Path, required=True)
+parser.add_argument("--proxy-secret-file", type=Path, required=True)
 parser.add_argument("--workflow", type=Path, default=ROOT / "workflows/smoke.json")
 args = parser.parse_args()
 token = json.loads(args.secret_file.read_text())["RENDERLAB_INFERENCE_TOKEN"]
+proxy_headers = json.loads(args.proxy_secret_file.read_text())
 base = modal.Function.from_name("renderlab-inference", "serve", environment_name="main").get_web_url().rstrip("/")
 origin = urlsplit(base).netloc
 
 def request(method, url, payload=None, authorized=True, key=None):
     assert urlsplit(url).scheme == "https" and urlsplit(url).netloc == origin, "Unexpected endpoint URL"
-    headers = {"Authorization": f"Bearer {token}"} if authorized else {}
+    headers = {**proxy_headers, "Authorization": f"Bearer {token}"} if authorized else {}
     if key:
         headers["Idempotency-Key"] = key
     if payload is not None:

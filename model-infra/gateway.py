@@ -8,7 +8,8 @@ from aiohttp import ClientSession, ClientTimeout, web
 
 PROXY = "http://127.0.0.1:8189"
 HOP = {"host", "authorization", "content-length", "transfer-encoding",
-       "connection", "keep-alive", "content-encoding", "proxy-authorization"}
+       "connection", "keep-alive", "content-encoding", "proxy-authorization",
+       "modal-key", "modal-secret", "modal-authorization"}
 TOKEN = os.environ.get("RENDERLAB_INFERENCE_TOKEN", "")
 
 @web.middleware
