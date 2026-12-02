@@ -9,6 +9,9 @@ import io
 import json
 import re
 import uuid
+import os
+import subprocess
+import sys
 from pathlib import Path
 from PIL import Image, ImageOps
 
@@ -28,29 +31,6 @@ MAX_PIXELS = 16 * 1024 * 1024
 def registry_id(count):
     return "fibo-generate" if count == 0 else f"fibo-edit-{count}"
 
-
-def registry_root():
-    local = Path(__file__).resolve().parent.parent / "workflow-registry" / "apps"
-    return local if local.is_dir() else Path("/opt/renderlab/registry-apps")
-
-
-def build_graph(files, prompt, seed, steps, prefix, *, size=None, negative_prompt=""):
-    """Legacy response only: materialize the same declarative graph as Freefield.
-    New clients use the registry response and the upstream TypeScript runner.
-    """
-    folder = registry_root() / registry_id(len(files))
-    manifest = json.loads((folder / "app.json").read_text(encoding="utf-8"))
-    graph = json.loads((folder / manifest["workflow"]).read_text(encoding="utf-8"))
-    values = {"vgl": prompt, "seed": seed, "steps": steps, "prefix": prefix,
-              "negative_prompt": negative_prompt, "cfg": 2.0 if negative_prompt else 1.0}
-    if size:
-        values.update(width=size[0], height=size[1])
-    values.update({f"image_{i}": name for i, name in enumerate(files, 1)})
-    for item in manifest["inputs"]:
-        if item["id"] in values:
-            for binding in item.get("bind", []):
-                graph[binding["node"]]["inputs"][binding["field"]] = values[item["id"]]
-    return graph
 
 def decode(value, mode="RGB"):
     if not isinstance(value, str) or len(value) > MAX_IMAGE_BYTES * 4 // 3 + 4:
@@ -146,18 +126,36 @@ def prepare(data, writer=None):
         images = [Image.composite(Image.new("RGB", images[0].size, (128,)*3), images[0], mask)]
     prefix = "fibo-" + uuid.uuid4().hex
     names = [f"{prefix}-{i}.png" for i in range(1, len(images)+1)]
-    uploads = [{"file_path": name, "content_type": "image/png", "data_base64": encode(image)}
-               for name, image in zip(names, images)]
+    uploads = [{"input_id": f"image_{i}", "file_path": name, "content_type": "image/png", "data_base64": encode(image)}
+               for i, (name, image) in enumerate(zip(names, images), 1)]
     caption = json.dumps(manual, ensure_ascii=False, indent=2)
     values = {"vgl": caption, "seed": seed, "steps": steps, "prefix": prefix,
               "negative_prompt": negative, "cfg": 2.0 if negative else 1.0}
     if size:
         values.update(width=size[0], height=size[1])
-    response = {"workflow_id": registry_id(len(images)), "values": values,
-                "uploads": uploads, "vgl_json": manual, "vgl_writer": source, "vgl_model": model,
-                "vgl_seconds": seconds, "seed": seed, "steps": steps}
-    if data.get("format", "legacy") == "legacy":
-        response["workflow"] = build_graph(names, caption, seed, steps, prefix, size=size, negative_prompt=negative)
-    elif data.get("format") != "registry":
-        raise ValueError("Invalid preparation format")
-    return response
+    return {"workflow_id": registry_id(len(images)), "values": values, "uploads": uploads,
+            "metadata": {"vgl_json": manual, "vgl_writer": source, "vgl_model": model,
+                         "vgl_seconds": seconds, "seed": seed, "steps": steps}}
+
+
+def write_vgl(data):
+    if not os.environ.get("GEMINI_API_KEY"):
+        raise RuntimeError("Gemini is not configured; use manual VGL")
+    try:
+        child = subprocess.run([sys.executable, str(Path(__file__).with_name("vgl_worker.py"))],
+                               input=json.dumps(data), capture_output=True,
+                               text=True, timeout=240, check=False)
+        result = json.loads(child.stdout)
+    except (ValueError, OSError, subprocess.TimeoutExpired):
+        raise RuntimeError("Gemini VGL writer failed or timed out") from None
+    if child.returncode or not isinstance(result, dict) or "error" in result or not result.get("json_instruction"):
+        raise RuntimeError(result.get("error", "Gemini VGL writer failed") if isinstance(result, dict) else "Gemini VGL writer failed")
+    return result
+
+
+def preprocess(inputs):
+    return prepare(inputs, write_vgl)
+
+
+def capabilities():
+    return {"manual_vgl": True, "gemini_configured": bool(os.environ.get("GEMINI_API_KEY"))}

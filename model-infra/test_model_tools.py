@@ -13,7 +13,7 @@ import gateway
 import pack_runtime
 import submission_keys
 
-class PantryTests(unittest.IsolatedAsyncioTestCase):
+class ModelManagerTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.old=(gateway.TOKEN,gateway.RECEIPTS,gateway.CLAIMS,submission_keys.CLAIMS)
@@ -49,7 +49,7 @@ class PantryTests(unittest.IsolatedAsyncioTestCase):
         gateway.TOKEN,gateway.RECEIPTS,gateway.CLAIMS,submission_keys.CLAIMS=self.old
         self.tmp.cleanup()
     async def prepare(self,name,model,auth=True):
-        r=await self.client.post("/freefield/prepare",json={"app":name,"models":model},
+        r=await self.client.post("/models/prepare",json={"app":name,"models":model},
             headers={"Authorization":"Bearer test"} if auth else {})
         return r.status,await r.json()
     async def test_unauthorized(self):
@@ -64,7 +64,7 @@ class PantryTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue((await self.prepare("b","b"))[1]["freed"])
         self.assertEqual(self.frees,1)
     async def test_inventory(self):
-        r=await self.client.get("/freefield/models",headers={"Authorization":"Bearer test"})
+        r=await self.client.get("/models/inventory",headers={"Authorization":"Bearer test"})
         self.assertEqual((await r.json())["folders"],{"checkpoints":["test.safetensors"]})
 
 class PackTests(unittest.TestCase):

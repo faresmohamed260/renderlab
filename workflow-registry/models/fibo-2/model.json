@@ -1,0 +1,11 @@
+{
+  "id": "fibo-2",
+  "name": "FIBO 2.0",
+  "pack": "fibo-2",
+  "workflows": ["fibo-generate", "fibo-edit-1", "fibo-edit-2", "fibo-edit-3", "fibo-edit-4"],
+  "preprocessor": "preparation.py",
+  "requirements": ["pillow", "bria-vgl==0.10.2", "litellm==1.112.0", "openai==3.62.2"],
+  "secrets": [
+    {"name": "renderlab-gemini", "key": "GEMINI_API_KEY", "enabled": true}
+  ]
+}

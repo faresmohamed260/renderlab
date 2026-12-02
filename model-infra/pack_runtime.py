@@ -64,7 +64,7 @@ def inspect_pack(pack, model_root, check_hub=False, token=None):
         status = "installed" if actual == expected else ("size_mismatch" if actual else "missing")
         result = {**m, "status": status, "bytes": actual, "expected_bytes": expected}
         if check_hub:
-            from freefield_hf import access
+            from huggingface_access import access
             result["access"] = access(m["repo"], m["file"], token or "", m["revision"])
         files.append(result)
     return {"pack": pack["pack"], "ready": all(f["status"] == "installed" for f in files), "files": files}

@@ -43,7 +43,7 @@ def execute(data):
         return params
     gateway._params = compatible_params
     trace = ModelTrace()
-    logger = logging.getLogger("studio.vgl.model")
+    logger = logging.getLogger("renderlab.vgl.model")
     logger.handlers[:] = [trace]
     logger.setLevel(logging.INFO)
     logger.propagate = False
@@ -86,7 +86,7 @@ def main():
     except Exception as exc:
         kind = type(exc).__name__
         messages = {
-            "AuthenticationError": "Gemini authentication failed. Check the local key.",
+            "AuthenticationError": "Gemini authentication failed. Check the configured Gemini secret.",
             "RateLimitError": "Gemini API quota or rate limit reached. Try again later.",
             "ContentFilteredError": "Gemini declined the VGL request.",
             "UnusableReplyError": "Gemini did not return valid VGL after the SDK retry.",

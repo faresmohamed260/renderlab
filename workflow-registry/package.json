@@ -1,9 +1,9 @@
 {
-  "name": "freefield",
+  "name": "renderlab-workflow-registry",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Open-source Higgsfield on ComfyUI: every app is one folder, every model is open weights.",
+  "description": "RenderLab declarative workflow registry and inference client.",
   "license": "MIT",
   "engines": {
     "node": ">=22.6.0"

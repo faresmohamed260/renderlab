@@ -5,7 +5,14 @@ import json
 import unittest
 from PIL import Image
 from unittest.mock import Mock
-from fibo_workflows import prepare, build_graph, decode, UNET, CLIP, VAE
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "model-infra"))
+from preparation_contract import load_processor, legacy_response
+processor = load_processor("fibo-2")
+decode, UNET, CLIP, VAE = processor.decode, processor.UNET, processor.CLIP, processor.VAE
+def prepare(data, writer=None):
+    return legacy_response(processor.prepare(data, writer), data.get("format","legacy"))
 
 def png(color, size=(128, 128), mode="RGB"):
     buf = io.BytesIO()

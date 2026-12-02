@@ -38,7 +38,7 @@ test("runner forwards stable idempotency key through official SDK",async()=>{
   let saw=false;
   const runner=new Runner({baseUrl:"https://gpu.example",token:"test",fetch:async(input,init)=>{
     const u=new URL(input instanceof Request?input.url:input.toString());
-    if(u.pathname==="/freefield/prepare")return new Response("",{status:404});
+    if(u.pathname==="/models/prepare")return new Response("",{status:404});
     if(u.pathname==="/api/v2/jobs"){
       const headers=new Headers(init?.headers ?? (input instanceof Request?input.headers:undefined));
       assert.equal(headers.get("Idempotency-Key"),"fixed-action");

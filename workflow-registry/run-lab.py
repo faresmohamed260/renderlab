@@ -2,6 +2,7 @@
 import argparse
 import json
 import uuid
+import sys
 import modal
 from pathlib import Path
 
@@ -9,7 +10,9 @@ p=argparse.ArgumentParser()
 p.add_argument("--only",nargs="+",help="Choose case IDs; default: all cases.")
 p.add_argument("--execute",action="store_true",help="Actually run paid GPU qualification.")
 args=p.parse_args()
-cases=json.loads((Path(__file__).resolve().parent/"lab"/"cases.json").read_text(encoding="utf-8"))["cases"]
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "model-infra"))
+from preparation_contract import qualification_cases
+cases=qualification_cases()
 if args.only and not set(args.only).issubset({c["id"] for c in cases}):
     raise SystemExit("Unknown qualification case")
 for c in cases:

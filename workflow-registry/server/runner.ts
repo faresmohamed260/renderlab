@@ -190,7 +190,7 @@ export function explainSubmitError(app: App, e: unknown, variant: Variant = "ful
   if (!lines.length) lines.push(err.message ?? "workflow rejected");
   if (missingModel) {
     const pack = variant === "lite" ? `${app.pack}-lite` : app.pack;
-    lines.push(`Download the "${pack}" pack first:  modal run infra/modal_app.py::download --pack ${pack}`);
+    lines.push(`Download the "${pack}" pack first:  python stage-pack.py ${pack} --execute`);
   }
   return `ComfyUI rejected the workflow:\n${lines.map((l) => `  ${l}`).join("\n")}`;
 }
@@ -200,7 +200,7 @@ export type RunnerOptions = {
   baseUrl?: string;
   /** Token the gateway expects; sent by the SDK as a bearer token. */
   token?: string;
-  /** Let draft apps run too (default: FREEFIELD_DRAFTS=1). Drafts have a workflow nobody has run on a GPU yet. */
+  /** Let draft apps run too (default: RENDERLAB_DRAFTS=1). Drafts have a workflow nobody has run on a GPU yet. */
   allowDrafts?: boolean;
   fetch?: typeof fetch;
 };
@@ -215,11 +215,11 @@ export class Runner {
   constructor(opts: RunnerOptions = {}) {
     this.baseUrl = (opts.baseUrl ?? process.env.COMFY_BASE_URL ?? "").replace(/\/$/, "");
     if (!this.baseUrl) throw new Error("Set COMFY_BASE_URL to the gateway URL");
-    this.token = opts.token ?? process.env.FREEFIELD_TOKEN ?? undefined;
-    this.allowDrafts = opts.allowDrafts ?? process.env.FREEFIELD_DRAFTS === "1";
+    this.token = opts.token ?? process.env.RENDERLAB_INFERENCE_TOKEN ?? undefined;
+    this.allowDrafts = opts.allowDrafts ?? process.env.RENDERLAB_DRAFTS === "1";
     process.env.COMFY_BASE_URL = this.baseUrl; // the SDK reads its base URL from the environment
     this.doFetch = opts.fetch ?? fetch;
-    this.comfy = new Comfy({ apiKey: this.token, clientInfo: "freefield", fetch: opts.fetch });
+    this.comfy = new Comfy({ apiKey: this.token, clientInfo: "renderlab", fetch: opts.fetch });
   }
 
   /**
@@ -229,7 +229,7 @@ export class Runner {
    * its own memory, so that is not an error.
    */
   async prepare(app: App, variant: Variant = "full"): Promise<{ freed: boolean; skipped?: boolean }> {
-    const res = await this.doFetch(`${this.baseUrl}/freefield/prepare`, {
+    const res = await this.doFetch(`${this.baseUrl}/models/prepare`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -238,14 +238,14 @@ export class Runner {
       body: JSON.stringify({ app: app.id, models: modelKey(app, variant) }),
     });
     if (res.status === 404 || res.status === 405) return { freed: false, skipped: true };
-    if (!res.ok) throw new Error(`gateway /freefield/prepare answered ${res.status}`);
+    if (!res.ok) throw new Error(`gateway /models/prepare answered ${res.status}`);
     return (await res.json()) as { freed: boolean };
   }
 
   async submit(app: App, rawValues: Values, presetId?: string, variant: Variant = "full", idempotencyKey?: string) {
     if (!app.workflowPath) throw new InputError(`${app.id} has no workflow yet`);
     if (app.status !== "ready" && !this.allowDrafts) {
-      throw new InputError(`${app.id} is a draft; set FREEFIELD_DRAFTS=1 (or pass --draft) to run it anyway`);
+      throw new InputError(`${app.id} is a draft; set RENDERLAB_DRAFTS=1 (or pass --draft) to run it anyway`);
     }
     const values = resolveValues(app, rawValues);
     await this.prepare(app, variant);

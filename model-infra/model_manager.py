@@ -4,7 +4,7 @@ A queue-idle guard protects active jobs. Only authenticated gateway routes call 
 import asyncio
 from aiohttp import ClientSession, web
 
-class Pantry:
+class ModelManager:
     """Remembers which models are on the GPU and clears it when an app needs others."""
 
     def __init__(self, session: ClientSession, url: str):
@@ -30,7 +30,7 @@ class Pantry:
 async def models(request: web.Request) -> web.Response:
     """The model files ComfyUI can see, by folder ({"diffusion_models": ["a.safetensors", ...], ...}): the studio marks
     the apps whose files are missing (a pod that downloaded only some packs). Read from ComfyUI's own /models lists."""
-    pantry: Pantry = request.app["pantry"]
+    pantry: ModelManager = request.app["model_manager"]
     out: dict[str, list[str]] = {}
     try:
         async with pantry.session.get(f"{pantry.url}/models") as r:
@@ -51,7 +51,7 @@ async def prepare(request):
             raise ValueError()
     except (ValueError, KeyError, TypeError):
         return web.json_response({"error": "expected {app, models}"}, status=400)
-    pantry = request.app["pantry"]
+    pantry = request.app["model_manager"]
     async with request.app["submit_lock"]:
         # Never unload while work is running or queued. This is an optimization,
         # not a scheduler: ComfyUI handles memory when a switch overlaps a job.
@@ -64,7 +64,7 @@ async def prepare(request):
 
 
 async def status(request):
-    pantry = request.app["pantry"]
+    pantry = request.app["model_manager"]
     async with pantry.session.get(f"{pantry.url}/system_stats") as res:
         res.raise_for_status()
         stats = await res.json()

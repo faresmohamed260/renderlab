@@ -30,7 +30,7 @@ export type Downloads = {
 };
 
 /** downloading: on its way; token/license: waits for the owner on Hugging Face; failed: tried and did not come;
- *  pack: never asked for (FREEFIELD_PACKS left it out). */
+ *  pack: never asked for (not staged). */
 export type Need =
   | { kind: "downloading"; pack: string }
   | { kind: "token" | "license"; pack: string; repos: string[] }
@@ -79,6 +79,6 @@ export function refusal(id: string, need: Need): string {
       + "(then Check again in the studio's Models panel)";
     case "failed": return `${id}: a model file did not download (${need.error ?? "see the log"}); the studio's Models panel tries again`;
     case "pack": return `${id} needs the ${need.pack} pack, which this backend has not downloaded: download it from the studio's `
-      + "Models panel, or add it to FREEFIELD_PACKS and restart";
+      + "model pack using the RenderLab operator tools";
   }
 }

@@ -51,7 +51,7 @@ for repo, revision in (custom_nodes(registry / "packs") if modal.is_local() else
 image = (
     image
     .add_local_file(str(root / "gateway.py"), "/opt/renderlab/gateway.py")
-    .add_local_file(str(root / "freefield_pantry.py"), "/opt/renderlab/freefield_pantry.py")
+    .add_local_file(str(root / "model_manager.py"), "/opt/renderlab/model_manager.py")
     .add_local_file(str(root / "submission_keys.py"), "/opt/renderlab/submission_keys.py")
     .add_local_file(str(root / "extra_model_paths.yaml"), f"{COMFY}/extra_model_paths.yaml")
 )
@@ -198,27 +198,43 @@ def stage_model(repo: str, filename: str, revision: str, folder: str = "checkpoi
     models.commit()
     return {"file": str(target), "bytes": target.stat().st_size}
 
-# CPU-only preparation, inside the same app. The Gemini key is never needed by GPU workers.
-# Enabled by default now that the operator has provisioned the secret; set 0 for manual-only.
-fibo_secrets = [secret]
-if os.environ.get("RENDERLAB_ENABLE_GEMINI", "1") == "1":
-    fibo_secrets.append(modal.Secret.from_name("renderlab-gemini", environment_name="main", required_keys=["GEMINI_API_KEY"]))
-fibo_cpu_image = (
+# Shared CPU preparation service. Dependencies and secret bindings are declared
+# in checked-in model definitions, never in browser requests.
+preparation_secrets = [secret]
+preparation_requirements = []
+if modal.is_local() or Path("/opt/renderlab/preparation_contract.py").is_file():
+    sys.path.insert(0, str(root) if modal.is_local() else "/opt/renderlab")
+    from preparation_contract import deployment_dependencies
+    preparation_requirements, declared_secrets = deployment_dependencies(registry if modal.is_local() else Path("/opt/renderlab/registry"))
+    for declared in declared_secrets:
+        if declared["enabled"]:
+            preparation_secrets.append(modal.Secret.from_name(declared["name"], environment_name="main",
+                                                                required_keys=[declared["key"]]))
+preparation_image = (
     modal.Image.debian_slim(python_version="3.12")
-    .pip_install("fastapi", "pillow", "bria-vgl==0.10.2", "litellm==1.112.0", "openai==3.62.2")
-    .add_local_file(str(root / "fibo_workflows.py"), "/opt/renderlab/fibo_workflows.py")
-    .add_local_file(str(root / "fibo_vgl_worker.py"), "/opt/renderlab/fibo_vgl_worker.py")
-    .add_local_file(str(root / "fibo_api.py"), "/opt/renderlab/fibo_api.py")
-    .add_local_dir(str(root.parent / "workflow-registry" / "apps"), "/opt/renderlab/registry-apps")
+    .pip_install("fastapi", *preparation_requirements)
+    .add_local_file(str(root / "preparation_contract.py"), "/opt/renderlab/preparation_contract.py")
+    .add_local_file(str(root / "preparation_api.py"), "/opt/renderlab/preparation_api.py")
+    .add_local_dir(str(registry / "apps"), "/opt/renderlab/registry/apps")
+    .add_local_dir(str(registry / "models"), "/opt/renderlab/registry/models", ignore=["**/__pycache__"])
 )
 
-@app.function(image=fibo_cpu_image, cpu=0.5, memory=2048, secrets=fibo_secrets,
+@app.function(image=preparation_image, cpu=0.5, memory=2048, secrets=preparation_secrets,
+              min_containers=0, max_containers=2, scaledown_window=15, timeout=300)
+@modal.asgi_app(label="renderlab-prepare", requires_proxy_auth=True)
+def prepare_workflow():
+    sys.path.insert(0, "/opt/renderlab")
+    from preparation_api import make_app
+    return make_app()
+
+# Temporary old endpoint, same image and dispatcher. No dedicated FIBO implementation.
+@app.function(image=preparation_image, cpu=0.5, memory=2048, secrets=preparation_secrets,
               min_containers=0, max_containers=2, scaledown_window=15, timeout=300)
 @modal.asgi_app(label="renderlab-fibo-prepare", requires_proxy_auth=True)
 def prepare_fibo():
     sys.path.insert(0, "/opt/renderlab")
-    from fibo_api import make_app
-    return make_app()
+    from preparation_api import make_app
+    return make_app(legacy_model_id="fibo-2")
 
 # Operator-only model management. No web endpoint or GPU is needed.
 # Optional gated repo credential: provision renderlab-huggingface (HF_TOKEN) explicitly.
@@ -229,7 +245,7 @@ pack_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("huggingface_hub[hf-xet]")
     .add_local_file(str(root / "pack_runtime.py"), "/opt/renderlab/pack_runtime.py")
-    .add_local_file(str(root / "freefield_hf.py"), "/opt/renderlab/freefield_hf.py")
+    .add_local_file(str(root / "huggingface_access.py"), "/opt/renderlab/huggingface_access.py")
     .add_local_dir(str(registry / "packs"), "/opt/renderlab/packs")
 )
 
@@ -254,7 +270,9 @@ def download_pack(pack: str):
 lab_volume = modal.Volume.from_name("renderlab-lab", create_if_missing=True, environment_name="main")
 lab_image = (
     image
-    .add_local_dir(str(registry / "apps"), "/opt/renderlab/apps")
+    .add_local_dir(str(registry / "apps"), "/opt/renderlab/registry/apps")
+    .add_local_dir(str(registry / "models"), "/opt/renderlab/registry/models", ignore=["**/__pycache__"])
+    .add_local_file(str(root / "preparation_contract.py"), "/opt/renderlab/preparation_contract.py")
     .add_local_dir(str(registry / "packs"), "/opt/renderlab/packs")
     .add_local_dir(str(registry / "lab"), "/opt/renderlab/lab", ignore=["results"])
     .add_local_file(str(root / "pack_runtime.py"), "/opt/renderlab/pack_runtime.py")
@@ -275,8 +293,9 @@ def qualify(run_id: str, only: list[str] | None = None):
     dest = Path("/lab", run_id)
     if dest.exists():
         raise ValueError("Run ID already exists")
-    apps_dir = Path("/opt/renderlab/apps")
-    cases = json.loads(Path("/opt/renderlab/lab/cases.json").read_text(encoding="utf-8"))["cases"]
+    from preparation_contract import qualification_cases
+    apps_dir = Path("/opt/renderlab/registry/apps")
+    cases = qualification_cases()
     if only is not None:
         if not set(only).issubset({c["id"] for c in cases}):
             raise ValueError("Unknown qualification case")
@@ -308,7 +327,7 @@ def qualify(run_id: str, only: list[str] | None = None):
             try:
                 wait_http("http://127.0.0.1:8188/system_stats", proc)
                 lab = Lab("http://127.0.0.1:8188", work/"input", work/"output", dest,
-                    apps_dir=apps_dir, assets_dir=Path("/opt/renderlab/lab/assets"),
+                    apps_dir=apps_dir, assets_dir=Path("/opt/renderlab/registry/models"),
                     on_case_done=lab_volume.commit, comfy_pid=proc.pid, comfy_log=log)
                 results = lab.run_all(in_run_order(cases))
                 lab_volume.commit()
