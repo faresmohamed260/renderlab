@@ -10,10 +10,11 @@ Only model infrastructure. No frontend, billing, auth/accounts, Supabase, R2, or
 - Operator-only pinned model staging; no large model packs downloaded by default.
 - API v2 supports submit, poll, cancel and SSE. Keep bearer token server-side.
 - State records and output bytes are separate from the ComfyUI process-local execution queue.
-  Completed-job receipts are captured by a lightweight in-container observer and stored on the state volume;
+  Completed-job receipts are captured by the native in-container Modal hold and stored on the state volume;
   direct job-ID lookup and output download after GPU recycle passed. Volume commits run every 20 seconds.
-  Active jobs are not durable across GPU failure or shutdown. Keep a trusted client polling or streaming
-  while long jobs run; the observer does not prevent idle shutdown. No multi-GPU routing.
+  Each accepted job spawns a native Modal hold method in the same single-GPU container.
+  The hold is an active Modal input and records completion even if the browser closes. It never resubmits a render.
+  GPU crashes, forced termination, redeploys and the 23-hour hold limit can still interrupt active jobs. No multi-GPU routing.
   Modal native proxy authentication rejects unauthenticated traffic before reaching
   the GPU. A dedicated Modal proxy token must be supplied by a trusted client. Spend limits are pending.
 
@@ -25,3 +26,9 @@ Provision `renderlab-inference-auth` with key `RENDERLAB_INFERENCE_TOKEN` using 
 Do not place secret values in this repository. See THIRD_PARTY_LICENSE.
 
 See QUALIFICATION.md for observed tests and remaining durability limitations. Stage new models before starting the GPU, or allow the idle GPU to recycle so it sees the new volume state. After enabling edge auth, both Modal-Key / Modal-Secret and the existing gateway Authorization bearer are required. Store the Modal proxy headers in a private JSON file outside the repository and pass its path to the smoke tests with --proxy-secret-file.
+
+## Submission contract
+
+All POST /api/v2/jobs requests require a unique Idempotency-Key (1-200 characters). The trusted client must keep the same key for retries of one user action. A durable claim is committed to the existing state volume before sending the workflow to ComfyUI. Key reuse returns HTTP 422 idempotency_key_reuse, with the original job_id when known. If submission status is uncertain, the key remains claimed: do not create another key automatically. A new intentional generation uses a new key. Claims and receipts currently have no automatic expiry; no render retry or scheduled monitor is added. A maximum of 16 active holds is admitted per worker. The endpoint URL is unchanged; the Python Modal handle is now Inference().serve rather than a standalone serve function.
+
+The lifecycle regression script validate_unattended.py submits a real long test render, verifies duplicate rejection, disconnects, then can verify original output and duplicate rejection after scale-down. It incurs GPU compute charges. See QUALIFICATION.md for actual results.
