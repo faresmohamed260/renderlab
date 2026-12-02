@@ -1,0 +1,23 @@
+# RenderLab inference infrastructure
+
+Based on Freefield (MIT), upstream commit b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb.
+Only model infrastructure. No frontend, billing, auth/accounts, Supabase, R2, or job dispatcher.
+
+- Modal single on-demand A10G GPU, minimum 0 / maximum 1, 120-second idle window.
+- Pinned ComfyUI and official Comfy API Proxy 0.1.6.
+- Freefield-derived bearer-token HTTP forwarding with streaming and HTTPS link rewriting.
+- Model volume `renderlab-models`; input/output and proxy SQLite volume `renderlab-inference-state`.
+- Operator-only pinned model staging; no large model packs downloaded by default.
+- API v2 supports submit, poll, cancel and SSE. Keep bearer token server-side.
+- State records and output bytes are separate from the ComfyUI process-local execution queue.
+  Active jobs are not durable across GPU failure or shutdown; status and completed output recovery
+  must be tested, not assumed. Keep a client polling while jobs are active. No multi-GPU routing.
+  The public Modal endpoint can incur cold-start costs even for rejected requests; production
+  perimeter protection and spend limits are pending.
+
+Deploy (from repository root, explicitly authenticated to intended workspace):
+```
+python -m modal deploy model-infra/modal_app.py --env main
+```
+Provision `renderlab-inference-auth` with key `RENDERLAB_INFERENCE_TOKEN` using a secret manager.
+Do not place secret values in this repository. See THIRD_PARTY_LICENSE.
