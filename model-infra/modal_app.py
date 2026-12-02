@@ -182,9 +182,9 @@ def stage_model(repo: str, filename: str, revision: str, folder: str = "checkpoi
     return {"file": str(target), "bytes": target.stat().st_size}
 
 # CPU-only preparation, inside the same app. The Gemini key is never needed by GPU workers.
-# Operator explicitly enables the secret after creating it in the Modal dashboard.
+# Enabled by default now that the operator has provisioned the secret; set 0 for manual-only.
 fibo_secrets = [secret]
-if os.environ.get("RENDERLAB_ENABLE_GEMINI") == "1":
+if os.environ.get("RENDERLAB_ENABLE_GEMINI", "1") == "1":
     fibo_secrets.append(modal.Secret.from_name("renderlab-gemini", environment_name="main", required_keys=["GEMINI_API_KEY"]))
 fibo_cpu_image = (
     modal.Image.debian_slim(python_version="3.12")
