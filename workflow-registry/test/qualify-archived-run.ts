@@ -28,8 +28,19 @@ let phase="preparation";
 try{
   const preflight=await protectedFetch(required("RENDERLAB_PREP_URL"),credentials)(required("RENDERLAB_PREP_URL")+"/health",{signal:AbortSignal.timeout(60000)});
   if(!preflight.ok){
-    let appDenied=false;try{appDenied=(await preflight.json())?.error==="unauthorized";}catch{}
-    console.log("Preparation preflight:",preflight.status,appDenied?"RenderLab bearer rejected":"Proxy or upstream rejected");
+    function classify(body:string) {
+      try { if(JSON.parse(body)?.error==="unauthorized") return "RenderLab bearer rejected"; } catch {}
+      if(/missing credentials/i.test(body))return "Modal reports missing credentials";
+      if(/invalid credentials|invalid proxy token|invalid token|incorrect secret/i.test(body))return "Modal reports invalid credentials";
+      if(/environment|permission|not authorized|not allowed/i.test(body))return "Modal reports permission or environment denial";
+      return "Unclassified edge rejection";
+    }
+    console.log("Preparation preflight:",preflight.status,classify(await preflight.text()));
+    console.log("Proxy credential format:",credentials.modalKey.startsWith("wk-"),credentials.modalSecret.startsWith("ws-"),"whitespace:",credentials.modalKey!==credentials.modalKey.trim()||credentials.modalSecret!==credentials.modalSecret.trim());
+    // Same protected endpoint, same proxy pair; intentionally omit the app bearer
+    // to distinguish proxy authorization from application authorization.
+    const edge=await fetch(required("RENDERLAB_PREP_URL")+"/health",{headers:{"Modal-Key":credentials.modalKey,"Modal-Secret":credentials.modalSecret},redirect:"error",signal:AbortSignal.timeout(60000)});
+    console.log("Proxy-only diagnostic:",edge.status,classify(await edge.text()));
     throw new Error("Workflow preparation failed: HTTP "+preflight.status);
   }
   console.log("PASS: preparation authentication preflight");
