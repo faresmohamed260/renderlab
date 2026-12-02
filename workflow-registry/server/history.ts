@@ -39,6 +39,7 @@ export type Entry = {
   /** the visitor who started it, on a hosted demo; never sent to the browser */
   owner: string;
   actionHash?: string;
+  deleted?: boolean;
   /** "lite" when it ran the lite version (lite/README.md); absent for the full one */
   variant?: "lite";
 };
@@ -67,6 +68,7 @@ export type OriginalMedia = FileValue & {id:string; kind:"image"|"video"|"audio"
 export type StartOptions = { actionKey?: string; originals?: readonly OriginalMedia[] };
 
 export type HistoryOptions = {
+  checkpoint?: () => void;
   onContact?: () => void;
   appInfo?: (appId: string) => AppInfo | undefined;
   /** The raw event stream of a job, read without the SDK (see Meter). Absent: job.events() is used. */
@@ -218,6 +220,7 @@ export class History {
   private removed = new Set<string>();
   private deleting = new Set<string>();
   private media: MediaStore;
+  private checkpoint: () => void;
 
   readonly dir: string;
   private onContact: () => void;
@@ -227,6 +230,7 @@ export class History {
 
   constructor(dir: string, media: MediaStore, opts: HistoryOptions = {}) {
     this.media = media;
+    this.checkpoint = opts.checkpoint ?? (() => {});
     this.dir = dir;
     this.onContact = opts.onContact ?? (() => {});
     this.appInfo = opts.appInfo ?? (() => undefined);
@@ -486,6 +490,16 @@ export class History {
     }
   }
 
+  /** Reattach only to a known accepted job. Caller resolves the durable submission claim. */
+  async recover(id: string, owner: string, job: JobLike) {
+    const entry = this.read(id, owner);
+    if (!owner?.trim() || !entry || entry.deleted || entry.status === "deleting" || this.live.has(id)) throw new Error("Run cannot be recovered");
+    if (entry.job && entry.job !== job.id) throw new Error("Job identity mismatch");
+    if (entry.status === "succeeded" || entry.status === "failed" || entry.status === "canceled") return this.view(entry);
+    await this.follow(entry,job);
+    return this.get(id,owner);
+  }
+
   async cancel(id: string, owner: string): Promise<boolean> {
     if (!owner?.trim()) return false;
     const entry = this.read(id, owner);
@@ -508,7 +522,13 @@ export class History {
       entry.status = "deleting";
       this.save(entry);
       await this.media.removeRun(id);
-      rmSync(join(this.dir, id), { recursive: true, force: true });
+      // Keep only an invisible action tombstone so a deleted action cannot be resurrected.
+      entry.deleted = true;
+      entry.values = {};
+      entry.inputs = [];
+      entry.outputs = [];
+      entry.error = null;
+      this.save(entry);
       this.removed.add(id);
       return true;
     } finally {
@@ -590,5 +610,6 @@ export class History {
     const tmp = join(folder, "meta.json.tmp");
     writeFileSync(tmp, JSON.stringify(entry, null, 2) + "\n");
     renameSync(tmp, join(folder, "meta.json"));
+    this.checkpoint();
   }
 }

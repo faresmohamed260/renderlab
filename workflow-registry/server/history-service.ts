@@ -1,0 +1,95 @@
+/** Native Modal CPU history entrypoint, using the existing SDK and History.
+ * One writer; no public HTTP or browser-supplied identity.
+ * Parent commits the volume synchronously before acknowledging state transitions.
+ */
+import {readSync,writeSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {RenderLabRunner,type Prepared} from "../renderlab.ts";
+import {R2MediaStore} from "./media-storage.ts";
+import type {OriginalMedia} from "./history.ts";
+let pending=Buffer.alloc(0);
+function line():string {
+  const chunks:Buffer[]=[];
+  for(;;){
+    const newline=pending.indexOf(10);
+    if(newline>=0){chunks.push(pending.subarray(0,newline));pending=pending.subarray(newline+1);return Buffer.concat(chunks).toString("utf8");}
+    if(pending.length)chunks.push(pending);
+    const buf=Buffer.allocUnsafe(65536), n=readSync(0,buf,0,buf.length,null);
+    if(!n)throw new Error("History control pipe closed");
+    pending=buf.subarray(0,n);
+  }
+}
+const emit=(value:unknown)=>writeSync(1,JSON.stringify(value)+"\n");
+async function reply(value:unknown){
+  await new Promise<void>((resolve,reject)=>process.stdout.write(JSON.stringify(value)+"\n",e=>e?reject(e):resolve()));
+}
+function checkpoint(){emit({checkpoint:true});if(line()!=="committed")throw new Error("Durable checkpoint failed");}
+function required(name:string){const v=process.env[name];if(!v)throw new Error("Missing service configuration");return v;}
+async function main(){
+  const request=JSON.parse(line());
+  const owner=request.owner;
+  if(typeof owner!=="string"||!owner.trim()||owner.length>200)throw new Error("Trusted owner required");
+  const runner=new RenderLabRunner(required("RENDERLAB_GPU_URL"),required("RENDERLAB_PREP_URL"),{
+    token:required("RENDERLAB_INFERENCE_TOKEN"),modalKey:required("MODAL_KEY"),modalSecret:required("MODAL_SECRET")});
+  const history=runner.createHistory(required("RENDERLAB_HISTORY_DIR"),R2MediaStore.fromEnv(),checkpoint);
+  const action=request.action;
+  if(action==="list")return history.list(undefined,300,owner);
+  if(action==="get")return history.get(request.id,owner);
+  if(action==="file"){
+    const file=await history.file(request.id,request.file,owner);
+    return file?{data_base64:Buffer.from(file.bytes).toString("base64"),content_type:file.contentType}:null;
+  }
+  if(action==="delete"){
+    // Refuse ambiguous and incomplete runs. A verified terminal run alone is eligible.
+    const entry=history.get(request.id,owner);
+    if(entry&&!["succeeded","failed","canceled"].includes(entry.status))throw new Error("Resolve outstanding job before deletion");
+    return history.remove(request.id,owner);
+  }
+  if(typeof request.key!=="string"||!request.key||request.key.length>200)throw new Error("Stable action key required");
+  // Owner-scoped gateway key; Python uses the same hash to resolve existing claims.
+  const key=createHash("sha256").update(JSON.stringify([owner,request.key])).digest("hex");
+  const existing=history.findAction(owner,key);
+  if(action==="recover"){
+    if(!existing)return null;
+    if(["succeeded","failed","canceled"].includes(existing.status))return existing;
+    if(typeof request.job_id!=="string")return existing;
+    return history.recover(existing.id,owner,await runner.jobs().get(request.job_id));
+  }
+  if(action!=="run")throw new Error("Unknown history action");
+  if(existing)return existing;
+  const originals:OriginalMedia[]=[];
+  for(const item of request.originals??[]){
+    let bytes:Uint8Array, type:string;
+    if(item.source){
+      const file=await history.file(item.source.run,item.source.file,owner);
+      if(!file)throw new Error("Owned source media not found");
+      bytes=file.bytes; type=file.contentType;
+    }else{
+      bytes=Buffer.from(item.data_base64??"","base64");type=item.type;
+    }
+    originals.push({id:item.id,kind:item.kind,name:item.name,bytes,type});
+  }
+  // Trusted server supplies model inputs; optional explicit source bindings inject
+  // original bytes from R2 before the existing model-specific CPU preparation.
+  let prep:Prepared;
+  if(request.prepared)prep=request.prepared;
+  else{
+    const inputs=structuredClone(request.inputs??{});
+    for(const binding of request.bindings??[]){
+      const original=originals.find(o=>o.id===binding.original_id);
+      if(!original)throw new Error("Unknown original binding");
+      if(!/^[a-z][a-z0-9_]*$/.test(binding.field)||["constructor","prototype","__proto__"].includes(binding.field))throw new Error("Invalid source binding");
+      const data=Buffer.from(original.bytes).toString("base64");
+      if(binding.index===undefined)inputs[binding.field]=data;
+      else {
+        if(!Number.isInteger(binding.index)||binding.index<0||binding.index>31)throw new Error("Invalid source binding index");
+        const list=inputs[binding.field]??=[];
+        if(!Array.isArray(list))throw new Error("Source binding requires list");
+        list[binding.index]=data;
+      }
+    }
+    prep=await runner.prepare(request.model_id,inputs);
+  }
+  return runner.runPreparedArchived(history,prep,owner,key,originals);
+}
+try{await reply({result:await main()});}catch{await reply({error:"History action failed; inspect durable state before retry"});process.exitCode=1;}

@@ -167,3 +167,40 @@ test("shared runner fails closed after ambiguous submission and does not resend"
     assert.equal(calls,1);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+
+test("durable checkpoint failure prevents submission and deleted actions cannot resurrect",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    let commits=0, submits=0, fail=true;
+    const runner=Object.create(RenderLabRunner.prototype) as RenderLabRunner;
+    runner.submit=async()=>{submits++;assert.ok(commits>=2);return job() as any;};
+    const history=new History(dir,store,{checkpoint:()=>{commits++;if(fail)throw new Error("commit failed");}});
+    await assert.rejects(runner.runArchived(history,app.id,values,"alice","first"),/commit failed/);
+    assert.equal(submits,0);assert.equal(store.objects.size,0);
+    fail=false;
+    const completed=await runner.runArchived(history,app.id,values,"alice","second");
+    assert.equal(completed?.status,"succeeded");assert.equal(submits,1);
+    assert.equal(await history.remove(completed!.id,"alice"),true);
+    const reloaded=new History(dir,store);
+    assert.equal(reloaded.get(completed!.id,"alice"),null);
+    await assert.rejects(runner.runArchived(reloaded,app.id,values,"alice","second"),/Action already recorded/);
+    assert.equal(submits,1);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("durable history recovers a known accepted job after an ambiguous submission",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const runner=Object.create(RenderLabRunner.prototype) as RenderLabRunner;
+    let calls=0;runner.submit=async()=>{calls++;throw new Error("connection interrupted");};
+    const history=new History(dir,store);
+    const entry=await runner.runArchived(history,app.id,values,"alice","uncertain");
+    assert.equal(entry?.status,"lost");assert.equal(calls,1);
+    const reopened=new History(dir,store);
+    await assert.rejects(reopened.recover(entry!.id,"bob",job("accepted-job")),/cannot be recovered/);
+    const recovered=await reopened.recover(entry!.id,"alice",job("accepted-job"));
+    assert.equal(recovered?.status,"succeeded");assert.equal(recovered?.job,"accepted-job");
+    assert.equal(calls,1);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
