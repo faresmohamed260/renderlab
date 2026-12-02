@@ -1,0 +1,121 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync,readdirSync,readFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {History,type JobLike} from "../server/history.ts";
+import {R2MediaStore,type MediaStore} from "../server/media-storage.ts";
+import {loadRegistry} from "../server/registry.ts";
+const app=loadRegistry().apps.find(a=>a.id==="fibo-edit-1")!;
+const image=new Uint8Array([137,80,78,71,1,2,3]);
+const result=new Uint8Array([137,80,78,71,4,5,6]);
+const values={vgl:"test",image_1:{bytes:image,name:"reference.png",type:"image/png"}};
+class MemoryMedia implements MediaStore {
+  objects=new Map<string,{bytes:Uint8Array;contentType:string}>();
+  failOutput=false;
+  failDelete=false;
+  reads=0;
+  async put(run:string,file:string,bytes:Uint8Array,contentType:string){
+    if(this.failOutput&&file.startsWith("out-"))throw new Error("storage unavailable");
+    this.objects.set(run+"/"+file,{bytes:bytes.slice(),contentType});
+  }
+  async get(run:string,file:string){
+    this.reads++;
+    const v=this.objects.get(run+"/"+file);if(!v)throw new Error("not found");return v;
+  }
+  async removeRun(run:string){
+    if(this.failDelete)throw new Error("storage unavailable");
+    for(const k of this.objects.keys())if(k.startsWith(run+"/"))this.objects.delete(k);
+  }
+}
+function job(id="gpu-job"):JobLike{
+  const now=new Date();
+  return {
+    id,status:"succeeded",startedAt:now,completedAt:now,
+    outputs:[{name:"result.png",type:"image",nodeId:"8",contentType:"image/png",toBytes:async()=>result}],
+    error:null,wait:async()=>{},cancel:async()=>{},async *events(){}
+  };
+}
+test("history saves input/output bytes separately, isolates owners, and deletes the run only",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const history=new History(dir,store);
+    await assert.rejects(history.start(app,values,undefined,""));
+    const entry=await history.start(app,values,undefined,"alice");
+    assert.equal(await history.remove(entry.id,"alice"),false);
+    assert.equal(store.objects.size,1);
+    const completed=await history.follow(entry,job());
+    assert.equal(completed.status,"succeeded");assert.equal(store.objects.size,2);
+    assert.deepEqual(readdirSync(join(dir,entry.id)),["meta.json"]);
+    const disk=JSON.parse(readFileSync(join(dir,entry.id,"meta.json"),"utf8"));
+    assert.equal(disk.job,"gpu-job");assert.equal(disk.owner,"alice");
+    const reloaded=new History(dir,store);
+    assert.equal(reloaded.get(entry.id,"bob"),null);
+    assert.equal(reloaded.get(entry.id,undefined as unknown as string),null);
+    assert.equal(reloaded.list(undefined,300,"bob").length,0);
+    assert.equal(await reloaded.file(entry.id,"out-01.png","bob"),null);
+    assert.equal(await reloaded.file(entry.id,"../meta.json","alice"),null);
+    assert.equal(store.reads,0);
+    assert.deepEqual((await reloaded.file(entry.id,"out-01.png","alice"))?.bytes,result);
+    assert.equal(await reloaded.remove(entry.id,"bob"),false);
+    const other=await reloaded.start(app,values,undefined,"bob");
+    assert.equal(await reloaded.remove(entry.id,"alice"),true);
+    assert.equal(reloaded.get(entry.id,"alice"),null);
+    assert.equal(store.objects.size,1);
+    assert.ok(store.objects.has(other.id+"/input-image_1.png"));
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("failed archive remains recoverable from the existing GPU job",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const history=new History(dir,store);const entry=await history.start(app,values,undefined,"alice");
+    store.failOutput=true;
+    assert.equal((await history.follow(entry,job())).status,"archive_pending");
+    assert.equal(history.get(entry.id,"alice")?.outputs.length,0);
+    store.failOutput=false;
+    const restarted=new History(dir,store);
+    let recovered=0;
+    restarted.resume(async(id)=>{assert.equal(id,"gpu-job");recovered++;return job(id);});
+    for(let i=0;i<50&&restarted.get(entry.id,"alice")?.status!=="succeeded";i++)await new Promise(r=>setTimeout(r,10));
+    assert.equal(restarted.get(entry.id,"alice")?.status,"succeeded");
+    assert.equal(recovered,1);
+    assert.equal(store.objects.size,2);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("failed deletion hides the run and can be retried after restart",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const history=new History(dir,store);const entry=await history.start(app,values,undefined,"alice");
+    await history.follow(entry,job());store.failDelete=true;
+    await assert.rejects(history.remove(entry.id,"alice"));
+    assert.equal(history.get(entry.id,"alice"),null);assert.equal(await history.file(entry.id,"out-01.png","alice"),null);
+    store.failDelete=false;const restarted=new History(dir,store);
+    assert.equal(await restarted.remove(entry.id,"bob"),false);
+    assert.equal(await restarted.remove(entry.id,"alice"),true);assert.equal(store.objects.size,0);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("R2 adapter verifies bytes, restricts paths and deletes only the selected run",async()=>{
+  const objects=new Map<string,any>();let corrupt=false;
+  const fake={async send(cmd:any){
+    const i=cmd.input;assert.equal(i.Bucket,"renderlab-media");
+    switch(cmd.constructor.name){
+      case "PutObjectCommand":objects.set(i.Key,{...i,Body:Uint8Array.from(i.Body)});return {};
+      case "GetObjectCommand":{const o=objects.get(i.Key);if(!o)throw new Error("not found");
+        return {Metadata:o.Metadata,ContentType:o.ContentType,Body:{transformToByteArray:async()=>corrupt?new Uint8Array([0]):o.Body}};}
+      case "ListObjectsV2Command":return {Contents:[...objects.keys()].filter(k=>k.startsWith(i.Prefix)).map(Key=>({Key})),IsTruncated:false};
+      case "DeleteObjectCommand":objects.delete(i.Key);return {};
+      default:throw new Error("unexpected command");
+    }
+  }};
+  const store=new R2MediaStore(fake as any,"renderlab-media");
+  const run="20261202-123456789-abcd";const other="20261202-123456789-bcde";
+  await store.put(run,"out-01.png",result,"image/png");
+  await store.put(other,"out-01.png",image,"image/png");
+  assert.deepEqual((await store.get(run,"out-01.png")).bytes,result);
+  await assert.rejects(store.put(run,"../escape.png",result,"image/png"));
+  await assert.rejects(store.removeRun("../escape"));
+  corrupt=true;await assert.rejects(store.put(run,"out-02.png",result,"image/png"),/checksum/);
+  corrupt=false;await store.removeRun(run);
+  assert.equal(objects.size,1);
+  assert.deepEqual((await store.get(other,"out-01.png")).bytes,image);
+});
