@@ -1,1 +1,22 @@
-{"variants":{}}
+{
+  "variants": {
+    "fibo2_edit_turbo_bf16.safetensors": {
+      "repo": "Comfy-Org/Fibo-2.0",
+      "file": "diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors",
+      "gb": 8.408562474,
+      "license": "cc-by-nc-4.0",
+      "format": "int8-convrot",
+      "source": "official",
+      "gated": false
+    },
+    "qwen3vl_4b_bf16.safetensors": {
+      "repo": "Comfy-Org/Fibo-2.0",
+      "file": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+      "gb": 4.85855924,
+      "license": "cc-by-nc-4.0",
+      "format": "int8-convrot",
+      "source": "official",
+      "gated": false
+    }
+  }
+}

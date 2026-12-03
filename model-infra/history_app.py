@@ -26,6 +26,7 @@ image = (
     .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
     .add_local_dir(root / "server", "/registry/server")
     .add_local_dir(root / "apps", "/registry/apps")
+    .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
 secrets = [

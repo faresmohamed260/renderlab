@@ -408,6 +408,7 @@ lab_image = (
     .add_local_file(str(root / "preparation_contract.py"), "/opt/renderlab/preparation_contract.py")
     .add_local_dir(str(registry / "packs"), "/opt/renderlab/packs")
     .add_local_dir(str(registry / "lab"), "/opt/renderlab/lab", ignore=["results"])
+    .add_local_dir(str(registry / "lite"), "/opt/renderlab/registry/lite")
     .add_local_file(str(root / "pack_runtime.py"), "/opt/renderlab/pack_runtime.py")
 )
 

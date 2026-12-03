@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import {loadRegistry,modelKey} from "../server/registry.ts";
 import {applyInputs,resolveValues,Runner, type Values} from "../server/runner.ts";
 import {protectedFetch,RenderLabRunner} from "../renderlab.ts";
-import {hasLite,loadLite,modelsFor,renames} from "../server/variants.ts";
+import {hasLite,loadLite,modelsFor,renames,resolveVariant} from "../server/variants.ts";
 const {apps,problems}=loadRegistry();
 test("all registered models validate with separate pack identities",()=> {
   assert.deepEqual(problems,[]);
@@ -70,7 +70,7 @@ test("runner forwards stable idempotency key through official SDK",async()=>{
 test("lite selection requires a reviewed mapping and swaps only declared weights",async()=>{
   const bridge=Object.create(RenderLabRunner.prototype) as any;
   bridge.runner={submit:async()=>{throw new Error("should not submit")}};
-  await assert.rejects(bridge.submit("fibo-generate",{},"stable",undefined,"lite"),/No reviewed lite/);
+  await assert.rejects(bridge.submit("birefnet-remove-background",{},"stable",undefined,"lite"),/No reviewed lite/);
   const dir=mkdtempSync(join(tmpdir(),"renderlab-lite-"));
   try{
     mkdirSync(join(dir,"lite"));
@@ -86,4 +86,19 @@ test("lite selection requires a reviewed mapping and swaps only declared weights
       repo:"Example/Model",file:"../bad.safetensors",gb:0.5,format:"fp8",source:"official"}}}));
     assert.throws(()=>loadLite(dir),/Invalid reviewed/);
   }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("FIBO default preserves INT8, explicit full selects BF16",()=>{
+  const app=apps.find(a=>a.id==="fibo-generate")!;
+  assert.equal(resolveVariant(app),"lite");
+  assert.equal(resolveVariant(app,"full"),"full");
+  assert.equal(resolveVariant(apps.find(a=>a.id==="birefnet-remove-background")!),"full");
+  const full=modelsFor(app,"full").map(m=>m.file);
+  const lite=modelsFor(app,"lite").map(m=>m.file);
+  assert.ok(full.includes("diffusion_models/fibo2_edit_turbo_bf16.safetensors"));
+  assert.ok(lite.includes("diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors"));
+  assert.ok(lite.includes("text_encoders/qwen3vl_4b_int8_convrot.safetensors"));
+  assert.ok(full.includes("vae/flux2-vae.safetensors")&&lite.includes("vae/flux2-vae.safetensors"));
+  assert.notEqual(modelKey(app,"full"),modelKey(app,"lite"));
+  assert.equal(modelKey(app),modelKey(app,"lite"));
 });

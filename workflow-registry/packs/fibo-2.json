@@ -7,16 +7,16 @@
     "fibo-edit-4",
     "fibo-generate"
   ],
-  "download_gb": 13.6,
+  "download_gb": 25.66,
   "needs_hf_token": false,
   "custom_nodes": [],
   "models": [
     {
       "repo": "Comfy-Org/Fibo-2.0",
-      "file": "diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors",
+      "file": "diffusion_models/fibo2_edit_turbo_bf16.safetensors",
       "dir": "diffusion_models",
-      "gb": 8.408562474,
-      "name": "fibo2_edit_turbo_int8_convrot.safetensors",
+      "gb": 16.452934194,
+      "name": "fibo2_edit_turbo_bf16.safetensors",
       "gated": false,
       "license": "cc-by-nc-4.0",
       "used_by": [
@@ -30,10 +30,10 @@
     },
     {
       "repo": "Comfy-Org/Fibo-2.0",
-      "file": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+      "file": "text_encoders/qwen3vl_4b_bf16.safetensors",
       "dir": "text_encoders",
-      "gb": 4.85855924,
-      "name": "qwen3vl_4b_int8_convrot.safetensors",
+      "gb": 8.875719384,
+      "name": "qwen3vl_4b_bf16.safetensors",
       "gated": false,
       "license": "cc-by-nc-4.0",
       "used_by": [

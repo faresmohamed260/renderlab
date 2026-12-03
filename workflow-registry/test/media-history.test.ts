@@ -158,6 +158,7 @@ test("shared runner archives original inputs before submission and preserves act
     const originals=[{id:"source",kind:"image" as const,bytes:image,name:"source.png",type:"image/png"}];
     const completed=await runner.runPreparedArchived(history,prep,"alice","stable-action",originals);
     assert.equal(completed?.status,"succeeded");
+    assert.equal(completed?.variant,"lite");
     assert.equal(calls,1);
     const reopened=new History(dir,store);
     const duplicate=await runner.runPreparedArchived(reopened,prep,"alice","stable-action",originals);

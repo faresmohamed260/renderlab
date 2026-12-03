@@ -26,7 +26,8 @@ def add_run(doc, run_id, meta, rows):
                         "status": row["status"], "seconds": row.get("seconds"),
                         "peak_vram_gb": row.get("peak_vram_gb"),
                         "offloaded": row.get("offloaded"),
-                        "error": row.get("error")}
+                        "error": row.get("error"),
+                        **({"bound_weights":row["bound_weights"]} if row.get("bound_weights") else {})}
     return doc
 
 

@@ -3,7 +3,7 @@
 // Hugging Face token, download a pack, try again). The gateway knows (infra/gateway.py, /freefield/downloads); Modal
 // is never asked, since it has every pack and asking would wake a GPU.
 import type { App, Model } from "./registry.ts";
-import { modelsFor, type Variant } from "./variants.ts";
+import { modelsFor, resolveVariant, type Variant } from "./variants.ts";
 
 export type Failure = {
   repo: string; file: string; gated: boolean;
@@ -19,12 +19,12 @@ export type PackState = { gb: number; files: number; missing: number; missing_gb
 export type Downloads = {
   enabled: boolean;
   packs: Record<string, PackState>;
-  /** dir/name of a file → why it is not there (only files still missing) */
+  /** dir/name of a file â†’ why it is not there (only files still missing) */
   failed: Record<string, Failure>;
   job: Job | null;
   queued: string[];
   free_gb: number;
-  /** gated repo → its license's name */
+  /** gated repo â†’ its license's name */
   licenses: Record<string, string | null>;
   token: { source: "studio" | "env" | "login" | null; problem: string | null; can_save: boolean };
 };
@@ -42,8 +42,9 @@ const uniq = <T>(xs: T[]) => [...new Set(xs)];
 
 /** Why `app` cannot run on this backend yet, or null when it can (or when nobody can tell: files === null). The lite
  *  version asks for its own pack (packs/<pack>-lite.json), which has the lite copies and the files they share. */
-export function needOf(app: Pick<App, "models" | "pack">, files: Set<string> | null, dl: Downloads | null,
-  variant: Variant = "full"): Need | null {
+export function needOf(app: Pick<App, "models" | "pack" | "default_variant">, files: Set<string> | null, dl: Downloads | null,
+  variant?: Variant): Need | null {
+  variant=resolveVariant(app,variant);
   if (!files) return null;
   const lacking = modelsFor(app, variant).filter((m) => !m.optional && !files.has(fileKey(m))).map(fileKey);
   if (!lacking.length) return null;

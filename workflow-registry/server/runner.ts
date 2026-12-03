@@ -3,7 +3,7 @@
 import { Comfy } from "@comfyorg/sdk";
 import type { App, Input } from "./registry.ts";
 import { isFileInput, modelKey } from "./registry.ts";
-import { modelsFor, renames, workflowRenames, type Variant } from "./variants.ts";
+import { modelsFor, renames, workflowRenames, resolveVariant, hasLite, type Variant } from "./variants.ts";
 
 export type FileValue = { bytes: Uint8Array; name: string; type?: string };
 export type Values = Record<string, unknown>;
@@ -24,8 +24,8 @@ function coerce(input: Input, raw: unknown): unknown {
     case "seed": {
       const n = typeof raw === "number" ? raw : Number(raw);
       if (!Number.isFinite(n)) throw new InputError(`${input.id}: expected a number`);
-      if (input.min !== undefined && n < input.min) throw new InputError(`${input.id}: must be ≥ ${input.min}`);
-      if (input.max !== undefined && n > input.max) throw new InputError(`${input.id}: must be ≤ ${input.max}`);
+      if (input.min !== undefined && n < input.min) throw new InputError(`${input.id}: must be أ¢â€°آ¥ ${input.min}`);
+      if (input.max !== undefined && n > input.max) throw new InputError(`${input.id}: must be أ¢â€°آ¤ ${input.max}`);
       return input.type === "seed" ? Math.trunc(n) : n;
     }
     case "toggle":
@@ -228,21 +228,23 @@ export class Runner {
    * Freefield gateway (a bare comfy-api-proxy, a hosted Comfy API) answers 404 and manages
    * its own memory, so that is not an error.
    */
-  async prepare(app: App, variant: Variant = "full"): Promise<{ freed: boolean; skipped?: boolean }> {
+  async prepare(app: App, variant?: Variant): Promise<{ freed: boolean; skipped?: boolean }> {
     const res = await this.doFetch(`${this.baseUrl}/models/prepare`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         ...(this.token ? { authorization: `Bearer ${this.token}` } : {}),
       },
-      body: JSON.stringify({ app: app.id, models: modelKey(app, variant) }),
+      body: JSON.stringify({ app: app.id, models: modelKey(app, resolveVariant(app,variant)) }),
     });
     if (res.status === 404 || res.status === 405) return { freed: false, skipped: true };
     if (!res.ok) throw new Error(`gateway /models/prepare answered ${res.status}`);
     return (await res.json()) as { freed: boolean };
   }
 
-  async submit(app: App, rawValues: Values, presetId?: string, variant: Variant = "full", idempotencyKey?: string) {
+  async submit(app: App, rawValues: Values, presetId?: string, variant?: Variant, idempotencyKey?: string) {
+    variant=resolveVariant(app,variant);
+    if (variant==="lite"&&!hasLite(app)) throw new InputError("No reviewed lite variant for this workflow");
     if (!app.workflowPath) throw new InputError(`${app.id} has no workflow yet`);
     if (app.status !== "ready" && !this.allowDrafts) {
       throw new InputError(`${app.id} is a draft; set RENDERLAB_DRAFTS=1 (or pass --draft) to run it anyway`);

@@ -17,12 +17,12 @@ from PIL import Image, ImageOps
 
 REPO = "Comfy-Org/Fibo-2.0"
 REVISION = "4742d4bec410034142c8e65559e5f00c6f29eccb"
-UNET = "fibo2_edit_turbo_int8_convrot.safetensors"
-CLIP = "qwen3vl_4b_int8_convrot.safetensors"
+UNET = "fibo2_edit_turbo_bf16.safetensors"
+CLIP = "qwen3vl_4b_bf16.safetensors"
 VAE = "flux2-vae.safetensors"
 WEIGHTS = (
-    ("diffusion_models", UNET, 8408562474),
-    ("text_encoders", CLIP, 4858559240),
+    ("diffusion_models", UNET, 16452934194),
+    ("text_encoders", CLIP, 8875719384),
     ("vae", VAE, 336211292),
 )
 MAX_IMAGE_BYTES = 24 * 1024 * 1024

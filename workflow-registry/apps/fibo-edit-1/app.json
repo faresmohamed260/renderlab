@@ -111,17 +111,17 @@
   "models": [
     {
       "repo": "Comfy-Org/Fibo-2.0",
-      "file": "diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors",
+      "file": "diffusion_models/fibo2_edit_turbo_bf16.safetensors",
       "dir": "diffusion_models",
-      "gb": 8.408562474,
+      "gb": 16.452934194,
       "phase": "denoise",
       "license": "cc-by-nc-4.0"
     },
     {
       "repo": "Comfy-Org/Fibo-2.0",
-      "file": "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+      "file": "text_encoders/qwen3vl_4b_bf16.safetensors",
       "dir": "text_encoders",
-      "gb": 4.85855924,
+      "gb": 8.875719384,
       "phase": "encode",
       "license": "cc-by-nc-4.0"
     },
@@ -134,5 +134,6 @@
       "license": "cc-by-nc-4.0"
     }
   ],
-  "notes": "Prepared by the FIBO adapter; manual or Gemini VGL. Masked editing uses the single-reference graph after mask preprocessing."
+  "notes": "Prepared by the FIBO adapter; manual or Gemini VGL. Masked editing uses the single-reference graph after mask preprocessing.",
+  "default_variant": "lite"
 }

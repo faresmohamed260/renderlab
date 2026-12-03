@@ -25,6 +25,7 @@
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
       "description": "Apps that share models live in the same pack; each pack downloads and deploys on its own."
     },
+    "default_variant": {"enum":["full","lite"],"description":"Default when the caller omits a variant; full if absent."},
     "status": {
       "enum": ["draft", "ready"],
       "description": "draft: planned, workflow may be missing. ready: workflow present and every binding resolves."

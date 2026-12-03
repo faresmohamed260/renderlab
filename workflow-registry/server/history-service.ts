@@ -114,6 +114,6 @@ async function main(){
     prep=await runner.prepare(request.model_id,inputs);
   }
   if(request.variant!==undefined&&request.variant!=="full"&&request.variant!=="lite")throw new Error("Invalid model variant");
-  return runner.runPreparedArchived(history,prep,owner,key,originals,request.variant??"full");
+  return runner.runPreparedArchived(history,prep,owner,key,originals,request.variant);
 }
 try{await reply({result:await main()});}catch{await reply({error:"History action failed; inspect durable state before retry"});process.exitCode=1;}

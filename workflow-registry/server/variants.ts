@@ -7,6 +7,11 @@ import { join } from "node:path";
 import type { ApiWorkflow, Model } from "./registry.ts";
 
 export type Variant = "full" | "lite";
+/** Omitted variants use the declared baseline; explicit variants are unchanged. */
+export function resolveVariant(app: {default_variant?: Variant}, variant?: Variant): Variant {
+  return variant ?? app.default_variant ?? "full";
+}
+
 export type Lite = {
   repo: string;
   file: string;

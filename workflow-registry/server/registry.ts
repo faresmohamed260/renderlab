@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import { loadLite, modelsFor, type Lite, type Variant } from "./variants.ts";
+import { loadLite, modelsFor, resolveVariant, type Lite, type Variant } from "./variants.ts";
 
 export type Bind = { node: string; field: string; template?: string };
 export type SetField = { node: string; field: string; value: unknown };
@@ -56,6 +56,7 @@ export type AppManifest = {
   mode_label?: string;
   pack: string;
   status: "draft" | "ready";
+  default_variant?: Variant;
   workflow?: string;
   inputs: Input[];
   presets?: Preset[];
@@ -90,8 +91,8 @@ export function templateVars(template: string): string[] {
  * everything when this changes. LoRAs are left out: ComfyUI re-patches them without
  * reloading the base model, so switching LoRAs is no reason to empty the GPU.
  */
-export function modelKey(app: AppManifest, variant: Variant = "full"): string {
-  return modelsFor(app, variant)
+export function modelKey(app: AppManifest, variant?: Variant): string {
+  return modelsFor(app, resolveVariant(app,variant))
     .filter((m) => !m.optional && m.dir !== "loras")
     .map((m) => `${m.dir}/${basename(m.file)}`)
     .sort()
@@ -214,6 +215,7 @@ export function loadRegistry(root = repoRoot()): { apps: App[]; problems: Proble
       return lite ? { ...m, lite } : m;
     });
     const severity: Problem["severity"] = manifest.status === "ready" ? "error" : "warning";
+    if (app.default_variant === "lite" && !app.models.some(m=>!m.optional&&m.lite)) problems.push({app:app.id,severity:"error",message:"default lite requires a reviewed mapping"});
     if (manifest.workflow) {
       const wp = join(dir, manifest.workflow);
       if (existsSync(wp)) {

@@ -4,7 +4,7 @@ import { loadRegistry } from "./server/registry.ts";
 import { Runner, resolveValues, type Values, type FileValue } from "./server/runner.ts";
 import { History, type OriginalMedia } from "./server/history.ts";
 import type { MediaStore } from "./server/media-storage.ts";
-import {hasLite,type Variant} from "./server/variants.ts";
+import {hasLite,resolveVariant,type Variant} from "./server/variants.ts";
 
 export type Credentials = { token: string; modalKey: string; modalSecret: string };
 export type Prepared = { model_id: string; workflow_id: string; values: Values; uploads: {input_id:string;file_path:string;content_type:string;data_base64:string}[]; metadata: Record<string,unknown> };
@@ -44,12 +44,13 @@ export class RenderLabRunner {
     if(!res.ok) throw new Error("Workflow preparation failed: HTTP "+res.status);
     return await res.json() as Prepared;
   }
-  async submit(workflowId: string, values: Values, key: string, presetId?: string, variant: Variant = "full") {
+  async submit(workflowId: string, values: Values, key: string, presetId?: string, variant?: Variant) {
     if (!key || key.length>200) throw new Error("A stable per-action Idempotency-Key is required");
     const {apps,problems}=loadRegistry();
     if(problems.some(p=>p.severity==="error")) throw new Error("Invalid workflow registry");
     const app=apps.find(a=>a.id===workflowId);
     if(!app) throw new Error("Unknown workflow");
+    variant=resolveVariant(app,variant);
     if(variant==="lite"&&!hasLite(app))throw new Error("No reviewed lite variant for this workflow");
     return this.runner.submit(app,values,presetId,variant,key);
   }
@@ -68,7 +69,7 @@ export class RenderLabRunner {
     }
     return values;
   }
-  async submitPrepared(prep: Prepared, key: string, variant: Variant = "full") {
+  async submitPrepared(prep: Prepared, key: string, variant?: Variant) {
     return this.submit(prep.workflow_id,this.preparedValues(prep),key,undefined,variant);
   }
 
@@ -94,7 +95,7 @@ export class RenderLabRunner {
    * The current worker volume is retained until the live archive/cleanup gate passes.
    */
   async runArchived(history:History,workflowId:string,values:Values,owner:string,key:string,
-                    originals?:readonly OriginalMedia[],variant:Variant="full") {
+                    originals?:readonly OriginalMedia[],variant?:Variant) {
     if(!owner?.trim()||!key||key.length>200)throw new Error("Authenticated owner and stable action key required");
     const existing=history.findAction(owner,key);
     if(existing)return existing;
@@ -104,6 +105,7 @@ export class RenderLabRunner {
     if(!app)throw new Error("Unknown workflow");
     if(app.status!=="ready"&&!this.runner.allowDrafts)throw new Error("Workflow is not qualified");
     const resolved=resolveValues(app,values);
+    variant=resolveVariant(app,variant);
     if(variant==="lite"&&!hasLite(app))throw new Error("No reviewed lite variant for this workflow");
     const entry=await history.start(app,resolved,undefined,owner,variant,{actionKey:key,originals});
     let job;
@@ -121,7 +123,7 @@ export class RenderLabRunner {
   /** Preprocessing may alter a reference or consume a mask/inspiration image.
    * The trusted caller supplies original uploads explicitly, not the prepared copies.
    */
-  async runPreparedArchived(history:History,prep:Prepared,owner:string,key:string,originals:readonly OriginalMedia[],variant:Variant="full") {
+  async runPreparedArchived(history:History,prep:Prepared,owner:string,key:string,originals:readonly OriginalMedia[],variant?:Variant) {
     if(!Array.isArray(originals))throw new Error("Original uploads required");
     if(prep.uploads.length && !originals.length)throw new Error("Original uploads required for reference workflows");
     return this.runArchived(history,prep.workflow_id,this.preparedValues(prep),owner,key,originals,variant);

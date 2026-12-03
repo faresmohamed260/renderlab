@@ -2,14 +2,14 @@
   "1": {
     "class_type": "UNETLoader",
     "inputs": {
-      "unet_name": "fibo2_edit_turbo_int8_convrot.safetensors",
+      "unet_name": "fibo2_edit_turbo_bf16.safetensors",
       "weight_dtype": "default"
     }
   },
   "2": {
     "class_type": "CLIPLoader",
     "inputs": {
-      "clip_name": "qwen3vl_4b_int8_convrot.safetensors",
+      "clip_name": "qwen3vl_4b_bf16.safetensors",
       "type": "fibo2",
       "device": "default"
     }

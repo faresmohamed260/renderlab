@@ -39,8 +39,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def lite_copies() -> dict[str, dict]:
-    """Base name of a model file → its lite copy {repo, file, gb, …} (lite/variants.json)."""
-    f = ROOT / "lite" / "variants.json"
+    """Base name of a model file أ¢â€ â€™ its lite copy {repo, file, gb, أ¢â‚¬آ¦} (lite/variants.json)."""
+    registry = ROOT / "registry" if (ROOT / "registry" / "apps").is_dir() else ROOT
+    f = registry / "lite" / "variants.json"
     return json.loads(f.read_text(encoding="utf-8")).get("variants", {}) if f.exists() else {}
 
 
@@ -57,7 +58,7 @@ def _req(url: str, payload: dict | None = None, timeout: float = 60) -> dict:
             body = r.read()
             return json.loads(body) if body else {}
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f"{url} → HTTP {e.code}: {e.read().decode(errors='replace')[:800]}") from None
+        raise RuntimeError(f"{url} أ¢â€ â€™ HTTP {e.code}: {e.read().decode(errors='replace')[:800]}") from None
 
 
 # ---------------------------------------------------------------- VRAM
@@ -227,7 +228,7 @@ def add_loras(api: dict, loras: list[dict]) -> None:
 def build_case(apps_dir: Path, case: dict, file_value) -> tuple[dict, dict, dict]:
     """The exact prompt a case submits: app workflow + values + preset + overrides + LoRAs.
 
-    file_value(case_id, raw, kind) turns "@case:…", "asset:…" or a path into a file name in
+    file_value(case_id, raw, kind) turns "@case:أ¢â‚¬آ¦", "asset:أ¢â‚¬آ¦" or a path into a file name in
     ComfyUI's input folder; kind is the input type (image, video or audio)."""
     manifest, api = load_app(apps_dir, case["app"])
     given = dict(case.get("values", {}))
@@ -243,12 +244,19 @@ def build_case(apps_dir: Path, case: dict, file_value) -> tuple[dict, dict, dict
         add_loras(api, case["loras"])
     if case.get("variant") == "lite":   # the same swap as server/runner.ts: every input naming a full file
         names = lite_names()
+        required = {m["file"].rsplit("/",1)[-1] for m in manifest.get("models",[]) if not m.get("optional")}
+        if not required.intersection(names):
+            raise ValueError("No reviewed lite mapping for this workflow")
         if case.get("swap") is not None:   # lab/lite_modal.py --step compare: only these full files
             names = {full: lite for full, lite in names.items() if full in case["swap"]}
+        swapped=set()
         for node in api.values():
             for k, v in node.get("inputs", {}).items():
                 if isinstance(v, str) and v in names:
+                    swapped.add(v)
                     node["inputs"][k] = names[v]
+        if not swapped or not (required.intersection(names) <= swapped):
+            raise ValueError("Lite workflow did not bind every required replacement")
     return manifest, api, {k: v for k, v in values.items() if types.get(k) not in FILE_TYPES}
 
 
@@ -375,7 +383,7 @@ class Lab:
                  apps_dir: Path = ROOT / "apps", assets_dir: Path = ROOT / "lab" / "assets", on_case_done=None,
                  missing: dict[str, str] | None = None, comfy_pid: int | None = None, comfy_log: Path | None = None):
         self.url = url.rstrip("/")
-        self.missing = missing or {}   # model files that could not be downloaded → reason
+        self.missing = missing or {}   # model files that could not be downloaded أ¢â€ â€™ reason
         self.input_dir, self.output_dir, self.results_dir = input_dir, output_dir, results_dir
         self.apps_dir, self.assets_dir = apps_dir, assets_dir
         self.on_case_done = on_case_done or (lambda: None)
@@ -423,6 +431,8 @@ class Lab:
         log_from = self.comfy_log.stat().st_size if self.comfy_log and self.comfy_log.exists() else 0
         try:
             manifest, api, res["values"] = build_case(self.apps_dir, case, self._file_value)
+            res["bound_weights"] = sorted({v for node in api.values() for v in node.get("inputs",{}).values()
+                                           if isinstance(v,str) and v.endswith(".safetensors")})
             # where each file input came from ("@case:<id>", "asset:<name>" or a path), for the gallery
             types = {i["id"]: i["type"] for i in manifest.get("inputs", [])}
             res["inputs"] = {k: v for k, v in case.get("values", {}).items() if types.get(k) in FILE_TYPES}
@@ -433,7 +443,9 @@ class Lab:
                 res["status"] = "skipped"
                 raise RuntimeError("model file(s) not downloaded: " + "; ".join(f"{n} ({self.missing[n]})" for n in lacking))
             # same rule as the gateway: unload only when the base models change, not the LoRAs
-            key = "|".join(sorted(f"{m['dir']}/{m['file'].rsplit('/', 1)[-1]}" for m in manifest.get("models", [])
+            copies=lite_names() if case.get("variant")=="lite" else {}
+            if case.get("swap") is not None:copies={k:v for k,v in copies.items() if k in case["swap"]}
+            key = "|".join(sorted(f"{m['dir']}/{copies.get(m['file'].rsplit('/',1)[-1],m['file'].rsplit('/',1)[-1])}" for m in manifest.get("models", [])
                                   if not m.get("optional") and m["dir"] != "loras"))
             if self.last_key is not None and key != self.last_key:
                 _req(f"{self.url}/free", {"unload_models": True, "free_memory": True})
@@ -508,7 +520,7 @@ class Lab:
                 results.append(r)
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
                 f.flush()
-                flag = "✓" if r["status"] == "ok" else "✗"
+                flag = "أ¢إ“â€œ" if r["status"] == "ok" else "أ¢إ“â€”"
                 vram = f"{r['peak_vram_gb']:.1f} GB" if r["peak_vram_gb"] is not None else "n/a"
                 print(f"{flag} {r['id']:<34} {r['app']:<18} {r['seconds'] or 0:>7.1f}s  peak {vram:>8}  {r['error'] or ''}")
                 self.on_case_done()
