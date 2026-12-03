@@ -53,9 +53,9 @@ Adapted from pinned Freefield Doctor, CPU object_info, validation script and CLI
 
 ## Measured GPU map, variants and lab
 
-The GPU map at `lab/gpu-compatibility.json` contains only observed isolated results. Use `python lab/compatibility.py --run RUN_ID` to import completed lab metadata without waking a GPU. Current evidence covers FIBO generation and a single-reference edit on A10G; other GPUs and modes are unknown. `npm run cli -- lab --shards 2` previews dependency-aware groups. Add `--execute` to run paid isolated GPU cases sequentially, then `npm run cli -- lab --pull RUN_ID` to retrieve the run and generate a local HTML comparison report. The report lives under ignored `lab/results/`.
+The GPU map at `lab/gpu-compatibility.json` contains only observed isolated results. Use `python lab/compatibility.py --run RUN_ID` to import completed lab metadata without waking a GPU. Current measured coverage includes FIBO Lite on A10G and L40S, Full generation and single-reference editing on A10G, and BiRefNet on A10G and L40S; see gpu-compatibility.json and the living handoff for exact cases. Unmeasured combinations remain unknown. `npm run cli -- lab --shards 2` previews dependency-aware groups. Add `--execute` to run paid isolated GPU cases sequentially, then `npm run cli -- lab --pull RUN_ID` to retrieve the run and generate a local HTML comparison report. The report lives under ignored `lab/results/`.
 
-The variant path reuses Freefield's registry, runner and pack generation. `lite/variants.json` is empty until smaller official weights pass pinned revision, license, CPU workflow, GPU quality and VRAM review. The native history action can accept an explicit `variant: "lite"` for such a reviewed model; unsupported FIBO Lite requests fail before submission.
+The variant path reuses Freefield's registry, runner and pack generation. FIBO's official BF16 (Full) and INT8 ConvRot (Lite) are qualified in the tested scope; Lite remains the default. Native history accepts explicit Full/Lite. BiRefNet has no reviewed compatible Lite mapping and rejects Lite. See lite/README.md and ../HANDOFF.md.
 
 ## BiRefNet background removal
 

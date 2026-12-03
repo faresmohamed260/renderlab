@@ -1,7 +1,7 @@
 # RenderLab inference infrastructure
 
 Based on Freefield (MIT), upstream commit b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb.
-Only model infrastructure. No frontend, billing, auth/accounts, Supabase, R2, or job dispatcher.
+Current scope and next steps: see [living handoff](../HANDOFF.md). Model infrastructure includes private R2 managed history and trusted service authentication; no graphical frontend, product accounts, billing or separate job dispatcher.
 
 - Modal single on-demand A10G GPU, minimum 0 / maximum 1, 120-second idle window.
 - Pinned ComfyUI and official Comfy API Proxy 0.1.6.
@@ -16,7 +16,7 @@ Only model infrastructure. No frontend, billing, auth/accounts, Supabase, R2, or
   The hold is an active Modal input and records completion even if the browser closes. It never resubmits a render.
   GPU crashes, forced termination, redeploys and the 23-hour hold limit can still interrupt active jobs. No multi-GPU routing.
   Modal native proxy authentication rejects unauthenticated traffic before reaching
-  the GPU. A dedicated Modal proxy token must be supplied by a trusted client. Spend limits are pending.
+  the GPU. A dedicated Modal proxy token must be supplied by a trusted client. Usage limits are explicitly removed from project scope.
 
 Deploy (from repository root, explicitly authenticated to intended workspace):
 ```

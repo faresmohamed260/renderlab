@@ -1,0 +1,96 @@
+# RenderLab — living handoff
+
+Updated: 2026-12-03 (Africa/Cairo).
+Implementation baseline: main, 391e38dd4f5fac6d60613e90928813f0725c9e36. CI run 47096208217 passed. Both Modal apps deployed; no active containers at handoff check.
+Read AGENTS.md and this file before continuing. Verify git and live state. Detailed historical evidence: model-infra/QUALIFICATION.md (later entries supersede old status).
+
+## Owner decisions and roadmap
+
+Non-commercial personal research and technical portfolio for potential employers. Modal is the exclusive inference provider. Preserve the Freefield-derived architecture (MIT, b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb), generic model contracts and managed history. No independent inference backend.
+
+Explicitly removed from scope (2026-12-03): alternative hosting (RunPod/Vast.ai), local GPU inference, custom quantization, usage limits, billing and subscriptions. Retain video/audio integration, additional image models as agreed, final frontend and product authentication/access control. Existing service authentication and ownership safeguards remain mandatory.
+
+Next: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. Playground plan is documented below; P1 has not started. No final visual design or exact local hosting arrangement approved.
+
+## Current state
+
+- Repo: B:\Documents\GitHub\renderlab, GitHub faresmohamed260/renderlab, main. WANDA-616: keep project/persistent data on B:, avoid visible terminals; prefer containerized local services when practical. No local GPU inference.
+- Modal profile faresmohamed260, environment main. Apps renderlab-inference (ap-8bVTbCvrqB6LOT288ZrGDF) and renderlab-history (ap-kfrFkxuGZlQdljQUDadbK1). Default A10G, 2 vCPU/16 GB configured RAM, min 0 max 1, 120s idle. ComfyUI dea870e1a36614b3614c0008a820734d0fecdf4f, Comfy API Proxy 0.1.6, @comfyorg/sdk 0.5.0.
+- Volumes renderlab-models (/models), renderlab-inference-state (/data), renderlab-history-state (/history), renderlab-lab (/lab). Private R2 renderlab-media. Single trusted CPU history writer. No parallel GPU workers.
+- Section 1 addressed within tested scope: durable claims/receipts, native holds, GPU event streaming, interruption recovery, R2 verification, scratch quarantine, no automatic resubmission. Physical host loss, actual provider outage and live cloud quarantine relocation unqualified. Preserve fail-closed recovery.
+- Section 2: 7/7 representative qualification complete: real pinned custom node install, gated HF download, Full/Lite, additional L40S tier, FIBO 3/4 references, inspiration, license verification. 84/84 automated tests, 11/11 CPU graph variants, final CI passed.
+- FIBO: fibo-generate and fibo-edit-1 through fibo-edit-4. Gemini VGL via Bria SDK; inspiration is VGL preprocessing. Comfy-Org/Fibo-2.0 rev 4742d4bec410034142c8e65559e5f00c6f29eccb, CC BY-NC 4.0. Full = BF16 25.66 GB; Lite = existing INT8 ConvRot 13.60 GB and remains default. Only 25.33 GB additional weights downloaded; VAE reused; five distinct hashes verified. Both variants ran generation and single-reference editing on A10G; live managed Lite -> Full -> Lite passed. BF16 multi-reference and other BF16 tiers unqualified. Earlier INT8 multi-reference and L40S evidence remains valid. Historical Full label used INT8 before variants; receipts unchanged, compatibility rows marked legacy_variant. No broad quality/speed guarantee.
+- BiRefNet: birefnet-remove-background, MIT, six-node native graph, original-size RGBA PNG. Comfy-Org/BiRefNet rev 884af709e9b795d89dafbf97f29c8d6a2386f5c6. A10G and L40S qualified; BiRefNet Lite backbone incompatible with pinned native loader.
+- Known limitations: rejected synthetic lost history entry 20261203-101834761-5679 retained by recovery guard; never bypass. Old local HF CLI token not replaced; authorized Modal HF secret works. Preserve RENDERLAB_ENABLE_HF=1 for inference deploys.
+
+## Current access
+
+Programmatic trusted internal API, no graphical playground or final frontend.
+- Native Python: modal.Function.from_name("renderlab-history", "history_action", environment_name="main"). Actions run/recover/list/get/file/delete. .spawn() for long jobs; .remote() for appropriate synchronous operations. All actions serialize on one CPU writer. No native history progress, cancel or list-active action: P1 must audit async access during runs.
+- Native run takes action, trusted owner, stable key, model_id, inputs, originals, optional variant. Reuse owner/key for retries/recovery; new key only for intentional new render. file retrieves verified archived media. Audit model-owned inputs and upload bindings; do not require end users to author VGL JSON.
+- Protected preparation endpoint: https://faresmohamed260-main--renderlab-prepare.us-east.modal.run
+- Protected GPU proxy: https://faresmohamed260-main--renderlab-inference-serve.us-east.modal.run
+- Trusted HTTP requires Modal-Key/Modal-Secret and gateway bearer Authorization. GPU API supports submission, lookup, cancellation, SSE. TS RenderLabRunner is an adapter; never bypass managed archive/claim lifecycle for playground.
+- Secret names only: renderlab-inference-auth, renderlab-gemini, renderlab-r2, renderlab-history-edge, renderlab-huggingface (HF_TOKEN). No secret values in git, logs, browser or chat.
+
+## Next: internal playground plan
+
+Purpose: use all registered models without writing test scripts, and qualify future models through the same interface. This is an internal development/test tool, not the final RenderLab product. Registry-driven UI, generic components, model-specific preprocessing backend-owned. No independent inference backend or new database.
+
+### Stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js |
+| UI runtime | React 19+ |
+| Language | TypeScript |
+| Primary design system | Astryx (owner requested) |
+| Supplementary layout/styling | Tailwind CSS v4 |
+| Inference adapter | Existing RenderLab SDK / trusted native Modal functions; choose after audit |
+| Inference | Modal CPU/GPU + ComfyUI |
+| Storage | Existing private R2 and managed history |
+| Hosting | Local-only on WANDA, existing monorepo; exact host/process/URL not chosen |
+
+Prefer native Astryx components and design tokens, Tailwind for supplemental layout. Consult official docs/CLI (https://astryx.atmeta.com/ and https://github.com/meta/astryx). Verify current package API, React/Next/Tailwind compatibility, precompiled styles and exact versions before installing. Pin dependencies. Do not invent replacements for existing Astryx controls. No final polished design approved.
+
+### Proposed functional layout
+
+Three panes: left navigation (registered model families, History, Diagnostics), center dynamic form (mode, prompt, media, variant, parameters, submit), right output/preview and execution details. Connection status in header. Dark/light via Astryx. Functional wireframe only.
+
+### Features and acceptance criteria
+
+- Registry-based discovery of model families, modes, available variants; dynamic reusable controls for text, numbers, selections, switches, seeds and image/video/audio uploads. New model must not require a new frontend page.
+- Natural prompts/reference images; model-owned preparation and validation. Advanced parameters and VGL inspection where relevant.
+- Async submit with stable action key, durable job identity, refresh/reconnect, real progress, previews, cancellation. P1 must establish how to bridge managed runs safely; do not claim native history currently exposes nonblocking progress/cancel.
+- Output viewer and downloads, history list/get/file/delete via verified private R2; actual execution time, GPU and errors where supported. Do not invent metrics.
+- Local-only trusted server adapter; validated owner boundary, no browser secrets or unrestricted proxy URLs. Preserve durable claims and archival verification. No public developer API or product account UI yet.
+- No implicit downloads; paid cloud qualification remains opt-in.
+
+### Implementation phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| P1 | Contract audit: model-owned inputs vs workflow bindings, discovery, variants, async run handle and job identity, progress/previews/cancel, serialized history and reconnect/recovery, credentials. Produce precise typed adapter contract and list missing capabilities. | NEXT — not started |
+| P2 | Next.js/Astryx shell, local hosting, secure server adapter. | Pending |
+| P3 | Registry-driven forms, uploads, model/mode/variant discovery and validation. | Pending |
+| P4 | Async lifecycle, progress/preview/cancel, recovery. Implement only necessary generic bridge gaps identified by P1. | Pending |
+| P5 | History, media viewer/download and execution diagnostics. | Pending |
+| P6 | End-to-end qualification of five FIBO workflows and BiRefNet through playground; retain prior scope limits. | Pending |
+
+After playground: video/audio model integration and additional image models as agreed, then final product frontend and authentication/access control. Exclusions remain excluded.
+
+## Source map
+
+- model-infra/modal_app.py, gateway.py: deploy, GPU/proxy, download tools, holds and receipts.
+- model-infra/history_app.py, workflow-registry/server/history-service.ts: native managed history and recovery.
+- model-infra/preparation_contract.py, preparation_api.py, workflow-registry/models/*/model.json and preparation.py: model-owned contracts and preprocessing.
+- workflow-registry/apps/*/app.json and workflow.api.json: manifests and graph bindings.
+- workflow-registry/renderlab.ts, server/runner.ts, registry.ts, variants.ts, history.ts, models.ts, media-storage.ts: TS client/history.
+- workflow-registry/lite/variants.json, packs/, lab/gpu-compatibility.json: weights and observed compatibility.
+- model-infra/QUALIFICATION.md and workflow-registry/lite/README.md: detailed evidence/limits.
+- Tests from root: python -m unittest discover -s model-infra -p 'test_*.py'; python -m unittest discover -s workflow-registry/models/fibo-2/tests -p 'test_*.py'; python -m unittest discover -s workflow-registry/lab -p 'test_*.py'. From workflow-registry: npm test, npm run validate, npm run check:nodes. CPU deployed graph check from root: python workflow-registry/tools/fresh_schemas.py --remote-validate. Explicit opt-in for paid GPU/download qualification.
+- Baseline CI: https://github.com/faresmohamed260/renderlab/actions/runs/47096208217 (success). Verify newer runs when needed.
+
+## Continuity rule
+
+Before ending each substantive project turn, update this handoff with changed decisions, current status, code/deploy references, observed failures and exact next action. Read-only turns with no state change need no edit. Keep detailed evidence in linked technical docs rather than copying logs. Commit handoff with relevant code changes and push per existing authorized workflow. For incomplete work record dirty files, last verified state and next safe step. Never mark pending work complete or rely on chat memory alone. The canonical path stays HANDOFF.md in the repository root; no need for the owner to request updates each time.
