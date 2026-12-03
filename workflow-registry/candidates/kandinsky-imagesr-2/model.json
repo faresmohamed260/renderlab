@@ -1,0 +1,6 @@
+{
+  "id": "kandinsky-imagesr-2",
+  "name": "Kandinsky ImageSR 2.0",
+  "pack": "kandinsky-imagesr-2",
+  "workflows": ["kandinsky-imagesr-upscale"]
+}

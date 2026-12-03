@@ -1,0 +1,21 @@
+{
+  "status": "candidate",
+  "repo": "kandinskylab/Kandinsky-ImageSR-2.0",
+  "revision": "124c46dec91d01085e2f13cb791bb8ca04ff5722",
+  "destination": "bundles/kandinsky-imagesr-2",
+  "files": [
+    {"path":"model_index.json","bytes":477},
+    {"path":"transformer/config.json","bytes":737},
+    {"path":"transformer/diffusion_pytorch_model.safetensors","bytes":7929931224},
+    {"path":"vae/config.json","bytes":824},
+    {"path":"vae/diffusion_pytorch_model.safetensors","bytes":167666902}
+  ],
+  "node": {
+    "repo": "https://github.com/kandinskylab/kandinsky-image-sr.git",
+    "commit": "328b8a2ea9f71b76233439f5e29f07581e754ac3",
+    "subdirectory": "comfyui",
+    "runtimeVersion": "1.1.3",
+    "dependencies": {"diffusers":">=0.41.0","huggingface-hub":">=1.32,<2","safetensors":">=0.8","transformers":">=5.20,<6","torch":">=2.6"}
+  },
+  "license": {"transformer":"MIT","runtime":"MIT","vae":"Apache-2.0"}
+}

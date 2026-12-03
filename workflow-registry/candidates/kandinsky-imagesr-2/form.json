@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "modes": [{
+    "id": "upscale",
+    "label": "Enhance / Upscale",
+    "workflowIds": ["kandinsky-imagesr-upscale"],
+    "fields": [
+      {"id":"image","label":"Image","type":"image","required":true,
+       "media":{"minCount":1,"maxCount":1,"ordered":false,"mime":["image/png","image/jpeg","image/webp"],"maxBytes":24000000,"maxPixels":1048576}},
+      {"id":"scale","label":"Output scale","type":"select","required":true,"default":"x4","presentation":"tiles",
+       "options":[{"value":"x1","label":"×1","description":"Enhance"},{"value":"x2","label":"×2","description":"Upscale"},{"value":"x4","label":"×4","description":"Upscale"}]},
+      {"id":"creativity","label":"Creativity","type":"slider","required":true,"default":4,"min":0,"max":8,"step":1,
+       "scaleLabels":["Faithful","Balanced","Creative"]}
+    ],
+    "constraints":[]
+  }]
+}

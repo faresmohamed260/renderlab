@@ -24,7 +24,9 @@ export interface Field {
   max?: number;
   step?: number;
   maxLength?: number;
-  options?: readonly { label: string; value: Scalar }[];
+  presentation?: "tiles";
+  scaleLabels?: readonly string[];
+  options?: readonly { label: string; value: Scalar; description?: string }[];
   media?: { minCount?: number; maxCount: number; ordered: boolean; mime: readonly string[]; maxBytes?: number; maxPixels?: number; paintOver?: string };
 }
 export interface CatalogMode {

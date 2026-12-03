@@ -12,8 +12,9 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | FIBO Full and Lite | 🟢 5/5 each | [Qualification](docs/playground/CLEANUP-FOLLOWUP.md) |
 | Internal playground | 🟢 Implemented | [Local access](apps/playground/README.md) |
 | Generic batch generation | 🟢 Implemented; representative Full/Lite renders and hardening verified | [Implementation](docs/architecture/BATCH-IMPLEMENTATION.md) · [Hardening](docs/architecture/BATCH-HARDENING.md) |
+| Kandinsky ImageSR 2.0 | 🟠 Candidate prepared | [Integration](docs/architecture/KANDINSKY-IMAGESR.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** Plan video/audio model integration on owner instruction. Representative batch hardening passed. Physical-host/provider outages remain external limitations.
+**Next:** integrate Kandinsky ImageSR 2.0 through the existing Modal and registry architecture. [Qualification gates](docs/architecture/KANDINSKY-IMAGESR.md).
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.

@@ -123,6 +123,10 @@
                           "boolean",
                           "null"
                         ]
+                      },
+                      "description": {
+                        "type": "string",
+                        "minLength": 1
                       }
                     }
                   }
@@ -166,6 +170,20 @@
                       "type": "string"
                     }
                   }
+                },
+                "presentation": {
+                  "enum": [
+                    "tiles"
+                  ]
+                },
+                "scaleLabels": {
+                  "maxItems": 3,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "type": "array",
+                  "minItems": 3
                 }
               }
             }

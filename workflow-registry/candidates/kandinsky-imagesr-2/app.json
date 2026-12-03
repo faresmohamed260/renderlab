@@ -1,0 +1,18 @@
+{
+  "$schema":"../../schema/app.schema.json",
+  "id":"kandinsky-imagesr-upscale",
+  "name":"Enhance / Upscale",
+  "section":"utility",
+  "pack":"kandinsky-imagesr-2",
+  "status":"draft",
+  "workflow":"workflow.api.json",
+  "inputs":[
+    {"id":"image","type":"image","label":"Image","required":true,"limits":{"max_mb":24},"bind":[{"node":"1","field":"image"}]},
+    {"id":"scale","type":"select","label":"Output scale","required":true,"default":"x4","options":[{"value":"x1","label":"×1 Enhance"},{"value":"x2","label":"×2 Upscale"},{"value":"x4","label":"×4 Upscale"}],"bind":[{"node":"3","field":"scale"}]},
+    {"id":"creativity","type":"slider","label":"Creativity","required":true,"default":4,"min":0,"max":8,"step":1,"bind":[{"node":"3","field":"creativity"}]}
+  ],
+  "outputs":[{"node":"4","type":"image"}],
+  "models":[],
+  "custom_nodes":[{"repo":"https://github.com/kandinskylab/kandinsky-image-sr.git","commit":"328b8a2ea9f71b76233439f5e29f07581e754ac3"}],
+  "notes":"Candidate only: exact five-file nested Diffusers bundle is described in bundle.json. Do not promote with an empty model inventory."
+}

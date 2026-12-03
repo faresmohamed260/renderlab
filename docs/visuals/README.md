@@ -69,3 +69,8 @@ Historical browser captures, not proposals or live screenshots. Synthetic inputs
 Editable SVGs are original sources where available or faithful reconstructions of chat figures; they are not exact exports of the chat renderer. The batch architecture (now relabeled implemented) and qualification status cards were reconstructed from the owner's supplied screenshot references, preserving layout, color, typography and meaning with explicit status/snapshot captions. The Freefield diagram recreates the preceding chat comparison. The system and playground architecture illustrations retain their layouts with updated implementation labels. The [original wireframe](playground-wireframe.svg) remains a dated concept, not the current UI.
 
 Update the index and affected current diagrams at every relevant project turn; link from HANDOFF.md. Keep historical snapshots dated and labeled. See [documentation rules](../DOCUMENTATION.md). Never save credentials or private media.
+## Kandinsky ImageSR controls
+
+[![Scale and creativity controls](kandinsky-imagesr-controls.svg)](../architecture/KANDINSKY-IMAGESR.md)
+
+Editable reconstruction of the supplied screenshot, not a live browser capture. Candidate only.

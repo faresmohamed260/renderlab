@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** Plan video/audio model integration on owner instruction. Representative batch hardening passed. Physical-host/provider outages remain external limitations.
+> **Next:** Kandinsky ImageSR 2.0 — candidate prepared; bundle-aware staging and isolated runtime qualification required. [Integration](architecture/KANDINSKY-IMAGESR.md).
 
 ## At a glance
 
@@ -69,3 +69,9 @@ All 12 outputs and original edit inputs passed exact archive readback. All three
 [![Batch hardening](visuals/batch-hardening.svg)](architecture/BATCH-HARDENING.md)
 
 [Qualification and remaining scope](architecture/BATCH-HARDENING.md) · [Exact evidence](architecture/batch-hardening-results.json).
+
+### Kandinsky ImageSR 2.0 — next model
+
+[![Owner control reference](visuals/kandinsky-imagesr-controls.svg)](architecture/KANDINSKY-IMAGESR.md)
+
+Candidate only; current inference unchanged. [Integration and gates](architecture/KANDINSKY-IMAGESR.md).

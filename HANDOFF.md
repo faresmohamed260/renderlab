@@ -1,5 +1,5 @@
 # RenderLab — living handoff
-[**Dashboard**](docs/README.md) · [Visual library](docs/visuals/README.md) · [Documentation rules](docs/DOCUMENTATION.md) · [Next: batch architecture](docs/architecture/BATCH.md)
+[**Dashboard**](docs/README.md) · [Visual library](docs/visuals/README.md) · [Documentation rules](docs/DOCUMENTATION.md) · [Next: Kandinsky ImageSR](docs/architecture/KANDINSKY-IMAGESR.md)
 
 ## Resume here — latest checkpoint
 
@@ -7,16 +7,17 @@
 |---|---|
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
+| Kandinsky ImageSR 2.0 | 🟠 Candidate prepared; pack/runtime qualification pending |
 | Mask drawing | 🟢 App-owned, optional mask is a normal model input |
 | Generic batch infrastructure | 🟢 12 Lite + 4 Full representative outputs; shared prep/storage, live cancel and controlled recovery verified |
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** plan video/audio model integration on owner instruction. Batch hardening passed representative live scope. No physical-host or actual storage-provider outage induced; do not claim exhaustive parameter/device coverage.
+**Exact next action:** integrate Kandinsky ImageSR 2.0 ahead of video/audio per owner instruction. Candidate graph/form/bundle pins and reusable tile/slider presentation prepared. Extend existing pack installer for nested bundles, qualify pinned official ComfyUI node/runtime in isolation, then stage weights and verify A10G scales/creativity before activation. [Integration plan](docs/architecture/KANDINSKY-IMAGESR.md).
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** closed representative batch limitations: Full generate and masked edit 4/4, one shared preparation per batch, two R2 originals instead of four, live canceled child plus three skipped, actual controlled Modal GPU worker replacement recovered same job output plus three skipped. All five synthetic parents deleted and exact scopes empty (includes invalid-dimensions test with zero children). 115/115 regression tests and production build passed. [Hardening](docs/architecture/BATCH-HARDENING.md) · [Evidence](docs/architecture/batch-hardening-results.json). Physical host/provider outage and exhaustive settings remain unverified; browser cancel click not separately qualified.
+**Latest turn:** audited Kandinsky ImageSR 2.0 official model and node; exact x1/x2/x4 and creativity 0–8, default 4 confirmed. Owner reference uses x4 initially. Prepared isolated candidate graph/form/manifest and pinned five-file inventory, reusable generic tile and labeled-slider presentation, editable reference SVG and offline tests. Active catalog and cloud deployment unchanged; no weights/GPU activity. Existing batch hardening checkpoint remains valid. [Details](docs/architecture/KANDINSKY-IMAGESR.md).
 
 ## Navigate the handoff
 
@@ -249,3 +250,10 @@ Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 
 - Cancellation parent a48d2cd6-f171-42df-9c77-6b25f3df148d: durable marker and GPU relay, first child canceled, three skipped, exact deletion verified. Invalid dimensions fixture parent 21b7833e-0eba-4327-9d11-c66f427fcc1b rejected before any child, empty parent deleted; no replay.
 - Controlled GPU stop parent ffb8ae23-cb90-4cf5-ba57-9ee15d93ea10: sole outstanding claim, actual worker ta-01M8YNFWJMGYD8W5BTHBMBMBHR stopped, replacement ta-01M8YNNNY5K0CSK7B62NABFA3R. Same accepted job 0baf716a-b5a6-4fd6-8939-063d69d796db and run 20261203-192046148-0761 recovered archive_pending to succeeded, parent partial and three skipped. Verified receipt/ack and exact deletion. No new render. Actual physical host loss not claimed.
 - [Hardening contract](docs/architecture/BATCH-HARDENING.md) · [Machine-readable results](docs/architecture/batch-hardening-results.json). Logs/journals B:/homelab/renderlab-inference/batch-hardening-*. JSON. Deployed history service includes batch_cancel; playground process batch2-server, no boot persistence. Local 115/115 tests; production build passed. Next: video/audio planning when instructed.
+
+## Kandinsky ImageSR candidate — 2026-12-03
+
+![Controls reference](docs/visuals/kandinsky-imagesr-controls.svg)
+
+- Owner chose ImageSR next: x1 Enhance, x2/x4 Upscale and creativity integer 0–8. Default x4 from reference; creativity 4 official. Full BF16 first; MIT runtime/transformer, Apache-2.0 VAE. Model pin 124c46dec91d01085e2f13cb791bb8ca04ff5722; source pin 328b8a2ea9f71b76233439f5e29f07581e754ac3. Five-file bundle 8097600164 bytes. No download or deployment.
+- Candidate workflow-registry/candidates/kandinsky-imagesr-2 excluded from active registry. App-owned generic tile options and slider labels added; 118 local regression tests (67 infrastructure, 30 playground, 21 registry), typecheck and existing six-workflow validation passed; 27 Markdown pages, 440 links, 13 SVGs, eight visual READMEs, zero documentation errors. Provisional 1MP input cap. [Integration](docs/architecture/KANDINSKY-IMAGESR.md). Next: nested bundle pack support, pinned runtime isolated CPU gate, A10G smoke and browser qualification before activation. No video/audio started.

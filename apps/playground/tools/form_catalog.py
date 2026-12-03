@@ -56,6 +56,8 @@ def catalog():
                 for k in ("visibleWhen","requiredWhen"):
                     if k in f:rule_check(f[k],ids)
                 require(("media" in f)==(f["type"] in MEDIA),"Invalid media declaration")
+                if f.get("presentation"):require(f["type"]=="select" and 1<=len(f.get("options",[]))<=4,"Invalid tile presentation")
+                if f.get("scaleLabels"):require(f["type"]=="slider","Scale labels require slider")
                 if "media" in f:require(f["media"].get("minCount",0)<=f["media"]["maxCount"],"Invalid media count")
             for c in m["constraints"]:require(set(c["fields"])<=ids,"Unknown constraint field")
             defaults={a.get("default_variant","full") for a in selected};require(len(defaults)==1,"Conflicting default variants")

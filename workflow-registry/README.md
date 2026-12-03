@@ -15,6 +15,7 @@
 | FIBO 2.0 | Generate | Full / Lite | 🟢 Verified |
 | FIBO 2.0 | Edit 1–4 references | Full / Lite | 🟢 Verified |
 | BiRefNet | Remove background | Full | 🟢 Verified |
+| Kandinsky ImageSR 2.0 | Enhance / Upscale | Full candidate | 🟠 [Candidate](../docs/architecture/KANDINSKY-IMAGESR.md) |
 | Video / audio | Future workflows | — | 🔵 Later |
 
 [![Full/Lite graph qualification snapshot](../docs/visuals/qualification-status.svg)](../docs/playground/CLEANUP-FOLLOWUP.md)
