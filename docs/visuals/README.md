@@ -10,6 +10,8 @@
 | Managed inference lifecycle | 🟢 Current architecture | [SVG](inference-lifecycle.svg) |
 | FIBO model architecture | 🟢 Current architecture | [SVG](fibo-architecture.svg) |
 | Playground architecture | 🟢 Implemented in image scope | [SVG](playground-architecture.svg) |
+| Registry flow | 🟢 Current architecture | [SVG](registry-flow.svg) |
+| Full/Lite weight footprint | 🟢 Current pinned model sizes | [SVG](variant-comparison.svg) |
 | Original playground wireframe | ⚪ Historical concept | [SVG](playground-wireframe.svg) |
 | Freefield batch submission | 🟢 Audited upstream | [SVG](freefield-batch-flow.svg) · [Audit](../architecture/BATCH.md) |
 | Generic batch architecture | 🔵 Planned | [SVG](batch-architecture.svg) · [Design](../architecture/BATCH.md) |
@@ -24,6 +26,10 @@
 [![FIBO architecture](fibo-architecture.svg)](fibo-architecture.svg)
 
 [![Playground architecture](playground-architecture.svg)](playground-architecture.svg)
+
+[![Registry flow](registry-flow.svg)](registry-flow.svg)
+
+[![Full/Lite footprint](variant-comparison.svg)](variant-comparison.svg)
 
 ## Planned batch architecture and comparison
 

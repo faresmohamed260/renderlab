@@ -30,7 +30,7 @@ def anchors(p):
 def main():
     files = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT).decode("utf-8").split("\0")
     paths = sorted({ROOT / f for f in files if f and f.endswith((".md", ".svg"))})
-    errors, links, svg_count, md_count = [], 0, 0, 0
+    errors, links, svg_count, md_count, readme_count = [], 0, 0, 0, 0
     for p in paths:
         if not p.is_file():
             continue
@@ -44,7 +44,13 @@ def main():
                 errors.append(f"{p.relative_to(ROOT)}: {e}")
             continue
         md_count += 1
-        for raw in MD_LINK.findall(without_code(p.read_text(encoding="utf-8-sig"))):
+        body = without_code(p.read_text(encoding="utf-8-sig"))
+        if p.name.lower() == "readme.md":
+            readme_count += 1
+            figures = re.findall(r"!\[[^\]]*\]\(([^\s)]+)\)", body)
+            if not any(not urlsplit(f).scheme and (p.parent / unquote(urlsplit(f).path)).is_file() and Path(urlsplit(f).path).suffix.lower() in {".svg", ".png", ".jpg", ".jpeg", ".webp"} for f in figures):
+                errors.append(f"{p.relative_to(ROOT)}: README requires a relevant local inline figure")
+        for raw in MD_LINK.findall(body):
             link = urlsplit(raw)
             if link.scheme or link.netloc:
                 continue
@@ -59,7 +65,7 @@ def main():
                     errors.append(f"{p.relative_to(ROOT)}: missing heading {raw}")
     for e in errors:
         print(e)
-    print(f"{md_count} Markdown pages, {links} local links, {svg_count} SVGs; {len(errors)} errors")
+    print(f"{md_count} Markdown pages, {links} local links, {svg_count} SVGs, {readme_count} visual READMEs; {len(errors)} errors")
     return bool(errors)
 
 if __name__ == "__main__":

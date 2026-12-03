@@ -16,7 +16,7 @@
 
 [![Planned generic batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH.md)
 
-**Latest turn:** owner requested a visual documentation pass and mandatory updates every project turn, even read-only. Repository-wide navigation/status/provenance refresh, three new editable diagrams, current architecture label reconciliation, pinned Freefield audit and historical qualification snapshot. No runtime, deployment, model or GPU changes. Prior qualification results are historical; runtime not rechecked during documentation-only pass. Read the linked technical record before changing execution behavior.
+**Latest turn:** owner pointed out text-heavy module READMEs. All eight project README landing pages now embed relevant visual assets; infrastructure, registry, variants and playground guides use concise tables and link to same-directory REFERENCE.md files retaining their previous full content. Added editable registry flow and model footprint comparison. No runtime or GPU changes. Generic batch contract remains the next action.
 
 ## Navigate the handoff
 
@@ -216,3 +216,8 @@ Original owner FIBO Lite action a0621e5d-fd3d-4a5a-a5f8-c65f47513fa6 / run 20261
 - [Dashboard](docs/README.md), [documentation standard](docs/DOCUMENTATION.md) and [visual library](docs/visuals/README.md) are the new navigation surfaces. [Freefield flow](docs/visuals/freefield-batch-flow.svg), [planned RenderLab batch](docs/visuals/batch-architecture.svg) and [qualification snapshot](docs/visuals/qualification-status.svg) are editable reconstructions; status snapshot refers to 420e5ea, not the current live Git state. Old phase records retained.
 - Every RenderLab project turn must record a handoff checkpoint, including read-only work. Update affected docs and illustration source. Use meaningful color and text labels, clear links and concise summaries. No runtime verification or GPU jobs during docs pass. Documentation check: 20 Markdown pages, 270 internal links and eight editable SVGs parsed, zero errors; git diff --check passed. Reproducible validator: python tools/check_docs.py.
 - Next: finalize the file-level generic batch contract, shared input persistence, seed bounds, commit-before-submit, cancellation, mixed-state recovery and guarded deletion. Do not replay ambiguous children. Then implement on owner instruction. Video/audio remains deferred until batch work.
+## Visual README follow-up — 2026-12-03
+
+- Owner requested visuals in module directory READMEs themselves, not only a dashboard or links. All eight READMEs now display inline local figures/screenshots. [Infrastructure](model-infra/README.md) · [Registry](workflow-registry/README.md) · [Variants](workflow-registry/lite/README.md) · [Playground](apps/playground/README.md).
+- Full prior text preserved in same-directory REFERENCE.md for each of the four module guides. New [registry flow](docs/visuals/registry-flow.svg) and [variant footprint](docs/visuals/variant-comparison.svg) are original editable documentation diagrams. [Documentation standard](docs/DOCUMENTATION.md) and validator enforce visual README presence. No runtime changes, deployment or GPU tests.
+- Next: finalize generic batch contract and implement when instructed.

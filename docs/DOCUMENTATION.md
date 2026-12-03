@@ -27,3 +27,6 @@ Use restrained color, plain labels, high contrast and consistent typography. Pre
 ## Evidence and ownership
 
 Never copy secret values, customer media, or private credentials into docs. Keep historical qualification logs and limitations; do not rewrite past outcomes. Distinguish app-owned UI (e.g. mask drawing) from infrastructure-owned execution (e.g. batch orchestration). Technical evidence remains canonical in the linked source and qualification records; the dashboard is a navigational projection.
+## README landing pages
+
+Every project README must display at least one relevant inline figure or actual screenshot near the top, not merely link to the visual library. Use compact status/configuration tables and direct navigation. Move long engineering prose and operator procedures into linked REFERENCE.md pages in the same directory; preserve detail and historical evidence. Do not add decorative filler images. The documentation checker enforces an inline local figure in every tracked README.

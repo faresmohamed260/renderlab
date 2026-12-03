@@ -12,3 +12,5 @@ Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md 
 - Preserve the visual fidelity of chat diagrams: save the original editable source when available, otherwise faithfully recreate layout, typography, colors and connectors. Do not replace a requested illustration with a denser redesign. Disclose any updates or reconstruction.
 
 - Owner prefers visual feedback, concise sections, color-coded status with text labels, navigable lists and tables, and direct links. Keep technical detail in linked evidence documents. Validate documentation with python tools/check_docs.py before committing. Do not mislabel historical snapshots as live state.
+
+- Every README is a visual landing page, with relevant inline architecture/figure or screenshot, compact tables and links to detailed technical references; no text-only module READMEs. Follow docs/DOCUMENTATION.md.

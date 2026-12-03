@@ -2,6 +2,8 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Local usage](../../apps/playground/README.md) · [Screenshots](../visuals/README.md#actual-playground-screenshots)
 
+[![Playground architecture](../visuals/playground-architecture.svg)](../visuals/playground-architecture.svg)
+
 | Phase / feature | Status | Evidence |
 |---|---|---|
 | P1 contract | 🟢 Complete | [Audit](P1-CONTRACT.md) · [Typed contract](contract.ts) |
