@@ -1,0 +1,33 @@
+name: Registry validation
+on:
+  push:
+    paths:
+      - 'workflow-registry/**'
+      - 'model-infra/**'
+      - '.github/workflows/registry.yml'
+  pull_request:
+    paths:
+      - 'workflow-registry/**'
+      - 'model-infra/**'
+      - '.github/workflows/registry.yml'
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workflow-registry
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: workflow-registry/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run validate
+      - run: npm run check:nodes
+      - run: npm test
+

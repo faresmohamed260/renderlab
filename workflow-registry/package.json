@@ -10,7 +10,11 @@
   },
   "scripts": {
     "test": "node --experimental-strip-types --test test/*.test.ts",
-    "packs": "python build-packs.py"
+    "packs": "python build-packs.py",
+    "cli": "node --experimental-strip-types server/cli.ts",
+    "validate": "node --experimental-strip-types server/cli.ts validate",
+    "apps": "node --experimental-strip-types server/cli.ts apps",
+    "check:nodes": "python tools/fresh_schemas.py --ci"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1184.0",

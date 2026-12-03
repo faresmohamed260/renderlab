@@ -71,6 +71,71 @@ def wait_http(url, proc, timeout=600):
         time.sleep(1)
     raise TimeoutError(f"Service not ready: {url}")
 
+# From Freefield's CPU object_info workflow. This is the exact inference image,
+# including pinned custom nodes, but has no GPU and no model/state volumes.
+cpu_image = (image
+    .add_local_dir(str(registry / "tools"), "/opt/renderlab/registry/tools")
+    .add_local_dir(str(registry / "apps"), "/opt/renderlab/registry/apps")
+    .add_local_dir(str(registry / "lite"), "/opt/renderlab/registry/lite"))
+
+@app.function(image=cpu_image, cpu=4, memory=8192, timeout=1800,
+              min_containers=0, max_containers=1)
+def object_info():
+    """Return node definitions from the pinned ComfyUI image on CPU."""
+    import json
+    import tempfile
+    with tempfile.TemporaryDirectory() as scratch:
+        for name in ("input", "output", "user"):
+            Path(scratch, name).mkdir()
+        proc = subprocess.Popen([sys.executable, f"{COMFY}/main.py", "--cpu",
+            "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch",
+            "--input-directory", scratch + "/input",
+            "--output-directory", scratch + "/output",
+            "--user-directory", scratch + "/user"], cwd=COMFY)
+        try:
+            wait_http("http://127.0.0.1:8188/object_info", proc)
+            with urlopen("http://127.0.0.1:8188/object_info", timeout=60) as response:
+                return json.load(response)
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+@app.function(image=cpu_image, cpu=4, memory=8192, timeout=1800,
+              min_containers=0, max_containers=1)
+def validate_workflows():
+    """Run the adopted prompt validator in an isolated CPU ComfyUI."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as scratch:
+        for name in ("input", "output", "user"):
+            Path(scratch, name).mkdir()
+        Path(COMFY, "input").mkdir(exist_ok=True)
+        proc = subprocess.Popen([sys.executable, f"{COMFY}/main.py", "--cpu",
+            "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch",
+            "--input-directory", f"{COMFY}/input",
+            "--output-directory", scratch + "/output",
+            "--user-directory", scratch + "/user"], cwd=COMFY)
+        try:
+            wait_http("http://127.0.0.1:8188/object_info", proc)
+            result = subprocess.run([sys.executable,
+                "/opt/renderlab/registry/tools/comfy_validate.py",
+                "--comfy-dir", COMFY, "--placeholders"], capture_output=True,
+                text=True, timeout=1200)
+            return {"passed": result.returncode == 0,
+                    "output": (result.stdout + result.stderr)[-10000:]}
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
 @app.cls(image=image, gpu=GPU, cpu=2, memory=16384,
          volumes={"/models": models, DATA: state}, secrets=[secret],
          min_containers=0, max_containers=1, scaledown_window=120,
