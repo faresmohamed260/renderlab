@@ -9,12 +9,12 @@ import time
 COMFY="/opt/ComfyUI"
 models=modal.Volume.from_name("renderlab-models",environment_name="main")
 ROOT=Path(__file__).resolve().parent.parent
-CANDIDATE=ROOT/"workflow-registry/candidates/kandinsky-imagesr-2"
+REGISTRY=ROOT/"workflow-registry"
 app=modal.App("renderlab-imagesr-candidate")
 if modal.is_local():
     from modal_app import base_image,install_custom_nodes,pack_image
-    candidate_pack=pack_image.add_local_dir(str(CANDIDATE/"packs"),"/candidate-packs")
-    candidate_runtime=install_custom_nodes(base_image,CANDIDATE/"packs")
+    candidate_pack=pack_image.add_local_dir(str(REGISTRY/"packs"),"/candidate-packs")
+    candidate_runtime=install_custom_nodes(base_image,REGISTRY/"packs")
 else:
     candidate_pack=candidate_runtime=modal.Image.debian_slim(python_version="3.12")
 

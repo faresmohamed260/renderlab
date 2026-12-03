@@ -7,17 +7,17 @@
 |---|---|
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
-| Kandinsky ImageSR 2.0 | 🟠 Five checksum-pinned files staged; CPU gate passed; isolated GPU running |
+| Kandinsky ImageSR 2.0 | 🟢 Activated; 10/10 isolated A10G, all 3 managed scales and switching verified |
 | Mask drawing | 🟢 App-owned, optional mask is a normal model input |
 | Generic batch infrastructure | 🟢 12 Lite + 4 Full representative outputs; shared prep/storage, live cancel and controlled recovery verified |
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** inspect the isolated GPU run (B:/homelab/renderlab-inference/imagesr-gpu.*), confirm scales/creativity and exact dimensions before canonical promotion and production redeploy. Then managed archive qualification, existing model regression and browser activation. Do not replay ambiguous runs. No video/audio started.
+**Exact next action:** owner may test Kandinsky in the running playground, then choose the next model or video/audio planning. No pending synthetic managed archives from this qualification. Preserve model-agnostic nested staging and existing recovery safeguards; physical host/provider outage and exhaustive settings remain outside tested scope.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** nested bundle support and pinned upstream subdirectory installer implemented. All five Kandinsky files (8,097,600,164 bytes) staged and SHA-256 verified on existing model Volume. Actual isolated CPU object_info confirms exact controls and all six prior graph schemas. Isolated A10G qualification running; production unchanged. [Integration](docs/architecture/KANDINSKY-IMAGESR.md) · [CPU evidence](docs/architecture/kandinsky-imagesr-cpu-results.json).
+**Latest turn:** Kandinsky ImageSR 2.0 activated and qualified: nested bundle 5/5 hashes, 10/10 isolated A10G tests, 4096 square boundary, all three managed scales including actual browser ×4, BiRefNet and FIBO Lite/Full switching 6/6 managed runs verified/deleted. 122/122 local regressions; 12/12 deployed graph configurations. Both Modal apps deployed; playground running. Fixed generic history parameter projection. [Qualification](docs/architecture/KANDINSKY-IMAGESR.md).
 
 ## Navigate the handoff
 
@@ -261,3 +261,14 @@ Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 
 ## Kandinsky bundle/runtime checkpoint — 2026-12-03
 
 - Nested bundle staging with SHA-256 checks, strict relative paths, duplicate destination rejection and pinned node subdirectory install. Five files staged and verified; CPU node discovery and six existing graph schema checks passed. [Evidence](docs/architecture/kandinsky-imagesr-cpu-results.json). Initial wrapper import failure fixed; actual GPU gate running (imagesr-gpu.* logs and PID under B:/homelab/renderlab-inference). No production changes yet.
+
+## Kandinsky activation checkpoint — 2026-12-03
+
+![Qualification](docs/visuals/kandinsky-imagesr-qualification.svg)
+
+- 10/10 isolated A10G tests, exact odd-size RGB and 1024 square ×4 -> 4096 square at 43.32s wall/12886 MiB sampled. Canonical model/workflow/pack promoted, both Modal apps redeployed; 12/12 graph configurations valid. Playground hidden imagesr-server.* process at 127.0.0.1:3300; no reboot persistence.
+- Browser controls verified; one POST 202 in 3187ms, same run output displayed after reload, 11.9 GPU seconds. Fixed bounded registry-driven history parameter projection; verified original/output bytes via trusted bridge, deleted synthetic run 20261203-200144022-c208; no replay. [Browser evidence](docs/architecture/kandinsky-imagesr-browser-results.json). [GPU evidence](docs/architecture/kandinsky-imagesr-gpu-results.json). Additional managed sequence active, journal imagesr-managed.json. 69 infrastructure +32 playground +21 registry tests passed. Source cap 1MP, RGB output; representative coverage.
+
+### Kandinsky managed qualification closure — 2026-12-03
+
+- Native sequence x1 (10.9 s), BiRefNet (1.9 s), x2 (3.7 s), FIBO Lite (16.2 s), FIBO Full (25.6 s) succeeded and exact synthetic archives deleted. Browser ×4 (11.9 s) also verified/deleted. [Managed evidence](docs/architecture/kandinsky-imagesr-managed-results.json). Browser controls captured in docs/visuals/playground-imagesr-controls.png; result screenshot not captured, actual preview/dimensions observed. Two harness reattachments encountered history projection gap and status timeout; corrected projection and used original identity for readback/deletion. No replay. 122/122 tests. Source cap 1MP/24 MB; RGB output. Full BF16 only; no extra GPU or execution engine. No video/audio work started.

@@ -1,5 +1,6 @@
 """Owner-scoped committed history reads; native writer remains sole mutator."""
-import base64,hashlib,json,re,sys
+import base64,hashlib,json,re,sys,math
+from form_catalog import REGISTRY
 import action_bridge as a
 from managed_batch import child_key
 from concurrent.futures import ThreadPoolExecutor
@@ -51,6 +52,26 @@ def safe_file(o,output=False):
     if not FILE.fullmatch(f) or not isinstance(name,str) or o.get("type")!="image" or f.rsplit(".",1)[1] not in MIME:return None
     if (output or "sha256" in o or "size_bytes" in o) and (not HEX.fullmatch(o.get("sha256","")) or type(o.get("size_bytes"))!=int or o["size_bytes"]<=0):return None
     return {"file":f,"name":name[:200],"type":"image","sizeBytes":o.get("size_bytes"),"sha256":o.get("sha256")}
+def bounded_parameters(e):
+    # The committed values may contain private implementation data. Only a
+    # declared scalar option or bounded numeric input can be auto-projected.
+    result={}
+    workflow=e.get("app","")
+    if not isinstance(workflow,str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",workflow):return result
+    values=e.get("values",{})
+    if not isinstance(values,dict):return result
+    try:manifest=json.loads((REGISTRY/"apps"/workflow/"app.json").read_text(encoding="utf-8"))
+    except (OSError,ValueError):return result
+    if manifest.get("id")!=workflow:return result
+    for field in manifest["inputs"]:
+        k=field["id"];x=values.get(k);typ=field["type"]
+        if typ=="select" and not field.get("multiple") and type(x) in (str,int,float,bool) and any(type(x)==type(o["value"]) and x==o["value"] for o in field.get("options",[])) and len(str(x))<=200:
+            result[k]=x
+        elif typ in ("number","slider","seed") and "min" in field and "max" in field and type(x) in (int,float) and math.isfinite(x) and field["min"]<=x<=field["max"]:
+            step=field.get("step")
+            if not step or abs((x-field["min"])/step-round((x-field["min"])/step))<1e-8:result[k]=x
+        elif typ=="toggle" and type(x)==bool:result[k]=x
+    return result
 def project(e,h,c,keys,detail=False):
     key=keys.get(e.get("actionHash"));batch=None;index=None
     if isinstance(key,tuple):key,batch,index=key
@@ -58,7 +79,7 @@ def project(e,h,c,keys,detail=False):
     v={"id":e["id"],"workflow":e["app"],"status":e["status"],"variant":e.get("variant") or "full","created":e.get("created"),"seconds":e.get("seconds"),"total":e.get("total"),"actionId":batch or key,"batchId":batch,"batchIndex":index,"jobId":e.get("job"),"outputCount":len(e.get("outputs",[]))}
     if detail:
         # Raw values can contain internal data. Project only bounded model parameters.
-        params={}
+        params=bounded_parameters(e)
         for k in ("seed","steps","width","height","negative_prompt","cfg","vgl"):
             x=e.get("values",{}).get(k)
             if type(x) in (int,float,bool) or isinstance(x,str) and len(x)<=100000:params[k]=x

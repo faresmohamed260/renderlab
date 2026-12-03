@@ -91,6 +91,60 @@
       "source": "docs/playground/cleanup-full-multiref-results.json",
       "jobId": "b9028379-86d4-4552-93b1-dcf2aa68aa51",
       "configuredGpu": "A10G"
+    },
+    {
+      "workflow": "kandinsky-imagesr-upscale",
+      "variant": "full",
+      "runId": "20261203-200939353-0b3e",
+      "archiveVerified": true,
+      "configuredGpu": "A10G",
+      "jobId": "bd23b7fc-3c68-4e60-a332-a5b192c08043",
+      "source": "docs/architecture/kandinsky-imagesr-managed-results.json"
+    },
+    {
+      "workflow": "birefnet-remove-background",
+      "variant": "full",
+      "runId": "20261203-201100567-c980",
+      "archiveVerified": true,
+      "configuredGpu": "A10G",
+      "jobId": "327cdd4d-4076-4362-b7fe-6e68e1ed8268",
+      "source": "docs/architecture/kandinsky-imagesr-managed-results.json"
+    },
+    {
+      "workflow": "kandinsky-imagesr-upscale",
+      "variant": "full",
+      "runId": "20261203-201140839-eb49",
+      "archiveVerified": true,
+      "configuredGpu": "A10G",
+      "jobId": "0bda38fb-8c57-4622-b982-fb9c361566b1",
+      "source": "docs/architecture/kandinsky-imagesr-managed-results.json"
+    },
+    {
+      "workflow": "fibo-generate",
+      "variant": "lite",
+      "runId": "20261203-201228891-7514",
+      "archiveVerified": true,
+      "configuredGpu": "A10G",
+      "jobId": "7f0c2ddd-ecfd-45ae-836d-3200491fda5f",
+      "source": "docs/architecture/kandinsky-imagesr-managed-results.json"
+    },
+    {
+      "workflow": "fibo-generate",
+      "variant": "full",
+      "runId": "20261203-201318795-cca6",
+      "archiveVerified": true,
+      "configuredGpu": "A10G",
+      "jobId": "0461f62a-97e0-4634-9dbc-262236197323",
+      "source": "docs/architecture/kandinsky-imagesr-managed-results.json"
+    },
+    {
+      "workflow": "kandinsky-imagesr-upscale",
+      "variant": "full",
+      "runId": "20261203-200144022-c208",
+      "archiveVerified": true,
+      "configuredGpu": "A10G",
+      "jobId": "4bb29bed-fd5d-4072-ac95-467ddc53973a",
+      "source": "docs/architecture/kandinsky-imagesr-browser-results.json"
     }
   ]
 }

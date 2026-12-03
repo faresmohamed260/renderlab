@@ -1,5 +1,5 @@
 {
-  "status": "candidate",
+  "status": "managed-qualified",
   "repo": "kandinskylab/Kandinsky-ImageSR-2.0",
   "revision": "124c46dec91d01085e2f13cb791bb8ca04ff5722",
   "destination": "bundles/kandinsky-imagesr-2",

@@ -231,3 +231,9 @@ All three guarded parent deletions passed. All exact output downloads and origin
 ![Batch hardening](../docs/visuals/batch-hardening.svg)
 
 Full generate/edit 4/4, shared preparation and scoped originals verified on live R2. Live cancel: one canceled, three skipped. Controlled actual GPU worker stop: archive_pending recovered to same job success, three skipped, no rerender. All five synthetic parents including invalid fixture deleted, scopes empty. 115 regression tests passed. Controlled stop is not abrupt physical loss or provider outage. [Details](../docs/architecture/BATCH-HARDENING.md) · [Evidence](../docs/architecture/batch-hardening-results.json).
+
+## Kandinsky ImageSR — 2026-12-03
+
+![Qualification](../docs/visuals/kandinsky-imagesr-qualification.svg)
+
+5/5 files staged with exact SHA-256; official pinned node subdirectory installed. 10/10 isolated offline A10G GPU tests (9 small odd-dimension scale/creativity cases and 1024 square ×4 boundary), peak sampled 12886 MiB. Both Modal apps redeployed, 12/12 graph configurations valid. Actual browser ×4 and managed ×1/×2, BiRefNet and FIBO Lite/Full generation all succeeded and verified/deleted (6/6). 122/122 local regressions. [CPU evidence](../docs/architecture/kandinsky-imagesr-cpu-results.json) · [GPU](../docs/architecture/kandinsky-imagesr-gpu-results.json) · [Browser](../docs/architecture/kandinsky-imagesr-browser-results.json) · [Managed](../docs/architecture/kandinsky-imagesr-managed-results.json). Representative scope only, RGB, provisional 1MP source cap; no new physical outage qualification.

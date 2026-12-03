@@ -51,8 +51,10 @@ Do not expose the trusted bridge publicly. [Setup and operator details](REFERENC
 | Real image workflows | [P6](../../docs/playground/P6-QUALIFICATION.md) |
 | Latest image qualification | [Cleanup](../../docs/playground/CLEANUP-FOLLOWUP.md) |
 | Model-agnostic batching | [Implementation](../../docs/architecture/BATCH-IMPLEMENTATION.md) |
-## Next model — Kandinsky ImageSR 2.0
+## Kandinsky ImageSR 2.0
 
 [![Scale and creativity reference](../../docs/visuals/kandinsky-imagesr-controls.svg)](../../docs/architecture/KANDINSKY-IMAGESR.md)
 
-Reusable registry-driven tile and slider-label controls are prepared in code; candidate is not enabled/deployed until runtime qualification.
+[![Actual browser controls](../../docs/visuals/playground-imagesr-controls.png)](../../docs/architecture/KANDINSKY-IMAGESR.md)
+
+Activated and browser tested. Real managed ×4 output and archive verified. Read [qualification details](../../docs/architecture/KANDINSKY-IMAGESR.md).

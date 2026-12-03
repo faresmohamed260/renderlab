@@ -1,0 +1,26 @@
+{
+  "workflow": "kandinsky-imagesr-upscale",
+  "variant": "full",
+  "requests": 1,
+  "phase": "complete",
+  "scale": "x4",
+  "creativity": 4,
+  "controlsVerified": true,
+  "actionId": "e5827fcc-609a-40d4-9a02-550d9d178bd8",
+  "postMs": 3187,
+  "httpStatus": 202,
+  "output": [
+    1028,
+    772
+  ],
+  "runId": "20261203-200144022-c208",
+  "jobId": "4bb29bed-fd5d-4072-ac95-467ddc53973a",
+  "gpuSeconds": 11.9,
+  "initialHarnessError": "Expected values to be strictly equal:\n\nundefined !== 'x4'\n",
+  "error": "apiRequestContext.get: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - → GET http://127.0.0.1:3300/api/actions/e5827fcc-609a-40d4-9a02-550d9d178bd8\u001b[22m\n\u001b[2m    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0\u001b[22m\n\u001b[2m    - accept: */*\u001b[22m\n\u001b[2m    - accept-encoding: gzip,deflate,br\u001b[22m\n",
+  "verified": true,
+  "archiveVerification": "same original browser action, direct trusted bridge",
+  "outputSha256": "19e47c7cb64f6ce75c77f6a93b864a1687c9362bbc6d4005cfda68e6939dd96a",
+  "originalSha256": "3d1e45a8457f5d981b8d67a2506233ddba626ef560aea522cd2967f4aee698ef",
+  "deleted": true
+}

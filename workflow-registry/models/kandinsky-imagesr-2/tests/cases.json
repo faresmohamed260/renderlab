@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "variant": "full",
+      "values": {
+        "image": "asset:source.png",
+        "scale": "x1",
+        "creativity": 0
+      },
+      "id": "imagesr-x1-c0",
+      "app": "kandinsky-imagesr-upscale"
+    },
+    {
+      "variant": "full",
+      "values": {
+        "image": "asset:source.png",
+        "scale": "x1",
+        "creativity": 4
+      },
+      "id": "imagesr-x1-c4",
+      "app": "kandinsky-imagesr-upscale"
+    },
+    {
+      "variant": "full",
+      "values": {
+        "image": "asset:source.png",
+        "scale": "x1",
+        "creativity": 8
+      },
+      "id": "imagesr-x1-c8",
+      "app": "kandinsky-imagesr-upscale"
+    },
+    {
+      "variant": "full",
+      "values": {
+        "image": "asset:source.png",
+        "scale": "x2",
+        "creativity": 0
+      },
+      "id": "imagesr-x2-c0",
+      "app": "kandinsky-imagesr-upscale"
+    },
+    {
+      "variant": "full",
+      "values": {
+        "image": "asset:source.png",
+        "scale": "x2",
+        "creativity": 4
+      },
+      "id": "imagesr-x2-c4",
+      "app": "kandinsky-imagesr-upscale"
+    },
+    {
+      "variant": "full",
+      "values": {
+        "image": "asset:source.png",
+        "scale": "x2",
+        "creativity": 8
+      },
+      "id": "imagesr-x2-c8",
+      "app": "kandinsky-imagesr-upscale"
+    },
+    {
+      "variant": "full",
+      "values": {
+        "image": "asset:source.png",
+        "scale": "x4",
+        "creativity": 0
+      },
+      "id": "imagesr-x4-c0",
+      "app": "kandinsky-imagesr-upscale"
+    },
+    {
+      "variant": "full",
+      "values": {
+        "image": "asset:source.png",
+        "scale": "x4",
+        "creativity": 4
+      },
+      "id": "imagesr-x4-c4",
+      "app": "kandinsky-imagesr-upscale"
+    },
+    {
+      "variant": "full",
+      "values": {
+        "image": "asset:source.png",
+        "scale": "x4",
+        "creativity": 8
+      },
+      "id": "imagesr-x4-c8",
+      "app": "kandinsky-imagesr-upscale"
+    }
+  ]
+}

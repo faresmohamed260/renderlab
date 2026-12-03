@@ -14,3 +14,5 @@ Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md 
 - Owner prefers visual feedback, concise sections, color-coded status with text labels, navigable lists and tables, and direct links. Keep technical detail in linked evidence documents. Validate documentation with python tools/check_docs.py before committing. Do not mislabel historical snapshots as live state.
 
 - Every README is a visual landing page, with relevant inline architecture/figure or screenshot, compact tables and links to detailed technical references; no text-only module READMEs. Follow docs/DOCUMENTATION.md.
+
+- Nested model bundles are supported by the canonical pack installer: preserve repository-relative paths under bundles/<id>, require SHA-256 pins, and use validated pinned custom-node subdirectories. Kandinsky ImageSR is activated/qualified; see docs/architecture/KANDINSKY-IMAGESR.md. Do not add model-specific presentation or history projection branches.

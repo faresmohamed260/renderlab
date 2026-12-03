@@ -55,3 +55,8 @@
 🟢 Implemented and deployed; representative Full/Lite execution and archive verified. [Implementation and native API](../docs/architecture/BATCH-IMPLEMENTATION.md) · [Freefield audit](../docs/architecture/BATCH.md).
 
 Based on Freefield MIT; [license](THIRD_PARTY_LICENSE).
+## Nested model bundles
+
+[![Kandinsky qualification](../docs/visuals/kandinsky-imagesr-qualification.svg)](../docs/architecture/KANDINSKY-IMAGESR.md)
+
+The pinned pack installer supports nested Diffusers bundles in addition to flat ComfyUI checkpoints. [Bundle staging, node runtime and GPU qualification](../docs/architecture/KANDINSKY-IMAGESR.md).

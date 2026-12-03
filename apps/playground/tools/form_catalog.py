@@ -66,7 +66,7 @@ def catalog():
                 if variant=="lite" and not all(any(not w.get("optional") and Path(w["file"]).name in lite for w in a["models"]) for a in selected):continue
                 pack=model["pack"]+("-lite" if variant=="lite" else "")
                 require((REGISTRY/"packs"/(pack+".json")).is_file(),"Missing pack")
-                passed={v["app"] for v in measures if v.get("variant")==variant and v.get("status")=="ok" and "NVIDIA A10," in v.get("gpu","")}
+                passed={v["app"] for v in measures if v.get("variant")==variant and v.get("status")=="ok" and any(g in v.get("gpu","") for g in ("NVIDIA A10,","NVIDIA A10G,"))}
                 managed_passed={v["workflow"] for v in managed if v.get("variant")==variant and v.get("archiveVerified") is True and v.get("configuredGpu")=="A10G" and v.get("runId") and v.get("jobId")}
                 workflow_ids=set(m["workflowIds"]);n=len(workflow_ids&(passed|managed_passed));total=len(selected)
                 variants.append(dict(id=variant,label="Lite" if variant=="lite" else "Full",pack=pack,staged="unknown",qualification="verified" if n==total else "partial" if n else "unknown",note=f"{n}/{total} graphs qualified on A10G (lab or verified managed run); parameter coverage is limited."))

@@ -77,4 +77,9 @@ class HistoryTests(unittest.TestCase):
             self.assertTrue(next_offset is None or next_offset>offset)
             offset=next_offset
         self.assertEqual(found,sorted(expected,reverse=True))
+    def test_registry_declared_parameters(self):
+        self.e.update(app="kandinsky-imagesr-upscale",values={"scale":"x4","creativity":4,"token":"private","image":"hidden"})
+        self.assertEqual(h.get_run(self.h,self.c,self.id)["parameters"],{"scale":"x4","creativity":4})
+        self.e["values"].update(scale="x3",creativity=4.5)
+        self.assertEqual(h.get_run(self.h,self.c,self.id)["parameters"],{})
 if __name__=="__main__":unittest.main()

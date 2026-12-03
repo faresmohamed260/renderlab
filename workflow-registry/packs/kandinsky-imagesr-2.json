@@ -1,0 +1,87 @@
+{
+  "pack": "kandinsky-imagesr-2",
+  "apps": [
+    "kandinsky-imagesr-upscale"
+  ],
+  "download_gb": 8.1,
+  "needs_hf_token": false,
+  "custom_nodes": [
+    {
+      "repo": "https://github.com/kandinskylab/kandinsky-image-sr.git",
+      "commit": "328b8a2ea9f71b76233439f5e29f07581e754ac3",
+      "subdirectory": "comfyui"
+    }
+  ],
+  "models": [
+    {
+      "repo": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "file": "model_index.json",
+      "dir": "bundles/kandinsky-imagesr-2",
+      "gb": 4.77e-07,
+      "name": "model_index.json",
+      "gated": false,
+      "license": "mit",
+      "used_by": [
+        "kandinsky-imagesr-upscale"
+      ],
+      "sha256": "30b0f0c5820935680b243b3b1e388cc57db06f2cfa2d41f091ebcb99b29bbab7",
+      "revision": "124c46dec91d01085e2f13cb791bb8ca04ff5722"
+    },
+    {
+      "repo": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "file": "transformer/config.json",
+      "dir": "bundles/kandinsky-imagesr-2/transformer",
+      "gb": 7.37e-07,
+      "name": "config.json",
+      "gated": false,
+      "license": "mit",
+      "used_by": [
+        "kandinsky-imagesr-upscale"
+      ],
+      "sha256": "6ea93df1a9e2279ca858862bbe1b03b1c3fa4568c1c26961022005b0b550bf9f",
+      "revision": "124c46dec91d01085e2f13cb791bb8ca04ff5722"
+    },
+    {
+      "repo": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "file": "transformer/diffusion_pytorch_model.safetensors",
+      "dir": "bundles/kandinsky-imagesr-2/transformer",
+      "gb": 7.929931224,
+      "name": "diffusion_pytorch_model.safetensors",
+      "gated": false,
+      "license": "mit",
+      "used_by": [
+        "kandinsky-imagesr-upscale"
+      ],
+      "sha256": "ec04f8d456b197bb0281d0ea7bb263f096d4ba3899233fa5c2ff8aceea8796af",
+      "revision": "124c46dec91d01085e2f13cb791bb8ca04ff5722"
+    },
+    {
+      "repo": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "file": "vae/config.json",
+      "dir": "bundles/kandinsky-imagesr-2/vae",
+      "gb": 8.24e-07,
+      "name": "config.json",
+      "gated": false,
+      "license": "apache-2.0",
+      "used_by": [
+        "kandinsky-imagesr-upscale"
+      ],
+      "sha256": "d37d708148a6d63f00080f2e9ab67904de8a52cb75b2601b1ca9dbd3674850a1",
+      "revision": "124c46dec91d01085e2f13cb791bb8ca04ff5722"
+    },
+    {
+      "repo": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "file": "vae/diffusion_pytorch_model.safetensors",
+      "dir": "bundles/kandinsky-imagesr-2/vae",
+      "gb": 0.167666902,
+      "name": "diffusion_pytorch_model.safetensors",
+      "gated": false,
+      "license": "apache-2.0",
+      "used_by": [
+        "kandinsky-imagesr-upscale"
+      ],
+      "sha256": "f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3",
+      "revision": "124c46dec91d01085e2f13cb791bb8ca04ff5722"
+    }
+  ]
+}

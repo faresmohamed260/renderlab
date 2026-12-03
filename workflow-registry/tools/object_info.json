@@ -362,6 +362,76 @@
       "img2img"
     ]
   },
+  "KandinskyImageSRUpscale": {
+    "api_node": false,
+    "category": "Kandinsky/ImageSR",
+    "deprecated": false,
+    "description": "",
+    "dev_only": false,
+    "display_name": "Upscale with Kandinsky ImageSR 2.0",
+    "essentials_category": null,
+    "experimental": false,
+    "has_intermediate_output": false,
+    "input": {
+      "required": {
+        "creativity": [
+          "INT",
+          {
+            "default": 4,
+            "max": 8,
+            "min": 0
+          }
+        ],
+        "image": [
+          "IMAGE",
+          {}
+        ],
+        "imagesr_model": [
+          "KANDINSKY_IMAGESR_MODEL",
+          {}
+        ],
+        "scale": [
+          "COMBO",
+          {
+            "default": "x4",
+            "multiselect": false,
+            "options": [
+              "x1",
+              "x2",
+              "x4"
+            ]
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "imagesr_model",
+        "image",
+        "scale",
+        "creativity"
+      ]
+    },
+    "is_input_list": false,
+    "name": "KandinskyImageSRUpscale",
+    "output": [
+      "IMAGE"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_matchtypes": null,
+    "output_name": [
+      "image"
+    ],
+    "output_node": false,
+    "output_tooltips": [
+      null
+    ],
+    "price_badge": null,
+    "python_module": "custom_nodes.kandinsky-image-sr",
+    "search_aliases": null
+  },
   "LoadBackgroundRemovalModel": {
     "api_node": false,
     "category": "model/loaders",
@@ -455,6 +525,105 @@
       "read image",
       "image loader"
     ]
+  },
+  "LoadKandinskyImageSR": {
+    "api_node": false,
+    "category": "Kandinsky/ImageSR",
+    "deprecated": false,
+    "description": "",
+    "dev_only": false,
+    "display_name": "Load Kandinsky ImageSR 2.0",
+    "essentials_category": null,
+    "experimental": false,
+    "has_intermediate_output": false,
+    "input": {
+      "optional": {
+        "attention": [
+          "COMBO",
+          {
+            "default": "native",
+            "multiselect": false,
+            "options": [
+              "auto",
+              "flash",
+              "flash3",
+              "native"
+            ],
+            "tooltip": "PyTorch SDPA by default. Select FlashAttention-3 on a supported Hopper GPU"
+          }
+        ],
+        "compile_dit": [
+          "BOOLEAN",
+          {
+            "default": false,
+            "tooltip": "Compile the repeated transformer blocks"
+          }
+        ],
+        "compile_vae_encoder": [
+          "BOOLEAN",
+          {
+            "default": false,
+            "tooltip": "Compile the VAE encoder on the first run"
+          }
+        ]
+      },
+      "required": {
+        "compile_vae_decoder": [
+          "BOOLEAN",
+          {
+            "default": false,
+            "tooltip": "Compile the decoder on the first run"
+          }
+        ],
+        "model": [
+          "STRING",
+          {
+            "default": "kandinskylab/Kandinsky-ImageSR-2.0",
+            "multiline": false,
+            "tooltip": "Hugging Face model ID or local bundle"
+          }
+        ],
+        "transformer_weights": [
+          "STRING",
+          {
+            "default": "",
+            "multiline": false,
+            "tooltip": "Optional ImageSR GGUF, INT8/W4A8 ConvRot or FP8 transformer"
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "optional": [
+        "compile_vae_encoder",
+        "compile_dit",
+        "attention"
+      ],
+      "required": [
+        "model",
+        "transformer_weights",
+        "compile_vae_decoder"
+      ]
+    },
+    "is_input_list": false,
+    "name": "LoadKandinskyImageSR",
+    "output": [
+      "KANDINSKY_IMAGESR_MODEL"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_matchtypes": null,
+    "output_name": [
+      "imagesr_model"
+    ],
+    "output_node": false,
+    "output_tooltips": [
+      null
+    ],
+    "price_badge": null,
+    "python_module": "custom_nodes.kandinsky-image-sr",
+    "search_aliases": null
   },
   "RemoveBackground": {
     "api_node": false,

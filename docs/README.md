@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** Kandinsky ImageSR 2.0 — candidate prepared; bundle-aware staging and isolated runtime qualification required. [Integration](architecture/KANDINSKY-IMAGESR.md).
+> **Next:** owner-selected model expansion or video/audio planning. [Kandinsky qualification](architecture/KANDINSKY-IMAGESR.md) completed.
 
 ## At a glance
 
@@ -70,8 +70,14 @@ All 12 outputs and original edit inputs passed exact archive readback. All three
 
 [Qualification and remaining scope](architecture/BATCH-HARDENING.md) · [Exact evidence](architecture/batch-hardening-results.json).
 
-### Kandinsky ImageSR 2.0 — next model
+### Kandinsky ImageSR 2.0 — activated
 
 [![Owner control reference](visuals/kandinsky-imagesr-controls.svg)](architecture/KANDINSKY-IMAGESR.md)
 
-Candidate only; current inference unchanged. [Integration and gates](architecture/KANDINSKY-IMAGESR.md).
+Activated, staged and live-qualified in representative scope. [Integration and gates](architecture/KANDINSKY-IMAGESR.md).
+
+[![Kandinsky live qualification](visuals/kandinsky-imagesr-qualification.svg)](architecture/KANDINSKY-IMAGESR.md)
+
+[Actual controls](visuals/playground-imagesr-controls.png) · [GPU evidence](architecture/kandinsky-imagesr-gpu-results.json).
+
+All three managed scales, BiRefNet and FIBO Lite/Full switching: 6/6 archive-verified and deleted. [Managed evidence](architecture/kandinsky-imagesr-managed-results.json).

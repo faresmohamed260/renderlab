@@ -9,8 +9,8 @@ def request(mode="generate",**kw):
     return {"modelId":"fibo-2","modeId":mode,"variant":"lite","values":{"instruction":"A red cube"},"files":{},**kw}
 class ContractTests(unittest.TestCase):
     def test_catalog(self):
-        c=catalog();self.assertEqual(len(c["models"]),2)
-        self.assertEqual(sum(len(mode["workflowIds"]) for m in c["models"] for mode in m["modes"]),6)
+        c=catalog();self.assertEqual(len(c["models"]),3)
+        self.assertEqual(sum(len(mode["workflowIds"]) for m in c["models"] for mode in m["modes"]),7)
         self.assertNotIn("secrets",str(c));self.assertNotIn("preparation.py",str(c))
         fibo=next(m for m in c["models"] if m["id"]=="fibo-2")
         edit=next(m for m in fibo["modes"] if m["id"]=="edit")
@@ -55,4 +55,16 @@ class ContractTests(unittest.TestCase):
         self.assertNotIn("batch",b["modes"][0])
         with self.assertRaises(ValueError):validate({"modelId":"birefnet","modeId":b["modes"][0]["id"],"variant":"full","values":{},"files":{},"batchCount":2})
         self.assertNotIn("batch_count",validate(request(batchCount=1),dispatch=True))
+    def test_imagesr_form(self):
+        p={"modelId":"kandinsky-imagesr-2","modeId":"upscale","variant":"full","values":{},"files":{"image":[picture()]}}
+        result=validate(p,dispatch=True)
+        self.assertEqual(result["inputs"]["values"],{"scale":"x4","creativity":4})
+        for s in ("x1","x2","x4"):
+            for c in range(9):
+                r=validate({**p,"values":{"scale":s,"creativity":c}},dispatch=True)
+                self.assertEqual(r["inputs"]["values"],{"scale":s,"creativity":c})
+        for values in ({"scale":"x3"},{"creativity":-1},{"creativity":9},{"creativity":4.5},{"creativity":True}):
+            with self.assertRaises(ValueError):validate({**p,"values":values})
+        for change in ({"variant":"lite"},{"batchCount":2},{"files":{}}):
+            with self.assertRaises(ValueError):validate({**p,**change})
 if __name__=="__main__":unittest.main()

@@ -154,6 +154,116 @@
       "seconds": 15.5,
       "status": "ok",
       "variant": "lite"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x1-c0-257x193": {
+      "status": "ok",
+      "case": "imagesr-x1-c0-257x193",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 5.03,
+      "peak_vram_gb": 10.15,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x1-c4-257x193": {
+      "status": "ok",
+      "case": "imagesr-x1-c4-257x193",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 2.01,
+      "peak_vram_gb": 12.21,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x1-c8-257x193": {
+      "status": "ok",
+      "case": "imagesr-x1-c8-257x193",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 2.01,
+      "peak_vram_gb": 12.21,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x2-c0-257x193": {
+      "status": "ok",
+      "case": "imagesr-x2-c0-257x193",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 2.01,
+      "peak_vram_gb": 12.21,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x2-c4-257x193": {
+      "status": "ok",
+      "case": "imagesr-x2-c4-257x193",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 2.01,
+      "peak_vram_gb": 12.21,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x2-c8-257x193": {
+      "status": "ok",
+      "case": "imagesr-x2-c8-257x193",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 2.11,
+      "peak_vram_gb": 12.21,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x4-c0-257x193": {
+      "status": "ok",
+      "case": "imagesr-x4-c0-257x193",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 4.02,
+      "peak_vram_gb": 12.24,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x4-c4-257x193": {
+      "status": "ok",
+      "case": "imagesr-x4-c4-257x193",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 4.02,
+      "peak_vram_gb": 12.24,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x4-c8-257x193": {
+      "status": "ok",
+      "case": "imagesr-x4-c8-257x193",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 4.02,
+      "peak_vram_gb": 12.24,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
+    },
+    "kandinsky-imagesr-upscale|full|NVIDIA A10G, 23028 MiB|imagesr-x4-c8-1024x1024": {
+      "status": "ok",
+      "case": "imagesr-x4-c8-1024x1024",
+      "variant": "full",
+      "error": null,
+      "app": "kandinsky-imagesr-upscale",
+      "seconds": 43.32,
+      "peak_vram_gb": 12.58,
+      "gpu": "NVIDIA A10G, 23028 MiB",
+      "run": "imagesr-isolated-20261203"
     }
   },
   "version": 1

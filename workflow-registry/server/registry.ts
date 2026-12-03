@@ -39,6 +39,7 @@ export type Model = {
   gated?: boolean;
   license?: string;
   optional?: boolean;
+  sha256?: string;
   /** a smaller copy in a quantized format the same node loads, from lite/variants.json (not written in app.json) */
   lite?: Lite;
 };
@@ -170,7 +171,13 @@ function checkGraph(app: App, problems: Problem[], severity: Problem["severity"]
   const referenced = new Set<string>();
   for (const n of Object.values(g)) for (const v of Object.values(n.inputs)) if (typeof v === "string") referenced.add(v);
   for (const m of app.models) {
-    if (!m.optional && !referenced.has(basename(m.file))) {
+    const bundle = /^bundles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(m.dir.split("/").slice(0,2).join("/")) ? m.dir.split("/").slice(0,2).join("/") : null;
+    if(bundle) {
+      const relative=m.dir.split("/").slice(2).join("/");
+      const source=m.file.split("/").slice(0,-1).join("/");
+      if(relative!==source || !/^[a-f0-9]{64}$/.test(m.sha256??"") || m.file.split("/").some(s=>!s||s==="."||s==="..") || m.file.includes("\\"))say("Invalid nested bundle file declaration: "+m.file);
+    }
+    if (!m.optional && !referenced.has(basename(m.file)) && !(bundle && referenced.has("/models/"+bundle))) {
       problems.push({ app: app.id, severity: "warning", message: `model ${basename(m.file)} is declared but no node loads it` });
     }
   }

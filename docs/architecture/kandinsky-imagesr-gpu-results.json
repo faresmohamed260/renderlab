@@ -1,0 +1,198 @@
+{
+  "gpu": "NVIDIA A10G, 23028 MiB",
+  "configuredGpu": "A10G",
+  "cases": [
+    {
+      "scale": 1,
+      "creativity": 0,
+      "input": [
+        257,
+        193
+      ],
+      "output": [
+        257,
+        193
+      ],
+      "mode": "RGB",
+      "seconds": 5.03,
+      "peakVramMiB": 10390,
+      "bytes": 35782,
+      "sha256": "3dd5dd1d6001b6ca2387b64978caef738870e552c380e2f098c4ece24e19c94c",
+      "status": "ok",
+      "job": "a601b407-201e-4918-8887-d624ba907526"
+    },
+    {
+      "scale": 1,
+      "creativity": 4,
+      "input": [
+        257,
+        193
+      ],
+      "output": [
+        257,
+        193
+      ],
+      "mode": "RGB",
+      "seconds": 2.01,
+      "peakVramMiB": 12502,
+      "bytes": 40544,
+      "sha256": "2edd5bd964d56d3ee50cf5d5563e92c014cb7c68a53ec36933c72fe755ab011b",
+      "status": "ok",
+      "job": "2538b349-08a4-4091-8fa1-f3f57944352b"
+    },
+    {
+      "scale": 1,
+      "creativity": 8,
+      "input": [
+        257,
+        193
+      ],
+      "output": [
+        257,
+        193
+      ],
+      "mode": "RGB",
+      "seconds": 2.01,
+      "peakVramMiB": 12502,
+      "bytes": 42744,
+      "sha256": "077891da68f17b0fdd65c117a26456cf17d0f2b2df541ded3f6256895211c829",
+      "status": "ok",
+      "job": "87037f2a-906b-4ec3-a1db-f471d27a7814"
+    },
+    {
+      "scale": 2,
+      "creativity": 0,
+      "input": [
+        257,
+        193
+      ],
+      "output": [
+        514,
+        386
+      ],
+      "mode": "RGB",
+      "seconds": 2.01,
+      "peakVramMiB": 12502,
+      "bytes": 143884,
+      "sha256": "8b6f18e2559f1a9b241188a8321cc0650752f7d7ace11f3dd2d65abf6de56a2d",
+      "status": "ok",
+      "job": "eac9cdf2-8424-4ee8-a58e-3ca8dd7114f1"
+    },
+    {
+      "scale": 2,
+      "creativity": 4,
+      "input": [
+        257,
+        193
+      ],
+      "output": [
+        514,
+        386
+      ],
+      "mode": "RGB",
+      "seconds": 2.01,
+      "peakVramMiB": 12502,
+      "bytes": 152286,
+      "sha256": "9e0276fb9e5ce588cbc69e721d4924879ce5c0ba958a600162a39b4c53fe1c6b",
+      "status": "ok",
+      "job": "df0900cc-45cf-439f-b4b2-30fdbac26d33"
+    },
+    {
+      "scale": 2,
+      "creativity": 8,
+      "input": [
+        257,
+        193
+      ],
+      "output": [
+        514,
+        386
+      ],
+      "mode": "RGB",
+      "seconds": 2.11,
+      "peakVramMiB": 12502,
+      "bytes": 162939,
+      "sha256": "9949de88d45e9cb90d8d6872f28510f8874c1cce54a8fe5614a2b265c3baf80c",
+      "status": "ok",
+      "job": "36737d3a-3540-467a-aa16-8e55ddeb7cf5"
+    },
+    {
+      "scale": 4,
+      "creativity": 0,
+      "input": [
+        257,
+        193
+      ],
+      "output": [
+        1028,
+        772
+      ],
+      "mode": "RGB",
+      "seconds": 4.02,
+      "peakVramMiB": 12534,
+      "bytes": 520457,
+      "sha256": "a53fac58b635bbe1bd7726cbc1c80d0693e29ed53bcb44fed3554914460e13c7",
+      "status": "ok",
+      "job": "749aff55-b38d-43a4-9bf1-0373cac94129"
+    },
+    {
+      "scale": 4,
+      "creativity": 4,
+      "input": [
+        257,
+        193
+      ],
+      "output": [
+        1028,
+        772
+      ],
+      "mode": "RGB",
+      "seconds": 4.02,
+      "peakVramMiB": 12534,
+      "bytes": 540680,
+      "sha256": "0510b3437a8f3dadc35deb5d1c8034362f7191db2605816511b61cd0aebdda2a",
+      "status": "ok",
+      "job": "68117a4f-e582-4410-930e-c61648ba3ef9"
+    },
+    {
+      "scale": 4,
+      "creativity": 8,
+      "input": [
+        257,
+        193
+      ],
+      "output": [
+        1028,
+        772
+      ],
+      "mode": "RGB",
+      "seconds": 4.02,
+      "peakVramMiB": 12534,
+      "bytes": 575201,
+      "sha256": "bf3674d89c5eba47ac1f7d407080927b84d05faa48f85a68fdb62c91f305b7eb",
+      "status": "ok",
+      "job": "71530cb5-83cd-45ec-b234-2b48194718dc"
+    },
+    {
+      "scale": 4,
+      "creativity": 8,
+      "input": [
+        1024,
+        1024
+      ],
+      "output": [
+        4096,
+        4096
+      ],
+      "mode": "RGB",
+      "seconds": 43.32,
+      "peakVramMiB": 12886,
+      "bytes": 9201377,
+      "sha256": "82d80ed2369a830e5f0a1d592fde213aa03e9bfffe9f5dce7c89a2149a597dad",
+      "status": "ok",
+      "job": "5e7da1dd-37d9-44a7-9e50-4e3f4a2f24e2"
+    }
+  ],
+  "allPassed": true,
+  "offline": true
+}

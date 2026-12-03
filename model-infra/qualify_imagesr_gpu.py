@@ -5,15 +5,15 @@ from urllib.request import Request,urlopen
 import modal
 COMFY="/opt/ComfyUI"
 ROOT=Path(__file__).resolve().parent.parent
-CANDIDATE=ROOT/"workflow-registry/candidates/kandinsky-imagesr-2"
+REGISTRY=ROOT/"workflow-registry"
 models=modal.Volume.from_name("renderlab-models",environment_name="main")
 app=modal.App("renderlab-imagesr-gpu-qualification")
 if modal.is_local():
     from modal_app import base_image,install_custom_nodes
-    image=(install_custom_nodes(base_image,CANDIDATE/"packs")
+    image=(install_custom_nodes(base_image,REGISTRY/"packs")
         .env({"HF_HUB_OFFLINE":"1","TRANSFORMERS_OFFLINE":"1"})
-        .add_local_file(str(CANDIDATE/"workflow.api.json"),"/candidate/graph.json")
-        .add_local_file(str(CANDIDATE/"packs/kandinsky-imagesr-2.json"),"/candidate/pack.json")
+        .add_local_file(str(REGISTRY/"apps/kandinsky-imagesr-upscale/workflow.api.json"),"/candidate/graph.json")
+        .add_local_file(str(REGISTRY/"packs/kandinsky-imagesr-2.json"),"/candidate/pack.json")
         .add_local_file(str(ROOT/"model-infra/pack_runtime.py"),"/candidate/pack_runtime.py"))
 else:image=modal.Image.debian_slim(python_version="3.12")
 

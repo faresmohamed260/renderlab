@@ -73,4 +73,8 @@ Update the index and affected current diagrams at every relevant project turn; l
 
 [![Scale and creativity controls](kandinsky-imagesr-controls.svg)](../architecture/KANDINSKY-IMAGESR.md)
 
-Editable reconstruction of the supplied screenshot, not a live browser capture. Candidate only.
+Editable reconstruction of the supplied screenshot, not a live browser capture. Historical control reference; actual implementation below.
+
+[![Live Kandinsky qualification](kandinsky-imagesr-qualification.svg)](../architecture/KANDINSKY-IMAGESR.md)
+
+[Actual playground controls](playground-imagesr-controls.png) · [Exact evidence](../architecture/kandinsky-imagesr-gpu-results.json).
