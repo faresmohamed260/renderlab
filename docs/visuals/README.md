@@ -47,3 +47,9 @@ Browser screenshots using synthetic test inputs. Validation is functional; GPU e
 ![Actual archived result after reattachment](playground-p4-result.png)
 
 Synthetic BiRefNet output, verified by the managed archive; screenshot captured on reattachment. Form resets independently on page refresh. No actual preview frame is claimed.
+
+## Playground — actual P5 history screen
+
+![History screen with private media and metadata masked](playground-p5-history.png)
+
+Actual browser screenshot; private reference and output media, filenames and run metadata masked.

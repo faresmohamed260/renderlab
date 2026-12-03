@@ -19,9 +19,13 @@ def main():
         result["status"] = "partial"
         packs = Path(__file__).resolve().parents[3] / "workflow-registry" / "packs"
         expected = {}
+        by_pack = {}
         for name in ("birefnet", "fibo-2", "fibo-2-lite"):
+            by_pack[name]={}
             for item in json.loads((packs / (name + ".json")).read_text(encoding="utf-8"))["models"]:
-                expected[item["dir"] + "/" + Path(item["file"]).name] = round(item["gb"] * 1_000_000_000)
+                key=item["dir"] + "/" + Path(item["file"]).name
+                expected[key] = round(item["gb"] * 1_000_000_000)
+                by_pack[name][key]=expected[key]
         result["expected"] = len(expected)
         volume = modal.Volume.from_name("renderlab-models", environment_name="main")
         actual = {}
@@ -29,6 +33,7 @@ def main():
             for entry in volume.listdir(folder):
                 actual[entry.path.lstrip("/")] = entry.size
         result["files"] = sum(actual.get(p) == n for p, n in expected.items())
+        result["packs"]=[{"id":name,"files":sum(actual.get(p)==n for p,n in items.items()),"expected":len(items)} for name,items in by_pack.items()]
         result["status"] = "partial"
         try:
             inventory=modal.Function.from_name("renderlab-inference","inspect_models",environment_name="main")

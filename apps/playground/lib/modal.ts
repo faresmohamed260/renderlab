@@ -13,6 +13,6 @@ export async function modalDiagnostics(){
     const data=JSON.parse(stdout);
     if(!["ready","partial","error"].includes(data.status)||typeof data.handles!=="boolean"||typeof data.expected!=="number") return fallback;
     // Explicitly project only known diagnostic values; never forward raw bridge data.
-    return {status:data.status,handles:data.handles,files:typeof data.files==="number"?data.files:null,expected:data.expected,checkedAt:data.checkedAt,inventory:["Reachable","Pack not ready","Unavailable"].includes(data.inventory)?data.inventory:"Not verified",message:data.handles?(data.status==="ready"?"Native handles, checkpoint sizes and representative CPU inventory verified.":"Partial connectivity; see inventory status."):"Modal native handle resolution failed."};
+    return {packs:Array.isArray(data.packs)?data.packs.filter((p: any)=>typeof p.id==="string"&&Number.isInteger(p.files)&&Number.isInteger(p.expected)).map((p:any)=>({id:p.id,files:p.files,expected:p.expected})):[],status:data.status,handles:data.handles,files:typeof data.files==="number"?data.files:null,expected:data.expected,checkedAt:data.checkedAt,inventory:["Reachable","Pack not ready","Unavailable"].includes(data.inventory)?data.inventory:"Not verified",message:data.handles?(data.status==="ready"?"Native handles, checkpoint sizes and representative CPU inventory verified.":"Partial connectivity; see inventory status."):"Modal native handle resolution failed."};
   }catch{return fallback}
 }

@@ -35,3 +35,7 @@ See ../../docs/playground/P4-LIFECYCLE.md for implemented action routes, journal
 ### P4 hotfix
 
 Inventory startup issue repaired and live CPU inventory verified; diagnostics now checks representative BiRefNet inventory RPC and direct size checks across all packs. Status polling is independent of optional live relay. Cold start can exceed inference duration. See HANDOFF.md. Current server logs p4-hotfix-server.*.
+
+## P5 history and diagnostics
+
+See ../../docs/playground/P5-HISTORY.md for the owner-filtered committed history, verified media routes, guarded deletion, per-pack diagnostics and scope. Original-reference bytes do not have a persisted checksum. Media is image-only with a 24 MiB limit. Recovery reopens the original correlated action. No cloud changes.

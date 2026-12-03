@@ -1,7 +1,7 @@
 import "server-only";
 import {spawn} from "node:child_process";
 import path from "node:path";
-export function offlineBridge(script:"form_catalog.py"|"form_validate.py"|"action_bridge.py",input?:unknown,options:{timeout?:number;maxBytes?:number}={}):Promise<unknown>{
+export function offlineBridge(script:"form_catalog.py"|"form_validate.py"|"action_bridge.py"|"history_bridge.py",input?:unknown,options:{timeout?:number;maxBytes?:number}={}):Promise<unknown>{
  return new Promise((resolve,reject)=>{
   const child=spawn(process.env.RENDERLAB_PYTHON||"python",[path.join(process.cwd(),"tools",script)],{cwd:process.cwd(),windowsHide:true,env:{...process.env,PYTHONUTF8:"1",MODAL_PROFILE:"faresmohamed260"},stdio:["pipe","pipe","ignore"]});
   const chunks:Buffer[]=[];let length=0;
