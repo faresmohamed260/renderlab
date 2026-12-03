@@ -8,15 +8,15 @@
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
 | Mask drawing | 🟢 App-owned, optional mask is a normal model input |
-| Generic batch infrastructure | 🟠 Implemented/deployed; live qualification in progress |
+| Generic batch infrastructure | 🟢 Implemented/deployed; 12/12 representative Lite outputs verified |
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** finish the active batch qualification journal before any new intentional submission. Inspect the same parent/action identities; do not replay. Then complete masked single-ref and two-ref batches, document exact results and limitations. No video/audio yet.
+**Exact next action:** Plan video/audio model integration on owner instruction. Full batch and live fault/cancel qualification remain limitations.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** implemented generic mode opt-in, durable native parent, deterministic child keys/seeds, serial managed execution, guarded recovery/deletion, batch UI/progress and history grouping. History service deployed; local server restarted. Generation and masked-edit ×4 both succeeded; exact input/output downloads verified and guarded parent deletion passed. Two-reference batch is active. Browser tests passed; remaining qualification underway. See [implementation](docs/architecture/BATCH-IMPLEMENTATION.md).
+**Latest turn:** generic batch mode opt-in, durable native parent, deterministic child keys/seeds, serial managed execution, guarded recovery/deletion, batch playground controls and grouped history implemented and deployed. 111 regression tests passed. Browser validation/reattachment/grouping passed. Three Lite batches produced 12/12 verified outputs; originals/masks passed exact readback. All three guarded parent deletions passed. [Implementation](docs/architecture/BATCH-IMPLEMENTATION.md) · [Evidence](docs/architecture/batch-qualification-results.json). Full batch, live interruption/cancel unqualified. No video/audio started.
 
 ## Navigate the handoff
 
@@ -229,3 +229,9 @@ Original owner FIBO Lite action a0621e5d-fd3d-4a5a-a5f8-c65f47513fa6 / run 20261
 - First live batch action 81b920d0-6510-43be-9179-0927e66e0d02, generation ×4, distinct seeds 2147483646/2147483647/1/2, four verified outputs and 25.1 GPU seconds. Generation guarded deletion passed. Masked single-reference batch 9fdaa621-b307-4e86-8d1c-56ae418c178c accepted (3038 ms); two-reference qualification pending at this checkpoint. [Checkpoint evidence](docs/architecture/batch-qualification-results.json). Local journal B:/homelab/renderlab-inference/batch-qualification-evidence.json and batch-qualification.* logs/PID; inspect actual state before any new dispatch. Never replay a recorded batch. No user media modified.
 
 - Qualification checkpoint: generation and masked edit both completed, verified and deleted (25.1 and 65.1 GPU seconds respectively). Two-reference parent 32bfa901-029f-4be0-a957-043ebf1ce96e accepted in 3143 ms; inspect existing journal, never replay. Grouped history actual browser screenshot docs/visuals/playground-batch-history.png. 111 local regression tests (61 infrastructure, 30 playground, 20 registry).
+
+### Batch qualification closure (2026-12-03)
+
+![Batch qualification](docs/visuals/batch-qualification.svg)
+
+Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 / 96.5 seconds. All three guarded parent deletions passed. Final parent 32bfa901-029f-4be0-a957-043ebf1ce96e. Journal: B:\homelab\renderlab-inference\batch-qualification-evidence.json. Local 111/111 regression tests, registry validation and production build passed. Actual browser result switching not separately verified; readback was performed through the API. Full batch execution and live batch cancellation/recovery remain unqualified. No additional backend/database or GPU service redeploy. Plan video/audio model integration on owner instruction. Full batch and live fault/cancel qualification remain limitations.

@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Design / upstream audit](BATCH.md) · [Handoff](../../HANDOFF.md)
 
-**🟢 Implemented and deployed; live qualification in progress.** Model-agnostic orchestration resides in the existing native Modal history service. No GPU service redeploy or additional backend/database.
+**🟢 Implemented and deployed; representative Lite renders and archives verified.** Model-agnostic orchestration resides in the existing native Modal history service. No GPU service redeploy or additional backend/database.
 
 ![Managed batch architecture](../visuals/batch-architecture.svg)
 
@@ -70,9 +70,11 @@ Select count, validate, submit once. View aggregate settled count and current ch
 
 ## Qualification
 
+![Managed batch GPU qualification](../visuals/batch-qualification.svg)
+
 The existing archive writer remains authoritative. The playground parallelizes at most four independent committed child projections, and an output download resolves only the requested exact child before existing archive retrieval. No caching of owner/claim/ack state.
 
 - Local core and bridge tests cover opt-in and bounds, wraparound, another seedless model, commit-before-admission, duplicate/restart no-replay, uncertainty, cancel, ownership, per-child archive acknowledgment, mixed outcomes and deletion preflight/retry.
 - Actual Edge browser: count 4 validation; unsupported BiRefNet hides count; read-only reattachment to live parent displays four children. Grouped history expands owned synthetic children and links to the parent. No second POST.
-- Live harness: apps/playground/tools/qualify_batch.mjs --execute; unique RL_BATCH_JOURNAL required. Three synthetic Lite batches: generation, masked single-ref and two-ref edit. --resume inspects only recorded actions; does not start subsequent unrecorded batches. Generation ×4 succeeded with 25.1 GPU seconds, all four output downloads verified and parent deletion passed. Edit qualification underway. [Checkpoint evidence](batch-qualification-results.json).
+- Live harness: apps/playground/tools/qualify_batch.mjs --execute; unique RL_BATCH_JOURNAL required. Three synthetic Lite batches: generation, masked single-ref and two-ref edit. --resume inspects only recorded actions; does not start subsequent unrecorded batches. Generation ×4, masked single-reference edit ×4 and two-reference edit ×4 succeeded (25.1, 65.1, 96.5 GPU seconds respectively). All 12 output downloads and exact original inputs/masks passed verification. All three guarded parent deletions passed. [Checkpoint evidence](batch-qualification-results.json).
 - Full variant batch execution, actual cloud-worker interruption during a batch, and actual live cancellation remain unqualified until measured. Local tests do not imply production outage behavior.

@@ -3,7 +3,7 @@
 Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md for all project communication and documentation. It is the canonical current state, scope and next action. Inspect actual git/live state; model-infra/QUALIFICATION.md contains detailed evidence. New owner decisions supersede older notes.
 
 - Preserve Freefield-derived registry and Modal-only architecture. No alternative providers, local GPU inference, custom quantization, usage limits, billing or subscriptions.
-- Astryx is the primary playground design system. The internal image playground is implemented. Generic batch orchestration is implemented; finish qualification per docs/architecture/BATCH-IMPLEMENTATION.md. Audit contracts before adding UI or endpoints.
+- Astryx is the primary playground design system. The internal image playground is implemented. Generic batch orchestration is implemented and representative Lite execution and archives verified; inspect remaining cleanup and limitations in docs/architecture/BATCH-IMPLEMENTATION.md. Audit contracts before adding UI or endpoints.
 - Protect credentials, ownership, claims and verified R2 archives. Never automatically resubmit ambiguous jobs or bypass recovery/deletion safeguards.
 - Test changes and qualify cloud workloads within authorized scope. Do not claim untested coverage.
 - Before ending EVERY RenderLab project turn (including read-only audits, planning, decisions and progress checks), update HANDOFF.md with actual work or no-change checkpoint, evidence, blockers and exact next action. Update affected docs/dashboard; commit and push per existing authorized workflow. Record incomplete/dirty work honestly. Do not wait for the owner to ask.

@@ -215,3 +215,13 @@ Independent reference manifest checksums added to native history; history redepl
 See docs/playground/CLEANUP-FOLLOWUP.md. Production ScratchBatch code passed three single-use Modal CPU containers sharing only an ephemeral isolated Volume: committed relocation, injected post-commit exception, fresh-container resume with preserved input/output/proxy bytes and review-only unresolved claim, distinct epoch, third fresh mount SHA-256 and manifest verification. No production volume, GPU worker or R2 secret mounted; not a production crash or provider outage. Reproducible opt-in model-infra/qualify_scratch_volume.py --execute (Python 3.12). 52 infrastructure tests passed. Actual Full masked and two-ref managed runs independently verified and cleaned; remaining Full 3/4 testing in progress at this checkpoint.
 
 Full managed 3/4-reference follow-up passed (44.2/44.6 GPU seconds, archive verification and guarded deletion, 4-ref live preview). All five representative FIBO graphs now qualified on configured A10G for both Full and Lite across isolated lab and managed evidence. See docs/playground/CLEANUP-FOLLOWUP.md and cleanup-full-multiref-results.json; actual device telemetry not recorded for managed tests. Production worker replacement, physical host loss and actual provider outage remain unverified.
+
+## Managed batch qualification — 2026-12-03
+
+| Lite workload | Successful renders | GPU execution total | Archive verification |
+|---|---:|---:|---|
+| Generate | 4/4 | 25.1 s | Verified |
+| Masked single-reference edit | 4/4 | 65.1 s | Verified |
+| Two-reference edit | 4/4 | 96.5 s | Verified |
+
+All three guarded parent deletions passed. All exact output downloads and original edit references/masks verified. 111/111 regression tests passed. Actual cloud-worker interruption and live cancellation during a batch and Full batch execution not qualified. [Implementation](../docs/architecture/BATCH-IMPLEMENTATION.md) · [Evidence](../docs/architecture/batch-qualification-results.json).

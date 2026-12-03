@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 340" width="736" height="340" role="img" aria-labelledby="title desc">
+<title id="title">Managed batch GPU qualification</title>
+<desc id="desc">December 3 2026: 12 successful synthetic FIBO Lite renders across three four-child batches; 111 local regression tests passed. Execution seconds exclude preparation and archival overhead.</desc>
+<rect x=".5" y=".5" width="735" height="339" rx="16" fill="#333" stroke="#4a4a4a"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#f5f5f5">
+<g font-size="15" fill="#bdbdbd"><text x="20" y="32">Successful renders</text><text x="716" y="32" text-anchor="end">Regression tests</text></g>
+<g font-size="36" font-weight="600" fill="#19b86a"><text x="20" y="73">12/12</text><text x="716" y="73" text-anchor="end">111/111</text></g>
+<path d="M20 91H716" stroke="#494949"/>
+<g font-size="17" font-weight="600"><text x="20" y="122">Text-to-image</text><text x="20" y="193">Masked single-reference edit</text><text x="20" y="264">Two-reference edit</text></g>
+<g font-size="16" fill="#19b86a" text-anchor="end"><text x="716" y="122">4/4</text><text x="716" y="193">4/4</text><text x="716" y="264">4/4</text></g>
+<g stroke="#26976b" stroke-width="5" stroke-linecap="round"><path d="M22 137H714 M22 208H714 M22 279H714"/></g>
+<g font-size="14" fill="#bdbdbd"><text x="20" y="161">25.1 seconds of GPU execution</text><text x="20" y="232">65.1 seconds of GPU execution</text><text x="20" y="303">96.5 seconds of GPU execution</text><text x="20" y="327" font-size="11">Historical checkpoint · FIBO Lite, synthetic inputs · Excludes preparation, cold starts and archival</text></g>
+</g></svg>

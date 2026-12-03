@@ -14,7 +14,8 @@
 | Full/Lite weight footprint | 🟢 Current pinned model sizes | [SVG](variant-comparison.svg) |
 | Original playground wireframe | ⚪ Historical concept | [SVG](playground-wireframe.svg) |
 | Freefield batch submission | 🟢 Audited upstream | [SVG](freefield-batch-flow.svg) · [Audit](../architecture/BATCH.md) |
-| Generic batch architecture | 🟢 Implemented; live qualification in progress | [SVG](batch-architecture.svg) · [Design](../architecture/BATCH.md) |
+| Generic batch architecture | 🟢 Implemented; representative Lite renders verified | [SVG](batch-architecture.svg) · [Design](../architecture/BATCH.md) |
+| Managed batch GPU qualification | 🟢 12/12 representative Lite renders | [SVG](batch-qualification.svg) · [Evidence](../architecture/BATCH-IMPLEMENTATION.md) |
 | Full/Lite and repository status | 🟢 Historical checkpoint 420e5ea | [SVG](qualification-status.svg) · [Evidence](../playground/CLEANUP-FOLLOWUP.md) |
 
 ## Current architecture
@@ -38,6 +39,8 @@
 [![RenderLab managed batch orchestration](batch-architecture.svg)](../architecture/BATCH.md)
 
 ## Qualification checkpoint
+
+[![Managed batch GPU qualification](batch-qualification.svg)](../architecture/BATCH-IMPLEMENTATION.md)
 
 [![Full and Lite graph coverage and repository snapshot](qualification-status.svg)](../playground/CLEANUP-FOLLOWUP.md)
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 674" width="736" height="674" role="img" aria-labelledby="title desc">
 <title id="title">Recommended RenderLab batch architecture (implemented)</title>
-<desc id="desc">One client request, persistent generic batch parent, four independent child jobs with distinct seeds, existing single GPU runner and managed archive. Implemented in existing native history writer; live qualification in progress.</desc>
+<desc id="desc">One client request, persistent generic batch parent, four independent child jobs with distinct seeds, existing single GPU runner and managed archive. Implemented in existing native history writer; representative Lite rendering and archives verified.</desc>
 <rect x=".5" y=".5" width="735" height="673" rx="16" fill="#333333" stroke="#4a4a4a"/>
 <g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle" fill="#f5f5f5">
 <g fill="none" stroke="#a1a1a1" stroke-width="1.8"><path d="M368 98V143 M368 288V323H113V355 M283 323V355 M452 323V355 M622 323V355 M113 429V467 M283 429V467 M452 429V467 M622 429V467 M368 540V574"/></g>

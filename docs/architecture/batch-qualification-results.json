@@ -184,46 +184,92 @@
   {
     "workflow": "fibo-edit-2",
     "id": "32bfa901-029f-4be0-a957-043ebf1ce96e",
-    "phase": "preparing_or_waiting",
+    "phase": "succeeded",
     "count": 4,
     "variant": "lite",
     "seed": 2147483646,
     "postMs": 3143,
-    "last": "[\"preparing_or_waiting\",[[\"dispatching\",null,null],[\"planned\",null,null],[\"planned\",null,null],[\"planned\",null,null]]]",
+    "last": "[\"succeeded\",[[\"succeeded\",\"20261203-184911160-450a\",\"209fbe8c-681b-4525-8620-fca4850b2ba6\"],[\"succeeded\",\"20261203-185030684-ad58\",\"7679828f-4487-48af-a373-761e4eb51d49\"],[\"succeeded\",\"20261203-185125602-1a58\",\"0dcfef2e-ed64-49c9-be8c-306c9c3e3116\"],[\"succeeded\",\"20261203-185217982-b875\",\"e65501f3-045d-404b-ab8b-7f71d895f0f2\"]]]",
     "children": [
       {
         "index": 0,
         "seed": 2147483646,
-        "runId": null,
-        "jobId": null,
-        "phase": "dispatching",
-        "outputs": [],
-        "executionSeconds": null
+        "runId": "20261203-184911160-450a",
+        "jobId": "209fbe8c-681b-4525-8620-fca4850b2ba6",
+        "phase": "succeeded",
+        "outputs": [
+          {
+            "file": "out-b1-out-01.png",
+            "name": "fibo-2f7d1fb361bb4d9797dd67d981d4dd00_00001_.png",
+            "type": "image",
+            "sizeBytes": 387949,
+            "sha256": "1df21a09d13573f4f5af598007558fdd5fe8085cb53995473d748c1439101735",
+            "archiveFile": "out-01.png",
+            "runId": "20261203-184911160-450a"
+          }
+        ],
+        "executionSeconds": 28.6
       },
       {
         "index": 1,
         "seed": 2147483647,
-        "runId": null,
-        "jobId": null,
-        "phase": "planned",
-        "outputs": []
+        "runId": "20261203-185030684-ad58",
+        "jobId": "7679828f-4487-48af-a373-761e4eb51d49",
+        "phase": "succeeded",
+        "outputs": [
+          {
+            "file": "out-b2-out-01.png",
+            "name": "fibo-bdd9213589c8416f894ad72844a5a6e3_00001_.png",
+            "type": "image",
+            "sizeBytes": 438065,
+            "sha256": "a34d8ccfd8cda30b675f70a684a934ace02eb2c319ddd49269be0bbc37469700",
+            "archiveFile": "out-01.png",
+            "runId": "20261203-185030684-ad58"
+          }
+        ],
+        "executionSeconds": 22.5
       },
       {
         "index": 2,
         "seed": 1,
-        "runId": null,
-        "jobId": null,
-        "phase": "planned",
-        "outputs": []
+        "runId": "20261203-185125602-1a58",
+        "jobId": "0dcfef2e-ed64-49c9-be8c-306c9c3e3116",
+        "phase": "succeeded",
+        "outputs": [
+          {
+            "file": "out-b3-out-01.png",
+            "name": "fibo-7cc99b87512a43f0a74a0f3a47bf925b_00001_.png",
+            "type": "image",
+            "sizeBytes": 367640,
+            "sha256": "65d10856208c94ace5a46684d1e378a914317332b274856b8a62b586841f0164",
+            "archiveFile": "out-01.png",
+            "runId": "20261203-185125602-1a58"
+          }
+        ],
+        "executionSeconds": 22.5
       },
       {
         "index": 3,
         "seed": 2,
-        "runId": null,
-        "jobId": null,
-        "phase": "planned",
-        "outputs": []
+        "runId": "20261203-185217982-b875",
+        "jobId": "e65501f3-045d-404b-ab8b-7f71d895f0f2",
+        "phase": "succeeded",
+        "outputs": [
+          {
+            "file": "out-b4-out-01.png",
+            "name": "fibo-6c6e8df02665496f941fab529088de0f_00001_.png",
+            "type": "image",
+            "sizeBytes": 398042,
+            "sha256": "0f65ec2862195ade0131b1c765760c2293b216efe0318a350424522cada1552f",
+            "archiveFile": "out-01.png",
+            "runId": "20261203-185217982-b875"
+          }
+        ],
+        "executionSeconds": 22.9
       }
-    ]
+    ],
+    "verified": true,
+    "executionSeconds": 96.5,
+    "deleted": true
   }
 ]

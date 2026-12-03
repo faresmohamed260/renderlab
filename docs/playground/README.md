@@ -13,6 +13,6 @@
 | P6 real image workflows | 🟢 Complete in scope | [Qualification](P6-QUALIFICATION.md) · [Results](p6-workflow-results.json) |
 | Cleanup | 🟢 Complete in scope | [Cleanup](CLEANUP.md) · [Follow-up](CLEANUP-FOLLOWUP.md) |
 | Full/Lite and browser verification | 🟢 Representative coverage | [Browser results](cleanup-browser-results.json) · [Full multi-ref](cleanup-full-multiref-results.json) |
-| Batch support | 🟠 Implemented; live qualification | [Batch implementation](../architecture/BATCH-IMPLEMENTATION.md) |
+| Batch support | 🟢 Implemented; representative Lite renders verified | [Batch implementation](../architecture/BATCH-IMPLEMENTATION.md) |
 
 [Open local playground](http://127.0.0.1:3300) when its process is running. No automatic startup after reboot. Phase documents retain historical findings; follow-up evidence supersedes earlier limitations.
