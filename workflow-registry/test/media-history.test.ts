@@ -243,3 +243,23 @@ test("unavailable native timing remains null rather than a polling estimate",asy
     assert.equal(done.seconds,null);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test("missing declared output or empty bytes cannot be acknowledged as success",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-partial-"));
+  try{
+    const media=new MemoryMedia();
+    const history=new History(dir,media,{appInfo:()=>({outputs:["8","9"],nodes:9,classOf:()=>null})});
+    const e=await history.start(app,values,undefined,"partial-owner");
+    const partial=job();
+    const pending=await history.follow(e,partial);
+    assert.equal(pending.status,"archive_pending");
+    assert.equal(pending.outputs.length,0);
+    const empty={...partial,outputs:[...partial.outputs,{...partial.outputs[0],nodeId:"9",toBytes:async()=>new Uint8Array()}]};
+    assert.equal((await history.recover(e.id,"partial-owner",empty))?.status,"archive_pending");
+    const recovered={...partial,outputs:[...partial.outputs,{...partial.outputs[0],nodeId:"9"}]};
+    const done=await history.recover(e.id,"partial-owner",recovered);
+    assert.equal(done?.status,"succeeded");
+    assert.equal(done?.job,partial.id);
+    assert.equal(done?.outputs.length,2);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

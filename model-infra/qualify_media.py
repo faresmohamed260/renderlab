@@ -20,10 +20,10 @@ image = (
 @app.function(image=image, cpu=1, memory=1024, timeout=600,
               secrets=[modal.Secret.from_name("renderlab-r2", environment_name="main",
                        required_keys=["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"])])
-def qualify():
-    subprocess.run(["node", "--experimental-strip-types", "test/qualify-r2.ts"],
+def qualify(prolonged: bool = False):
+    subprocess.run(["node", "--experimental-strip-types", "test/qualify-r2.ts"] + (["--prolonged"] if prolonged else []),
                    cwd="/registry", check=True)
 
 @app.local_entrypoint()
-def main():
-    qualify.remote()
+def main(prolonged: bool = False):
+    qualify.remote(prolonged)

@@ -449,10 +449,15 @@ export class History {
         const outputs: Entry["outputs"] = [];
         let n = 0;
         try {
-          const selected = pickOutputs(job.outputs, info?.outputs ?? []);
-          if (!selected.length) throw new Error("No media output");
+          const wanted = info?.outputs ?? [];
+          const selected = pickOutputs(job.outputs, wanted);
+          // A successful upstream status is insufficient if a declared media
+          // output is missing. Never archive a preview as the final result.
+          if (!selected.length || wanted.some(node => !selected.some(o => o.nodeId === node)))
+            throw new Error("Declared media output missing");
           for (const out of selected) {
             const bytes = await out.toBytes();
+            if (!bytes.length) throw new Error("Empty media output");
             const ext = safeExt(out.name, out.contentType);
             const file = `out-${String(++n).padStart(2, "0")}${ext}`;
             await this.media.put(entry.id, file, bytes, out.contentType || "application/octet-stream");
