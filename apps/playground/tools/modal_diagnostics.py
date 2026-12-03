@@ -1,0 +1,41 @@
+"""P2 read-only trusted Modal bridge. Never starts an inference job."""
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+def main():
+    result = dict(status="error", handles=False, files=None, expected=6,
+                  checkedAt=datetime.now(timezone.utc).isoformat(),
+                  inventory="Not verified", message="Modal connection check failed.")
+    try:
+        import modal
+        os.environ.setdefault("MODAL_PROFILE", "faresmohamed260")
+        for app, fn in (("renderlab-history", "history_action"),
+                        ("renderlab-inference", "prepare_workflow"),
+                        ("renderlab-inference", "inspect_models")):
+            modal.Function.from_name(app, fn, environment_name="main").hydrate()
+        result["handles"] = True
+        result["status"] = "partial"
+        packs = Path(__file__).resolve().parents[3] / "workflow-registry" / "packs"
+        expected = {}
+        for name in ("birefnet", "fibo-2", "fibo-2-lite"):
+            for item in json.loads((packs / (name + ".json")).read_text(encoding="utf-8"))["models"]:
+                expected[item["dir"] + "/" + Path(item["file"]).name] = round(item["gb"] * 1_000_000_000)
+        result["expected"] = len(expected)
+        volume = modal.Volume.from_name("renderlab-models", environment_name="main")
+        actual = {}
+        for folder in sorted({name.split("/")[0] for name in expected}):
+            for entry in volume.listdir(folder):
+                actual[entry.path.lstrip("/")] = entry.size
+        result["files"] = sum(actual.get(p) == n for p, n in expected.items())
+        result["status"] = "ready" if result["files"] == len(expected) else "partial"
+        result["message"] = "Native handles and committed checkpoint sizes verified. CPU inventory RPC is not yet qualified."
+    except Exception:
+        # No raw SDK exceptions, credentials, account metadata, or file paths in browser payloads.
+        if result["handles"]:
+            result["message"] = "Native handles resolved; model volume inspection did not complete."
+    print(json.dumps(result, ensure_ascii=True))
+
+if __name__ == "__main__":
+    main()

@@ -10,7 +10,7 @@ Non-commercial personal research and technical portfolio for potential employers
 
 Explicitly removed from scope (2026-12-03): alternative hosting (RunPod/Vast.ai), local GPU inference, custom quantization, usage limits, billing and subscriptions. Retain video/audio integration, additional image models as agreed, final frontend and product authentication/access control. Existing service authentication and ownership safeguards remain mandatory.
 
-Next: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. Playground plan is documented below; P1 source/design audit is complete; P2 is next. No final visual design or exact local hosting arrangement approved.
+Next: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. Playground plan is documented below; P1 source/design audit and P2 application shell are complete within the tested scope; P3 is next. No final visual design or exact local hosting arrangement approved.
 
 ## Current state
 
@@ -71,8 +71,8 @@ Three panes: left navigation (registered model families, History, Diagnostics), 
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | Contract audit: model-owned inputs vs workflow bindings, discovery, variants, async run handle and job identity, progress/previews/cancel, serialized history and reconnect/recovery, credentials. Produce precise typed adapter contract and list missing capabilities. | Complete — contract documented |
-| P2 | Next.js/Astryx shell, local hosting, secure server adapter. | NEXT — not started |
-| P3 | Registry-driven forms, uploads, model/mode/variant discovery and validation. | Pending |
+| P2 | Next.js/Astryx shell, local hosting, secure server adapter. | Complete — local shell and read-only native bridge |
+| P3 | Registry-driven forms, uploads, model/mode/variant discovery and validation. | NEXT — not started |
 | P4 | Async lifecycle, progress/preview/cancel, recovery. Implement only necessary generic bridge gaps identified by P1. | Pending |
 | P5 | History, media viewer/download and execution diagnostics. | Pending |
 | P6 | End-to-end qualification of five FIBO workflows and BiRefNet through playground; retain prior scope limits. | Pending |
@@ -116,3 +116,13 @@ Visual style correction (owner feedback): preserve the actual chat illustration 
 - FIBO 32 MiB encoded preparation-body limit, image/seed/dimension constraints, original media archival, legacy INT8 history labels and incomplete timing/metadata explicitly documented. Pre-accept cancellation is not currently supported; only expose after cooperative safety design. Real live cross-volume visibility and cancel races are P4 qualification gates.
 - All 84 local tests passed; Modal native handles resolved; direct volume listing verified six checkpoint paths/sizes and a committed synthetic history snapshot; cross-language hash vector passed. CPU inspect_models calls stalled; no GPU containers at last check. P2 must verify CPU diagnostics and bridge credentials/timeout behavior before claiming service health.
 - Next: P2 Next.js/Astryx local-only application shell, pin compatible dependency versions and prototype trusted native bridge. Exact path/hosting still to be chosen; no UI or runtime code implemented yet.
+
+
+## P2 shell complete — 2026-12-03
+
+- Local Next.js application: apps/playground; running production shell at http://127.0.0.1:3300 (IPv4 loopback only). Hidden Node process, logs/PID under B:/homelab/renderlab-inference/p2-server.*. This is not a boot-persistent service. Start via npm ci, npm run build, npm start from apps/playground. No new database or cloud deployment.
+- Pinned Next.js 16.5.0, React 19.2.0, Astryx core/neutral theme/CLI 0.7.17, StyleX 0.19.0, Tailwind and PostCSS 4.3.5. Astryx prebuilt stylesheet cascade and Theme, Button, Badge used. Three-pane shell, dark/light switch, placeholder model modes/history/output and read-only diagnostics. Navigation is provisional and hardcoded in P2; P3 replaces it with model-owned catalog. Generation disabled intentionally.
+- Server-only GET /api/diagnostics invokes fixed Python Modal bridge with 20-second timeout, no shell, safe projected response and loopback host/origin checks. Uses existing local Modal profile; direct read-only volume metadata confirmed 6/6 checkpoint files by expected sizes, and three deployed native handles resolved. This is not an execution or CPU inventory RPC health test. Previously stalled inspect_models RPC remains unverified; direct volume alternative works. No cloud secrets copied or browser exposed. No submission, active-run or media routes yet.
+- Production build and typecheck passed. Headless Edge browser smoke verified model navigation, theme toggle, disabled inference, live diagnostic response and foreign Origin rejection 403, no page errors. Screenshot saved at docs/visuals/playground-shell-p2.png; keep original wireframe distinct. No GPU render or cloud changes.
+- Next P3: model-owned input schema/metadata (FIBO natural prompt, edit references/mask/inspiration, BiRefNet), safe catalog route, registry-driven controls and validation. Maintain P1 typed contract and disabled inference until P4. P2's native bridge is read-only; spawn/reattach and live lifecycle still require P4 tests.
+- Git push for P1 previously failed; local main contained 0cc81ea before P2. Preserve local commits; verify remote sync and do not claim push success unless confirmed.

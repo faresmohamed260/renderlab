@@ -1,0 +1,18 @@
+import "server-only";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import path from "node:path";
+const run = promisify(execFile);
+export async function modalDiagnostics(){
+  const fallback = {status:"error",handles:false,files:null,expected:6,checkedAt:new Date().toISOString(),inventory:"Not verified",message:"Bounded local bridge check failed or timed out."};
+  try {
+    const {stdout} = await run(process.env.RENDERLAB_PYTHON || "python", [path.join(process.cwd(),"tools","modal_diagnostics.py")], {
+      cwd:process.cwd(),timeout:20000,windowsHide:true,maxBuffer:16384,
+      env:{...process.env,MODAL_PROFILE:"faresmohamed260",PYTHONUTF8:"1"},
+    });
+    const data=JSON.parse(stdout);
+    if(!["ready","partial","error"].includes(data.status)||typeof data.handles!=="boolean"||typeof data.expected!=="number") return fallback;
+    // Explicitly project only known diagnostic values; never forward raw bridge data.
+    return {status:data.status,handles:data.handles,files:typeof data.files==="number"?data.files:null,expected:data.expected,checkedAt:data.checkedAt,inventory:"Not verified",message:data.handles?"Native handles resolved. Checkpoint presence/size is reported separately; CPU inventory RPC remains unverified.":"Modal native handle resolution failed."};
+  }catch{return fallback}
+}

@@ -27,3 +27,9 @@ The FIBO illustration closely recreates the supplied chat reference (green outli
 ## Maintenance
 
 Save new architecture illustrations, internal infrastructure diagrams and UI wireframes here as editable SVG (or retain other original editable source formats where appropriate). Link them from this index and HANDOFF.md. Preserve the chat illustration's composition, typography, colors and hierarchy when saving it. Reuse original SVG source when available; otherwise recreate faithfully and disclose any differences. Keep the existing visual style rather than substituting dense technical cards. Revise affected diagrams together with architecture/design decisions. Clearly identify planned vs implemented components. Keep credentials, private data and generated customer media out of documentation assets. Retain git history rather than accumulating obsolete duplicate diagrams.
+
+## Playground — actual P2 shell
+
+![Implemented P2 local shell](playground-shell-p2.png)
+
+Actual browser screenshot, not a proposal. Inputs and inference remain pending P3/P4; this is not final product design.
