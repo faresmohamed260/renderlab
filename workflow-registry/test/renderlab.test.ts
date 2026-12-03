@@ -8,9 +8,21 @@ import {applyInputs,resolveValues,Runner, type Values} from "../server/runner.ts
 import {protectedFetch,RenderLabRunner} from "../renderlab.ts";
 import {hasLite,loadLite,modelsFor,renames} from "../server/variants.ts";
 const {apps,problems}=loadRegistry();
-test("all five FIBO manifests validate",()=> {
-  assert.equal(apps.length,5);assert.deepEqual(problems,[]);
-  assert.equal(new Set(apps.map(a=>modelKey(a))).size,1);
+test("all registered models validate with separate pack identities",()=> {
+  assert.deepEqual(problems,[]);
+  const fibo=apps.filter(a=>a.pack==="fibo-2");
+  assert.equal(fibo.length,5);
+  assert.equal(new Set(fibo.map(a=>modelKey(a))).size,1);
+  const bg=apps.find(a=>a.id==="birefnet-remove-background")!;
+  assert.ok(bg);
+  assert.notEqual(modelKey(bg),modelKey(fibo[0]));
+  const graph=structuredClone(bg.graph!);
+  const values:Values={image:{bytes:new Uint8Array([1]),name:"input.png"}};
+  applyInputs(bg,resolveValues(bg,values),{setInput:(n,k,v)=>graph[n].inputs[k]=v},f=>f.name);
+  assert.equal(graph["1"].inputs.image,"input.png");
+  assert.equal(graph["2"].inputs.bg_removal_name,"birefnet.safetensors");
+  assert.equal(graph["5"].class_type,"JoinImageWithAlpha");
+  assert.equal(graph["6"].class_type,"SaveImage");
 });
 test("generation and all reference counts bind exact graph inputs",()=>{
   for(let count=0;count<5;count++){

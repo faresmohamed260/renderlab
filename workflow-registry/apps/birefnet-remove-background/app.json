@@ -1,0 +1,44 @@
+{
+  "$schema": "../../schema/app.schema.json",
+  "id": "birefnet-remove-background",
+  "name": "Remove Background",
+  "section": "utility",
+  "pack": "birefnet",
+  "status": "ready",
+  "workflow": "workflow.api.json",
+  "inputs": [
+    {
+      "id": "image",
+      "type": "image",
+      "label": "Image",
+      "bind": [
+        {
+          "node": "1",
+          "field": "image"
+        }
+      ],
+      "required": true,
+      "limits": {
+        "max_mb": 24
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "node": "6",
+      "type": "image"
+    }
+  ],
+  "models": [
+    {
+      "repo": "Comfy-Org/BiRefNet",
+      "file": "background_removal/birefnet.safetensors",
+      "dir": "background_removal",
+      "gb": 0.444473596,
+      "phase": "all",
+      "gated": false,
+      "license": "mit"
+    }
+  ],
+  "notes": "Studio-native six-node BiRefNet graph; returns an original-size transparent PNG."
+}

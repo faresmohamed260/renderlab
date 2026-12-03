@@ -1,0 +1,8 @@
+{
+  "id": "birefnet",
+  "name": "BiRefNet",
+  "pack": "birefnet",
+  "workflows": [
+    "birefnet-remove-background"
+  ]
+}

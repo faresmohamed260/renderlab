@@ -82,6 +82,105 @@
     "python_module": "nodes",
     "search_aliases": []
   },
+  "InvertMask": {
+    "api_node": false,
+    "category": "image/mask",
+    "deprecated": false,
+    "description": "",
+    "dev_only": false,
+    "display_name": "Invert Mask",
+    "essentials_category": null,
+    "experimental": false,
+    "has_intermediate_output": false,
+    "input": {
+      "required": {
+        "mask": [
+          "MASK",
+          {}
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "mask"
+      ]
+    },
+    "is_input_list": false,
+    "name": "InvertMask",
+    "output": [
+      "MASK"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_matchtypes": null,
+    "output_name": [
+      "MASK"
+    ],
+    "output_node": false,
+    "output_tooltips": [
+      null
+    ],
+    "price_badge": null,
+    "python_module": "comfy_extras.nodes_mask",
+    "search_aliases": [
+      "reverse mask",
+      "flip mask"
+    ]
+  },
+  "JoinImageWithAlpha": {
+    "api_node": false,
+    "category": "image/compositing",
+    "deprecated": false,
+    "description": "",
+    "dev_only": false,
+    "display_name": "Join Image with Alpha",
+    "essentials_category": null,
+    "experimental": false,
+    "has_intermediate_output": false,
+    "input": {
+      "required": {
+        "alpha": [
+          "MASK",
+          {}
+        ],
+        "image": [
+          "IMAGE",
+          {}
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "image",
+        "alpha"
+      ]
+    },
+    "is_input_list": false,
+    "name": "JoinImageWithAlpha",
+    "output": [
+      "IMAGE"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_matchtypes": null,
+    "output_name": [
+      "IMAGE"
+    ],
+    "output_node": false,
+    "output_tooltips": [
+      null
+    ],
+    "price_badge": null,
+    "python_module": "comfy_extras.nodes_compositing",
+    "search_aliases": [
+      "add transparency",
+      "apply alpha",
+      "composite alpha",
+      "RGBA"
+    ]
+  },
   "KSampler": {
     "category": "model/sampling",
     "description": "Uses the provided model, positive and negative conditioning to denoise the latent image.",
@@ -263,6 +362,53 @@
       "img2img"
     ]
   },
+  "LoadBackgroundRemovalModel": {
+    "api_node": false,
+    "category": "model/loaders",
+    "deprecated": false,
+    "description": "",
+    "dev_only": false,
+    "display_name": "Load Background Removal Model",
+    "essentials_category": null,
+    "experimental": false,
+    "has_intermediate_output": false,
+    "input": {
+      "required": {
+        "bg_removal_name": [
+          "COMBO",
+          {
+            "multiselect": false,
+            "options": [],
+            "tooltip": "The model used to remove backgrounds from images"
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "bg_removal_name"
+      ]
+    },
+    "is_input_list": false,
+    "name": "LoadBackgroundRemovalModel",
+    "output": [
+      "BACKGROUND_REMOVAL"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_matchtypes": null,
+    "output_name": [
+      "bg_model"
+    ],
+    "output_node": false,
+    "output_tooltips": [
+      null
+    ],
+    "price_badge": null,
+    "python_module": "comfy_extras.nodes_bg_removal",
+    "search_aliases": null
+  },
   "LoadImage": {
     "category": "image",
     "description": "",
@@ -309,6 +455,58 @@
       "read image",
       "image loader"
     ]
+  },
+  "RemoveBackground": {
+    "api_node": false,
+    "category": "image/background removal",
+    "deprecated": false,
+    "description": "Generates a foreground mask to remove the background from an image using a background removal model.",
+    "dev_only": false,
+    "display_name": "Remove Background",
+    "essentials_category": null,
+    "experimental": false,
+    "has_intermediate_output": false,
+    "input": {
+      "required": {
+        "bg_removal_model": [
+          "BACKGROUND_REMOVAL",
+          {
+            "tooltip": "Background removal model used to generate the mask"
+          }
+        ],
+        "image": [
+          "IMAGE",
+          {
+            "tooltip": "Input image to remove the background from"
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "bg_removal_model",
+        "image"
+      ]
+    },
+    "is_input_list": false,
+    "name": "RemoveBackground",
+    "output": [
+      "MASK"
+    ],
+    "output_is_list": [
+      false
+    ],
+    "output_matchtypes": null,
+    "output_name": [
+      "mask"
+    ],
+    "output_node": false,
+    "output_tooltips": [
+      "Generated foreground mask"
+    ],
+    "price_badge": null,
+    "python_module": "comfy_extras.nodes_bg_removal",
+    "search_aliases": null
   },
   "SaveImage": {
     "category": "image",

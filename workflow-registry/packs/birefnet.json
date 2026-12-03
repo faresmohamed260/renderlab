@@ -1,0 +1,24 @@
+{
+  "pack": "birefnet",
+  "apps": [
+    "birefnet-remove-background"
+  ],
+  "download_gb": 0.44,
+  "needs_hf_token": false,
+  "custom_nodes": [],
+  "models": [
+    {
+      "repo": "Comfy-Org/BiRefNet",
+      "file": "background_removal/birefnet.safetensors",
+      "dir": "background_removal",
+      "gb": 0.444473596,
+      "name": "birefnet.safetensors",
+      "gated": false,
+      "license": "mit",
+      "used_by": [
+        "birefnet-remove-background"
+      ],
+      "revision": "884af709e9b795d89dafbf97f29c8d6a2386f5c6"
+    }
+  ]
+}

@@ -1,5 +1,17 @@
 {
   "measurements": {
+    "birefnet-remove-background|full|NVIDIA A10, 23028 MiB|birefnet-background-removal": {
+      "app": "birefnet-remove-background",
+      "case": "birefnet-background-removal",
+      "error": null,
+      "gpu": "NVIDIA A10, 23028 MiB",
+      "offloaded": false,
+      "peak_vram_gb": 1.99,
+      "run": "qualification-e740d252b114456aac2989eb0dc1d673",
+      "seconds": 2.3,
+      "status": "ok",
+      "variant": "full"
+    },
     "fibo-edit-1|full|NVIDIA A10, 23028 MiB|fibo-single-reference": {
       "app": "fibo-edit-1",
       "case": "fibo-single-reference",

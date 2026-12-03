@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {
+      "id": "birefnet-background-removal",
+      "app": "birefnet-remove-background",
+      "values": {
+        "image": "asset:source.png"
+      }
+    }
+  ]
+}

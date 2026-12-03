@@ -17,7 +17,15 @@ class PreparationTests(unittest.TestCase):
         reqs,secrets=deployment_dependencies()
         self.assertIn("bria-vgl==0.10.2",reqs)
         self.assertEqual(secrets[0]["name"],"renderlab-gemini")
-        self.assertEqual(len(qualification_cases()),5)
+        self.assertEqual({c["app"] for c in qualification_cases()}, {w for m in catalog().values() for w in m["workflows"]})
+    def test_birefnet_pass_through(self):
+        upload={"input_id":"image","file_path":"source.png","content_type":"image/png","data_base64":"eA=="}
+        result=prepare_model("birefnet",{"workflow_id":"birefnet-remove-background","uploads":[upload]})
+        self.assertEqual(result["uploads"],[upload])
+        self.assertEqual(result["metadata"],{})
+        self.assertNotIn("preprocessor",catalog()["birefnet"])
+        with self.assertRaises(ValueError):
+            prepare_model("birefnet",{"workflow_id":"fibo-generate","uploads":[upload]})
     def test_manual_preparation_contract(self):
         inputs={"mode":"generate","vgl_json":{"short_description":"red cube"},"width":512,"height":512}
         result=prepare_model("fibo-2",inputs)

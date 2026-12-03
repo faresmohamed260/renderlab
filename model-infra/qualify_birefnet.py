@@ -1,0 +1,60 @@
+"""Opt-in live integration qualification for BiRefNet, including switching and private R2."""
+import argparse
+import base64
+import hashlib
+import io
+import uuid
+from pathlib import Path
+from PIL import Image
+import modal
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--execute",action="store_true",help="Run three paid synthetic jobs")
+    args=p.parse_args()
+    if not args.execute:
+        print("Dry run: BiRefNet -> FIBO -> BiRefNet, verify and delete synthetic history only")
+        return
+    owner="qualification-birefnet-"+uuid.uuid4().hex
+    print("Synthetic owner:",owner,flush=True)
+    f=modal.Function.from_name("renderlab-history","history_action",environment_name="main")
+    source=(Path(__file__).resolve().parent.parent/"workflow-registry/models/birefnet/tests/fixtures/source.png").read_bytes()
+    encoded=base64.b64encode(source).decode()
+    runs=[]
+    for i,model in enumerate(("birefnet","fibo-2","birefnet"),1):
+        if model=="birefnet":
+            inputs={"workflow_id":"birefnet-remove-background","uploads":[{"input_id":"image","file_path":"source.png","content_type":"image/png","data_base64":encoded}]}
+            originals=[{"id":"source","kind":"image","name":"source.png","type":"image/png","data_base64":encoded}]
+        else:
+            inputs={"mode":"generate","vgl_json":{"short_description":"A red cube on a white background."},"width":512,"height":512,"seed":42,"steps":4}
+            originals=[]
+        request={"action":"run","owner":owner,"key":str(i),"model_id":model,"inputs":inputs,"originals":originals}
+        run=f.remote(request)
+        print("Run",i,model,run["id"],run["status"],"job",run["job"],"seconds",run.get("seconds"),"total",run.get("total"),flush=True)
+        assert run["status"]=="succeeded",run["status"]
+        assert run["job"] and len(run["outputs"])==1
+        runs.append((request,run))
+        out=run["outputs"][0]
+        data=base64.b64decode(f.remote({"action":"file","owner":owner,"id":run["id"],"file":out["file"]})["data_base64"])
+        assert len(data)==out["size_bytes"] and hashlib.sha256(data).hexdigest()==out["sha256"]
+        if model=="birefnet":
+            with Image.open(io.BytesIO(source)) as a,Image.open(io.BytesIO(data)) as b:
+                assert a.size==b.size and b.mode=="RGBA"
+                lo,hi=b.getchannel("A").getextrema()
+                assert lo<128<hi
+                print("Verified PNG",b.size,b.mode,"alpha",(lo,hi),flush=True)
+            assert len(run["inputs"])==1
+            file=run["inputs"][0]["file"]
+            original=base64.b64decode(f.remote({"action":"file","owner":owner,"id":run["id"],"file":file})["data_base64"])
+            assert original==source
+        assert f.remote({"action":"get","owner":owner+"-other","id":run["id"]}) is None
+        assert f.remote(request)["id"]==run["id"]
+        print("Verified R2 bytes, owner isolation and idempotency",flush=True)
+    assert len({run["job"] for _,run in runs})==3
+    for request,run in runs:
+        assert f.remote({"action":"delete","owner":owner,"id":run["id"]}) is True
+        assert f.remote({"action":"get","owner":owner,"id":run["id"]}) is None
+    print("PASS: all three managed renders and verified archives; synthetic media deleted",flush=True)
+
+if __name__=="__main__":
+    main()
