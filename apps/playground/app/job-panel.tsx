@@ -56,12 +56,12 @@ export function JobPanel({id,action,setAction,clear}:{id:string;action:ActionVie
   <dl className="meta"><dt>Action ID</dt><dd>{id}</dd><dt>Workflow</dt><dd>{action?.workflowId??"—"}</dd><dt>Run ID</dt><dd>{action?.runId??"—"}</dd>{!terminal(phase)&&action?.createdAt&&<><dt>Elapsed</dt><dd>{Math.max(0,Math.floor((clock-Date.parse(action.createdAt))/1000))} s</dd></>}<dt>Execution time</dt><dd>{action?.executionSeconds!=null?action.executionSeconds+" s":"—"}</dd></dl>
   {out&&<div className="flex flex-wrap gap-2"><a href={src!} download={out.name} className="archive-link">Download verified output</a>{(action?.outputs.length??0)>1&&action?.outputs.map((o,i)=><Button key={o.file} label={"Output "+(i+1)} variant={i===outputIndex?"secondary":"ghost"} clickAction={()=>setOutputIndex(i)}/>)}</div>}
   <div className="flex flex-wrap gap-2">
-   {!terminal(phase)&&<Button label={cancelRequested?"Cancellation requested":isBatch?"Cancel current child":"Cancel job"} variant="secondary" isDisabled={!action?.cancelAvailable||pending||cancelRequested} clickAction={()=>command("cancel")}/>}
+   {!terminal(phase)&&<Button label={(cancelRequested||action?.cancelRequested)?"Cancellation requested":isBatch?"Cancel batch":"Cancel job"} variant="secondary" isDisabled={!action?.cancelAvailable||pending||cancelRequested||action?.cancelRequested} clickAction={()=>command("cancel")}/>}
    {phase==="recoverable"&&(action?.jobId||isBatch)&&<Button label="Recover same job" variant="secondary" isDisabled={pending} clickAction={()=>command("recover")}/>}
    {isBatch&&action?.deleteAvailable&&<Button label={confirmDelete?"Confirm delete entire batch":"Delete batch"} variant="secondary" isDisabled={pending} clickAction={async()=>{if(!confirmDelete){setConfirmDelete(true);return}setPending(true);try{const r=await fetch("/api/actions/"+id,{method:"DELETE"});const v=await r.json();if(r.ok&&v.deleted){clear()}else setNote(v.error??"Deletion unconfirmed; inspect batch.")}catch{setNote("Deletion response unavailable. Reopen the same batch.")}finally{setPending(false);setConfirmDelete(false)}}}/>}
    {terminal(phase)&&<Button label="New run" variant="secondary" clickAction={clear}/>}
   </div>
-  {isBatch&&<p className="muted">Children run sequentially. A confirmed canceled or unresolved child stops later admissions; cancellation before acceptance is unavailable.</p>}
+  {isBatch&&<p className="muted">Children run sequentially. Cancel stops later admissions; an already admitted child may settle.</p>}
   {action?.error&&<p className="muted">{action.error}</p>}
   {note&&<p role="status" className="muted">{note}</p>}
   {phase==="uncertain"&&<p className="muted">The original action is retained. Do not submit again until its state is resolved.</p>}

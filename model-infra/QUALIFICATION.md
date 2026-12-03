@@ -225,3 +225,9 @@ Full managed 3/4-reference follow-up passed (44.2/44.6 GPU seconds, archive veri
 | Two-reference edit | 4/4 | 96.5 s | Verified |
 
 All three guarded parent deletions passed. All exact output downloads and original edit references/masks verified. 111/111 regression tests passed. Actual cloud-worker interruption and live cancellation during a batch and Full batch execution not qualified. [Implementation](../docs/architecture/BATCH-IMPLEMENTATION.md) · [Evidence](../docs/architecture/batch-qualification-results.json).
+
+## Batch hardening — 2026-12-03
+
+![Batch hardening](../docs/visuals/batch-hardening.svg)
+
+Full generate/edit 4/4, shared preparation and scoped originals verified on live R2. Live cancel: one canceled, three skipped. Controlled actual GPU worker stop: archive_pending recovered to same job success, three skipped, no rerender. All five synthetic parents including invalid fixture deleted, scopes empty. 115 regression tests passed. Controlled stop is not abrupt physical loss or provider outage. [Details](../docs/architecture/BATCH-HARDENING.md) · [Evidence](../docs/architecture/batch-hardening-results.json).

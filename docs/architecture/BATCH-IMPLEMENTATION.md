@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Design / upstream audit](BATCH.md) · [Handoff](../../HANDOFF.md)
 
-**🟢 Implemented and deployed; representative Lite renders and archives verified.** Model-agnostic orchestration resides in the existing native Modal history service. No GPU service redeploy or additional backend/database.
+**🟢 Implemented and deployed; representative Lite and Full renders and archives verified.** Model-agnostic orchestration resides in the existing native Modal history service. No GPU service redeploy or additional backend/database.
 
 ![Managed batch architecture](../visuals/batch-architecture.svg)
 
@@ -10,15 +10,15 @@
 
 | Item | Initial implementation |
 |---|---|
-| Opt-in | Mode-owned form contract: batch.maxCount and optional batch.seedField |
+| Opt-in | Mode-owned form contract: batch.maxCount, optional batch.seedField and sharedPreparation.seedValue |
 | Count | 1–4; omitted/1 uses unchanged single-run path |
 | Enabled modes | FIBO generate and edit; both Full/Lite; BiRefNet opted out |
 | Seed | Base + zero-based child index, wraps within declared integer range; seedless modes supported |
 | Identity | Owner-scoped SHA-256 parent, deterministic UUIDv5 child keys |
 | Execution | One native batch request, serial managed child invocations, existing single GPU worker |
-| Storage | Committed /history/batches parent; normal child metadata, claims, receipts, private R2 archives |
+| Storage | Committed /history/batches parent; batch-scoped shared originals; independent child metadata, claims, receipts and outputs |
 
-One request contains the shared originals and inputs. Every child uses the existing model-owned preparation and archive path, so provider preprocessing may run again for each child and originals are independently archived per child. No shared-preparation cache or R2 deduplication was introduced. No raw media is added to the parent record.
+One request contains shared originals and inputs. Modes explicitly opting into sharedPreparation prepare once using the base seed and then override only the reviewed graph seed value per child. FIBO generate/edit opt in: the VGL instruction and transformed references are common; the render seed differs. Other models keep independent preparation unless they opt in. Shared prepared bytes exist only in the active trusted invocation, not a permanent cache. No raw media is added to the parent record. Recovery never starts unadmitted children. Originals use private batch-scoped SHA-256/file keys in R2; each child retains an independent checksum/size manifest and separate outputs. No cross-owner/cross-batch deduplication or output deduplication.
 
 ## Lifecycle and guarantees
 
@@ -30,10 +30,10 @@ One request contains the shared originals and inputs. Every child uses the exist
 | Non-success / uncertain | Stop further admissions; retain successful children; later children skipped |
 | Duplicate parent | Matching request fingerprint returns existing parent; changed payload rejected |
 | Interrupted parent | Explicit batch_recover only checks/recover existing children by original keys; no replay or automatic launch of untouched children |
-| Cancel | Request cancellation of currently accepted child; a confirmed canceled child stops further admissions. No guaranteed cancellation before acceptance or between children |
-| Delete | Preflight all children against ownership, claim, acknowledgment and manifest; delete exact child runs, commit progress and parent tombstone; interrupted removal retry uses same identities |
+| Cancel | Commit an immutable owner-scoped stop marker via native batch_cancel; check before preparation and before each child admission. Playground also best-effort cancels the accepted GPU job. |
+| Delete | Preflight all children against ownership, claim, acknowledgment and manifest; delete exact child outputs then shared originals, commit progress and parent tombstone; interrupted removal retries exact identities. Direct shared-child deletion refused. |
 
-Cancellation races may allow a later child if the targeted child finishes successfully before cancellation takes effect; there is no separate durable cross-worker cancel flag. Recovery cannot regenerate a missing result. Batch deletion is logically grouped, not transactional across R2 objects; the parent retains progress for safe retry. History grouping in playground uses the local stable action correlation journal and committed child records, with a group link to its parent; each visible page can contain a subset of children. Native parent status is independent of the playground journal.
+Cancellation is acknowledged only after the immutable marker is read back. The last marker check is the admission boundary: no additional child is admitted after the stop is observed; an already-admitted child may settle, and GPU interruption is best-effort. Stop markers live in the existing history Volume; the control-plane function never writes run or parent metadata. Recovery cannot regenerate a missing result. Batch deletion is logically grouped, not transactional across R2 objects; the parent retains progress for safe retry. History grouping in playground uses the local stable action correlation journal and committed child records, with a group link to its parent; each visible page can contain a subset of children. Native parent status is independent of the playground journal.
 
 ## Trusted native API
 
@@ -56,7 +56,7 @@ call = h.spawn({
 # When settled: call.get(), or h.remote({"action": "batch_get", "owner": ..., "key": key})
 ```
 
-For edit use the ordinary managed model inputs/originals/bindings envelope with mode_id edit. Native batch_get/batch_recover/batch_delete are serialized on the existing single writer; use committed Volume projections for active status (the playground already does). Keep trusted identity and credentials server-side.
+For edit use the ordinary managed model inputs/originals/bindings envelope with mode_id edit. Native batch_get/batch_recover/batch_delete/batch_archive_inspect are serialized on the existing single writer; use committed Volume projections for active status (the playground already does). Keep trusted identity and credentials server-side. The independent authenticated Modal function batch_cancel(owner,key) writes only a stop marker and returns after readback; unlike the long history writer it is not blocked by an executing batch.
 
 ## Playground
 
@@ -66,7 +66,7 @@ For edit use the ordinary managed model inputs/originals/bindings envelope with 
 
 ![Actual grouped history with synthetic runs](../visuals/playground-batch-history.png)
 
-Select count, validate, submit once. View aggregate settled count and current child progress, child seeds/status, verified outputs after batch settlement, and grouped history. Recover/delete the batch through the parent. UI screenshots are synthetic qualification captures; not product UI.
+Select count, validate, submit once. View aggregate settled count and current child progress, child seeds/status, verified outputs after batch settlement, and grouped history. Cancel/recover/delete the batch through the parent. UI screenshots are synthetic qualification captures; not product UI.
 
 ## Qualification
 
@@ -77,4 +77,4 @@ The existing archive writer remains authoritative. The playground parallelizes a
 - Local core and bridge tests cover opt-in and bounds, wraparound, another seedless model, commit-before-admission, duplicate/restart no-replay, uncertainty, cancel, ownership, per-child archive acknowledgment, mixed outcomes and deletion preflight/retry.
 - Actual Edge browser: count 4 validation; unsupported BiRefNet hides count; read-only reattachment to live parent displays four children. Grouped history expands owned synthetic children and links to the parent. No second POST.
 - Live harness: apps/playground/tools/qualify_batch.mjs --execute; unique RL_BATCH_JOURNAL required. Three synthetic Lite batches: generation, masked single-ref and two-ref edit. --resume inspects only recorded actions; does not start subsequent unrecorded batches. Generation ×4, masked single-reference edit ×4 and two-reference edit ×4 succeeded (25.1, 65.1, 96.5 GPU seconds respectively). All 12 output downloads and exact original inputs/masks passed verification. All three guarded parent deletions passed. [Checkpoint evidence](batch-qualification-results.json).
-- Full variant batch execution, actual cloud-worker interruption during a batch, and actual live cancellation remain unqualified until measured. Local tests do not imply production outage behavior.
+- Hardening follow-up: [Full variants, shared storage and stop/recovery qualification](BATCH-HARDENING.md). Local tests do not imply production outage behavior.

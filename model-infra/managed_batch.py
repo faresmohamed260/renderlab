@@ -54,6 +54,8 @@ def capability(registry, model_id, mode_id):
         seed=next((f for f in mode["fields"] if f["id"]==seed_id and f["type"]=="seed"),None)
         if not seed or any(type(seed.get(k))!=int for k in ("min","max","default")) or seed.get("step",1)!=1 or seed["max"]-seed["min"]+1<maximum:
             raise ValueError("Invalid batch seed declaration")
+    shared=config.get("sharedPreparation")
+    if shared is not None and (not seed or not isinstance(shared,dict) or set(shared)!={"seedValue"} or not isinstance(shared["seedValue"],str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}",shared["seedValue"])):raise ValueError("Invalid shared preparation contract")
     return mode,maximum,seed
 
 
@@ -87,7 +89,7 @@ def plan(request, registry):
         children.append({"index":i,"key":child_key(owner,key,i),"seed":value,"status":"planned","runId":None,"jobId":None})
     return {"version":1,"id":parent,"owner":owner,"key":key,"fingerprint":fingerprint,
         "modelId":request["model_id"],"modeId":mode["id"],"variant":request.get("variant"),
-        "createdAt":datetime.now(timezone.utc).isoformat(),"status":"running","children":children},seed
+        "createdAt":datetime.now(timezone.utc).isoformat(),"status":"running","children":children,"sharedOriginals":True,"preparationCalls":0},seed
 
 
 def aggregate(children):
@@ -142,22 +144,45 @@ def settle(child, result):
         child["status"]="uncertain"
 
 
-def run_batch(request, registry, store, invoke):
+def run_batch(request, registry, store, invoke, prepare=None, canceled=lambda *_:False):
     parent,seed=plan(request,registry)
     old=store.get(parent["owner"],parent["key"])
     if old:
         if old["fingerprint"]!=parent["fingerprint"]:raise ValueError("Batch key already used with different inputs")
         return old  # even a crash-interrupted parent is never replayed
     store.save(parent)
+    mode,_,_=capability(registry,parent["modelId"],parent["modeId"])
+    shared=mode["batch"].get("sharedPreparation")
+    prepared=None
+    if prepare and shared and not canceled(parent["owner"],parent["key"]):
+        # Persist intent, not raw private media. A preparation interruption is never replayed.
+        parent["preparationCalls"]=1;store.save(parent)
+        try:
+            prepared=prepare({k:request[k] for k in ("model_id","inputs","originals","bindings","variant") if k in request})
+            if prepared.get("workflow_id") not in mode["workflowIds"] or shared["seedValue"] not in prepared.get("values",{}):raise ValueError("Shared preparation mismatch")
+        except Exception:
+            for child in parent["children"]:child["status"]="skipped"
+            parent["status"]="failed";store.save(parent);return parent
     for child in parent["children"]:
+        if canceled(parent["owner"],parent["key"]):
+            for later in parent["children"][child["index"]:]:later["status"]="skipped"
+            parent["cancelRequested"]=True;parent["status"]="partial" if child["index"] else "canceled"
+            store.save(parent);return parent
         child["status"]="dispatching"
         store.save(parent)  # fail closed before any child admission
+        if canceled(parent["owner"],parent["key"]):
+            for later in parent["children"][child["index"]:]:later["status"]="skipped"
+            parent["cancelRequested"]=True;parent["status"]="partial" if child["index"] else "canceled"
+            store.save(parent);return parent
         payload={k:request[k] for k in ("model_id","variant","inputs","originals","bindings") if k in request}
         payload=copy.deepcopy(payload)
         if seed:
             target=payload["inputs"] if "mode" in payload["inputs"] else payload["inputs"]["values"]
             target[seed["id"]]=child["seed"]
-        payload.update(action="run",owner=parent["owner"],key=child["key"])
+        if prepared is not None:
+            payload["prepared"]=copy.deepcopy(prepared)
+            payload["prepared"]["values"][shared["seedValue"]]=child["seed"]
+        payload.update(action="run",owner=parent["owner"],key=child["key"],batch_parent=parent["id"])
         try:
             settle(child,invoke(payload))
         except Exception:
@@ -186,7 +211,7 @@ def recover_batch(owner,key,store,invoke):
     return parent
 
 
-def delete_batch(owner,key,store,invoke,verify):
+def delete_batch(owner,key,store,invoke,verify,remove_shared=lambda *_:None):
     parent=store.get(owner,key)
     if not parent:raise ValueError("Unknown batch")
     if parent["status"]=="deleted":return parent
@@ -199,8 +224,9 @@ def delete_batch(owner,key,store,invoke,verify):
     parent["status"]="deleting";store.save(parent)
     for child in parent["children"]:
         if child["status"] in ("skipped","deleted"):continue
-        if verify(owner,child)=="deleted" or invoke({"action":"delete","owner":owner,"id":child["runId"]}) is True:
+        if verify(owner,child)=="deleted" or invoke({"action":"delete","owner":owner,"id":child["runId"],"batch_parent":parent["id"]}) is True:
             child["status"]="deleted";store.save(parent)
         else:raise ValueError("Batch child deletion unconfirmed")
+    if parent.get("sharedOriginals"):remove_shared(parent["id"],owner)
     parent["status"]="deleted";store.save(parent)
     return parent

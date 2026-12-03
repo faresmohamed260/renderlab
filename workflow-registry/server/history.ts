@@ -39,6 +39,7 @@ export type Entry = {
   /** the visitor who started it, on a hosted demo; never sent to the browser */
   owner: string;
   actionHash?: string;
+  sharedBatch?: string;
   deleted?: boolean;
   /** "lite" when it ran the lite version (lite/README.md); absent for the full one */
   variant?: "lite";
@@ -65,7 +66,7 @@ export type JobLike = {
 export type AppInfo = { outputs: string[]; nodes: number; classOf: (id: string) => string | null };
 
 export type OriginalMedia = FileValue & {id:string; kind:"image"|"video"|"audio"};
-export type StartOptions = { actionKey?: string; originals?: readonly OriginalMedia[] };
+export type StartOptions = { actionKey?: string; originals?: readonly OriginalMedia[]; sharedBatch?: string };
 
 export type HistoryOptions = {
   checkpoint?: () => void;
@@ -276,7 +277,7 @@ export class History {
     const entry: Entry = {
       id, app: app.id, status: "starting", job: null, created: new Date().toISOString(), started: null, finished: null,
       seconds: null, total: null, values: shown, preset: preset ?? null, inputs, outputs: [], error: null,
-      owner, ...(actionHash ? {actionHash} : {}), ...(variant === "lite" ? { variant } : {}),
+      owner, ...(actionHash ? {actionHash} : {}), ...(options.sharedBatch ? {sharedBatch:options.sharedBatch} : {}), ...(variant === "lite" ? { variant } : {}),
     };
     this.save(entry);
     this.live.set(id, { progress: null, queue: null, preview: null });

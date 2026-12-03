@@ -2,7 +2,7 @@
 
 [Project dashboard](../docs/README.md) · [Handoff](../HANDOFF.md) · [Technical reference](REFERENCE.md) · [Qualification evidence](QUALIFICATION.md)
 
-**🟢 Managed image inference implemented.** One on-demand Modal GPU worker, one trusted CPU history writer, private R2 archives. Generic batch generation is implemented in the existing history service; all 12 representative Lite renders and exact archive readbacks passed.
+**🟢 Managed image inference implemented.** One on-demand Modal GPU worker, one trusted CPU history writer, private R2 archives. Generic batch generation is implemented in the existing history service; representative Lite and Full renders and exact archive readbacks passed. [Hardening](../docs/architecture/BATCH-HARDENING.md).
 
 ## Architecture
 
@@ -52,6 +52,6 @@
 
 [![Implemented model-agnostic batch architecture](../docs/visuals/batch-architecture.svg)](../docs/architecture/BATCH.md)
 
-🟢 Implemented and deployed; representative Lite execution and archive verified. [Implementation and native API](../docs/architecture/BATCH-IMPLEMENTATION.md) · [Freefield audit](../docs/architecture/BATCH.md).
+🟢 Implemented and deployed; representative Full/Lite execution and archive verified. [Implementation and native API](../docs/architecture/BATCH-IMPLEMENTATION.md) · [Freefield audit](../docs/architecture/BATCH.md).
 
 Based on Freefield MIT; [license](THIRD_PARTY_LICENSE).

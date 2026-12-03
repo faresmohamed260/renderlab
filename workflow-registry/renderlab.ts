@@ -95,7 +95,7 @@ export class RenderLabRunner {
    * The current worker volume is retained until the live archive/cleanup gate passes.
    */
   async runArchived(history:History,workflowId:string,values:Values,owner:string,key:string,
-                    originals?:readonly OriginalMedia[],variant?:Variant) {
+                    originals?:readonly OriginalMedia[],variant?:Variant,sharedBatch?:string) {
     if(!owner?.trim()||!key||key.length>200)throw new Error("Authenticated owner and stable action key required");
     const existing=history.findAction(owner,key);
     if(existing)return existing;
@@ -107,7 +107,7 @@ export class RenderLabRunner {
     const resolved=resolveValues(app,values);
     variant=resolveVariant(app,variant);
     if(variant==="lite"&&!hasLite(app))throw new Error("No reviewed lite variant for this workflow");
-    const entry=await history.start(app,resolved,undefined,owner,variant,{actionKey:key,originals});
+    const entry=await history.start(app,resolved,undefined,owner,variant,{actionKey:key,originals,sharedBatch});
     let job;
     try {
       job=await this.submit(workflowId,resolved,key,undefined,variant);
@@ -123,10 +123,10 @@ export class RenderLabRunner {
   /** Preprocessing may alter a reference or consume a mask/inspiration image.
    * The trusted caller supplies original uploads explicitly, not the prepared copies.
    */
-  async runPreparedArchived(history:History,prep:Prepared,owner:string,key:string,originals:readonly OriginalMedia[],variant?:Variant) {
+  async runPreparedArchived(history:History,prep:Prepared,owner:string,key:string,originals:readonly OriginalMedia[],variant?:Variant,sharedBatch?:string) {
     if(!Array.isArray(originals))throw new Error("Original uploads required");
     if(prep.uploads.length && !originals.length)throw new Error("Original uploads required for reference workflows");
-    return this.runArchived(history,prep.workflow_id,this.preparedValues(prep),owner,key,originals,variant);
+    return this.runArchived(history,prep.workflow_id,this.preparedValues(prep),owner,key,originals,variant,sharedBatch);
   }
 
   resumeHistory(history:History) {

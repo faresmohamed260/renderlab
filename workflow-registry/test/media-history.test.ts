@@ -304,3 +304,36 @@ test("original reference manifest independently checks stored bytes and preserve
   assert.equal(other.inputs[0].size_bytes,image.length);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test("batch originals share exact scoped R2 objects, retain per-child checksums and delete only through the parent prefix",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-shared-"));
+  const objects=new Map<string,any>();let inputPuts=0;
+  const client={async send(cmd:any){
+    const i=cmd.input;
+    switch(cmd.constructor.name){
+      case "PutObjectCommand":if(i.Key.startsWith("v1/batches/"))inputPuts++;objects.set(i.Key,{...i,Body:Uint8Array.from(i.Body)});return {};
+      case "GetObjectCommand":{const o=objects.get(i.Key);if(!o)throw Object.assign(new Error("not found"),{name:"NoSuchKey"});return {Metadata:o.Metadata,ContentType:o.ContentType,Body:{transformToByteArray:async()=>o.Body}};}
+      case "ListObjectsV2Command":return {Contents:[...objects.keys()].filter(k=>k.startsWith(i.Prefix)).map(Key=>({Key,Size:objects.get(Key).Body.length})),IsTruncated:false};
+      case "DeleteObjectCommand":objects.delete(i.Key);return {};
+      default:throw Error("unexpected");
+    }
+  }};
+  try{
+    const store=new R2MediaStore(client as any,"renderlab-media",dir);
+    const h=new History(dir,store);const scope="a".repeat(64),otherScope="b".repeat(64);
+    const first=await h.start(app,values,undefined,"alice","full",{sharedBatch:scope});
+    const second=await h.start(app,values,undefined,"alice","full",{sharedBatch:scope});
+    const other=await h.start(app,values,undefined,"bob","full",{sharedBatch:otherScope});
+    assert.equal(inputPuts,2);
+    await h.follow(first,job("job-one"));await h.follow(second,job("job-two"));
+    assert.deepEqual((await h.file(second.id,"input-image_1.png","alice"))?.bytes,image);
+    assert.equal(await h.file(first.id,"input-image_1.png","bob"),null);
+    const report=await store.inspectBatch(scope,[first.id,second.id]);
+    assert.equal(report.shared.length,1);assert.equal(report.children.every(x=>x.objects.length===1&&x.objects[0].file.startsWith("out-")),true);
+    await h.remove(first.id,"alice");
+    assert.deepEqual((await h.file(second.id,"input-image_1.png","alice"))?.bytes,image);
+    await h.remove(second.id,"alice");await store.removeBatch(scope);
+    assert.equal((await store.inspectBatch(scope,[first.id,second.id])).shared.length,0);
+    assert.deepEqual((await h.file(other.id,"input-image_1.png","bob"))?.bytes,image);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** Plan video/audio model integration on owner instruction. Full batch and live fault/cancel qualification remain limitations.
+> **Next:** Plan video/audio model integration on owner instruction. Representative batch hardening passed. Physical-host/provider outages remain external limitations.
 
 ## At a glance
 
@@ -16,7 +16,7 @@
 | History loading | 🟢 Improved (9.4 → 7.1 s, one comparison) | [Evidence](playground/CLEANUP-FOLLOWUP.md#completed-cleanup) |
 | Isolated Modal scratch relocation | 🟢 Qualified | [Evidence](playground/CLEANUP-FOLLOWUP.md#live-cloud-scratch-quarantine) |
 | Physical host loss / actual provider outage / production worker relocation | 🟠 Unverified | [Limits](playground/CLEANUP-FOLLOWUP.md#remaining-qualification) |
-| Generic batch generation | 🟢 Representative Lite renders verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
+| Generic batch generation | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Automatic reboot startup | ⚪ Excluded | [Owner decisions](../HANDOFF.md#owner-decisions-and-roadmap) |
 
 ## Visual overview
@@ -41,7 +41,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 |---|---|---|
 | Image infrastructure | 🟢 Complete within tested scope | [Qualification record](../model-infra/QUALIFICATION.md) |
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
-| Generic batch execution | 🟢 Representative Lite renders verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
+| Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
 | Final product UI and product authentication | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
 
@@ -63,3 +63,9 @@ Legend: 🟢 implemented/verified in stated scope · 🟠 limitation/unverified 
 ![Managed batch qualification](visuals/batch-qualification.svg)
 
 All 12 outputs and original edit inputs passed exact archive readback. All three guarded parent deletions passed. [Evidence](architecture/batch-qualification-results.json).
+
+### Batch hardening
+
+[![Batch hardening](visuals/batch-hardening.svg)](architecture/BATCH-HARDENING.md)
+
+[Qualification and remaining scope](architecture/BATCH-HARDENING.md) · [Exact evidence](architecture/batch-hardening-results.json).

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="332" viewBox="0 0 736 332" role="img" aria-labelledby="title desc">
+<title id="title">Managed batch hardening qualification</title><desc id="desc">Full generation and masked edit 4 of 4 renders, shared preparation once per batch, two shared originals instead of four copies, cancellation one canceled and three skipped, controlled GPU replacement recovered one archived result and skipped three.</desc>
+<rect x=".5" y=".5" width="735" height="331" rx="16" fill="#333" stroke="#4a4a4a"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#f5f5f5">
+<text x="24" y="36" font-size="22" font-weight="600">Batch hardening · verified</text>
+<text x="712" y="36" font-size="16" text-anchor="end" fill="#32cf81">115/115 tests</text>
+<path d="M24 55H712 M24 111H712 M24 166H712 M24 221H712" stroke="#505050"/>
+<g font-size="18" font-weight="600"><text x="24" y="80">Full generation and masked edit</text><text x="24" y="136">Shared preparation</text><text x="24" y="191">Shared original storage</text><text x="24" y="246">Live cancellation</text><text x="24" y="295">Controlled worker replacement</text></g>
+<g font-size="18" fill="#32cf81" text-anchor="end"><text x="712" y="80">4/4 renders</text><text x="712" y="136">1 call per batch</text><text x="712" y="191">2 objects, not 4</text><text x="712" y="246">1 canceled · 3 skipped</text><text x="712" y="295">1 recovered · 3 skipped</text></g>
+<g font-size="13" fill="#bdbdbd"><text x="24" y="99">Exact output and original readback</text><text x="24" y="154">Common VGL · distinct render seeds</text><text x="24" y="209">Within one owner-scoped batch</text><text x="24" y="264">Durable stop marker · verified terminal receipt</text><text x="24" y="313">Same job and run IDs · no replay · controlled stop, not physical outage</text></g>
+</g></svg>

@@ -128,7 +128,7 @@ def batch_status(key,record,history,claims,call_done=False):
     view=public(record)
     parent=read_json(history,"batches/"+owner_key(OWNER,key)+".json")
     count=record["batchCount"]
-    view.update(batchCount=count,children=[],completedCount=0,deleteAvailable=False)
+    view.update(batchCount=count,children=[],completedCount=0,deleteAvailable=False,cancelRequested=False)
     if not parent:
         if call_done:view["phase"]="uncertain"
         return view,None
@@ -137,6 +137,9 @@ def batch_status(key,record,history,claims,call_done=False):
     if parent["status"]=="deleted":
         view["phase"]="deleted"
         return view,None
+    marker=read_json(history,"batch-cancel/"+parent["id"]+".json")
+    if marker and marker!={"owner":OWNER,"key":key}:raise ValueError("Cancellation identity mismatch")
+    view["cancelRequested"]=bool(marker)
     active=None
     def read_child(pair):
         index,child=pair
@@ -178,13 +181,14 @@ def batch_status(key,record,history,claims,call_done=False):
     elif parent["status"]=="deleting":
         view["phase"]="deleting";view["deleteAvailable"]=True
     elif all(s in settled for s in states) and parent["status"]!="running":
-        view["phase"]="succeeded" if all(s=="succeeded" for s in states) else "partial" if "succeeded" in states else "canceled" if "canceled" in states else "failed"
+        view["phase"]="succeeded" if all(s=="succeeded" for s in states) else "partial" if "succeeded" in states else "canceled" if "canceled" in states or parent["status"]=="canceled" else "failed"
         view["deleteAvailable"]=all(c["phase"] in ("skipped","deleted") or (c["runId"] and c["phase"] in TERMINAL) for c in view["children"])
     elif call_done or parent["status"]=="recoverable":
         view["phase"]="recoverable"
     else:view["phase"]="preparing_or_waiting"
     view["executionSeconds"]=sum(c.get("executionSeconds") or 0 for c in view["children"]) or None
-    return view,active if view["cancelAvailable"] else None
+    if parent["status"]=="running" and not call_done:view["cancelAvailable"]=not view["cancelRequested"]
+    return view,active if not call_done else None
 
 def status(key):
     record=load(key)
@@ -287,6 +291,16 @@ def media(key,file):
     return {"data_base64":r["data_base64"],"content_type":r["content_type"]}
 def relay(key,op):
     view,active=status(key)
+    if op=="cancel" and view.get("batchCount"):
+        import modal
+        result=modal.Function.from_name("renderlab-history","batch_cancel",environment_name="main").remote(OWNER,key)
+        if not result.get("requested") or not active:return result
+        # Best-effort interrupt of the accepted child, in addition to durable stop.
+        try:
+            script=Path(__file__).with_name("live-relay.mts")
+            subprocess.run(["node","--experimental-strip-types",str(script)],input=json.dumps({**active,"op":"cancel"}),capture_output=True,encoding="utf-8",timeout=20,check=True)
+        except Exception:pass
+        return result
     if not active:return {"requested":False,"confirmed":False,"reason":"No owned active job"} if op=="cancel" else {"progress":None,"preview":None,"queue":None}
     if op=="cancel":
         try:(path_for(key)/("cancel-dispatched-"+str(active["childIndex"]) if "childIndex" in active else "cancel-dispatched")).mkdir()

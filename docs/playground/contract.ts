@@ -28,7 +28,7 @@ export interface Field {
   media?: { minCount?: number; maxCount: number; ordered: boolean; mime: readonly string[]; maxBytes?: number; maxPixels?: number; paintOver?: string };
 }
 export interface CatalogMode {
-  batch?: {maxCount:number;seedField?:string};
+  batch?: {maxCount:number;seedField?:string;sharedPreparation?:{seedValue:string}};
   id: string;
   label: string;
   workflowIds: readonly string[];

@@ -91,4 +91,32 @@ class BatchTests(unittest.TestCase):
         p=delete_batch("test","batch-1",self.store,remove,verify)
         self.assertEqual(p["status"],"deleted")
         self.assertEqual(len(calls),4);self.assertEqual(len(set(calls)),4)
+    def test_shared_preparation_once_distinct_graph_seeds(self):
+        calls=[]
+        def prepare(p):
+            calls.append(p)
+            return {"workflow_id":"fibo-generate","values":{"seed":42,"vgl":"same"},"uploads":[],"metadata":{"seed":42}}
+        parent=run_batch(self.req,ROOT,self.store,self.invoke,prepare)
+        self.assertEqual(parent["status"],"succeeded");self.assertEqual(parent["preparationCalls"],1)
+        self.assertEqual(len(calls),1)
+        self.assertEqual([p["prepared"]["values"]["seed"] for p in self.sent],[2147483646,2147483647,1,2])
+        self.assertTrue(all(p["prepared"]["values"]["vgl"]=="same" and p["prepared"]["metadata"]["seed"]==42 for p in self.sent))
+    def test_cancel_before_first_and_between_children(self):
+        p=run_batch(self.req,ROOT,self.store,lambda r:self.fail("admitted"),canceled=lambda *_:True)
+        self.assertEqual(p["status"],"canceled")
+        self.assertTrue(all(c["status"]=="skipped" for c in p["children"]))
+        request={**self.req,"key":"batch-2"}
+        calls=[]
+        p=run_batch(request,ROOT,self.store,lambda r:(calls.append(r),self.result(1))[1],canceled=lambda *_:len(calls)>0)
+        self.assertEqual(p["status"],"partial");self.assertEqual(len(calls),1)
+        self.assertEqual([c["status"] for c in p["children"]],["succeeded","skipped","skipped","skipped"])
+    def test_shared_cleanup_after_all_children(self):
+        parent=run_batch(self.req,ROOT,self.store,self.invoke)
+        removed=[]
+        def shared(pid,owner):
+            self.assertEqual(pid,parent["id"]);self.assertEqual(owner,"test")
+            self.assertTrue(all(c["status"]=="deleted" for c in self.store.get(owner,"batch-1")["children"]))
+            removed.append(pid)
+        p=delete_batch("test","batch-1",self.store,lambda r:True,lambda o,c:True,shared)
+        self.assertEqual(p["status"],"deleted");self.assertEqual(removed,[parent["id"]])
 if __name__=="__main__":unittest.main()

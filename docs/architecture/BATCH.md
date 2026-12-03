@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../visuals/README.md)
 
-**🟢 Implemented and deployed; representative Lite renders verified.** [Implementation and safety contract](BATCH-IMPLEMENTATION.md). The design audit below is historical. Audit completed 2026-12-03. Upstream Freefield MIT commit [b9540bc7](https://github.com/neuregex/freefield/tree/b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb), verified as upstream main HEAD during the audit. RenderLab implementation baseline 420e5ea. No GPU jobs or implementation changes were made by the audit.
+**🟢 Implemented and deployed; representative Full/Lite renders and hardening verified.** [Implementation and safety contract](BATCH-IMPLEMENTATION.md). The design audit below is historical. Audit completed 2026-12-03. Upstream Freefield MIT commit [b9540bc7](https://github.com/neuregex/freefield/tree/b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb), verified as upstream main HEAD during the audit. RenderLab implementation baseline 420e5ea. No GPU jobs or implementation changes were made by the audit.
 
 ## Freefield today
 

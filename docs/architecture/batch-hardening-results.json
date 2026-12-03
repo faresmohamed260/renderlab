@@ -1,0 +1,497 @@
+[
+  {
+    "case": "full-generate",
+    "owner": "renderlab-batch-hardening-qualification",
+    "key": "c72cb0ce-76c8-436c-9b77-492b78904a8d",
+    "phase": "succeeded",
+    "parentId": "d0969b72367b227c1dd2d6db6ff152cc0ded3dd4ff6a849758df2534de30434d",
+    "variant": "full",
+    "count": 2,
+    "callId": "fc-01M8YN3F5HYEBCN32R7WVS93XH",
+    "parent": {
+      "version": 1,
+      "id": "d0969b72367b227c1dd2d6db6ff152cc0ded3dd4ff6a849758df2534de30434d",
+      "owner": "renderlab-batch-hardening-qualification",
+      "key": "c72cb0ce-76c8-436c-9b77-492b78904a8d",
+      "fingerprint": "c62be097624322cae94ceff3d8d1b137c98bc6d0065a98ca6712fa74e831b66f",
+      "modelId": "fibo-2",
+      "modeId": "generate",
+      "variant": "full",
+      "createdAt": "2026-12-03T21:11:39.469266+02:00",
+      "status": "succeeded",
+      "children": [
+        {
+          "index": 0,
+          "key": "b6b00cc7-f16b-5dc6-a7ff-24dc0aec416e",
+          "seed": 42,
+          "status": "succeeded",
+          "runId": "20261203-191203283-2295",
+          "jobId": "2ec403f6-c5d9-4317-9759-47e5899e1771"
+        },
+        {
+          "index": 1,
+          "key": "9224df99-0d7e-539e-826f-832b84032895",
+          "seed": 43,
+          "status": "succeeded",
+          "runId": "20261203-191305894-d210",
+          "jobId": "b96c08b8-24c8-4e08-be0e-034a370dab9b"
+        }
+      ],
+      "sharedOriginals": true,
+      "preparationCalls": 1
+    },
+    "archive": {
+      "shared": [],
+      "children": [
+        {
+          "run": "20261203-191203283-2295",
+          "objects": [
+            {
+              "file": "out-01.png",
+              "sizeBytes": 179368
+            }
+          ]
+        },
+        {
+          "run": "20261203-191305894-d210",
+          "objects": [
+            {
+              "file": "out-01.png",
+              "sizeBytes": 175495
+            }
+          ]
+        }
+      ]
+    },
+    "verified": true,
+    "deleted": true,
+    "archiveAfter": {
+      "shared": [],
+      "children": [
+        {
+          "run": "20261203-191203283-2295",
+          "objects": []
+        },
+        {
+          "run": "20261203-191305894-d210",
+          "objects": []
+        }
+      ]
+    }
+  },
+  {
+    "case": "full-edit",
+    "owner": "renderlab-batch-hardening-qualification",
+    "key": "cd8ee231-1c66-4e8a-b235-1b5cd8e97a72",
+    "phase": "succeeded",
+    "parentId": "03beddbe8797cd2f7ba836bc283dd78f8b4a02d2e857e1c8fb0a1eff156db64f",
+    "variant": "full",
+    "count": 2,
+    "callId": "fc-01M8YN8BSMY7KZEDNQBQE26FHY",
+    "parent": {
+      "version": 1,
+      "id": "03beddbe8797cd2f7ba836bc283dd78f8b4a02d2e857e1c8fb0a1eff156db64f",
+      "owner": "renderlab-batch-hardening-qualification",
+      "key": "cd8ee231-1c66-4e8a-b235-1b5cd8e97a72",
+      "fingerprint": "fae5df0d1ca5ad1c92448c273a66b50d719cb3a92c22db3483e359d11c228f0e",
+      "modelId": "fibo-2",
+      "modeId": "edit",
+      "variant": "full",
+      "createdAt": "2026-12-03T21:14:17.40165+02:00",
+      "status": "succeeded",
+      "children": [
+        {
+          "index": 0,
+          "key": "16fd8833-42cb-52de-88d5-27398e8e36a8",
+          "seed": 42,
+          "status": "succeeded",
+          "runId": "20261203-191443544-7d8e",
+          "jobId": "6716a078-99ec-4652-a96b-b04c36e94468"
+        },
+        {
+          "index": 1,
+          "key": "62c707b8-d5b7-566c-a3a5-4ff8e15f6efe",
+          "seed": 43,
+          "status": "succeeded",
+          "runId": "20261203-191522384-d19a",
+          "jobId": "6d126762-142e-41c9-8f40-4137c9d63a99"
+        }
+      ],
+      "sharedOriginals": true,
+      "preparationCalls": 1
+    },
+    "archive": {
+      "shared": [
+        {
+          "file": "9f1c92bb1099122383e0684bf141c769001275204da2a9bb837ab1350a92d8fb-input-images-1.png",
+          "sizeBytes": 1903
+        },
+        {
+          "file": "9fb6fee75d70f3011dea68a5989565e3a1ccdd08538190920e2b946cbe9498cc-input-mask-1.png",
+          "sizeBytes": 783
+        }
+      ],
+      "children": [
+        {
+          "run": "20261203-191443544-7d8e",
+          "objects": [
+            {
+              "file": "out-01.png",
+              "sizeBytes": 271672
+            }
+          ]
+        },
+        {
+          "run": "20261203-191522384-d19a",
+          "objects": [
+            {
+              "file": "out-01.png",
+              "sizeBytes": 260054
+            }
+          ]
+        }
+      ]
+    },
+    "directDeleteBlocked": true,
+    "verified": true,
+    "deleted": true,
+    "archiveAfter": {
+      "shared": [],
+      "children": [
+        {
+          "run": "20261203-191443544-7d8e",
+          "objects": []
+        },
+        {
+          "run": "20261203-191522384-d19a",
+          "objects": []
+        }
+      ]
+    }
+  },
+  {
+    "case": "cancel",
+    "owner": "renderlab-batch-hardening-qualification",
+    "key": "21b7833e-0eba-4327-9d11-c66f427fcc1b",
+    "phase": "failed",
+    "parentId": "c6c0573ddeca6ed97ef381f5fbb971fcff4f49f988361e7bfeaa125dd657db45",
+    "variant": "lite",
+    "count": 4,
+    "callId": "fc-01M8YND5KS0G6ZY9T5MVD3TZNK",
+    "parent": {
+      "version": 1,
+      "id": "c6c0573ddeca6ed97ef381f5fbb971fcff4f49f988361e7bfeaa125dd657db45",
+      "owner": "renderlab-batch-hardening-qualification",
+      "key": "21b7833e-0eba-4327-9d11-c66f427fcc1b",
+      "fingerprint": "3aaf2c95de1b8545366771376ffaf3d8acfb11c47c2a83a3f14d30901bffc5b8",
+      "modelId": "fibo-2",
+      "modeId": "generate",
+      "variant": "lite",
+      "createdAt": "2026-12-03T21:16:54.691694+02:00",
+      "status": "failed",
+      "children": [
+        {
+          "index": 0,
+          "key": "d85afd45-1f9f-5ca3-b7ef-f6b26fd355ab",
+          "seed": 42,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        },
+        {
+          "index": 1,
+          "key": "7e3a569e-f5db-51bd-9ae0-45a830ecaadc",
+          "seed": 43,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        },
+        {
+          "index": 2,
+          "key": "7ecda7ef-7f0b-58d9-8aeb-bf0d242db884",
+          "seed": 44,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        },
+        {
+          "index": 3,
+          "key": "44d4e49e-3686-58bd-823f-671855181eaa",
+          "seed": 45,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        }
+      ],
+      "sharedOriginals": true,
+      "preparationCalls": 1
+    },
+    "deleted": true,
+    "archiveAfter": {
+      "shared": [],
+      "children": []
+    },
+    "qualificationFailure": "invalid generation dimensions; no child admitted"
+  },
+  {
+    "case": "cancel",
+    "owner": "renderlab-batch-hardening-qualification",
+    "key": "a48d2cd6-f171-42df-9c77-6b25f3df148d",
+    "phase": "canceled",
+    "parentId": "7a44547140957683b121299fe508b564259959aaeaf0279231d09cbf21d17037",
+    "variant": "lite",
+    "count": 4,
+    "callId": "fc-01M8YNF3M06K1KB7QVER4AWKZV",
+    "parent": {
+      "version": 1,
+      "id": "7a44547140957683b121299fe508b564259959aaeaf0279231d09cbf21d17037",
+      "owner": "renderlab-batch-hardening-qualification",
+      "key": "a48d2cd6-f171-42df-9c77-6b25f3df148d",
+      "fingerprint": "e28e17d718da0ef16045a436832730ac51bf29e075709aef5aae46200b23a309",
+      "modelId": "fibo-2",
+      "modeId": "generate",
+      "variant": "lite",
+      "createdAt": "2026-12-03T21:17:58.092881+02:00",
+      "status": "canceled",
+      "children": [
+        {
+          "index": 0,
+          "key": "21946f3a-e2c9-5f4f-bf45-4cf9d9048f56",
+          "seed": 42,
+          "status": "canceled",
+          "runId": "20261203-191822301-0655",
+          "jobId": "e0d88058-535a-4af5-94a2-f72dbda8bb71"
+        },
+        {
+          "index": 1,
+          "key": "2af64ebe-7f95-5224-b1b6-966e587876e1",
+          "seed": 43,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        },
+        {
+          "index": 2,
+          "key": "d9cb07fa-b713-5fae-9eb3-f153eb738b00",
+          "seed": 44,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        },
+        {
+          "index": 3,
+          "key": "da15f0dc-657f-5a57-931c-3adc5824264e",
+          "seed": 45,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        }
+      ],
+      "sharedOriginals": true,
+      "preparationCalls": 1
+    },
+    "acceptedJob": "e0d88058-535a-4af5-94a2-f72dbda8bb71",
+    "cancel": {
+      "requested": true,
+      "confirmed": false,
+      "reason": "Batch stop committed; already admitted child may settle"
+    },
+    "gpuCancel": {
+      "requested": true,
+      "confirmed": false
+    },
+    "archive": {
+      "shared": [],
+      "children": [
+        {
+          "run": "20261203-191822301-0655",
+          "objects": []
+        }
+      ]
+    },
+    "verified": true,
+    "deleted": true,
+    "archiveAfter": {
+      "shared": [],
+      "children": [
+        {
+          "run": "20261203-191822301-0655",
+          "objects": []
+        }
+      ]
+    }
+  },
+  {
+    "case": "interrupt",
+    "owner": "renderlab-batch-hardening-qualification",
+    "key": "ffb8ae23-cb90-4cf5-ba57-9ee15d93ea10",
+    "phase": "partial",
+    "parentId": "65e523e923c1103020d82d94dc4a9779f6a69cc62fdfb93603e449fe7a5c4812",
+    "variant": "lite",
+    "count": 4,
+    "callId": "fc-01M8YNKA1DW2KA60SMDQ2ADN21",
+    "parent": {
+      "version": 1,
+      "id": "65e523e923c1103020d82d94dc4a9779f6a69cc62fdfb93603e449fe7a5c4812",
+      "owner": "renderlab-batch-hardening-qualification",
+      "key": "ffb8ae23-cb90-4cf5-ba57-9ee15d93ea10",
+      "fingerprint": "e28e17d718da0ef16045a436832730ac51bf29e075709aef5aae46200b23a309",
+      "modelId": "fibo-2",
+      "modeId": "generate",
+      "variant": "lite",
+      "createdAt": "2026-12-03T21:20:18.294572+02:00",
+      "status": "partial",
+      "children": [
+        {
+          "index": 0,
+          "key": "2625ce0b-4a6d-53bc-a7de-da3180a44864",
+          "seed": 42,
+          "status": "succeeded",
+          "runId": "20261203-192046148-0761",
+          "jobId": "0baf716a-b5a6-4fd6-8939-063d69d796db"
+        },
+        {
+          "index": 1,
+          "key": "f792673a-83a3-5f26-a40c-a150ca4389f1",
+          "seed": 43,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        },
+        {
+          "index": 2,
+          "key": "299aadec-4646-540b-a8d2-3caea4c4fc25",
+          "seed": 44,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        },
+        {
+          "index": 3,
+          "key": "763618b5-2808-5f13-9eca-fcc69e2b4cd9",
+          "seed": 45,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        }
+      ],
+      "sharedOriginals": true,
+      "preparationCalls": 1
+    },
+    "acceptedJob": "0baf716a-b5a6-4fd6-8939-063d69d796db",
+    "workerBefore": "ta-01M8YNFWJMGYD8W5BTHBMBMBHR",
+    "epochBefore": "c64334fe3a914f349866f998d33be75d",
+    "soleOutstandingClaim": "submission-keys/837266c4c51f2f9066a4124cfa7067e1cc4853fd3c275745ce20fbb8092eedf9.json",
+    "stopRequested": true,
+    "workerStopAcknowledged": true,
+    "beforeRecovery": {
+      "version": 1,
+      "id": "65e523e923c1103020d82d94dc4a9779f6a69cc62fdfb93603e449fe7a5c4812",
+      "owner": "renderlab-batch-hardening-qualification",
+      "key": "ffb8ae23-cb90-4cf5-ba57-9ee15d93ea10",
+      "fingerprint": "e28e17d718da0ef16045a436832730ac51bf29e075709aef5aae46200b23a309",
+      "modelId": "fibo-2",
+      "modeId": "generate",
+      "variant": "lite",
+      "createdAt": "2026-12-03T21:20:18.294572+02:00",
+      "status": "recoverable",
+      "children": [
+        {
+          "index": 0,
+          "key": "2625ce0b-4a6d-53bc-a7de-da3180a44864",
+          "seed": 42,
+          "status": "archive_pending",
+          "runId": "20261203-192046148-0761",
+          "jobId": "0baf716a-b5a6-4fd6-8939-063d69d796db"
+        },
+        {
+          "index": 1,
+          "key": "f792673a-83a3-5f26-a40c-a150ca4389f1",
+          "seed": 43,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        },
+        {
+          "index": 2,
+          "key": "299aadec-4646-540b-a8d2-3caea4c4fc25",
+          "seed": 44,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        },
+        {
+          "index": 3,
+          "key": "763618b5-2808-5f13-9eca-fcc69e2b4cd9",
+          "seed": 45,
+          "status": "skipped",
+          "runId": null,
+          "jobId": null
+        }
+      ],
+      "sharedOriginals": true,
+      "preparationCalls": 1
+    },
+    "receipt": {
+      "id": "0baf716a-b5a6-4fd6-8939-063d69d796db",
+      "status": "succeeded",
+      "created_at": "2026-12-03T21:20:49.840739+02:00",
+      "started_at": "2026-12-03T21:20:49.841+02:00",
+      "completed_at": "2026-12-03T21:21:26.156+02:00",
+      "expires_at": "2026-12-04T21:20:49.840739+02:00",
+      "queue_position": null,
+      "progress": null,
+      "outputs": [
+        {
+          "node_id": "8",
+          "name": "fibo-ab9dd6450a254a2f9c0d5c7c067fddc5_00001_.png",
+          "type": "image",
+          "content_type": "image/png",
+          "size_bytes": 0,
+          "id": "eyJqIjogIjBiYWY3MTZhLWI1YTYtNGZkNi04OTM5LTA2M2Q2OWQ3OTZkYiIsICJmIjogImZpYm8tYWI5ZGQ2NDUwYTI1NGEyZjljMGQ1YzdjMDY3ZmRkYzVfMDAwMDFfLnBuZyIsICJzIjogIiIsICJ0IjogIm91dHB1dCJ9.--MhfyBjoT520twQrpDnIn022Of0DCYWB1Kcyw3_6Ls",
+          "hash": null,
+          "url": "http://127.0.0.1:8189/api/v2/assets/eyJqIjogIjBiYWY3MTZhLWI1YTYtNGZkNi04OTM5LTA2M2Q2OWQ3OTZkYiIsICJmIjogImZpYm8tYWI5ZGQ2NDUwYTI1NGEyZjljMGQ1YzdjMDY3ZmRkYzVfMDAwMDFfLnBuZyIsICJzIjogIiIsICJ0IjogIm91dHB1dCJ9.--MhfyBjoT520twQrpDnIn022Of0DCYWB1Kcyw3_6Ls/content",
+          "url_expires_at": "2026-12-04T21:21:26.448619+02:00",
+          "job_id": "0baf716a-b5a6-4fd6-8939-063d69d796db"
+        }
+      ],
+      "error": null,
+      "outputs_reused": true,
+      "urls": {
+        "self": "http://127.0.0.1:8189/api/v2/jobs/0baf716a-b5a6-4fd6-8939-063d69d796db",
+        "events": "http://127.0.0.1:8189/api/v2/jobs/0baf716a-b5a6-4fd6-8939-063d69d796db/events",
+        "cancel": "http://127.0.0.1:8189/api/v2/jobs/0baf716a-b5a6-4fd6-8939-063d69d796db/cancel"
+      }
+    },
+    "archiveAck": {
+      "job_id": "0baf716a-b5a6-4fd6-8939-063d69d796db",
+      "claim": "837266c4c51f2f9066a4124cfa7067e1cc4853fd3c275745ce20fbb8092eedf9",
+      "epoch": "c64334fe3a914f349866f998d33be75d",
+      "status": "succeeded",
+      "run_id": "20261203-192046148-0761",
+      "outputs": [
+        {
+          "file": "out-01.png",
+          "type": "image",
+          "name": "fibo-ab9dd6450a254a2f9c0d5c7c067fddc5_00001_.png",
+          "node": "8",
+          "size_bytes": 988011,
+          "sha256": "5353b6bbb40065fb3c633b5c8c257dd2964a9c5466c8ce98f8bbe237a2520bb4",
+          "url": "/api/history/20261203-192046148-0761/files/out-01.png"
+        }
+      ]
+    },
+    "workerAfter": "ta-01M8YNNNY5K0CSK7B62NABFA3R",
+    "verified": true,
+    "deleted": true,
+    "archiveAfter": {
+      "shared": [],
+      "children": [
+        {
+          "run": "20261203-192046148-0761",
+          "objects": []
+        }
+      ]
+    }
+  }
+]

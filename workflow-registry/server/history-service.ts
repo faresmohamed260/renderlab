@@ -32,8 +32,11 @@ async function main(){
   if(typeof owner!=="string"||!owner.trim()||owner.length>200)throw new Error("Trusted owner required");
   const runner=new RenderLabRunner(required("RENDERLAB_GPU_URL"),required("RENDERLAB_PREP_URL"),{
     token:required("RENDERLAB_INFERENCE_TOKEN"),modalKey:required("MODAL_KEY"),modalSecret:required("MODAL_SECRET")});
-  const history=runner.createHistory(required("RENDERLAB_HISTORY_DIR"),R2MediaStore.fromEnv(),checkpoint);
+  const media=R2MediaStore.fromEnv();
+  const history=runner.createHistory(required("RENDERLAB_HISTORY_DIR"),media,checkpoint);
   const action=request.action;
+  if(action==="batch_shared_inspect")return media.inspectBatch(request.batch_parent,request.runs);
+  if(action==="batch_shared_delete"){await media.removeBatch(request.batch_parent);return true;}
   if(action==="list")return history.list(undefined,300,owner);
   if(action==="get")return history.get(request.id,owner);
   if(action==="file"){
@@ -42,8 +45,15 @@ async function main(){
   }
   if(action==="delete"){
     // Refuse ambiguous and incomplete runs. A verified terminal run alone is eligible.
-    const entry=history.get(request.id,owner);
-    if(entry&&!["succeeded","failed","canceled"].includes(entry.status))throw new Error("Resolve outstanding job before deletion");
+    if(!/^\d{8}-\d{9}-[a-f0-9]{4}$/.test(request.id))throw new Error("Invalid run ID");
+    const metaPath=join(required("RENDERLAB_HISTORY_DIR"),request.id,"meta.json");
+    const raw=existsSync(metaPath)?JSON.parse(readFileSync(metaPath,"utf8")):null;
+    if(raw&&(raw.id!==request.id||raw.owner!==owner))return false;
+    if(raw?.sharedBatch&&raw.sharedBatch!==request.batch_parent)throw new Error("Delete through parent batch");
+    const entry=history.get(request.id,owner)??raw;
+    if(entry?.deleted)return false;
+    if(entry?.sharedBatch&&entry.sharedBatch!==request.batch_parent)throw new Error("Delete through parent batch");
+    if(entry&&!["succeeded","failed","canceled"].includes(entry.status)&&!(entry.status==="deleting"&&entry.sharedBatch===request.batch_parent))throw new Error("Resolve outstanding job before deletion");
     if(entry?.job && (!/^[0-9a-fA-F-]{36}$/.test(entry.job) ||
       !existsSync(join(required("RENDERLAB_HISTORY_DIR"),"..","acks",entry.job+".json"))))
       throw new Error("Recover and acknowledge the archived job before deletion");
@@ -78,7 +88,7 @@ async function main(){
     }
     return history.recover(existing.id,owner,await runner.jobs().get(request.job_id));
   }
-  if(action!=="run")throw new Error("Unknown history action");
+  if(action!=="run"&&action!=="batch_prepare")throw new Error("Unknown history action");
   if(existing)return existing;
   const originals:OriginalMedia[]=[];
   for(const item of request.originals??[]){
@@ -114,6 +124,7 @@ async function main(){
     prep=await runner.prepare(request.model_id,inputs);
   }
   if(request.variant!==undefined&&request.variant!=="full"&&request.variant!=="lite")throw new Error("Invalid model variant");
-  return runner.runPreparedArchived(history,prep,owner,key,originals,request.variant);
+  if(action==="batch_prepare")return prep;
+  return runner.runPreparedArchived(history,prep,owner,key,originals,request.variant,request.batch_parent);
 }
 try{await reply({result:await main()});}catch{await reply({error:"History action failed; inspect durable state before retry"});process.exitCode=1;}

@@ -156,13 +156,46 @@ def acknowledge_archive(request, result, directory=Path("/history/acks"), commit
     volumes={"/history":state}, secrets=secrets)
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect"} or "batch_parent" in request:
+        raise ValueError("Unknown or internal history action")
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
-        if isinstance(request,dict) and request.get("action") in {"batch_run","batch_get","batch_recover","batch_delete"}:
+        if isinstance(request,dict) and request.get("action") in {"batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect"}:
             return _batch_action(request,directory)
         return _history_action(request,directory)
 
 
 
+
+def batch_canceled(owner,key):
+    from managed_batch import owner_key
+    marker="batch-cancel/"+owner_key(owner,key)+".json"
+    try:
+        value=json.loads(b"".join(state.read_file(marker)))
+    except FileNotFoundError:
+        return False
+    if value!={"owner":owner,"key":key}:raise ValueError("Cancellation marker mismatch")
+    return True
+
+# Independent, short control-plane call. Writes only the immutable cancellation
+# marker through the Volume API, never a run/parent or archive acknowledgment.
+@app.function(image=image,cpu=0.25,memory=256,timeout=60,max_containers=1,scaledown_window=5)
+def batch_cancel(owner:str,key:str):
+    import io
+    from managed_batch import owner_key
+    pid=owner_key(owner,key)
+    parent=json.loads(b"".join(state.read_file("batches/"+pid+".json")))
+    if parent.get("owner")!=owner or parent.get("key")!=key or parent.get("id")!=pid:
+        raise ValueError("Batch identity mismatch")
+    if parent["status"]!="running":
+        return {"requested":False,"confirmed":False,"reason":"Batch already settled or requires recovery"}
+    if not batch_canceled(owner,key):
+        try:
+            with state.batch_upload() as upload:
+                upload.put_file(io.BytesIO(json.dumps({"owner":owner,"key":key},separators=(",",":")).encode()),"batch-cancel/"+pid+".json")
+        except FileExistsError:
+            if not batch_canceled(owner,key):raise
+    if not batch_canceled(owner,key):raise RuntimeError("Cancellation not committed")
+    return {"requested":True,"confirmed":False,"reason":"Batch stop committed; already admitted child may settle"}
 def _batch_action(request, recovery_directory):
     from managed_batch import BatchStore, run_batch, recover_batch, delete_batch, owner_key
     owner,key=request.get("owner"),request.get("key")
@@ -189,13 +222,21 @@ def _batch_action(request, recovery_directory):
         fields=("file","type","name","node","size_bytes","sha256")
         def manifest(outputs):return [{k:o.get(k) for k in fields} for o in outputs]
         return manifest(ack.get("outputs",[]))==manifest(meta.get("outputs",[]))
-    if request["action"]=="batch_run":return run_batch(request,Path("/registry"),store,invoke)
+    def prepare(payload):
+        return invoke({**payload,"action":"batch_prepare","owner":owner,"key":key})
+    def remove_shared(parent_id,owner):
+        if invoke({"action":"batch_shared_delete","owner":owner,"batch_parent":parent_id}) is not True:raise RuntimeError("Shared archive deletion unconfirmed")
+    if request["action"]=="batch_run":return run_batch(request,Path("/registry"),store,invoke,prepare,batch_canceled)
     if request["action"]=="batch_get":return store.get(owner,key)
+    if request["action"]=="batch_archive_inspect":
+        parent=store.get(owner,key)
+        if not parent:raise ValueError("Unknown batch")
+        return invoke({"action":"batch_shared_inspect","owner":owner,"batch_parent":parent["id"],"runs":[c["runId"] for c in parent["children"] if c["runId"]]})
     if request["action"]=="batch_recover":return recover_batch(owner,key,store,invoke)
-    return delete_batch(owner,key,store,invoke,verify)
+    return delete_batch(owner,key,store,invoke,verify,remove_shared)
 
 def _history_action(request, recovery_directory):
-    if not isinstance(request, dict) or request.get("action") not in {"run","recover","list","get","file","delete"}:
+    if not isinstance(request, dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_prepare","batch_shared_delete","batch_shared_inspect"}:
         raise ValueError("Unknown history action")
     request = dict(request)
     for field in ("job_id","interrupted_job","committed_job","recovery_blocked"):

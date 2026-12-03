@@ -8,15 +8,15 @@
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
 | Mask drawing | 🟢 App-owned, optional mask is a normal model input |
-| Generic batch infrastructure | 🟢 Implemented/deployed; 12/12 representative Lite outputs verified |
+| Generic batch infrastructure | 🟢 12 Lite + 4 Full representative outputs; shared prep/storage, live cancel and controlled recovery verified |
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** Plan video/audio model integration on owner instruction. Full batch and live fault/cancel qualification remain limitations.
+**Exact next action:** plan video/audio model integration on owner instruction. Batch hardening passed representative live scope. No physical-host or actual storage-provider outage induced; do not claim exhaustive parameter/device coverage.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** generic batch mode opt-in, durable native parent, deterministic child keys/seeds, serial managed execution, guarded recovery/deletion, batch playground controls and grouped history implemented and deployed. 111 regression tests passed. Browser validation/reattachment/grouping passed. Three Lite batches produced 12/12 verified outputs; originals/masks passed exact readback. All three guarded parent deletions passed. [Implementation](docs/architecture/BATCH-IMPLEMENTATION.md) · [Evidence](docs/architecture/batch-qualification-results.json). Full batch, live interruption/cancel unqualified. No video/audio started.
+**Latest turn:** closed representative batch limitations: Full generate and masked edit 4/4, one shared preparation per batch, two R2 originals instead of four, live canceled child plus three skipped, actual controlled Modal GPU worker replacement recovered same job output plus three skipped. All five synthetic parents deleted and exact scopes empty (includes invalid-dimensions test with zero children). 115/115 regression tests and production build passed. [Hardening](docs/architecture/BATCH-HARDENING.md) · [Evidence](docs/architecture/batch-hardening-results.json). Physical host/provider outage and exhaustive settings remain unverified; browser cancel click not separately qualified.
 
 ## Navigate the handoff
 
@@ -235,3 +235,17 @@ Original owner FIBO Lite action a0621e5d-fd3d-4a5a-a5f8-c65f47513fa6 / run 20261
 ![Batch qualification](docs/visuals/batch-qualification.svg)
 
 Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 / 96.5 seconds. All three guarded parent deletions passed. Final parent 32bfa901-029f-4be0-a957-043ebf1ce96e. Journal: B:\homelab\renderlab-inference\batch-qualification-evidence.json. Local 111/111 regression tests, registry validation and production build passed. Actual browser result switching not separately verified; readback was performed through the API. Full batch execution and live batch cancellation/recovery remain unqualified. No additional backend/database or GPU service redeploy. Plan video/audio model integration on owner instruction. Full batch and live fault/cancel qualification remain limitations.
+
+## Batch hardening checkpoint — 2026-12-03
+
+- Shared prep is explicitly opted in by FIBO generate/edit: one provider preparation, independent graph seeds. R2 shared original scope is parent SHA-256; per-child checksum manifests remain. Native direct child deletion blocked. New immutable stop marker written by independent control-plane call; single writer retained. [Hardening](docs/architecture/BATCH-HARDENING.md).
+- History app redeployed; playground rebuilt and restarted with hidden batch2-server.* logs/PID, no reboot persistence. Full generate parent c72cb0ce-76c8-436c-9b77-492b78904a8d and Full masked edit parent cd8ee231-1c66-4e8a-b235-1b5cd8e97a72 verified and deleted. Invalid 1536-square cancel fixture failed before child admission, empty parent deleted. Valid cancellation parent a48d2cd6-f171-42df-9c77-6b25f3df148d is active; journal B:/homelab/renderlab-inference/batch-hardening-cancel-valid.json. Inspect same identities; never replay. 115 local regression tests passed, build passed.
+
+### Batch hardening closure — 2026-12-03
+
+![Batch hardening](docs/visuals/batch-hardening.svg)
+
+- Full generate and masked edit verified 2/2 each, one preparation call each, independently archived outputs, exact original bytes and R2 two shared originals vs four copies. Direct child deletion blocked; parents and scopes removed.
+- Cancellation parent a48d2cd6-f171-42df-9c77-6b25f3df148d: durable marker and GPU relay, first child canceled, three skipped, exact deletion verified. Invalid dimensions fixture parent 21b7833e-0eba-4327-9d11-c66f427fcc1b rejected before any child, empty parent deleted; no replay.
+- Controlled GPU stop parent ffb8ae23-cb90-4cf5-ba57-9ee15d93ea10: sole outstanding claim, actual worker ta-01M8YNFWJMGYD8W5BTHBMBMBHR stopped, replacement ta-01M8YNNNY5K0CSK7B62NABFA3R. Same accepted job 0baf716a-b5a6-4fd6-8939-063d69d796db and run 20261203-192046148-0761 recovered archive_pending to succeeded, parent partial and three skipped. Verified receipt/ack and exact deletion. No new render. Actual physical host loss not claimed.
+- [Hardening contract](docs/architecture/BATCH-HARDENING.md) · [Machine-readable results](docs/architecture/batch-hardening-results.json). Logs/journals B:/homelab/renderlab-inference/batch-hardening-*. JSON. Deployed history service includes batch_cancel; playground process batch2-server, no boot persistence. Local 115/115 tests; production build passed. Next: video/audio planning when instructed.

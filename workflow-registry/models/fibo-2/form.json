@@ -126,7 +126,10 @@
       ],
       "batch": {
         "seedField": "seed",
-        "maxCount": 4
+        "maxCount": 4,
+        "sharedPreparation": {
+          "seedValue": "seed"
+        }
       }
     },
     {
@@ -236,7 +239,10 @@
       "constraints": [],
       "batch": {
         "seedField": "seed",
-        "maxCount": 4
+        "maxCount": 4,
+        "sharedPreparation": {
+          "seedValue": "seed"
+        }
       }
     }
   ]
