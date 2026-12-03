@@ -128,7 +128,7 @@ def status(key):
     history=modal.Volume.from_name("renderlab-history-state",environment_name="main")
     claims=modal.Volume.from_name("renderlab-inference-state",environment_name="main")
     # Ask for the completed call result before scanning the volume. A timeout means still pending.
-    completed=False;call_failed=False
+    completed=False;call_failed=False;result=None
     hint=path_for(key)/"run-id"
     if not record.get("runId") and hint.is_file():record={**record,"runId":hint.read_text().strip()}
     if record.get("callId") and not record.get("runId"):
@@ -150,11 +150,19 @@ def status(key):
         finally:tmp.unlink(missing_ok=True)
     if not active and view["phase"] in ("starting","archiving","preparing_or_waiting") and record.get("callId") and not (completed or call_failed):
         try:
-            modal.FunctionCall.from_id(record["callId"]).get(timeout=0);completed=True
+            result=modal.FunctionCall.from_id(record["callId"]).get(timeout=0);completed=True
+            if isinstance(result,dict) and RUN.fullmatch(result.get("id","")):
+                record={**record,"runId":result["id"]}
         except (TimeoutError,modal.exception.TimeoutError):pass
         except Exception:call_failed=True
+        # The call may have completed between the first volume read and get().
+        # Refresh committed metadata/ack before projecting recovery eligibility.
+        if completed or call_failed:
+            view,active=project(key,record,history,claims)
     if not view["runId"] and (completed or call_failed):view["phase"]="uncertain"
-    elif not active and view["phase"] in ("starting","archiving","preparing_or_waiting") and (completed or call_failed):view["phase"]="recoverable"
+    elif not active and view["phase"] in ("starting","archiving","preparing_or_waiting") and (call_failed or (completed and isinstance(result,dict) and result.get("status") in ("archive_pending","lost","expired"))):view["phase"]="recoverable"
+    # A successful call whose archive is not yet visible remains archiving;
+    # do not manufacture a failed archive or invite recovery on a stale read.
     return view,active
 def recover(key):
     view,_=status(key)

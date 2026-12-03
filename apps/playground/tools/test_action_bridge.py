@@ -68,4 +68,34 @@ class Tests(unittest.TestCase):
         x={"file":"out-1.png","name":"x.png","type":"image","node":"6","size_bytes":2,"sha256":"a"*64}
         self.assertTrue(a.same_outputs([{**x,"url":"/api/history/test"}],[x]))
         self.assertFalse(a.same_outputs([{**x,"sha256":"b"*64}],[x]))
+    def test_archive_commit_race(self):
+        import modal
+        a.path_for(self.key).mkdir()
+        a.save(a.path_for(self.key),{**self.record,"callId":"test"})
+        self.c.files["receipts/"+self.job+".json"]={"id":self.job,"status":"succeeded"}
+        def finish(timeout):
+            self.meta["status"]="succeeded"
+            self.meta["outputs"]=[{"file":"out-1.png","name":"result.png","type":"image","size_bytes":7,"sha256":"a"*64}]
+            self.h.files["acks/"+self.job+".json"]={"run_id":self.run,"job_id":self.job,"status":"succeeded","claim":self.claim,"epoch":"x","outputs":self.meta["outputs"]}
+            return {"id":self.run,"status":"succeeded"}
+        with patch.object(modal.Volume,"from_name",side_effect=[self.h,self.c]),patch.object(modal.FunctionCall,"from_id") as call:
+            call.return_value.get.side_effect=finish
+            self.assertEqual(a.status(self.key)[0]["phase"],"succeeded")
+    def test_success_handle_waits_for_archive_visibility(self):
+        import modal
+        a.path_for(self.key).mkdir()
+        a.save(a.path_for(self.key),{**self.record,"callId":"test"})
+        self.c.files["receipts/"+self.job+".json"]={"id":self.job,"status":"succeeded"}
+        with patch.object(modal.Volume,"from_name",side_effect=[self.h,self.c]),patch.object(modal.FunctionCall,"from_id") as call:
+            call.return_value.get.return_value={"id":self.run,"status":"succeeded"}
+            self.assertEqual(a.status(self.key)[0]["phase"],"archiving")
+    def test_completed_pending_archive_can_recover(self):
+        import modal
+        a.path_for(self.key).mkdir()
+        a.save(a.path_for(self.key),{**self.record,"callId":"test"})
+        self.meta["status"]="archive_pending"
+        self.c.files["receipts/"+self.job+".json"]={"id":self.job,"status":"succeeded"}
+        with patch.object(modal.Volume,"from_name",side_effect=[self.h,self.c]),patch.object(modal.FunctionCall,"from_id") as call:
+            call.return_value.get.return_value={"id":self.run,"status":"archive_pending"}
+            self.assertEqual(a.status(self.key)[0]["phase"],"recoverable")
 if __name__=="__main__":unittest.main()

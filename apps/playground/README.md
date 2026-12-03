@@ -39,3 +39,7 @@ Inventory startup issue repaired and live CPU inventory verified; diagnostics no
 ## P5 history and diagnostics
 
 See ../../docs/playground/P5-HISTORY.md for the owner-filtered committed history, verified media routes, guarded deletion, per-pack diagnostics and scope. Original-reference bytes do not have a persisted checksum. Media is image-only with a 24 MiB limit. Recovery reopens the original correlated action. No cloud changes.
+
+## P6 qualification
+
+See ../../docs/playground/P6-QUALIFICATION.md and p6-workflow-results.json in that directory. Six real image workflow HTTP tests passed, including live deletion and preview; isolated R2 interrupted-archive recovery passed using synthetic GPU evidence. 23 regression tests. Opt-in qualification scripts and synthetic PNGs are under tools; preserve existing action IDs on resume, do not rerun uncertain actions. Production fault/other media limits remain.
