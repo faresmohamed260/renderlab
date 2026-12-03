@@ -10,7 +10,7 @@ Non-commercial personal research and technical portfolio for potential employers
 
 Explicitly removed from scope (2026-12-03): alternative hosting (RunPod/Vast.ai), local GPU inference, custom quantization, usage limits, billing and subscriptions. Retain video/audio integration, additional image models as agreed, final frontend and product authentication/access control. Existing service authentication and ownership safeguards remain mandatory.
 
-Next: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. Playground plan is documented below; P1, P2 and P3 are complete within the tested scope; P4 is next. No final visual design or exact local hosting arrangement approved.
+Next: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. Playground plan is documented below; P1–P3 complete; P4 implementation and main live lifecycle qualified, with outstanding live preview/recovery/browser-response checks for P6. P5 is next. No final visual design or exact local hosting arrangement approved.
 
 ## Current state
 
@@ -73,8 +73,8 @@ Three panes: left navigation (registered model families, History, Diagnostics), 
 | P1 | Contract audit: model-owned inputs vs workflow bindings, discovery, variants, async run handle and job identity, progress/previews/cancel, serialized history and reconnect/recovery, credentials. Produce precise typed adapter contract and list missing capabilities. | Complete — contract documented |
 | P2 | Next.js/Astryx shell, local hosting, secure server adapter. | Complete — local shell and read-only native bridge |
 | P3 | Registry-driven forms, uploads, model/mode/variant discovery and validation. | Complete — catalog, forms and offline validation |
-| P4 | Async lifecycle, progress/preview/cancel, recovery. Implement only necessary generic bridge gaps identified by P1. | NEXT — not started |
-| P5 | History, media viewer/download and execution diagnostics. | Pending |
+| P4 | Async lifecycle, progress/preview/cancel, recovery. Implement only necessary generic bridge gaps identified by P1. | Implemented — main live run/cancel passed; remaining qualification in P6 |
+| P5 | History, media viewer/download and execution diagnostics. | NEXT — not started |
 | P6 | End-to-end qualification of five FIBO workflows and BiRefNet through playground; retain prior scope limits. | Pending |
 
 After playground: video/audio model integration and additional image models as agreed, then final product frontend and authentication/access control. Exclusions remain excluded.
@@ -135,3 +135,12 @@ Visual style correction (owner feedback): preserve the actual chat illustration 
 - GET /api/catalog and POST /api/validate local-only; bounded multipart reader, Python validation via fixed scripts, strict fields/variants, MIME/signature/size/pixels, conditional rules, dimension/area and preparation body limit. FIBO deterministic preprocessing checked using offline writer stub; no Gemini or cloud calls. Validation is not inference, no prepared graph returned. P4 must revalidate on dispatch and reuse the mapping rather than trusting a browser validation response. Current offline validation supports image models; future preprocessed model must supply compatible validator.
 - Typecheck and production build passed; six workflow mappings verified by offline tests including mask/inspiration/manual VGL and invalid cases. Real headless Edge generation/four-reference/BiRefNet validation, ordering, mask visibility, disabled inference, cross-origin rejection passed with zero page errors. Screenshots docs/visuals/playground-p3-generate.png and playground-p3-edit.png. No cloud service or model changes.
 - Next P4: durable local action journal, native spawn and reattach, owner-verified committed-state projection, event relay, cancellation, same-action recovery. CPU inventory RPC remains unverified. Preserve single writer, no automatic resubmission, no secret exposure; use P1 contract.
+
+## P4 managed inference implemented — 2026-12-03
+
+- [P4 lifecycle contract and qualification](docs/playground/P4-LIFECYCLE.md) records exact routes, safety design, all live synthetic job/run IDs and unresolved checks. No changes to Modal services or model weights.
+- Local server restarted on http://127.0.0.1:3300; hidden Node process p4-server.* in B:/homelab/renderlab-inference. Generation enabled after form validation. Durable local action journal on B:, fixed trusted owner, native spawn exactly once, committed owner/claim identity projection and archive acknowledgment verification. No auto replay, no browser secrets.
+- Browser status, output image and download, refresh reattachment, protected active-job event relay, specific cancellation and explicit same-action recovery route implemented. Live cancellation confirmed committed canceled; real BiRefNet and FIBO archived results verified. Current live relay uses bounded SSE observation windows; one actual progress event observed, no preview frame observed.
+- 15 local playground tests, typecheck, production build passed. Initial browser harness stalled waiting for POST response, but original browser-created run succeeded; independent reattach/refresh and verified image passed. Duplicate HTTP 202, foreign-origin 403, terminal cancel refusal. All five synthetic runs cleaned via existing guarded native delete. Zero active Modal containers at last check. Screenshot docs/visuals/playground-p4-result.png.
+- P4 principal live path qualified; real preview frame, real interrupted archive recovery through adapter and initial browser response timing remain P6 acceptance items. No broad completion claim. Pre-accept cancellation unsupported. Output preview/download currently image only, 24 MiB cap; P5 broader history and diagnostics pending.
+- Next P5: owner-scoped committed read-only history list/get, verified archive retrieval and delete via existing guard, history browser and diagnostics. Avoid serial busy-writer polling; do not expose unrelated qualification data. Preserve P4 safety rules and P1 contract.

@@ -1,0 +1,71 @@
+"""Local safety tests. No network, credentials, GPU, or live Modal calls."""
+import copy,json,tempfile,unittest,uuid,hashlib
+from pathlib import Path
+from unittest.mock import patch
+import action_bridge as a
+class Volume:
+    def __init__(self,files):self.files=files
+    def read_file(self,path):
+        if path not in self.files:raise FileNotFoundError(path)
+        return [json.dumps(self.files[path]).encode()]
+    def iterdir(self,*args,**kwargs):
+        return [type("Item",(),{"path":p}) for p in self.files]
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.patch=patch.object(a,"ROOT",Path(self.tmp.name));self.patch.start();self.addCleanup(self.patch.stop)
+        self.key=str(uuid.uuid4());self.run="20261203-151259105-f47a";self.job=str(uuid.uuid4())
+        self.claim=hashlib.sha256(a.key_for(a.OWNER,self.key).encode()).hexdigest()
+        self.record={"actionId":self.key,"phase":"preparing_or_waiting","createdAt":a.now(),"runId":self.run}
+        self.meta={"id":self.run,"owner":a.OWNER,"actionHash":a.key_for(a.OWNER,a.key_for(a.OWNER,self.key)),"status":"running","app":"fibo-generate","job":self.job,"outputs":[]}
+        self.h=Volume({"runs/"+self.run+"/meta.json":self.meta})
+        self.c=Volume({"submission-keys/"+self.claim+".json":{"phase":"accepted","job_id":self.job,"scratch_epoch":"x"}})
+    def test_one_spawn_and_changed_inputs(self):
+        calls=[]
+        def spawn(req):calls.append(req);return type("Call",(),{"object_id":"test-call"})()
+        p={"modelId":"fibo-2","modeId":"generate","variant":"lite","values":{"instruction":"cube"},"files":{}}
+        a.submit(self.key,p,spawn);a.submit(self.key,p,spawn)
+        self.assertEqual(len(calls),1)
+        with self.assertRaises(ValueError):a.submit(self.key,{**p,"values":{"instruction":"ball"}},spawn)
+    def test_lost_spawn_never_replays(self):
+        def fail(_):raise RuntimeError("lost response")
+        p={"modelId":"fibo-2","modeId":"generate","variant":"lite","values":{"instruction":"cube"},"files":{}}
+        self.assertEqual(a.submit(self.key,p,fail)["phase"],"uncertain")
+        self.assertEqual(a.submit(self.key,p,lambda _:self.fail("replayed"))["phase"],"uncertain")
+    def test_owner_and_claim(self):
+        v,active=a.project(self.key,self.record,self.h,self.c);self.assertEqual(active["jobId"],self.job)
+        self.meta["owner"]="different"
+        with self.assertRaises(ValueError):a.project(self.key,self.record,self.h,self.c)
+        self.meta["owner"]=a.OWNER;self.meta["job"]=str(uuid.uuid4())
+        with self.assertRaises(ValueError):a.project(self.key,self.record,self.h,self.c)
+    def test_archive_ack_gate(self):
+        self.meta["status"]="succeeded";self.meta["outputs"]=[{"file":"out-1.png","name":"result.png","type":"image","size_bytes":7,"sha256":"a"*64}]
+        self.assertEqual(a.project(self.key,self.record,self.h,self.c)[0]["phase"],"archiving")
+        self.h.files["acks/"+self.job+".json"]={"run_id":self.run,"job_id":self.job,"status":"succeeded","claim":self.claim,"epoch":"x","outputs":self.meta["outputs"]}
+        v,active=a.project(self.key,self.record,self.h,self.c);self.assertEqual(v["phase"],"succeeded");self.assertIsNone(active);self.assertFalse(v["cancelAvailable"])
+    def test_receipt_disables_cancel(self):
+        self.c.files["receipts/"+self.job+".json"]={"id":self.job,"status":"succeeded"}
+        v,active=a.project(self.key,self.record,self.h,self.c);self.assertEqual(v["phase"],"archiving");self.assertIsNone(active)
+    def test_rejected_before_dispatch(self):
+        p={"modelId":"fibo-2","modeId":"generate","variant":"lite","values":{},"files":{}}
+        self.assertEqual(a.submit(self.key,p,lambda _:self.fail("dispatched"))["phase"],"failed")
+        self.assertEqual(a.status(self.key)[0]["phase"],"failed")
+    def test_reserved_failure_not_replayable(self):
+        self.meta["job"]=None;self.meta["status"]="failed";self.c.files["submission-keys/"+self.claim+".json"]={"phase":"reserved"}
+        self.assertEqual(a.project(self.key,self.record,self.h,self.c)[0]["phase"],"uncertain")
+    def test_recovery_only_same_action(self):
+        a.path_for(self.key).mkdir()
+        a.save(a.path_for(self.key),self.record)
+        sent=[]
+        class Native:
+            def spawn(_,request):
+                sent.append(request);return type("Call",(),{"object_id":"recovery-call"})()
+        view={"phase":"recoverable","runId":self.run,"jobId":self.job}
+        with patch.object(a,"status",return_value=(view,None)),patch.object(a,"native",return_value=Native()):
+            a.recover(self.key);a.recover(self.key)
+        self.assertEqual(sent,[{"action":"recover","owner":a.OWNER,"key":self.key}])
+    def test_archive_ack_url_is_projection_only(self):
+        x={"file":"out-1.png","name":"x.png","type":"image","node":"6","size_bytes":2,"sha256":"a"*64}
+        self.assertTrue(a.same_outputs([{**x,"url":"/api/history/test"}],[x]))
+        self.assertFalse(a.same_outputs([{**x,"sha256":"b"*64}],[x]))
+if __name__=="__main__":unittest.main()

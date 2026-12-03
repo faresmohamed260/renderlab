@@ -1,6 +1,6 @@
 # RenderLab internal playground
 
-P3 registry-driven forms and offline validation. Next.js 16.5.0, React 19.2.0, Astryx core/theme/CLI 0.7.17, StyleX 0.19.0, Tailwind 4.3.5. Exact versions are pinned in package.json and package-lock.json. Astryx precompiled CSS, neutral theme and token bridge follow the installed core README's Next.js + Tailwind instructions. No separate StyleX compilation.
+P4 managed inference, registry-driven forms and offline validation. Next.js 16.5.0, React 19.2.0, Astryx core/theme/CLI 0.7.17, StyleX 0.19.0, Tailwind 4.3.5. Exact versions are pinned in package.json and package-lock.json. Astryx precompiled CSS, neutral theme and token bridge follow the installed core README's Next.js + Tailwind instructions. No separate StyleX compilation.
 
 ## Local use
 
@@ -26,4 +26,8 @@ Production build and TypeScript check passed. Real Edge headless smoke: navigati
 
 GET /api/catalog projects the validated model registry, deriving direct-workflow forms from app manifests and reading model-owned form.json for preprocessors. FIBO uses schema/form.schema.json and models/fibo-2/form.json. The catalog excludes graph bindings, secrets and local paths; variants use checked-in qualification evidence, staged status remains unknown until inspected. POST /api/validate accepts multipart envelope and ordered file parts, uses bounded local Python/Pillow/jsonschema checks, checks dimensions, MIME/signature and encoded preparation-body size, and exercises the existing FIBO preprocessor with an offline writer stub. It does not invoke Gemini, Modal, R2 or inference. Validation returns workflow identity and counts, not a prepared graph or rendered image.
 
-Local Python must have Pillow and jsonschema available. Run python -m unittest discover -s tools -p 'test_form_contract.py'. New preprocessed models require a model-owned form declaration and offline validation adapter; direct workflows use existing manifests. Current validation supports images only; audio/video validation remains unqualified. Mask upload only; drawing tools are not implemented. Variant and conditional form fields are functional. Actual generation remains disabled until P4; do not interpret valid inputs as qualified inference.
+Local Python must have Pillow and jsonschema available. Run python -m unittest discover -s tools -p 'test_form_contract.py'. New preprocessed models require a model-owned form declaration and offline validation adapter; direct workflows use existing manifests. Current validation supports images only; audio/video validation remains unqualified. Mask upload only; drawing tools are not implemented. Variant and conditional form fields are functional. P4 enables actual managed generation after validation; a valid form alone does not guarantee inference.
+
+## P4 lifecycle
+
+See ../../docs/playground/P4-LIFECYCLE.md for implemented action routes, journal location, security boundaries, exact live tests and remaining qualification. Run local tests with python -m unittest discover -s tools -p 'test_*.py'. No new GPU backend or archive writer. Do not resubmit an uncertain action. Use New run only after committed terminal state. Live preview frame and newly interrupted archive recovery through the adapter remain unqualified. P5 history UI next.

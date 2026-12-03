@@ -1,13 +1,13 @@
 import "server-only";
 import {spawn} from "node:child_process";
 import path from "node:path";
-export function offlineBridge(script:"form_catalog.py"|"form_validate.py",input?:unknown):Promise<unknown>{
+export function offlineBridge(script:"form_catalog.py"|"form_validate.py"|"action_bridge.py",input?:unknown,options:{timeout?:number;maxBytes?:number}={}):Promise<unknown>{
  return new Promise((resolve,reject)=>{
-  const child=spawn(process.env.RENDERLAB_PYTHON||"python",[path.join(process.cwd(),"tools",script)],{cwd:process.cwd(),windowsHide:true,env:{...process.env,PYTHONUTF8:"1"},stdio:["pipe","pipe","ignore"]});
+  const child=spawn(process.env.RENDERLAB_PYTHON||"python",[path.join(process.cwd(),"tools",script)],{cwd:process.cwd(),windowsHide:true,env:{...process.env,PYTHONUTF8:"1",MODAL_PROFILE:"faresmohamed260"},stdio:["pipe","pipe","ignore"]});
   const chunks:Buffer[]=[];let length=0;
-  const timer=setTimeout(()=>{child.kill();reject(new Error("Validation timed out"))},45000);
+  const timer=setTimeout(()=>{child.kill();reject(new Error("Validation timed out"))},options.timeout??45000);
   child.on("error",e=>{clearTimeout(timer);reject(e)});
-  child.stdout.on("data",(b:Buffer)=>{length+=b.length;if(length>1024*1024){child.kill();reject(new Error("Invalid bridge response"))}else chunks.push(b)});
+  child.stdout.on("data",(b:Buffer)=>{length+=b.length;if(length>(options.maxBytes??1024*1024)){child.kill();reject(new Error("Invalid bridge response"))}else chunks.push(b)});
   child.on("close",code=>{clearTimeout(timer);try{if(code!==0)throw new Error("Bridge failed");resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")))}catch(e){reject(e)}});
   child.stdin.on("error",()=>{});child.stdin.end(input===undefined?undefined:JSON.stringify(input));
  });

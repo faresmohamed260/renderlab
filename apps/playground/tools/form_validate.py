@@ -15,7 +15,7 @@ def applies(r,values):
     if op=="present":return present(v)
     if op=="eq":return v==r["value"]
     return r.get("min",0)<=(len(v) if isinstance(v,list) else 0)<=r.get("max",10**9)
-def validate(p):
+def validate(p,dispatch=False):
     require(isinstance(p,dict) and set(p)=={"modelId","modeId","variant","values","files"},"Invalid validation envelope")
     model=next((m for m in catalog()["models"] if m["id"]==p["modelId"]),None)
     require(model is not None,"Unknown model")
@@ -84,6 +84,7 @@ def validate(p):
         limits={f["id"]:int(f.get("limits",{}).get("max_mb",24)*1e6) for f in read(REGISTRY/"apps"/wid/"app.json")["inputs"] if f["type"] in MEDIA}
         for u in prepared["uploads"]:require(len(base64.b64decode(u["data_base64"]))<=limits[u["input_id"]],"Prepared PNG exceeds workflow upload limit")
     else:wid=prepare_model(model["id"],inputs,REGISTRY)["workflow_id"]
+    if dispatch:return {"model_id":model["id"],"variant":p["variant"],"inputs":inputs,"originals":originals}
     return {"valid":True,"workflowId":wid,"encodedBytes":size,"originalCount":len(originals)}
 if __name__=="__main__":
     try:print(json.dumps(validate(json.load(sys.stdin))))

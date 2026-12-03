@@ -41,3 +41,9 @@ Actual browser screenshot, not a proposal. Inputs and inference remain pending P
 ![FIBO ordered references](playground-p3-edit.png)
 
 Browser screenshots using synthetic test inputs. Validation is functional; GPU execution is still pending P4.
+
+## Playground — actual P4 verified result
+
+![Actual archived result after reattachment](playground-p4-result.png)
+
+Synthetic BiRefNet output, verified by the managed archive; screenshot captured on reattachment. Form resets independently on page refresh. No actual preview frame is claimed.
