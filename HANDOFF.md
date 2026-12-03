@@ -10,7 +10,7 @@ Non-commercial personal research and technical portfolio for potential employers
 
 Explicitly removed from scope (2026-12-03): alternative hosting (RunPod/Vast.ai), local GPU inference, custom quantization, usage limits, billing and subscriptions. Retain video/audio integration, additional image models as agreed, final frontend and product authentication/access control. Existing service authentication and ownership safeguards remain mandatory.
 
-Next: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. Playground plan is documented below; P1 source/design audit and P2 application shell are complete within the tested scope; P3 is next. No final visual design or exact local hosting arrangement approved.
+Next: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. Playground plan is documented below; P1, P2 and P3 are complete within the tested scope; P4 is next. No final visual design or exact local hosting arrangement approved.
 
 ## Current state
 
@@ -72,8 +72,8 @@ Three panes: left navigation (registered model families, History, Diagnostics), 
 |---|---|---|
 | P1 | Contract audit: model-owned inputs vs workflow bindings, discovery, variants, async run handle and job identity, progress/previews/cancel, serialized history and reconnect/recovery, credentials. Produce precise typed adapter contract and list missing capabilities. | Complete — contract documented |
 | P2 | Next.js/Astryx shell, local hosting, secure server adapter. | Complete — local shell and read-only native bridge |
-| P3 | Registry-driven forms, uploads, model/mode/variant discovery and validation. | NEXT — not started |
-| P4 | Async lifecycle, progress/preview/cancel, recovery. Implement only necessary generic bridge gaps identified by P1. | Pending |
+| P3 | Registry-driven forms, uploads, model/mode/variant discovery and validation. | Complete — catalog, forms and offline validation |
+| P4 | Async lifecycle, progress/preview/cancel, recovery. Implement only necessary generic bridge gaps identified by P1. | NEXT — not started |
 | P5 | History, media viewer/download and execution diagnostics. | Pending |
 | P6 | End-to-end qualification of five FIBO workflows and BiRefNet through playground; retain prior scope limits. | Pending |
 
@@ -126,3 +126,12 @@ Visual style correction (owner feedback): preserve the actual chat illustration 
 - Production build and typecheck passed. Headless Edge browser smoke verified model navigation, theme toggle, disabled inference, live diagnostic response and foreign Origin rejection 403, no page errors. Screenshot saved at docs/visuals/playground-shell-p2.png; keep original wireframe distinct. No GPU render or cloud changes.
 - Next P3: model-owned input schema/metadata (FIBO natural prompt, edit references/mask/inspiration, BiRefNet), safe catalog route, registry-driven controls and validation. Maintain P1 typed contract and disabled inference until P4. P2's native bridge is read-only; spawn/reattach and live lifecycle still require P4 tests.
 - P1 and P2 initially had non-fast-forward push rejections; remote commit 08846c4 updated only system-overview.svg. Fetched and merged it without overriding the visual edit. Local P1 0cc81ea and P2 c0a5adc retained.
+
+## P3 model interfaces complete — 2026-12-03
+
+- Local application still at http://127.0.0.1:3300; production process restarted, hidden Node PID/logs now B:/homelab/renderlab-inference/p3-server.*. No boot persistence.
+- Model discovery is now registry-driven. FIBO model-owned form.json with schema/form.schema.json; direct BiRefNet fields derived from graph manifest. Catalog projects mode metadata, validated field conditions, variant availability, defaults and tested A10G workflow coverage. No graph bindings, credentials, raw paths or inferred staged status exposed.
+- Native Astryx TextInput/TextArea/NumberInput/Slider/Selector/FileInput/CheckboxInput render generic fields. FIBO natural prompt, optional inspiration, generation size, seed randomization, steps, advanced negative prompt and manual VGL, ordered one-to-four references and conditional mask upload. BiRefNet one image. Mask painter not implemented. Audio/video transfer validation not implemented.
+- GET /api/catalog and POST /api/validate local-only; bounded multipart reader, Python validation via fixed scripts, strict fields/variants, MIME/signature/size/pixels, conditional rules, dimension/area and preparation body limit. FIBO deterministic preprocessing checked using offline writer stub; no Gemini or cloud calls. Validation is not inference, no prepared graph returned. P4 must revalidate on dispatch and reuse the mapping rather than trusting a browser validation response. Current offline validation supports image models; future preprocessed model must supply compatible validator.
+- Typecheck and production build passed; six workflow mappings verified by offline tests including mask/inspiration/manual VGL and invalid cases. Real headless Edge generation/four-reference/BiRefNet validation, ordering, mask visibility, disabled inference, cross-origin rejection passed with zero page errors. Screenshots docs/visuals/playground-p3-generate.png and playground-p3-edit.png. No cloud service or model changes.
+- Next P4: durable local action journal, native spawn and reattach, owner-verified committed-state projection, event relay, cancellation, same-action recovery. CPU inventory RPC remains unverified. Preserve single writer, no automatic resubmission, no secret exposure; use P1 contract.

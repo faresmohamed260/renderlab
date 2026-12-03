@@ -33,3 +33,11 @@ Save new architecture illustrations, internal infrastructure diagrams and UI wir
 ![Implemented P2 local shell](playground-shell-p2.png)
 
 Actual browser screenshot, not a proposal. Inputs and inference remain pending P3/P4; this is not final product design.
+
+## Playground — actual P3 model interfaces
+
+![FIBO generation form](playground-p3-generate.png)
+
+![FIBO ordered references](playground-p3-edit.png)
+
+Browser screenshots using synthetic test inputs. Validation is functional; GPU execution is still pending P4.

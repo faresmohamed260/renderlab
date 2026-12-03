@@ -1,6 +1,6 @@
 # RenderLab internal playground
 
-P2 shell only. Next.js 16.5.0, React 19.2.0, Astryx core/theme/CLI 0.7.17, StyleX 0.19.0, Tailwind 4.3.5. Exact versions are pinned in package.json and package-lock.json. Astryx precompiled CSS, neutral theme and token bridge follow the installed core README's Next.js + Tailwind instructions. No separate StyleX compilation.
+P3 registry-driven forms and offline validation. Next.js 16.5.0, React 19.2.0, Astryx core/theme/CLI 0.7.17, StyleX 0.19.0, Tailwind 4.3.5. Exact versions are pinned in package.json and package-lock.json. Astryx precompiled CSS, neutral theme and token bridge follow the installed core README's Next.js + Tailwind instructions. No separate StyleX compilation.
 
 ## Local use
 
@@ -16,8 +16,14 @@ Open http://127.0.0.1:3300. The production process binds IPv4 loopback only. npm
 
 GET /api/diagnostics runs tools/modal_diagnostics.py through a bounded server-only child process, using the existing authenticated WANDA Modal Python SDK profile. No secrets are copied into the app, client bundle or browser. Only safe handle resolution and committed volume checkpoint sizes are returned; no GPU calls. Fixed loopback Host and Origin checks reject foreign origins. Python must be on PATH (or set RENDERLAB_PYTHON server-side) with the authenticated Modal SDK available. Native inspect_models RPC is not yet verified; direct committed volume list succeeds. Handle hydration does not prove the functions are responsive. CPU diagnostics latency/failure is explicitly displayed, not a fake connected indicator. No arbitrary command execution or browser-selected backend URLs.
 
-P3: replace provisional navigation/form content with validated model-facing registry metadata and dynamic Astryx controls. P4: implement managed submit, progress, preview, cancel, recovery. P5: history/media/diagnostics. Disabled Generate is intentional; no inference action exists in P2.
+P3 complete: model-facing catalog and dynamic Astryx controls; P4: implement managed submit, progress, preview, cancel, recovery. P5: history/media/diagnostics. Disabled Generate is intentional; no inference action exists in P2.
 
 ## Verification (P2)
 
 Production build and TypeScript check passed. Real Edge headless smoke: navigation, theme toggle, disabled inference, actual diagnostic response (three native handles, all six checkpoint files by size), foreign Origin rejection (403), no page errors. No new Modal deployment or GPU rendering. Actual shell reference: ../../docs/visuals/playground-shell-p2.png. P1 contract remains authoritative for later phases.
+
+## P3 forms and offline validation
+
+GET /api/catalog projects the validated model registry, deriving direct-workflow forms from app manifests and reading model-owned form.json for preprocessors. FIBO uses schema/form.schema.json and models/fibo-2/form.json. The catalog excludes graph bindings, secrets and local paths; variants use checked-in qualification evidence, staged status remains unknown until inspected. POST /api/validate accepts multipart envelope and ordered file parts, uses bounded local Python/Pillow/jsonschema checks, checks dimensions, MIME/signature and encoded preparation-body size, and exercises the existing FIBO preprocessor with an offline writer stub. It does not invoke Gemini, Modal, R2 or inference. Validation returns workflow identity and counts, not a prepared graph or rendered image.
+
+Local Python must have Pillow and jsonschema available. Run python -m unittest discover -s tools -p 'test_form_contract.py'. New preprocessed models require a model-owned form declaration and offline validation adapter; direct workflows use existing manifests. Current validation supports images only; audio/video validation remains unqualified. Mask upload only; drawing tools are not implemented. Variant and conditional form fields are functional. Actual generation remains disabled until P4; do not interpret valid inputs as qualified inference.

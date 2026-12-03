@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "modes": [
+    {
+      "id": "generate",
+      "label": "Generate",
+      "workflowIds": [
+        "fibo-generate"
+      ],
+      "fields": [
+        {
+          "id": "instruction",
+          "label": "Prompt",
+          "type": "textarea",
+          "default": "",
+          "maxLength": 16000,
+          "requiredWhen": {
+            "op": "all",
+            "rules": [
+              {
+                "op": "not",
+                "rule": {
+                  "op": "present",
+                  "field": "vgl_json"
+                }
+              },
+              {
+                "op": "not",
+                "rule": {
+                  "op": "present",
+                  "field": "inspiration"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "inspiration",
+          "label": "Inspiration image",
+          "type": "image",
+          "visibleWhen": {
+            "op": "not",
+            "rule": {
+              "op": "present",
+              "field": "vgl_json"
+            }
+          },
+          "media": {
+            "minCount": 0,
+            "maxCount": 1,
+            "ordered": true,
+            "mime": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ],
+            "maxBytes": 25165824,
+            "maxPixels": 16777216
+          },
+          "help": "Used by the VGL writer, not as a diffusion reference."
+        },
+        {
+          "id": "width",
+          "label": "Width",
+          "type": "number",
+          "default": 1024,
+          "min": 256,
+          "max": 1536,
+          "step": 16
+        },
+        {
+          "id": "height",
+          "label": "Height",
+          "type": "number",
+          "default": 1024,
+          "min": 256,
+          "max": 1536,
+          "step": 16
+        },
+        {
+          "id": "seed",
+          "label": "Seed",
+          "type": "seed",
+          "default": 42,
+          "min": 1,
+          "max": 2147483647,
+          "step": 1,
+          "advanced": true
+        },
+        {
+          "id": "steps",
+          "label": "Steps",
+          "type": "slider",
+          "default": 4,
+          "min": 1,
+          "max": 8,
+          "step": 1
+        },
+        {
+          "id": "negative_prompt",
+          "label": "Negative prompt",
+          "type": "textarea",
+          "default": "",
+          "maxLength": 4000,
+          "advanced": true
+        },
+        {
+          "id": "vgl_json",
+          "label": "Manual VGL JSON",
+          "type": "json",
+          "maxLength": 100000,
+          "advanced": true,
+          "help": "Optional nonempty JSON object; bypasses the Gemini writer."
+        }
+      ],
+      "constraints": [
+        {
+          "op": "productMax",
+          "fields": [
+            "width",
+            "height"
+          ],
+          "max": 1572864,
+          "message": "Width × height must not exceed 1,572,864 pixels."
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "label": "Edit",
+      "workflowIds": [
+        "fibo-edit-1",
+        "fibo-edit-2",
+        "fibo-edit-3",
+        "fibo-edit-4"
+      ],
+      "fields": [
+        {
+          "id": "instruction",
+          "label": "Prompt",
+          "type": "textarea",
+          "default": "",
+          "maxLength": 16000,
+          "requiredWhen": {
+            "op": "not",
+            "rule": {
+              "op": "present",
+              "field": "vgl_json"
+            }
+          }
+        },
+        {
+          "id": "images",
+          "label": "Reference images",
+          "type": "image",
+          "required": true,
+          "media": {
+            "minCount": 1,
+            "maxCount": 4,
+            "ordered": true,
+            "mime": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ],
+            "maxBytes": 25165824,
+            "maxPixels": 16777216
+          },
+          "help": "First image is the source. Keep references in intended order."
+        },
+        {
+          "id": "mask",
+          "label": "Mask image",
+          "type": "image",
+          "visibleWhen": {
+            "op": "count",
+            "field": "images",
+            "min": 1,
+            "max": 1
+          },
+          "media": {
+            "minCount": 0,
+            "maxCount": 1,
+            "ordered": true,
+            "mime": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ],
+            "maxBytes": 25165824,
+            "maxPixels": 16777216,
+            "paintOver": "images"
+          },
+          "help": "Optional white-on-black mask. Upload a mask; drawing tools are not included yet."
+        },
+        {
+          "id": "seed",
+          "label": "Seed",
+          "type": "seed",
+          "default": 42,
+          "min": 1,
+          "max": 2147483647,
+          "step": 1,
+          "advanced": true
+        },
+        {
+          "id": "steps",
+          "label": "Steps",
+          "type": "slider",
+          "default": 4,
+          "min": 1,
+          "max": 8,
+          "step": 1
+        },
+        {
+          "id": "negative_prompt",
+          "label": "Negative prompt",
+          "type": "textarea",
+          "default": "",
+          "maxLength": 4000,
+          "advanced": true
+        },
+        {
+          "id": "vgl_json",
+          "label": "Manual VGL JSON",
+          "type": "json",
+          "maxLength": 100000,
+          "advanced": true,
+          "help": "Optional nonempty JSON object; bypasses the Gemini writer."
+        }
+      ],
+      "constraints": []
+    }
+  ]
+}
