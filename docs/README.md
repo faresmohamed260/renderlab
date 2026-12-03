@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** generic managed batching using the audited Freefield pattern. The architecture is agreed in principle; no batch code is implemented.
+> **Next:** finish managed batch qualification. The model-agnostic orchestrator is deployed; generation ×4 succeeded and its output checksums passed.
 
 ## At a glance
 
@@ -16,7 +16,7 @@
 | History loading | 🟢 Improved (9.4 → 7.1 s, one comparison) | [Evidence](playground/CLEANUP-FOLLOWUP.md#completed-cleanup) |
 | Isolated Modal scratch relocation | 🟢 Qualified | [Evidence](playground/CLEANUP-FOLLOWUP.md#live-cloud-scratch-quarantine) |
 | Physical host loss / actual provider outage / production worker relocation | 🟠 Unverified | [Limits](playground/CLEANUP-FOLLOWUP.md#remaining-qualification) |
-| Generic batch generation | 🔵 Planned | [Design and audit](architecture/BATCH.md) |
+| Generic batch generation | 🟠 Live qualification in progress | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Automatic reboot startup | ⚪ Excluded | [Owner decisions](../HANDOFF.md#owner-decisions-and-roadmap) |
 
 ## Visual overview
@@ -25,9 +25,9 @@
 
 [Inference lifecycle](visuals/inference-lifecycle.svg) · [FIBO architecture](visuals/fibo-architecture.svg) · [Playground architecture](visuals/playground-architecture.svg)
 
-[![Planned batch architecture](visuals/batch-architecture.svg)](architecture/BATCH.md)
+[![Implemented batch architecture](visuals/batch-architecture.svg)](architecture/BATCH-IMPLEMENTATION.md)
 
-Blue-gray dashed boundary = proposed batch orchestration. Existing runner and archive remain unchanged in principle. No parallel GPU workers.
+The batch orchestrator is deployed inside the existing trusted CPU history service. Existing runner and archive remain the foundation. No parallel GPU workers.
 
 ## Qualification
 
@@ -41,7 +41,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 |---|---|---|
 | Image infrastructure | 🟢 Complete within tested scope | [Qualification record](../model-infra/QUALIFICATION.md) |
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
-| Generic batch execution | 🔵 Next | [Freefield comparison](architecture/BATCH.md) |
+| Generic batch execution | 🟠 Live qualification | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
 | Final product UI and product authentication | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
 

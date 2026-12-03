@@ -42,7 +42,7 @@ Historical checkpoint 420e5ea; representative graph tests, not exhaustive parame
 | Pack staging and diagnostics | [Operational tooling](REFERENCE.md#operational-tooling) |
 | Managed archive and recovery | [Native history](REFERENCE.md#durable-native-cpu-history) |
 | Validate graphs and GPU compatibility | [Schema gate](REFERENCE.md#operator-diagnostics-and-cpu-schema-gate) · [Lab and variants](REFERENCE.md#measured-gpu-map-variants-and-lab) |
-| Generic batch capability | 🔵 [Proposed design](../docs/architecture/BATCH.md) |
+| Generic batch capability | 🟠 [Implementation and qualification](../docs/architecture/BATCH-IMPLEMENTATION.md) |
 
 ## BiRefNet background removal
 

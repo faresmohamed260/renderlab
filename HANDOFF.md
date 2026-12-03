@@ -8,15 +8,15 @@
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
 | Mask drawing | 🟢 App-owned, optional mask is a normal model input |
-| Generic batch infrastructure | 🔵 Planned; Freefield audit complete |
+| Generic batch infrastructure | 🟠 Implemented/deployed; live qualification in progress |
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** finalize the model-agnostic batch execution/persistence and safety contract, then implement after owner instruction. Reuse Freefield's independent jobs, not its browser-side loop. Registry opt-in per mode; initial count 1–4; persistent parent/child identity; bounded seeds; existing single GPU/CPU writer and managed archive. No batch runtime code or video/audio work has started.
+**Exact next action:** finish the active batch qualification journal before any new intentional submission. Inspect the same parent/action identities; do not replay. Then complete masked single-ref and two-ref batches, document exact results and limitations. No video/audio yet.
 
-[![Planned generic batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH.md)
+[![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** owner pointed out text-heavy module READMEs. All eight project README landing pages now embed relevant visual assets; infrastructure, registry, variants and playground guides use concise tables and link to same-directory REFERENCE.md files retaining their previous full content. Added editable registry flow and model footprint comparison. No runtime or GPU changes. Generic batch contract remains the next action.
+**Latest turn:** implemented generic mode opt-in, durable native parent, deterministic child keys/seeds, serial managed execution, guarded recovery/deletion, batch UI/progress and history grouping. History service deployed; local server restarted. First generation ×4 succeeded; downloaded checksums verified; exact guarded deletion passed; masked single-ref batch is active. Browser tests passed; remaining qualification underway. See [implementation](docs/architecture/BATCH-IMPLEMENTATION.md).
 
 ## Navigate the handoff
 
@@ -221,3 +221,9 @@ Original owner FIBO Lite action a0621e5d-fd3d-4a5a-a5f8-c65f47513fa6 / run 20261
 - Owner requested visuals in module directory READMEs themselves, not only a dashboard or links. All eight READMEs now display inline local figures/screenshots. [Infrastructure](model-infra/README.md) · [Registry](workflow-registry/README.md) · [Variants](workflow-registry/lite/README.md) · [Playground](apps/playground/README.md).
 - Full prior text preserved in same-directory REFERENCE.md for each of the four module guides. New [registry flow](docs/visuals/registry-flow.svg) and [variant footprint](docs/visuals/variant-comparison.svg) are original editable documentation diagrams. [Documentation standard](docs/DOCUMENTATION.md) and validator enforce visual README presence. No runtime changes, deployment or GPU tests.
 - Next: finalize generic batch contract and implement when instructed.
+
+## Batch implementation checkpoint — 2026-12-03
+
+- [Implementation and safety contract](docs/architecture/BATCH-IMPLEMENTATION.md); [Freefield audit](docs/architecture/BATCH.md). New model-agnostic managed_batch.py, native batch_run/get/recover/delete, registry form capability, playground count/progress/outputs/grouped history. Existing single CPU history writer/GPU/claims/R2 remain. One shared request, per-child preparation and archive copies. Stop subsequent admissions after non-success; no replay. Current-child cancellation only after acceptance; cancellation race may allow a later child. Untouched children skipped on recovery.
+- History deployment passed; playground production build and browser tests passed. Server http://127.0.0.1:3300, hidden batch-server.* logs/PID, no boot persistence. No GPU redeployment. Local batch regression tests passed; see implementation docs.
+- First live batch action 81b920d0-6510-43be-9179-0927e66e0d02, generation ×4, distinct seeds 2147483646/2147483647/1/2, four verified outputs and 25.1 GPU seconds. Generation guarded deletion passed. Masked single-reference batch 9fdaa621-b307-4e86-8d1c-56ae418c178c accepted (3038 ms); two-reference qualification pending at this checkpoint. [Checkpoint evidence](docs/architecture/batch-qualification-results.json). Local journal B:/homelab/renderlab-inference/batch-qualification-evidence.json and batch-qualification.* logs/PID; inspect actual state before any new dispatch. Never replay a recorded batch. No user media modified.

@@ -30,6 +30,7 @@ export function ModelForm({modelId,mode,active,onAction}:{modelId:string;mode:Mo
  const [values,setValues]=useState<Values>(()=>defaults(mode));
  const [files,setFiles]=useState<Files>({});
  const [variant,setVariant]=useState<Variant>(mode.defaultVariant);
+ const [batchCount,setBatchCount]=useState(1);
  const [advanced,setAdvanced]=useState(false);
  const [result,setResult]=useState<Validation|null>(null);
  const [busy,setBusy]=useState(false);
@@ -41,7 +42,7 @@ export function ModelForm({modelId,mode,active,onAction}:{modelId:string;mode:Mo
   // Persist the identity before dispatch. A lost response is not authorization to replay.
   setSubmission("pending");onAction(id);
   const form=new FormData(),p=prune(mode,values,files);
-  form.append("envelope",JSON.stringify({actionId:id,modelId,modeId:mode.id,variant,values:p.values}));
+  form.append("envelope",JSON.stringify({actionId:id,modelId,modeId:mode.id,variant,values:p.values,...(batchCount>1?{batchCount}:{})}));
   for(const [key,items] of Object.entries(p.files))for(const f of items)form.append("file:"+key,f,f.name);
   try{const response=await fetch("/api/actions",{method:"POST",body:form});const ack=await response.json();setSubmission(response.status===202&&ack?.actionId===id?"acknowledged":"unconfirmed")}catch{setSubmission("unconfirmed")/* status checks retain the same ID */}
  }
@@ -49,7 +50,7 @@ export function ModelForm({modelId,mode,active,onAction}:{modelId:string;mode:Mo
   setBusy(true);setResult(null);
   try{
    const form=new FormData();const p=prune(mode,values,files);
-   form.append("envelope",JSON.stringify({modelId,modeId:mode.id,variant,values:p.values}));
+   form.append("envelope",JSON.stringify({modelId,modeId:mode.id,variant,values:p.values,...(batchCount>1?{batchCount}:{})}));
    for(const [key,items] of Object.entries(p.files))for(const f of items)form.append("file:"+key,f,f.name);
    const response=await fetch("/api/validate",{method:"POST",body:form});const data=await response.json();setResult({valid:response.ok&&data.valid===true,error:data.error,workflowId:data.workflowId,encodedBytes:data.encodedBytes,originalCount:data.originalCount});
   }catch{setResult({valid:false,error:"Could not validate inputs."})}finally{setBusy(false)}
@@ -58,12 +59,13 @@ export function ModelForm({modelId,mode,active,onAction}:{modelId:string;mode:Mo
  return <div className="flex flex-col gap-4">
   {mode.variants.length>1?<Selector label="Variant" value={variant} options={mode.variants.map(v=>({label:v.label+(v.id===mode.defaultVariant?" (default)":""),value:v.id}))} onChange={v=>{setVariant(v as Variant);setResult(null)}} width="full"/>:<div className="muted">Variant: {selected?.label}</div>}
   <p className="muted">{selected?.note}</p>
+  {mode.batch&&<Selector label="Batch count" value={String(batchCount)} options={Array.from({length:mode.batch.maxCount},(_,i)=>({label:String(i+1),value:String(i+1)}))} onChange={v=>{setBatchCount(Number(v));setResult(null)}} width="full"/>}
   {mode.fields.filter(f=>matches(f.visibleWhen,{...values,...files})&&(!f.advanced||advanced)).map(f=><div key={f.id} className="flex flex-col gap-2"><FieldControl field={f} value={values[f.id]} files={files[f.id]??[]} required={!!f.required||!!f.requiredWhen&&matches(f.requiredWhen,{...values,...files})} change={v=>update({...values,[f.id]:v},files)} setFiles={fs=>update(values,{...files,[f.id]:fs})}/>{f.media?.paintOver&&files[f.media.paintOver]?.length===1&&<MaskPainter source={files[f.media.paintOver][0]} onApply={file=>update(values,{...files,[f.id]:[file]})}/>}</div>)}
   {mode.fields.some(f=>f.advanced)&&<Button variant="ghost" label={advanced?"Hide advanced parameters":"Advanced parameters"} clickAction={()=>setAdvanced(!advanced)}/>}
   {!advanced&&mode.fields.some(f=>f.advanced&&values[f.id]!==undefined&&values[f.id]!==f.default)&&<p className="muted">Custom advanced values are retained.</p>}
   <Button label={busy?"Validating…":"Validate inputs"} variant="secondary" isDisabled={busy||mode.status!=="ready"} clickAction={validate}/>
   {result&&<div role="status" className="validation" data-valid={result.valid}><strong>{result.valid?"Inputs valid":"Validation failed"}</strong><p className="muted">{result.valid?result.workflowId+" · "+result.originalCount+" original files · "+result.encodedBytes+" encoded bytes":result.error??"Invalid input"}</p></div>}
-  <Button label={mode.label==="Edit"?"Run edit":mode.label} variant="primary" isDisabled={active||busy||!result?.valid||mode.status!=="ready"} clickAction={submit}/>
+  <Button label={(mode.label==="Edit"?"Run edit":mode.label)+(batchCount>1?" × "+batchCount:"")} variant="primary" isDisabled={active||busy||!result?.valid||mode.status!=="ready"} clickAction={submit}/>
   {active&&submission&&<p role="status" className="muted" data-submission={submission}>{submission==="acknowledged"?"Submission acknowledged":submission==="pending"?"Waiting for submission acknowledgment…":"Submission response not confirmed; check the existing action. Do not resubmit."}</p>}
   <p className="muted">Validate inputs before submitting. Inference runs on Modal.</p>
  </div>

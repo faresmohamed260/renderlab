@@ -123,7 +123,11 @@
           "max": 1572864,
           "message": "Width × height must not exceed 1,572,864 pixels."
         }
-      ]
+      ],
+      "batch": {
+        "seedField": "seed",
+        "maxCount": 4
+      }
     },
     {
       "id": "edit",
@@ -229,7 +233,11 @@
           "help": "Optional nonempty JSON object; bypasses the Gemini writer."
         }
       ],
-      "constraints": []
+      "constraints": [],
+      "batch": {
+        "seedField": "seed",
+        "maxCount": 4
+      }
     }
   ]
 }

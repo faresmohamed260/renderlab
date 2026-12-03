@@ -44,4 +44,15 @@ class ContractTests(unittest.TestCase):
             for count in range(1,5):
                 for steps in (1,8):
                     self.assertEqual(validate(request("edit",variant=variant,values={"instruction":"Edit","steps":steps},files={"images":[picture(str(i)+".png") for i in range(count)]}))["workflowId"],"fibo-edit-"+str(count))
+    def test_batch_capability_and_count(self):
+        for mode in ("generate","edit"):
+            p=request(mode,batchCount=4,files={"images":[picture()]} if mode=="edit" else {})
+            r=validate(p,dispatch=True)
+            self.assertEqual(r["batch_count"],4);self.assertEqual(r["mode_id"],mode)
+        for n in (0,5,True,2.5,"4"):
+            with self.assertRaises(ValueError):validate(request(batchCount=n))
+        c=catalog();b=next(m for m in c["models"] if m["id"]=="birefnet")
+        self.assertNotIn("batch",b["modes"][0])
+        with self.assertRaises(ValueError):validate({"modelId":"birefnet","modeId":b["modes"][0]["id"],"variant":"full","values":{},"files":{},"batchCount":2})
+        self.assertNotIn("batch_count",validate(request(batchCount=1),dispatch=True))
 if __name__=="__main__":unittest.main()

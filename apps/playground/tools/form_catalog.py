@@ -6,6 +6,7 @@ ROOT=Path(__file__).resolve().parents[3]
 REGISTRY=ROOT/"workflow-registry"
 sys.path.insert(0,str(ROOT/"model-infra"))
 from preparation_contract import catalog as model_catalog
+from managed_batch import capability
 MAX_BODY=32*1024*1024
 MEDIA={"image","video","audio"}
 def read(p):return json.loads(p.read_text(encoding="utf-8-sig"))
@@ -37,8 +38,10 @@ def catalog():
     for mid,model in model_catalog(REGISTRY).items():
         apps={w:read(REGISTRY/"apps"/w/"app.json") for w in model["workflows"]}
         path=REGISTRY/"models"/mid/"form.json"
-        if model.get("preprocessor"):
-            require(path.is_file(),"Missing model form");form=read(path)
+        if path.is_file():
+            form=read(path)
+        elif model.get("preprocessor"):
+            raise ValueError("Missing model form")
         else:
             form={"version":1,"modes":[{"id":w,"label":a["name"],"workflowIds":[w],"fields":[from_graph(f) for f in a["inputs"]],"constraints":[]} for w,a in apps.items()]}
         Draft202012Validator(schema).validate(form)
@@ -48,6 +51,7 @@ def catalog():
             require(set(m["workflowIds"])<=set(apps),"Unknown workflow");covered.update(m["workflowIds"])
             selected=[apps[w] for w in m["workflowIds"]]
             ids={f["id"] for f in m["fields"]};require(len(ids)==len(m["fields"]),"Duplicate field")
+            if m.get("batch"):capability(REGISTRY,mid,m["id"])
             for f in m["fields"]:
                 for k in ("visibleWhen","requiredWhen"):
                     if k in f:rule_check(f[k],ids)

@@ -24,11 +24,14 @@ image = (
     .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
     .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
     .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
+    .add_local_file(Path(__file__).resolve().parent / "managed_batch.py", "/root/managed_batch.py")
     .add_local_dir(root / "server", "/registry/server")
     .add_local_dir(root / "apps", "/registry/apps")
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
+for form in sorted((root / "models").glob("*/form.json")):
+    image = image.add_local_file(form, "/registry/models/" + form.parent.name + "/form.json")
 secrets = [
     modal.Secret.from_name("renderlab-r2", environment_name="main",
         required_keys=["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"]),
@@ -154,8 +157,42 @@ def acknowledge_archive(request, result, directory=Path("/history/acks"), commit
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
+        if isinstance(request,dict) and request.get("action") in {"batch_run","batch_get","batch_recover","batch_delete"}:
+            return _batch_action(request,directory)
         return _history_action(request,directory)
 
+
+
+def _batch_action(request, recovery_directory):
+    from managed_batch import BatchStore, run_batch, recover_batch, delete_batch, owner_key
+    owner,key=request.get("owner"),request.get("key")
+    owner_key(owner,key)
+    state.reload()
+    store=BatchStore(Path("/history/batches"),state.commit)
+    def invoke(payload):
+        return _history_action(payload,recovery_directory)
+    def verify(owner,child):
+        rid=child["runId"]
+        if not re.fullmatch(r"\d{8}-\d{9}-[0-9a-f]{4}",rid):return False
+        state.reload()
+        meta=json.loads((Path("/history/runs")/rid/"meta.json").read_text(encoding="utf-8"))
+        if meta.get("id")!=rid or meta.get("owner")!=owner or meta.get("actionHash")!=gateway_key(owner,gateway_key(owner,child["key"])):
+            return False
+        if meta.get("deleted") and not meta.get("outputs") and not meta.get("inputs"):return "deleted"
+        if meta.get("status") not in {child["status"],"deleting"} or meta.get("job")!=child["jobId"]:return False
+        name,claim=read_claim(owner,child["key"])
+        job=child["jobId"]
+        if not job:return child["status"] in {"failed","canceled"} and (not claim or claim.get("phase")=="refused")
+        if not re.fullmatch(r"[0-9a-fA-F-]{36}",job) or not claim or claim.get("phase")!="accepted" or claim.get("job_id")!=job:return False
+        ack=json.loads((Path("/history/acks")/(job+".json")).read_text(encoding="utf-8"))
+        if ack.get("run_id")!=rid or ack.get("job_id")!=job or ack.get("claim")!=name or ack.get("epoch")!=claim.get("scratch_epoch") or ack.get("status")!=child["status"]:return False
+        fields=("file","type","name","node","size_bytes","sha256")
+        def manifest(outputs):return [{k:o.get(k) for k in fields} for o in outputs]
+        return manifest(ack.get("outputs",[]))==manifest(meta.get("outputs",[]))
+    if request["action"]=="batch_run":return run_batch(request,Path("/registry"),store,invoke)
+    if request["action"]=="batch_get":return store.get(owner,key)
+    if request["action"]=="batch_recover":return recover_batch(owner,key,store,invoke)
+    return delete_batch(owner,key,store,invoke,verify)
 
 def _history_action(request, recovery_directory):
     if not isinstance(request, dict) or request.get("action") not in {"run","recover","list","get","file","delete"}:

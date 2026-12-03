@@ -5,5 +5,5 @@ export type Action={actionId:string;runId:string|null;jobId:string|null;phase:st
 export const actionId=(id:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
 export async function actionBridge(op:string,id:string,extra:Record<string,unknown>={}){
  if(!actionId(id))return {error:"Invalid action ID"};
- return await offlineBridge("action_bridge.py",{op,actionId:id,...extra},{timeout:op==="file"?90000:45000,maxBytes:op==="file"?34*1024*1024:op==="live"?2*1024*1024:1024*1024}) as Action|{error:string}|null;
+ return await offlineBridge("action_bridge.py",{op,actionId:id,...extra},{timeout:op==="delete-batch"?240000:op==="file"?90000:45000,maxBytes:op==="file"?34*1024*1024:op==="live"?2*1024*1024:1024*1024}) as Action|{error:string}|null;
 }

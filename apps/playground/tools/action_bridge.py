@@ -1,8 +1,10 @@
 """Durable local correlation; no second cloud writer, no automatic replay."""
 import base64,hashlib,json,os,re,sys,uuid,subprocess
 from datetime import datetime,timezone,timedelta
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from form_validate import validate
+from managed_batch import child_key,owner_key
 OWNER="renderlab-playground-personal"
 ROOT=Path(os.environ.get("RENDERLAB_ACTIONS_DIR",r"B:\homelab\renderlab-inference\playground-actions"))
 RUN=re.compile(r"^\d{8}-\d{9}-[0-9a-f]{4}$")
@@ -47,9 +49,10 @@ def submit(key,payload,spawn=None):
         if old.get("digest") and old["digest"]!=fingerprint:raise ValueError("Action ID already used with different inputs")
         return public(old)
     record={"actionId":key,"phase":"dispatching","digest":fingerprint,"createdAt":now(),"modelId":request["model_id"],"variant":request["variant"]}
+    if request.get("batch_count",1)>1:record["batchCount"]=request["batch_count"]
     save(folder,record)
     try:
-        call=(spawn or native().spawn)({"action":"run","owner":OWNER,"key":key,**request})
+        call=(spawn or native().spawn)({"action":"batch_run" if record.get("batchCount") else "run","owner":OWNER,"key":key,**request})
         record.update(callId=call.object_id,phase="preparing_or_waiting")
     except Exception:
         record["phase"]="uncertain"
@@ -120,6 +123,69 @@ def project(key,record,history,claims):
         view["cancelAvailable"]=True
         return view,{"jobId":job,"workflowId":e["app"]}
     return view,None
+
+def batch_status(key,record,history,claims,call_done=False):
+    view=public(record)
+    parent=read_json(history,"batches/"+owner_key(OWNER,key)+".json")
+    count=record["batchCount"]
+    view.update(batchCount=count,children=[],completedCount=0,deleteAvailable=False)
+    if not parent:
+        if call_done:view["phase"]="uncertain"
+        return view,None
+    if parent.get("owner")!=OWNER or parent.get("key")!=key or parent.get("id")!=owner_key(OWNER,key) or len(parent.get("children",[]))!=count:
+        raise ValueError("Batch identity mismatch")
+    if parent["status"]=="deleted":
+        view["phase"]="deleted"
+        return view,None
+    active=None
+    def read_child(pair):
+        index,child=pair
+        ck=child_key(OWNER,key,index)
+        if child["index"]!=index or child["key"]!=ck:raise ValueError("Batch child mismatch")
+        phase=child["status"]
+        item={"index":index,"seed":child["seed"],"runId":child.get("runId"),"jobId":child.get("jobId"),"phase":phase,"outputs":[]}
+        active_child=None
+        if phase not in ("planned","skipped","deleted"):
+            cr={"actionId":ck,"phase":phase,"createdAt":record["createdAt"],"runId":child.get("runId")}
+            cv,live=project(ck,cr,history,claims)
+            if cv["runId"] and cv["phase"]=="uncertain":
+                meta=owned_entry(ck,history,cv["runId"])
+                if meta and meta.get("deleted"):
+                    cv["phase"]="deleted";cv["outputs"]=[]
+            if live:active_child={**live,"childIndex":index}
+            item.update(runId=cv["runId"],jobId=cv["jobId"],phase=cv["phase"],executionSeconds=cv.get("executionSeconds"))
+            if item["phase"]=="succeeded":
+                item["outputs"]=[{**o,"file":"out-b"+str(index+1)+"-"+o["file"],"archiveFile":o["file"],"runId":cv["runId"]} for o in cv["outputs"]]
+            if item["phase"] in ("dispatching","starting","archiving","queued","running","lost","archive_pending","expired","uncertain") and call_done:
+                item["phase"]="recoverable"
+        if phase=="planned" and call_done:item["phase"]="skipped"
+        return item,active_child
+    # A batch has at most four children. Read their independent committed
+    # projections concurrently, in child order; no state caching or writes.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for item,live in pool.map(read_child,enumerate(parent["children"])):
+            if live:
+                if active is not None:raise ValueError("Multiple active batch children")
+                active=live
+            view["outputs"].extend(item["outputs"])
+            view["children"].append(item)
+    states=[c["phase"] for c in view["children"]]
+    settled={"succeeded","failed","canceled","skipped","deleted"}
+    view["completedCount"]=sum(s in settled for s in states)
+    if active and not call_done:
+        view["phase"]="running";view["cancelAvailable"]=True
+        view["jobId"]=active["jobId"];view["activeChildIndex"]=active["childIndex"]
+    elif parent["status"]=="deleting":
+        view["phase"]="deleting";view["deleteAvailable"]=True
+    elif all(s in settled for s in states) and parent["status"]!="running":
+        view["phase"]="succeeded" if all(s=="succeeded" for s in states) else "partial" if "succeeded" in states else "canceled" if "canceled" in states else "failed"
+        view["deleteAvailable"]=all(c["phase"] in ("skipped","deleted") or (c["runId"] and c["phase"] in TERMINAL) for c in view["children"])
+    elif call_done or parent["status"]=="recoverable":
+        view["phase"]="recoverable"
+    else:view["phase"]="preparing_or_waiting"
+    view["executionSeconds"]=sum(c.get("executionSeconds") or 0 for c in view["children"]) or None
+    return view,active if view["cancelAvailable"] else None
+
 def status(key):
     record=load(key)
     if not record:raise ValueError("Unknown action")
@@ -127,6 +193,14 @@ def status(key):
     import modal
     history=modal.Volume.from_name("renderlab-history-state",environment_name="main")
     claims=modal.Volume.from_name("renderlab-inference-state",environment_name="main")
+    if record.get("batchCount"):
+        done=False
+        if record.get("callId"):
+            try:modal.FunctionCall.from_id(record["callId"]).get(timeout=0);done=True
+            except (TimeoutError,modal.exception.TimeoutError):pass
+            except Exception:done=True
+        elif record.get("phase")=="uncertain":done=True
+        return batch_status(key,record,history,claims,done)
     # Ask for the completed call result before scanning the volume. A timeout means still pending.
     completed=False;call_failed=False;result=None
     hint=path_for(key)/"run-id"
@@ -166,23 +240,47 @@ def status(key):
     return view,active
 def recover(key):
     view,_=status(key)
-    if view["phase"]!="recoverable" or not view["runId"] or not view["jobId"]:raise ValueError("No recoverable accepted run")
+    record=load(key)
+    is_batch=bool(record.get("batchCount"))
+    if view["phase"]!="recoverable" or (not is_batch and (not view["runId"] or not view["jobId"])):raise ValueError("No recoverable accepted run")
     folder=path_for(key);lock=folder/"recovery-dispatched"
     try:lock.mkdir()
     except FileExistsError:return view
     record=load(key)
     try:
-        call=native().spawn({"action":"recover","owner":OWNER,"key":key})
+        call=native().spawn({"action":"batch_recover" if is_batch else "recover","owner":OWNER,"key":key})
         record["callId"]=call.object_id;record["phase"]="preparing_or_waiting"
     except Exception:record["phase"]="uncertain"
     save(folder,record)
     return public(record)
 def media(key,file):
-    v,_=status(key)
-    hit=next((o for o in v["outputs"] if o["file"]==file),None)
-    if v["phase"]!="succeeded" or not hit:raise ValueError("Verified output unavailable")
+    record=load(key)
+    if not record:raise ValueError("Unknown action")
+    if record.get("batchCount"):
+        # Resolve exactly the requested child from the committed parent; do not
+        # repeatedly scan and re-project unrelated children for each download.
+        match=re.fullmatch(r"out-b([1-4])-(out-[a-z0-9_-]+\.[a-z0-9]{1,5})",file)
+        if not match:raise ValueError("Invalid batch output")
+        index=int(match[1])-1
+        import modal
+        history=modal.Volume.from_name("renderlab-history-state",environment_name="main")
+        claims=modal.Volume.from_name("renderlab-inference-state",environment_name="main")
+        parent=read_json(history,"batches/"+owner_key(OWNER,key)+".json")
+        if not parent or parent.get("owner")!=OWNER or parent.get("key")!=key or parent.get("id")!=owner_key(OWNER,key) or len(parent.get("children",[]))!=record["batchCount"] or parent["status"] in ("running","deleting","deleted") or index>=len(parent["children"]):
+            raise ValueError("Batch archive unavailable")
+        child=parent["children"][index];ck=child_key(OWNER,key,index)
+        if child["index"]!=index or child["key"]!=ck or child["status"]!="succeeded" or not child["runId"]:
+            raise ValueError("Verified child unavailable")
+        v,_=project(ck,{"actionId":ck,"phase":child["status"],"createdAt":record["createdAt"],"runId":child["runId"]},history,claims)
+        hit=next((o for o in v["outputs"] if o["file"]==match[2]),None)
+        if v["phase"]!="succeeded" or not hit:raise ValueError("Verified output unavailable")
+        file=match[2]
+    else:
+        v,_=status(key)
+        hit=next((o for o in v["outputs"] if o["file"]==file),None)
+        if v["phase"]!="succeeded" or not hit:raise ValueError("Verified output unavailable")
     if hit["sizeBytes"]>24*1024*1024:raise ValueError("Output exceeds playground preview limit")
-    r=native().remote({"action":"file","owner":OWNER,"id":v["runId"],"file":file})
+    r=native().remote({"action":"file","owner":OWNER,"id":hit.get("runId",v["runId"]),"file":hit.get("archiveFile",file)})
     b=base64.b64decode(r["data_base64"],validate=True)
     if len(b)!=hit["sizeBytes"] or hashlib.sha256(b).hexdigest()!=hit["sha256"]:raise ValueError("Archive checksum mismatch")
     if r["content_type"] not in ("image/png","image/jpeg","image/webp"):raise ValueError("Unsupported output preview")
@@ -191,15 +289,25 @@ def relay(key,op):
     view,active=status(key)
     if not active:return {"requested":False,"confirmed":False,"reason":"No owned active job"} if op=="cancel" else {"progress":None,"preview":None,"queue":None}
     if op=="cancel":
-        try:(path_for(key)/"cancel-dispatched").mkdir()
+        try:(path_for(key)/("cancel-dispatched-"+str(active["childIndex"]) if "childIndex" in active else "cancel-dispatched")).mkdir()
         except FileExistsError:return {"requested":False,"confirmed":False,"reason":"Cancellation was already attempted; inspect status"}
     script=Path(__file__).with_name("live-relay.mts")
     try:
         r=subprocess.run(["node","--experimental-strip-types",str(script)],input=json.dumps({**active,"op":op}),capture_output=True,encoding="utf-8",timeout=20,check=True)
-        return json.loads(r.stdout)
+        result=json.loads(r.stdout)
+        if "childIndex" in active:result["childIndex"]=active["childIndex"]
+        return result
     except Exception:
         if op=="cancel":return {"requested":False,"confirmed":False,"reason":"Cancellation response uncertain; inspect status"}
         return {"progress":None,"preview":None,"queue":None}
+
+def delete_batch_action(key):
+    view,_=status(key)
+    if view.get("batchCount") and view["phase"]=="deleted":return {"deleted":True,"id":key}
+    if not view.get("batchCount") or not view.get("deleteAvailable"):raise ValueError("Batch children not verified for deletion")
+    result=native().remote({"action":"batch_delete","owner":OWNER,"key":key})
+    if not result or result.get("status")!="deleted":raise ValueError("Batch deletion not confirmed")
+    return {"deleted":True,"id":key}
 
 if __name__=="__main__":
     try:
@@ -209,6 +317,7 @@ if __name__=="__main__":
         elif op in ("live","cancel"):result=relay(key,op)
         elif op=="recover":result=recover(key)
         elif op=="file":result=media(key,p["file"])
+        elif op=="delete-batch":result=delete_batch_action(key)
         else:raise ValueError("Unknown action")
         print(json.dumps(result))
     except ValueError as e:print(json.dumps({"error":str(e)[:180]}))

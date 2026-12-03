@@ -28,6 +28,7 @@ export interface Field {
   media?: { minCount?: number; maxCount: number; ordered: boolean; mime: readonly string[]; maxBytes?: number; maxPixels?: number; paintOver?: string };
 }
 export interface CatalogMode {
+  batch?: {maxCount:number;seedField?:string};
   id: string;
   label: string;
   workflowIds: readonly string[];
@@ -59,11 +60,12 @@ export interface SubmitRequest {
   actionId: string;
   modelId: string;
   modeId: string;
+  batchCount?: number; // omitted or 1 preserves single-run behavior
   variant?: Variant;
   values: Record<string, FieldValue>;
   media: readonly MediaReference[];
 }
-export type Phase = "received" | "dispatching" | "preparing_or_waiting" | "starting" | "queued" | "running" | "archiving" | "cancel_requested" | "succeeded" | "failed" | "canceled" | "recoverable" | "uncertain";
+export type Phase = "received" | "dispatching" | "preparing_or_waiting" | "starting" | "queued" | "running" | "archiving" | "cancel_requested" | "succeeded" | "failed" | "canceled" | "recoverable" | "uncertain" | "partial" | "deleting" | "deleted" | "planned" | "skipped";
 export interface Progress {
   fraction: number | null;
   step: number | null;
@@ -76,6 +78,14 @@ export interface SafeError {
   message: string;
   recovery: "none" | "recover_same_action" | "operator_review";
 }
+export interface BatchChildView {
+  index: number;
+  seed: number | null;
+  runId: string | null;
+  jobId: string | null;
+  phase: Phase;
+  outputs: readonly {file:string;name:string;type:MediaKind;sizeBytes:number;sha256:string;archiveFile:string;runId:string}[];
+}
 export interface ActionView {
   actionId: string;
   runId: string | null;
@@ -85,6 +95,11 @@ export interface ActionView {
   updatedAt: string;
   progress: Progress | null;
   cancelAvailable: boolean;
+  batchCount?: number;
+  completedCount?: number;
+  activeChildIndex?: number;
+  deleteAvailable?: boolean;
+  children?: readonly BatchChildView[];
   error: SafeError | null;
 }
 export interface MediaFile {

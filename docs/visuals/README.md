@@ -14,7 +14,7 @@
 | Full/Lite weight footprint | 🟢 Current pinned model sizes | [SVG](variant-comparison.svg) |
 | Original playground wireframe | ⚪ Historical concept | [SVG](playground-wireframe.svg) |
 | Freefield batch submission | 🟢 Audited upstream | [SVG](freefield-batch-flow.svg) · [Audit](../architecture/BATCH.md) |
-| Generic batch architecture | 🔵 Planned | [SVG](batch-architecture.svg) · [Design](../architecture/BATCH.md) |
+| Generic batch architecture | 🟢 Implemented; live qualification in progress | [SVG](batch-architecture.svg) · [Design](../architecture/BATCH.md) |
 | Full/Lite and repository status | 🟢 Historical checkpoint 420e5ea | [SVG](qualification-status.svg) · [Evidence](../playground/CLEANUP-FOLLOWUP.md) |
 
 ## Current architecture
@@ -31,11 +31,11 @@
 
 [![Full/Lite footprint](variant-comparison.svg)](variant-comparison.svg)
 
-## Planned batch architecture and comparison
+## Batch architecture and Freefield comparison
 
 [![Freefield browser batching](freefield-batch-flow.svg)](../architecture/BATCH.md)
 
-[![RenderLab proposed batch orchestration](batch-architecture.svg)](../architecture/BATCH.md)
+[![RenderLab managed batch orchestration](batch-architecture.svg)](../architecture/BATCH.md)
 
 ## Qualification checkpoint
 
@@ -54,11 +54,12 @@ Historical browser captures, not proposals or live screenshots. Synthetic inputs
 | P4 archived result | [Screenshot](playground-p4-result.png) |
 | P5 history | [Screenshot](playground-p5-history.png) |
 | Mask painter | [Screenshot](playground-mask-painter.png) |
+| Batch count and live child rows | [Controls](playground-batch-controls.png) · [Progress](playground-batch-progress.png) |
 
 ![Implemented mask drawing](playground-mask-painter.png)
 
 ## Maintenance and provenance
 
-Editable SVGs are original sources where available or faithful reconstructions of chat figures; they are not exact exports of the chat renderer. The batch architecture and qualification status cards were reconstructed from the owner's supplied screenshot references, preserving layout, color, typography and meaning with explicit status/snapshot captions. The Freefield diagram recreates the preceding chat comparison. The system and playground architecture illustrations retain their layouts with updated implementation labels. The [original wireframe](playground-wireframe.svg) remains a dated concept, not the current UI.
+Editable SVGs are original sources where available or faithful reconstructions of chat figures; they are not exact exports of the chat renderer. The batch architecture (now relabeled implemented) and qualification status cards were reconstructed from the owner's supplied screenshot references, preserving layout, color, typography and meaning with explicit status/snapshot captions. The Freefield diagram recreates the preceding chat comparison. The system and playground architecture illustrations retain their layouts with updated implementation labels. The [original wireframe](playground-wireframe.svg) remains a dated concept, not the current UI.
 
 Update the index and affected current diagrams at every relevant project turn; link from HANDOFF.md. Keep historical snapshots dated and labeled. See [documentation rules](../DOCUMENTATION.md). Never save credentials or private media.

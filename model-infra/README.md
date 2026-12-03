@@ -2,7 +2,7 @@
 
 [Project dashboard](../docs/README.md) · [Handoff](../HANDOFF.md) · [Technical reference](REFERENCE.md) · [Qualification evidence](QUALIFICATION.md)
 
-**🟢 Managed image inference implemented.** One on-demand Modal GPU worker, one trusted CPU history writer, private R2 archives. Generic batch generation is planned.
+**🟢 Managed image inference implemented.** One on-demand Modal GPU worker, one trusted CPU history writer, private R2 archives. Generic batch generation is implemented in the existing history service; live qualification is in progress.
 
 ## Architecture
 
@@ -21,7 +21,7 @@
 | Media archive | Private R2 · SHA-256 verification | 🟢 Verified |
 | Scratch recovery | Retain uncertain outputs; committed claims | 🟢 Isolated relocation verified |
 | Provider/physical host failure | Actual outage and production worker replacement | 🟠 Unverified |
-| Generic batching | Durable parent / independent children | 🔵 [Planned](../docs/architecture/BATCH.md) |
+| Generic batching | Durable parent / independent children | 🟠 [Qualification](../docs/architecture/BATCH-IMPLEMENTATION.md) |
 
 ## Storage and execution boundaries
 
@@ -48,10 +48,10 @@
 | Deployment and operator commands | [Technical reference](REFERENCE.md) · [Qualification commands](REFERENCE.md#reliability-qualification-commands) |
 | Test results and limitations | [Qualification](QUALIFICATION.md) · [Latest image tests](../docs/playground/CLEANUP-FOLLOWUP.md) |
 
-## Next — generic batch execution
+## Generic batch execution
 
-[![Proposed model-agnostic batch architecture](../docs/visuals/batch-architecture.svg)](../docs/architecture/BATCH.md)
+[![Implemented model-agnostic batch architecture](../docs/visuals/batch-architecture.svg)](../docs/architecture/BATCH.md)
 
-🔵 Planned, not implemented. Existing runner, single GPU worker and archive remain the foundation. [Read the Freefield audit](../docs/architecture/BATCH.md).
+🟠 Implemented and deployed; live qualification in progress. [Implementation and native API](../docs/architecture/BATCH-IMPLEMENTATION.md) · [Freefield audit](../docs/architecture/BATCH.md).
 
 Based on Freefield MIT; [license](THIRD_PARTY_LICENSE).

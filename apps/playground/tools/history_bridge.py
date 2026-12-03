@@ -1,6 +1,7 @@
 """Owner-scoped committed history reads; native writer remains sole mutator."""
 import base64,hashlib,json,re,sys
 import action_bridge as a
+from managed_batch import child_key
 from concurrent.futures import ThreadPoolExecutor
 FILE=re.compile(r"^(input|out)-[a-z0-9_-]{1,64}\.[a-z0-9]{1,5}$")
 HEX=re.compile(r"^[a-f0-9]{64}$")
@@ -22,7 +23,11 @@ def correlations():
             if not p.is_dir():continue
             try:
                 k=a.valid_id(p.name);r=a.load(k)
-                if r and not r.get("rejected"):out[a.key_for(a.OWNER,a.key_for(a.OWNER,k))]=k
+                if r and not r.get("rejected"):
+                    if r.get("batchCount"):
+                        for i in range(r["batchCount"]):
+                            ck=child_key(a.OWNER,k,i);out[a.key_for(a.OWNER,a.key_for(a.OWNER,ck))]=(ck,k,i)
+                    else:out[a.key_for(a.OWNER,a.key_for(a.OWNER,k))]=k
             except (ValueError,OSError):continue
     return out
 def terminal_verified(e,h,c,key):
@@ -47,15 +52,17 @@ def safe_file(o,output=False):
     if (output or "sha256" in o or "size_bytes" in o) and (not HEX.fullmatch(o.get("sha256","")) or type(o.get("size_bytes"))!=int or o["size_bytes"]<=0):return None
     return {"file":f,"name":name[:200],"type":"image","sizeBytes":o.get("size_bytes"),"sha256":o.get("sha256")}
 def project(e,h,c,keys,detail=False):
-    key=keys.get(e.get("actionHash"));verified=terminal_verified(e,h,c,key) if detail else False
-    v={"id":e["id"],"workflow":e["app"],"status":e["status"],"variant":e.get("variant") or "full","created":e.get("created"),"seconds":e.get("seconds"),"total":e.get("total"),"actionId":key,"jobId":e.get("job"),"outputCount":len(e.get("outputs",[]))}
+    key=keys.get(e.get("actionHash"));batch=None;index=None
+    if isinstance(key,tuple):key,batch,index=key
+    verified=terminal_verified(e,h,c,key) if detail else False
+    v={"id":e["id"],"workflow":e["app"],"status":e["status"],"variant":e.get("variant") or "full","created":e.get("created"),"seconds":e.get("seconds"),"total":e.get("total"),"actionId":batch or key,"batchId":batch,"batchIndex":index,"jobId":e.get("job"),"outputCount":len(e.get("outputs",[]))}
     if detail:
         # Raw values can contain internal data. Project only bounded model parameters.
         params={}
         for k in ("seed","steps","width","height","negative_prompt","cfg","vgl"):
             x=e.get("values",{}).get(k)
             if type(x) in (int,float,bool) or isinstance(x,str) and len(x)<=100000:params[k]=x
-        v.update(verified=verified,canDelete=verified,canRecover=bool(key and e["status"] in ("lost","expired","archive_pending")),
+        v.update(verified=verified,canDelete=verified and not batch,canRecover=bool(key and e["status"] in ("lost","expired","archive_pending")),
                  started=e.get("started"),finished=e.get("finished"),parameters=params,
                  error="Execution failed; inspect managed state." if e.get("error") else None,
                  inputs=[f for o in e.get("inputs",[]) if (f:=safe_file(o))],

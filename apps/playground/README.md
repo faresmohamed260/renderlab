@@ -23,8 +23,10 @@ Historical browser captures using synthetic inputs or redacted metadata, not fin
 | Progress, preview, cancellation and recovery | 🟢 Qualified within scope |
 | Owner-scoped history and diagnostics | 🟢 Implemented |
 | Mask drawing | 🟢 App-owned |
-| Generic batch controls | 🔵 Planned |
+| Generic batch controls | 🟢 Implemented; browser checked |
 | Reboot startup | ⚪ Excluded |
+
+[![Batch count selector](../../docs/visuals/playground-batch-controls.png)](../../docs/architecture/BATCH-IMPLEMENTATION.md)
 
 ## Run locally
 
@@ -48,4 +50,4 @@ Do not expose the trusted bridge publicly. [Setup and operator details](REFERENC
 | History and diagnostics | [P5](../../docs/playground/P5-HISTORY.md) |
 | Real image workflows | [P6](../../docs/playground/P6-QUALIFICATION.md) |
 | Latest image qualification | [Cleanup](../../docs/playground/CLEANUP-FOLLOWUP.md) |
-| Next: model-agnostic batching | [Architecture](../../docs/architecture/BATCH.md) |
+| Model-agnostic batching | [Implementation](../../docs/architecture/BATCH-IMPLEMENTATION.md) |

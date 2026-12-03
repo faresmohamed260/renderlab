@@ -98,4 +98,38 @@ class Tests(unittest.TestCase):
         with patch.object(modal.Volume,"from_name",side_effect=[self.h,self.c]),patch.object(modal.FunctionCall,"from_id") as call:
             call.return_value.get.return_value={"id":self.run,"status":"archive_pending"}
             self.assertEqual(a.status(self.key)[0]["phase"],"recoverable")
+    def test_batch_spawn_once_and_owner_projection(self):
+        sent=[]
+        p={"modelId":"fibo-2","modeId":"generate","variant":"lite","values":{"instruction":"cube"},"files":{},"batchCount":2}
+        spawn=lambda payload:(sent.append(payload),type("Call",(),{"object_id":"batch-call"})())[1]
+        a.submit(self.key,p,spawn);a.submit(self.key,p,spawn)
+        self.assertEqual(len(sent),1);self.assertEqual(sent[0]["action"],"batch_run")
+        record=a.load(self.key);self.assertEqual(record["batchCount"],2)
+        children=[{"index":i,"key":a.child_key(a.OWNER,self.key,i),"seed":42+i,"status":"planned","runId":None,"jobId":None} for i in range(2)]
+        parent={"id":a.owner_key(a.OWNER,self.key),"key":self.key,"owner":a.OWNER,"status":"running","children":children}
+        h=Volume({"batches/"+parent["id"]+".json":parent});c=Volume({})
+        v,_=a.batch_status(self.key,record,h,c,False)
+        self.assertEqual(v["completedCount"],0);self.assertEqual(v["phase"],"preparing_or_waiting")
+        v,_=a.batch_status(self.key,record,h,c,True)
+        self.assertEqual(v["phase"],"recoverable");self.assertTrue(all(x["phase"]=="skipped" for x in v["children"]))
+        parent["owner"]="other"
+        with self.assertRaises(ValueError):a.batch_status(self.key,record,h,c)
+    def test_batch_partial_output_requires_child_ack(self):
+        record={**self.record,"batchCount":2};ck=a.child_key(a.OWNER,self.key,0)
+        claim=hashlib.sha256(a.key_for(a.OWNER,ck).encode()).hexdigest()
+        self.meta["actionHash"]=a.key_for(a.OWNER,a.key_for(a.OWNER,ck))
+        self.meta.update(status="succeeded",outputs=[{"file":"out-1.png","name":"result.png","type":"image","node":"1","size_bytes":7,"sha256":"a"*64}])
+        self.c.files["submission-keys/"+claim+".json"]={"phase":"accepted","job_id":self.job,"scratch_epoch":"x"}
+        parent={"id":a.owner_key(a.OWNER,self.key),"key":self.key,"owner":a.OWNER,"status":"partial","children":[{"index":0,"key":ck,"seed":42,"status":"succeeded","runId":self.run,"jobId":self.job},{"index":1,"key":a.child_key(a.OWNER,self.key,1),"seed":43,"status":"skipped","runId":None,"jobId":None}]}
+        self.h.files["batches/"+parent["id"]+".json"]=parent
+        v,_=a.batch_status(self.key,record,self.h,self.c,True)
+        self.assertEqual(v["phase"],"recoverable");self.assertFalse(v["outputs"]);self.assertFalse(v["deleteAvailable"])
+        self.h.files["acks/"+self.job+".json"]={"run_id":self.run,"job_id":self.job,"status":"succeeded","claim":claim,"epoch":"x","outputs":self.meta["outputs"]}
+        v,_=a.batch_status(self.key,record,self.h,self.c,True)
+        self.assertEqual(v["phase"],"partial");self.assertEqual(v["completedCount"],2);self.assertTrue(v["deleteAvailable"])
+        self.assertEqual(v["outputs"][0]["file"],"out-b1-out-1.png")
+        self.assertEqual(v["outputs"][0]["runId"],self.run)
+        self.meta.update(deleted=True,status="deleting",inputs=[],outputs=[])
+        v,_=a.batch_status(self.key,record,self.h,self.c,True)
+        self.assertFalse(v["outputs"]);self.assertEqual(v["children"][0]["phase"],"deleted")
 if __name__=="__main__":unittest.main()

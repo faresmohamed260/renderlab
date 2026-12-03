@@ -1,0 +1,138 @@
+[
+  {
+    "workflow": "fibo-generate",
+    "id": "81b920d0-6510-43be-9179-0927e66e0d02",
+    "phase": "succeeded",
+    "count": 4,
+    "variant": "lite",
+    "seed": 2147483646,
+    "postMs": 3574,
+    "last": "[\"succeeded\",[[\"succeeded\",\"20261203-183252317-df15\",\"4b932465-3c50-4fab-8051-3643c6486f8f\"],[\"succeeded\",\"20261203-183404998-7bf8\",\"b6aa8a85-4d18-4ed8-8320-a7e926878a59\"],[\"succeeded\",\"20261203-183447478-bb74\",\"d297106c-1c89-401f-8f7b-7e89c1c78d21\"],[\"succeeded\",\"20261203-183522916-4ab9\",\"b91536af-a45d-40bf-a586-ef8b9c7704d3\"]]]",
+    "children": [
+      {
+        "index": 0,
+        "seed": 2147483646,
+        "runId": "20261203-183252317-df15",
+        "jobId": "4b932465-3c50-4fab-8051-3643c6486f8f",
+        "phase": "succeeded",
+        "outputs": [
+          {
+            "file": "out-b1-out-01.png",
+            "name": "fibo-30adfe6e4ffe4c079a21fa0391db9354_00001_.png",
+            "type": "image",
+            "sizeBytes": 165294,
+            "sha256": "e671294f1c35c334cce5ce68ed59eb6afd1fb26257480d79ff0d759578191cd4",
+            "archiveFile": "out-01.png",
+            "runId": "20261203-183252317-df15"
+          }
+        ],
+        "executionSeconds": 14.3
+      },
+      {
+        "index": 1,
+        "seed": 2147483647,
+        "runId": "20261203-183404998-7bf8",
+        "jobId": "b6aa8a85-4d18-4ed8-8320-a7e926878a59",
+        "phase": "succeeded",
+        "outputs": [
+          {
+            "file": "out-b2-out-01.png",
+            "name": "fibo-ae3ef1962cb440619cd36a154c607af4_00001_.png",
+            "type": "image",
+            "sizeBytes": 146627,
+            "sha256": "dc7a76baec02c3b8cd86374976ea568823a11a2b6ae70447207571e56f19a0ae",
+            "archiveFile": "out-01.png",
+            "runId": "20261203-183404998-7bf8"
+          }
+        ],
+        "executionSeconds": 3.6
+      },
+      {
+        "index": 2,
+        "seed": 1,
+        "runId": "20261203-183447478-bb74",
+        "jobId": "d297106c-1c89-401f-8f7b-7e89c1c78d21",
+        "phase": "succeeded",
+        "outputs": [
+          {
+            "file": "out-b3-out-01.png",
+            "name": "fibo-42d440123d3b4f88925055557d4378a3_00001_.png",
+            "type": "image",
+            "sizeBytes": 186793,
+            "sha256": "79464729774a6b5efe25b8dda736581a5ca4264cddaa83b7fcfb8ae92dba5eeb",
+            "archiveFile": "out-01.png",
+            "runId": "20261203-183447478-bb74"
+          }
+        ],
+        "executionSeconds": 3.6
+      },
+      {
+        "index": 3,
+        "seed": 2,
+        "runId": "20261203-183522916-4ab9",
+        "jobId": "b91536af-a45d-40bf-a586-ef8b9c7704d3",
+        "phase": "succeeded",
+        "outputs": [
+          {
+            "file": "out-b4-out-01.png",
+            "name": "fibo-b4c3f896c31947ddbd4acf82bf17a531_00001_.png",
+            "type": "image",
+            "sizeBytes": 178546,
+            "sha256": "af28770b67e9fa4eba38392c1db26d4efae938aed9271102ad5a6445194d6375",
+            "archiveFile": "out-01.png",
+            "runId": "20261203-183522916-4ab9"
+          }
+        ],
+        "executionSeconds": 3.6
+      }
+    ],
+    "verified": true,
+    "executionSeconds": 25.100000000000005,
+    "deleted": true
+  },
+  {
+    "workflow": "fibo-edit-1",
+    "id": "9fdaa621-b307-4e86-8d1c-56ae418c178c",
+    "phase": "running",
+    "count": 4,
+    "variant": "lite",
+    "seed": 2147483646,
+    "postMs": 3038,
+    "last": "[\"running\",[[\"queued\",\"20261203-184033357-f492\",\"8bab42ed-e92f-471e-b515-9e59a525219c\"],[\"planned\",null,null],[\"planned\",null,null],[\"planned\",null,null]]]",
+    "children": [
+      {
+        "index": 0,
+        "seed": 2147483646,
+        "runId": "20261203-184033357-f492",
+        "jobId": "8bab42ed-e92f-471e-b515-9e59a525219c",
+        "phase": "queued",
+        "outputs": [],
+        "executionSeconds": null
+      },
+      {
+        "index": 1,
+        "seed": 2147483647,
+        "runId": null,
+        "jobId": null,
+        "phase": "planned",
+        "outputs": []
+      },
+      {
+        "index": 2,
+        "seed": 1,
+        "runId": null,
+        "jobId": null,
+        "phase": "planned",
+        "outputs": []
+      },
+      {
+        "index": 3,
+        "seed": 2,
+        "runId": null,
+        "jobId": null,
+        "phase": "planned",
+        "outputs": []
+      }
+    ]
+  }
+]

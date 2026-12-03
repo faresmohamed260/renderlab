@@ -16,12 +16,14 @@ def applies(r,values):
     if op=="eq":return v==r["value"]
     return r.get("min",0)<=(len(v) if isinstance(v,list) else 0)<=r.get("max",10**9)
 def validate(p,dispatch=False):
-    require(isinstance(p,dict) and set(p)=={"modelId","modeId","variant","values","files"},"Invalid validation envelope")
+    require(isinstance(p,dict) and set(p)-{"batchCount"}=={"modelId","modeId","variant","values","files"},"Invalid validation envelope")
     model=next((m for m in catalog()["models"] if m["id"]==p["modelId"]),None)
     require(model is not None,"Unknown model")
     mode=next((m for m in model["modes"] if m["id"]==p["modeId"]),None)
     require(mode and mode["status"]=="ready","Unknown or unavailable mode")
     require(p["variant"] in {v["id"] for v in mode["variants"]},"Unsupported variant")
+    count=p.get("batchCount",1)
+    require(type(count)==int and 1<=count<=mode.get("batch",{}).get("maxCount",1),"Batch count unsupported or outside bounds")
     fields={f["id"]:f for f in mode["fields"]}
     raw,files=p["values"],p["files"]
     require(isinstance(raw,dict) and isinstance(files,dict) and (set(raw)|set(files))<=set(fields) and not set(raw)&set(files),"Unknown or duplicate fields")
@@ -84,7 +86,10 @@ def validate(p,dispatch=False):
         limits={f["id"]:int(f.get("limits",{}).get("max_mb",24)*1e6) for f in read(REGISTRY/"apps"/wid/"app.json")["inputs"] if f["type"] in MEDIA}
         for u in prepared["uploads"]:require(len(base64.b64decode(u["data_base64"]))<=limits[u["input_id"]],"Prepared PNG exceeds workflow upload limit")
     else:wid=prepare_model(model["id"],inputs,REGISTRY)["workflow_id"]
-    if dispatch:return {"model_id":model["id"],"variant":p["variant"],"inputs":inputs,"originals":originals}
+    if dispatch:
+        result={"model_id":model["id"],"variant":p["variant"],"inputs":inputs,"originals":originals}
+        if count>1:result.update(batch_count=count,mode_id=mode["id"])
+        return result
     return {"valid":True,"workflowId":wid,"encodedBytes":size,"originalCount":len(originals)}
 if __name__=="__main__":
     try:print(json.dumps(validate(json.load(sys.stdin))))
