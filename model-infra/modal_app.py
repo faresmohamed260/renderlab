@@ -93,8 +93,10 @@ class Inference:
             Path(DATA, name).mkdir(parents=True, exist_ok=True)
         self.history_state = modal.Volume.from_name("renderlab-history-state", environment_name="main")
         self.scratch = ScratchBatch(DATA, gateway.CLAIMS, gateway.RECEIPTS, self.read_archive_ack)
+        prior_scratch = self.scratch.current() is not None
         self.reclaim_scratch()
         self.scratch_epoch = self.scratch.ensure()
+        print(f"Scratch recovery: {self.scratch.reconcile_interrupted(self.task_id, self.commit_state, prior_scratch)}", flush=True)
         self.commit_state()
         work = str(self.scratch.path)
         for name in ("input", "output", "user", "proxy"):

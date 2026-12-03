@@ -56,6 +56,23 @@ def accepted_job(owner, key):
     return claim.get("job_id") if claim and claim.get("phase") == "accepted" else None
 
 
+def interrupted_job(owner, key):
+    """Read a definitive replacement-worker receipt without starting the GPU."""
+    job = accepted_job(owner, key)
+    if not isinstance(job, str) or not re.fullmatch(r"[0-9a-fA-F-]{36}", job):
+        return None
+    receipts = modal.Volume.from_name("renderlab-inference-state", environment_name="main")
+    try:
+        receipt = json.loads(b"".join(receipts.read_file("receipts/" + job + ".json")))
+    except FileNotFoundError:
+        return None
+    if (receipt.get("id") == job and receipt.get("status") == "failed"
+            and receipt.get("error", {}).get("code") == "worker_interrupted"
+            and receipt.get("outputs") == []):
+        return job
+    return None
+
+
 def acknowledge_archive(request, result, directory=Path("/history/acks"), commit=None):
     """Only trusted, committed History results can acknowledge a submission.
     No GPU call; the GPU independently checks its terminal receipt.
@@ -111,6 +128,7 @@ def history_action(request: dict):
         if not isinstance(key,str) or not 1<=len(key)<=200:
             raise ValueError("Stable action key required")
         request["job_id"] = accepted_job(owner,key)
+        request["interrupted_job"] = interrupted_job(owner,key)
     state.reload()
     gpu = modal.Cls.from_name("renderlab-inference","Inference",environment_name="main")().serve
     prep = modal.Function.from_name("renderlab-inference","prepare_workflow",environment_name="main")

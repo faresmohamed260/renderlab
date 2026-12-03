@@ -57,6 +57,7 @@ async function main(){
     if(!existing)return null;
     if(["succeeded","failed","canceled"].includes(existing.status))return existing;
     if(typeof request.job_id!=="string")return existing;
+    if(request.interrupted_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id);
     return history.recover(existing.id,owner,await runner.jobs().get(request.job_id));
   }
   if(action!=="run")throw new Error("Unknown history action");

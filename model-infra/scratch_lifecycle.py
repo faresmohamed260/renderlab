@@ -41,6 +41,54 @@ class ScratchBatch:
         self.path.mkdir(exist_ok=True)
         return epoch
 
+    def reconcile_interrupted(self, worker, commit, prior_exists=False):
+        """On a replacement worker, close jobs with no saved output or receipt.
+
+        An old worker can no longer render once Modal starts this replacement.
+        Any output, existing acknowledgment, or ambiguous claim leaves the
+        batch untouched. The receipt is committed before history may see it.
+        """
+        marker = load_json(self.marker)
+        if marker is None:
+            return "no_batch"
+        previous = marker.get("worker")
+        if marker.get("reclaiming"):
+            return "reclaiming"
+        replaced = (previous is not None or prior_exists) and previous != worker
+        if replaced:
+            output = self.path / "output"
+            if output.is_symlink() or (output.exists() and any(output.rglob("*"))):
+                return "output_retained"
+            pending = []
+            for path in sorted(self.claims.glob("*.json")):
+                claim = load_json(path)
+                if not isinstance(claim, dict):
+                    return "invalid_claim"
+                if claim.get("scratch_epoch") != marker["epoch"]:
+                    continue
+                if claim.get("phase") == "reserved":
+                    return "submission_unresolved"
+                if claim.get("phase") != "accepted":
+                    continue
+                job = claim.get("job_id")
+                if not isinstance(job, str) or not JOB.fullmatch(job):
+                    return "invalid_claim"
+                if load_json(self.receipts / (job + ".json")) is None:
+                    if self.read_ack(job) is not None:
+                        return "archive_unacknowledged"
+                    pending.append(job)
+            for job in pending:
+                atomic_json(self.receipts / (job + ".json"),
+                            {"id": job, "status": "failed", "outputs": [],
+                             "error": {"message": "Generation interrupted", "code": "worker_interrupted"}})
+            if pending:
+                commit()
+        # Commit the new worker identity before it can accept submissions.
+        if previous != worker:
+            atomic_json(self.marker, {**marker, "worker": worker})
+            commit()
+        return "interrupted_settled" if replaced and pending else "ready"
+
     def ready(self):
         epoch = self.current()
         if epoch is None:

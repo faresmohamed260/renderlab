@@ -66,6 +66,21 @@ test("history saves input/output bytes separately, isolates owners, and deletes 
     assert.ok(store.objects.has(other.id+"/input-image_1.png"));
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+test("proven interruption settles the original run without GPU or another render",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const history=new History(dir,store);const entry=await history.start(app,values,undefined,"alice");
+    const recovery=new History(dir,store);
+    assert.throws(()=>recovery.settleInterrupted(entry.id,"bob","gpu-job"),/recovered/);
+    const failed=recovery.settleInterrupted(entry.id,"alice","gpu-job");
+    assert.equal(failed.status,"failed");assert.equal(failed.job,"gpu-job");
+    assert.match(failed.error?.message??"",/Try again/);
+    assert.deepEqual((await history.file(entry.id,"input-image_1.png","alice"))?.bytes,image);
+    const reopened=new History(dir,store);
+    assert.equal(reopened.settleInterrupted(entry.id,"alice","gpu-job").status,"failed");
+    assert.throws(()=>reopened.settleInterrupted(entry.id,"alice","other-job"),/identity mismatch/);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
 test("failed archive remains recoverable from the existing GPU job",async()=>{
   const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
   try{

@@ -490,6 +490,18 @@ export class History {
     }
   }
 
+  /** Settle a proven worker interruption without contacting or resubmitting the GPU. */
+  settleInterrupted(id: string, owner: string, job: string) {
+    const entry = this.read(id, owner);
+    if (!owner?.trim() || !entry || entry.deleted || entry.status === "deleting" || this.live.has(id))
+      throw new Error("Run cannot be recovered");
+    if (entry.job && entry.job !== job) throw new Error("Job identity mismatch");
+    if (entry.status === "succeeded" || entry.status === "canceled") return this.view(entry);
+    entry.job = job;
+    if (entry.status !== "failed") this.fail(entry, "Could not finish. Try again.");
+    return this.view(entry);
+  }
+
   /** Reattach only to a known accepted job. Caller resolves the durable submission claim. */
   async recover(id: string, owner: string, job: JobLike) {
     const entry = this.read(id, owner);

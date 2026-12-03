@@ -138,6 +138,43 @@ batch.reclaim(checkpoint)
         self.assertNotEqual(self.batch.ensure(),self.epoch)
         self.assertTrue(self.legacy.exists())
 
+    def test_replacement_settles_only_outputless_accepted_job(self):
+        self.claim("a")
+        self.assertEqual(self.batch.reconcile_interrupted("first", self.commit), "ready")
+        self.assertFalse((self.receipts / (JOB + ".json")).exists())
+        self.assertEqual(self.batch.reconcile_interrupted("second", self.commit), "interrupted_settled")
+        from submission_keys import load_json
+        receipt = load_json(self.receipts / (JOB + ".json"))
+        self.assertEqual(receipt["error"]["code"], "worker_interrupted")
+        self.assertEqual(receipt["outputs"], [])
+        self.assertEqual(self.batch.ready(), (False, "archive_unacknowledged"))
+        self.ack("a", status="failed")
+        self.assertEqual(self.batch.reclaim(self.commit), (True, "reclaimed"))
+        self.assertTrue(self.legacy.exists())
+
+    def test_existing_legacy_batch_without_worker_is_settled(self):
+        self.claim("a")
+        self.assertEqual(self.batch.reconcile_interrupted("new-worker", self.commit, prior_exists=True),
+                         "interrupted_settled")
+        from submission_keys import load_json
+        self.assertEqual(load_json(self.receipts / (JOB + ".json"))["status"], "failed")
+
+    def test_replacement_keeps_possible_output(self):
+        self.claim("a")
+        self.batch.reconcile_interrupted("first", self.commit)
+        output = self.batch.path / "output" / "image.png"
+        output.parent.mkdir()
+        output.write_bytes(b"partial")
+        self.assertEqual(self.batch.reconcile_interrupted("second", self.commit), "output_retained")
+        self.assertFalse((self.receipts / (JOB + ".json")).exists())
+        self.assertEqual(self.batch.ready(), (False, "job_not_terminal"))
+
+    def test_replacement_keeps_ambiguous_claim(self):
+        self.claim("a", status="reserved")
+        self.batch.reconcile_interrupted("first", self.commit)
+        self.assertEqual(self.batch.reconcile_interrupted("second", self.commit), "submission_unresolved")
+        self.assertFalse((self.receipts / (JOB + ".json")).exists())
+
     def test_empty_batch_can_be_reclaimed(self):
         self.assertTrue(self.batch.reclaim(self.commit)[0])
         self.assertEqual(self.commits,3)
