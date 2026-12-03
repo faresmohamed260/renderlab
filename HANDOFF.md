@@ -100,7 +100,10 @@ Before ending each substantive project turn, update this handoff with changed de
 [Visual artifact index](docs/visuals/README.md) contains version-controlled editable source diagrams:
 - [System overview](docs/visuals/system-overview.svg) — deployed infrastructure and planned playground.
 - [Inference lifecycle](docs/visuals/inference-lifecycle.svg) — current internal managed run, archival and recovery path.
+- [FIBO architecture](docs/visuals/fibo-architecture.svg) — faithful recreation of the green-outlined chat illustration, updated Full/Lite caption.
 - [Playground architecture](docs/visuals/playground-architecture.svg) — proposed local UI and trusted adapter.
 - [Playground wireframe](docs/visuals/playground-wireframe.svg) — proposed three-pane layout, recreated from the planning illustration.
 
 Owner requested that visual artifacts from project conversations be retained in the repo. Save new diagrams and wireframes under docs/visuals, update the index and affected assets with architectural/design changes, and commit them with the handoff. These are editable documentation references; P1 remains the next implementation step. No application or cloud changes were made in this documentation turn.
+
+Visual style correction (owner feedback): preserve the actual chat illustration layout, centered large typography, rounded containers and simple connectors. FIBO reference recreated from supplied screenshot; overview and lifecycle restyled to match. Keep original SVG source when available, otherwise faithful editable recreations with any updates disclosed. No code/deploy change; P1 remains next.

@@ -10,6 +10,10 @@ Editable, version-controlled SVG source files. Open this page on GitHub or open 
 
 ![Managed inference lifecycle](inference-lifecycle.svg)
 
+## FIBO — model architecture
+
+![Current FIBO architecture](fibo-architecture.svg)
+
 ## Playground — proposed architecture
 
 ![Playground architecture](playground-architecture.svg)
@@ -18,8 +22,8 @@ Editable, version-controlled SVG source files. Open this page on GitHub or open 
 
 ![Three-pane playground wireframe](playground-wireframe.svg)
 
-The last two recreate the illustrations from the planning conversation; the architecture incorporates Astryx and clarifies the metadata/media split. They are planning references, not a claim that the playground exists or that its visual design is final. The first two are consolidated technical illustrations based on the current implementation, not exact exports of older chat diagrams.
+The FIBO illustration closely recreates the supplied chat reference (green outlines, centered labels, rounded containers, and simple connectors), with the current Full/Lite status noted. The system and lifecycle illustrations use the same visual language, with details based on the current architecture. The playground diagrams preserve the original chat layout. These are editable recreations, not exact exports of the chat renderer. The playground remains a proposal, not a deployed UI.
 
 ## Maintenance
 
-Save new architecture illustrations, internal infrastructure diagrams and UI wireframes here as editable SVG (or retain other original editable source formats where appropriate). Link them from this index and HANDOFF.md. Revise affected diagrams together with architecture/design decisions. Clearly identify planned vs implemented components. Keep credentials, private data and generated customer media out of documentation assets. Retain git history rather than accumulating obsolete duplicate diagrams.
+Save new architecture illustrations, internal infrastructure diagrams and UI wireframes here as editable SVG (or retain other original editable source formats where appropriate). Link them from this index and HANDOFF.md. Preserve the chat illustration's composition, typography, colors and hierarchy when saving it. Reuse original SVG source when available; otherwise recreate faithfully and disclose any differences. Keep the existing visual style rather than substituting dense technical cards. Revise affected diagrams together with architecture/design decisions. Clearly identify planned vs implemented components. Keep credentials, private data and generated customer media out of documentation assets. Retain git history rather than accumulating obsolete duplicate diagrams.
