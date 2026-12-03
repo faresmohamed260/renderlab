@@ -1,8 +1,12 @@
 import {test} from "node:test";
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import assert from "node:assert/strict";
 import {loadRegistry,modelKey} from "../server/registry.ts";
 import {applyInputs,resolveValues,Runner, type Values} from "../server/runner.ts";
 import {protectedFetch,RenderLabRunner} from "../renderlab.ts";
+import {hasLite,loadLite,modelsFor,renames} from "../server/variants.ts";
 const {apps,problems}=loadRegistry();
 test("all five FIBO manifests validate",()=> {
   assert.equal(apps.length,5);assert.deepEqual(problems,[]);
@@ -49,4 +53,25 @@ test("runner forwards stable idempotency key through official SDK",async()=>{
   }});
   await runner.submit(app,{vgl:'{"short_description":"test"}'},undefined,"full","fixed-action");
   assert.equal(saw,true);
+});
+
+test("lite selection requires a reviewed mapping and swaps only declared weights",async()=>{
+  const bridge=Object.create(RenderLabRunner.prototype) as any;
+  bridge.runner={submit:async()=>{throw new Error("should not submit")}};
+  await assert.rejects(bridge.submit("fibo-generate",{},"stable",undefined,"lite"),/No reviewed lite/);
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-lite-"));
+  try{
+    mkdirSync(join(dir,"lite"));
+    const path=join(dir,"lite","variants.json");
+    writeFileSync(path,JSON.stringify({variants:{"full.safetensors":{
+      repo:"Example/Model",file:"lite.safetensors",gb:0.5,format:"fp8",source:"official"}}}));
+    const model={repo:"Example/Model",file:"full.safetensors",dir:"vae",gb:1,phase:"decode" as const,
+      lite:loadLite(dir).get("full.safetensors")};
+    assert.equal(hasLite({models:[model]}),true);
+    assert.equal(modelsFor({models:[model]},"lite")[0].file,"lite.safetensors");
+    assert.equal(renames({models:[model]},"lite").get("full.safetensors"),"lite.safetensors");
+    writeFileSync(path,JSON.stringify({variants:{"full.safetensors":{
+      repo:"Example/Model",file:"../bad.safetensors",gb:0.5,format:"fp8",source:"official"}}}));
+    assert.throws(()=>loadLite(dir),/Invalid reviewed/);
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

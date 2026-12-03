@@ -69,7 +69,7 @@ def inspect_pack(pack, model_root, check_hub=False, token=None):
         files.append(result)
     return {"pack": pack["pack"], "ready": all(f["status"] == "installed" for f in files), "files": files}
 
-def ensure_models(pack, model_root, token=None, commit=lambda: None):
+def ensure_models(pack, model_root, token=None, commit=lambda: None, progress=lambda *args: None):
     """Freefield's per-file staging approach; pin revisions and verify bytes before moving."""
     import shutil
     import time
@@ -77,16 +77,20 @@ def ensure_models(pack, model_root, token=None, commit=lambda: None):
     from huggingface_hub import hf_hub_download
     fetched, failed = [], {}
     for m in inspect_pack(pack, model_root)["files"]:
+        folder, name = model_spec(m)
+        key = folder + "/" + name
         if m["status"] == "installed":
+            progress(key, "installed")
             print("Already present:", m["file"], flush=True)
             continue
-        folder, name = model_spec(m)
         dest = Path(model_root) / folder / name
         if dest.exists():
             failed[m["file"]] = "Existing file size mismatch; refusing to overwrite"
+            progress(key, "failed", "size_mismatch")
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         start = time.monotonic()
+        progress(key, "downloading")
         try:
             path = hf_hub_download(repo_id=m["repo"], filename=m["file"],
                                    revision=m["revision"], token=token or False)
@@ -102,8 +106,10 @@ def ensure_models(pack, model_root, token=None, commit=lambda: None):
             finally:
                 Path(temp).unlink(missing_ok=True)
             fetched.append(m["file"])
+            progress(key, "installed")
             print(f"Staged {name} in {time.monotonic()-start:.1f}s", flush=True)
         except Exception as exc:
             failed[m["file"]] = type(exc).__name__
+            progress(key, "failed", type(exc).__name__)
             print(f"Failed {name}: {type(exc).__name__}", flush=True)
     return {"fetched": fetched, "failed": failed, "inventory": inspect_pack(pack, model_root)}

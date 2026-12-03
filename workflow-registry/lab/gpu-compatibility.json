@@ -1,0 +1,29 @@
+{
+  "measurements": {
+    "fibo-edit-1|full|NVIDIA A10, 23028 MiB|fibo-single-reference": {
+      "app": "fibo-edit-1",
+      "case": "fibo-single-reference",
+      "error": null,
+      "gpu": "NVIDIA A10, 23028 MiB",
+      "offloaded": false,
+      "peak_vram_gb": 16.84,
+      "run": "qualification-eb2c7449b1a04aea8c5ee9027aa45cad",
+      "seconds": 31.3,
+      "status": "ok",
+      "variant": "full"
+    },
+    "fibo-generate|full|NVIDIA A10, 23028 MiB|fibo-generation": {
+      "app": "fibo-generate",
+      "case": "fibo-generation",
+      "error": null,
+      "gpu": "NVIDIA A10, 23028 MiB",
+      "offloaded": false,
+      "peak_vram_gb": 12.97,
+      "run": "qualification-c76ab512c03045f28aceccd801c230cc",
+      "seconds": 16.4,
+      "status": "ok",
+      "variant": "full"
+    }
+  },
+  "version": 1
+}

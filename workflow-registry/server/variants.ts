@@ -14,7 +14,7 @@ export type Lite = {
   /** nvfp4, mxfp8, w4a8, w6a8… (lite/README.md) */
   format: string;
   /** official: published by the model's makers or Comfy-Org; freefield: made by tools/quantize.py */
-  source: "official" | "freefield";
+  source: "official" | "renderlab";
   license?: string;
   gated?: boolean;
 };
@@ -30,7 +30,18 @@ export function loadLite(root: string): Map<string, Lite> {
   const file = join(root, "lite", "variants.json");
   if (!existsSync(file)) return new Map();
   const doc = JSON.parse(readFileSync(file, "utf-8")) as { variants?: Record<string, Lite> };
-  return new Map(Object.entries(doc.variants ?? {}));
+  const result = new Map<string, Lite>();
+  for (const [full, lite] of Object.entries(doc.variants ?? {})) {
+    if (!/^[a-zA-Z0-9_.-]+\.safetensors$/.test(full)
+        || !lite || !/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(lite.repo)
+        || !/^[a-zA-Z0-9_./+-]+\.safetensors$/.test(lite.file)
+        || lite.file.startsWith("/") || lite.file.split("/").some(part=>part==="."||part==="..")
+        || !Number.isFinite(lite.gb) || lite.gb <= 0
+        || !lite.format || !["official", "renderlab"].includes(lite.source))
+      throw new Error("Invalid reviewed lite variant: " + full);
+    result.set(full, lite);
+  }
+  return result;
 }
 
 /** True when the app loads at least one file that has a lite copy. */

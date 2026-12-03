@@ -344,6 +344,7 @@ pack_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("huggingface_hub[hf-xet]")
     .add_local_file(str(root / "pack_runtime.py"), "/opt/renderlab/pack_runtime.py")
+    .add_local_file(str(root / "download_tracking.py"), "/opt/renderlab/download_tracking.py")
     .add_local_file(str(root / "huggingface_access.py"), "/opt/renderlab/huggingface_access.py")
     .add_local_dir(str(registry / "packs"), "/opt/renderlab/packs")
 )
@@ -353,16 +354,27 @@ pack_image = (
 def inspect_models(pack: str, check_hub: bool = False):
     sys.path.insert(0, "/opt/renderlab")
     from pack_runtime import load_pack, inspect_pack
+    from download_tracking import PackJournal
     models.reload()
-    return inspect_pack(load_pack("/opt/renderlab/packs", pack), "/models", check_hub, os.environ.get("HF_TOKEN"))
+    result = inspect_pack(load_pack("/opt/renderlab/packs", pack), "/models", check_hub, os.environ.get("HF_TOKEN"))
+    result["progress"] = PackJournal("/models", pack).read()
+    return result
 
 @app.function(image=pack_image, volumes={"/models": models}, secrets=hf_secrets,
               cpu=2, memory=4096, min_containers=0, max_containers=1, scaledown_window=10, timeout=4*3600)
 def download_pack(pack: str):
     sys.path.insert(0, "/opt/renderlab")
-    from pack_runtime import load_pack, ensure_models
+    from pack_runtime import load_pack, ensure_models, inspect_pack
+    from download_tracking import PackJournal
     models.reload()
-    return ensure_models(load_pack("/opt/renderlab/packs", pack), "/models", os.environ.get("HF_TOKEN"), models.commit)
+    selected = load_pack("/opt/renderlab/packs", pack)
+    journal = PackJournal("/models", pack, models.commit)
+    status = journal.start(inspect_pack(selected, "/models"))
+    result = ensure_models(selected, "/models", os.environ.get("HF_TOKEN"), models.commit,
+                           lambda *args: journal.event(status, *args))
+    journal.finish(status)
+    result["progress"] = journal.read()
+    return result
 
 # Isolated, operator-invoked Freefield lab, not another web service.
 # Separate output volume prevents qualification runs from touching customer media.
