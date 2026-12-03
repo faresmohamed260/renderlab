@@ -18,7 +18,7 @@
       "gb": 8.408562474,
       "name": "fibo2_edit_turbo_int8_convrot.safetensors",
       "gated": false,
-      "license": null,
+      "license": "cc-by-nc-4.0",
       "used_by": [
         "fibo-edit-1",
         "fibo-edit-2",
@@ -35,7 +35,7 @@
       "gb": 4.85855924,
       "name": "qwen3vl_4b_int8_convrot.safetensors",
       "gated": false,
-      "license": null,
+      "license": "cc-by-nc-4.0",
       "used_by": [
         "fibo-edit-1",
         "fibo-edit-2",
@@ -52,7 +52,7 @@
       "gb": 0.336211292,
       "name": "flux2-vae.safetensors",
       "gated": false,
-      "license": null,
+      "license": "cc-by-nc-4.0",
       "used_by": [
         "fibo-edit-1",
         "fibo-edit-2",

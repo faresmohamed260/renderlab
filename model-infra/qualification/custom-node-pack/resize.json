@@ -1,0 +1,11 @@
+{
+  "pack": "qualification-resize",
+  "models": [],
+  "custom_nodes": [
+    {
+      "repo": "https://github.com/brunokk/image-resize-comfyui",
+      "commit": "ae5888637742ff1668b6cd32954ba48d81dbd39d",
+      "license": "MIT"
+    }
+  ]
+}

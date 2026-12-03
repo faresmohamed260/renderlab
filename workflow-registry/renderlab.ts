@@ -102,6 +102,7 @@ export class RenderLabRunner {
     if(problems.some(p=>p.severity==="error"))throw new Error("Invalid workflow registry");
     const app=apps.find(a=>a.id===workflowId);
     if(!app)throw new Error("Unknown workflow");
+    if(app.status!=="ready"&&!this.runner.allowDrafts)throw new Error("Workflow is not qualified");
     const resolved=resolveValues(app,values);
     if(variant==="lite"&&!hasLite(app))throw new Error("No reviewed lite variant for this workflow");
     const entry=await history.start(app,resolved,undefined,owner,variant,{actionKey:key,originals});

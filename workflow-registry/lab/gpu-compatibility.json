@@ -36,6 +36,18 @@
       "status": "ok",
       "variant": "full"
     },
+    "birefnet-remove-background|full|NVIDIA L40S, 49140 MiB|birefnet-background-removal": {
+      "app": "birefnet-remove-background",
+      "case": "birefnet-background-removal",
+      "error": null,
+      "gpu": "NVIDIA L40S, 49140 MiB",
+      "offloaded": false,
+      "peak_vram_gb": 2.22,
+      "run": "qualification-6d5a2bb788c844ad8e41553d09f831cf",
+      "seconds": 2.2,
+      "status": "ok",
+      "variant": "full"
+    },
     "fibo-edit-1|full|NVIDIA A10, 23028 MiB|fibo-single-reference": {
       "app": "fibo-edit-1",
       "case": "fibo-single-reference",
@@ -45,6 +57,42 @@
       "peak_vram_gb": 16.84,
       "run": "qualification-eb2c7449b1a04aea8c5ee9027aa45cad",
       "seconds": 31.3,
+      "status": "ok",
+      "variant": "full"
+    },
+    "fibo-edit-3|full|NVIDIA A10, 23028 MiB|fibo-three-references": {
+      "app": "fibo-edit-3",
+      "case": "fibo-three-references",
+      "error": null,
+      "gpu": "NVIDIA A10, 23028 MiB",
+      "offloaded": false,
+      "peak_vram_gb": 20.17,
+      "run": "qualification-1a934d5b3e8d4881882142bff410646a",
+      "seconds": 60.2,
+      "status": "ok",
+      "variant": "full"
+    },
+    "fibo-edit-4|full|NVIDIA A10, 23028 MiB|fibo-four-references": {
+      "app": "fibo-edit-4",
+      "case": "fibo-four-references",
+      "error": null,
+      "gpu": "NVIDIA A10, 23028 MiB",
+      "offloaded": false,
+      "peak_vram_gb": 21.57,
+      "run": "qualification-1a934d5b3e8d4881882142bff410646a",
+      "seconds": 70.1,
+      "status": "ok",
+      "variant": "full"
+    },
+    "fibo-edit-4|full|NVIDIA L40S, 49140 MiB|fibo-four-references": {
+      "app": "fibo-edit-4",
+      "case": "fibo-four-references",
+      "error": null,
+      "gpu": "NVIDIA L40S, 49140 MiB",
+      "offloaded": false,
+      "peak_vram_gb": 22.11,
+      "run": "qualification-6d5a2bb788c844ad8e41553d09f831cf",
+      "seconds": 33.1,
       "status": "ok",
       "variant": "full"
     },

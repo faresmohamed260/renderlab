@@ -39,15 +39,23 @@ image = (
     )
     .pip_install(f"comfy-api-proxy=={PROXY_VERSION}", "aiohttp", "huggingface_hub[hf-xet]")
 )
-# Freefield's pack-driven installation pattern. Pins are validated before shell use.
-for repo, revision in (custom_nodes(registry / "packs") if modal.is_local() else {}).items():
-    name = repo.rsplit("/", 1)[-1].removesuffix(".git")
-    target = f"{COMFY}/custom_nodes/{name}"
-    image = image.run_commands(
-        f"git clone {repo} {target} && git -C {target} checkout {revision}",
-        f"if [ -f {target}/requirements.txt ]; then pip install -r {target}/requirements.txt; fi",
-        "pip check",
-    )
+# The same pinned installer is used by production and isolated qualification.
+base_image = image
+
+def install_custom_nodes(base, packs):
+    from pack_runtime import custom_nodes
+    for repo, revision in custom_nodes(packs).items():
+        name = repo.rsplit("/", 1)[-1].removesuffix(".git")
+        target = f"{COMFY}/custom_nodes/{name}"
+        base = base.run_commands(
+            f"git clone {repo} {target} && git -C {target} checkout {revision}",
+            f"if [ -f {target}/requirements.txt ]; then pip install -r {target}/requirements.txt; fi",
+            "pip check",
+        )
+    return base
+
+if modal.is_local():
+    image = install_custom_nodes(base_image, registry / "packs")
 image = (
     image
     .add_local_file(str(root / "gateway.py"), "/opt/renderlab/gateway.py")
@@ -407,60 +415,6 @@ lab_image = (
               volumes={"/models": models, "/lab": lab_volume},
               min_containers=0, max_containers=1, scaledown_window=10, timeout=3*3600)
 def qualify(run_id: str, only: list[str] | None = None):
-    import json
-    sys.path.insert(0, "/opt/renderlab")
-    sys.path.insert(0, "/opt/renderlab/lab")
-    from core import Lab, in_run_order, models_for_cases
-    from pack_runtime import load_pack, inspect_pack
-    if not re.fullmatch(r"[a-z0-9-]{1,80}", run_id):
-        raise ValueError("Invalid run ID")
-    lab_volume.reload()
-    dest = Path("/lab", run_id)
-    if dest.exists():
-        raise ValueError("Run ID already exists")
-    from preparation_contract import qualification_cases
-    apps_dir = Path("/opt/renderlab/registry/apps")
-    cases = qualification_cases()
-    if only is not None:
-        if not set(only).issubset({c["id"] for c in cases}):
-            raise ValueError("Unknown qualification case")
-        cases = [c for c in cases if c["id"] in only]
-    if not cases:
-        raise ValueError("No selected cases")
-    # No implicit model downloads. Fail preflight rather than spending time on missing weights.
-    models.reload()
-    for c in cases:
-        manifest = json.loads((apps_dir / c["app"] / "app.json").read_text(encoding="utf-8"))
-        pack_name = manifest["pack"] + ("-lite" if c.get("variant") == "lite" else "")
-        pack = load_pack("/opt/renderlab/packs", pack_name)
-        if not inspect_pack(pack, "/models")["ready"]:
-            raise RuntimeError(f"Stage pack {pack_name} before qualification")
-    needed = models_for_cases(cases, apps_dir)
-    for m in needed:
-        if not (Path("/models") / m["dir"] / m["file"].rsplit("/", 1)[-1]).is_file():
-            raise RuntimeError("Missing case dependency: " + m["file"])
-    import tempfile
-    with tempfile.TemporaryDirectory() as scratch:
-        work = Path(scratch)
-        for n in ("input", "output", "user"):
-            (work / n).mkdir()
-        log = work / "comfy.log"
-        with log.open("w", encoding="utf-8") as stream:
-            proc = subprocess.Popen([sys.executable, f"{COMFY}/main.py", "--listen", "127.0.0.1", "--port", "8188",
-                "--input-directory", str(work/"input"), "--output-directory", str(work/"output"),
-                "--user-directory", str(work/"user")], cwd=COMFY, stdout=stream, stderr=subprocess.STDOUT)
-            try:
-                wait_http("http://127.0.0.1:8188/system_stats", proc)
-                lab = Lab("http://127.0.0.1:8188", work/"input", work/"output", dest,
-                    apps_dir=apps_dir, assets_dir=Path("/opt/renderlab/registry/models"),
-                    on_case_done=lab_volume.commit, comfy_pid=proc.pid, comfy_log=log)
-                results = lab.run_all(in_run_order(cases))
-                lab_volume.commit()
-                return results
-            finally:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
+    sys.path.insert(0,"/opt/renderlab/lab")
+    from qualification import run_qualification
+    return run_qualification(run_id,only,models,lab_volume)

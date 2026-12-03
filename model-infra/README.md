@@ -72,3 +72,12 @@ Operator-only, synthetic fixtures. Run from repository root; no automatic retrie
 ## Durable output recovery and quarantine
 
 Use native history recover with the original owner and action key. If a successful job has committed recovery evidence, the CPU history service restores and verifies the exact bytes from active or quarantined scratch without waking the GPU; it does not regenerate. If evidence is unavailable or inconsistent, preserve the existing run. Legacy jobs without evidence use the prior recovery path. Offline recovery is limited to 256 MiB per output and 512 MiB total. Unknown submissions or ambiguous outputs are quarantined on replacement when safe to relocate; new epochs do not reuse those files. Inspect with python model-infra/inspect_scratch.py while idle. Review-only quarantines retain all evidence and are not automatically deleted. Fully attributable quarantines become reclaimable on the next GPU lifecycle when every claim and exact output hash matches verified archive acknowledgments. No manual purge or new action key for ambiguous work. To qualify the aged recovery path use python -m modal run --env main model-infra/qualify_media.py --aged-offline (isolated synthetic real R2, simulated seven-day age, no provider outage).
+
+## Section 2 operator qualification
+
+RenderLab is a non-commercial personal portfolio and research project. The installed FIBO weights are CC BY-NC 4.0; commercial use requires a separate Bria agreement. The BiRefNet model is MIT. Retain upstream attribution.
+
+- python -m modal run --env main model-infra/qualify_custom_node.py --execute : isolated pinned CPU custom-node install and execution.
+- python -m modal run --env main model-infra/qualify_gated_download.py --execute : isolated authenticated pinned 336 MB download, no production weights changed. Requires authorized access and renderlab-huggingface secret containing HF_TOKEN. Never commit tokens. Set RENDERLAB_ENABLE_HF=1 when deploying model-infra/modal_app.py to attach this secret only to the operator model management functions.
+- python -m modal run --env main model-infra/qualify_gpu_tier.py --execute : isolated L40S qualification, paid GPU. The default production GPU remains A10G.
+- python model-infra/qualify_fibo_extended.py --execute : synthetic managed three/four-reference and inspiration qualification, paid GPU and Gemini requests. All three passed. No Lite variant is exposed until real compatible smaller weights are qualified.
