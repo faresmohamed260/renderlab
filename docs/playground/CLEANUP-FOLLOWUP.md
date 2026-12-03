@@ -1,5 +1,12 @@
 # Post-P6 follow-up cleanup and image qualification
 
+[Dashboard](../../docs/README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../../docs/visuals/README.md)
+
+**🟢 Verified:** 98 regression tests at 420e5ea, representative 5/5 per FIBO variant, mask drawing, browser acknowledgment and isolated Modal scratch relocation. 🟠 Real provider/host failure and production worker relocation unverified. [Visual checkpoint](../visuals/qualification-status.svg).
+
+**Sections:** [Completed cleanup](#completed-cleanup) · [Live cloud scratch quarantine](#live-cloud-scratch-quarantine) · [Real Full masked and two-reference runs](#real-full-masked-and-two-reference-runs) · [Remaining qualification](#remaining-qualification) · [Final Full/Lite graph coverage](#final-fulllite-graph-coverage)
+
+
 Date: 2026-12-03 (Africa/Cairo). Scope remains Modal-only, internal playground, non-commercial personal research. Automatic startup after WANDA reboot remains explicitly excluded. No new database, inference provider, model download, local GPU or product account frontend.
 
 ## Completed cleanup

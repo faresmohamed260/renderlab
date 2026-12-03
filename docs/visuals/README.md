@@ -1,61 +1,58 @@
-# RenderLab visual reference
+# RenderLab visual library
 
-Editable, version-controlled SVG source files. Open this page on GitHub or open an SVG directly in a browser. These are documentation assets, not executable UI. All diagrams describe the state and plan recorded in the living handoff.
+[Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Maintenance rules](../DOCUMENTATION.md)
 
-## System overview — current implementation and planned playground
+## Navigate visuals
 
-![RenderLab system overview](system-overview.svg)
+| Illustration | Status | Open |
+|---|---|---|
+| System overview | 🟢 Current architecture | [SVG](system-overview.svg) |
+| Managed inference lifecycle | 🟢 Current architecture | [SVG](inference-lifecycle.svg) |
+| FIBO model architecture | 🟢 Current architecture | [SVG](fibo-architecture.svg) |
+| Playground architecture | 🟢 Implemented in image scope | [SVG](playground-architecture.svg) |
+| Original playground wireframe | ⚪ Historical concept | [SVG](playground-wireframe.svg) |
+| Freefield batch submission | 🟢 Audited upstream | [SVG](freefield-batch-flow.svg) · [Audit](../architecture/BATCH.md) |
+| Generic batch architecture | 🔵 Planned | [SVG](batch-architecture.svg) · [Design](../architecture/BATCH.md) |
+| Full/Lite and repository status | 🟢 Historical checkpoint 420e5ea | [SVG](qualification-status.svg) · [Evidence](../playground/CLEANUP-FOLLOWUP.md) |
 
-## Internal infrastructure — inference lifecycle
+## Current architecture
 
-![Managed inference lifecycle](inference-lifecycle.svg)
+[![System overview](system-overview.svg)](system-overview.svg)
 
-## FIBO — model architecture
+[![Inference lifecycle](inference-lifecycle.svg)](inference-lifecycle.svg)
 
-![Current FIBO architecture](fibo-architecture.svg)
+[![FIBO architecture](fibo-architecture.svg)](fibo-architecture.svg)
 
-## Playground — proposed architecture
+[![Playground architecture](playground-architecture.svg)](playground-architecture.svg)
 
-![Playground architecture](playground-architecture.svg)
+## Planned batch architecture and comparison
 
-## Playground — proposed functional wireframe
+[![Freefield browser batching](freefield-batch-flow.svg)](../architecture/BATCH.md)
 
-![Three-pane playground wireframe](playground-wireframe.svg)
+[![RenderLab proposed batch orchestration](batch-architecture.svg)](../architecture/BATCH.md)
 
-The FIBO illustration closely recreates the supplied chat reference (green outlines, centered labels, rounded containers, and simple connectors), with the current Full/Lite status noted. The system and lifecycle illustrations use the same visual language, with details based on the current architecture. The playground diagrams preserve the original chat layout. These are editable recreations, not exact exports of the chat renderer. The playground remains a proposal, not a deployed UI.
+## Qualification checkpoint
 
-## Maintenance
+[![Full and Lite graph coverage and repository snapshot](qualification-status.svg)](../playground/CLEANUP-FOLLOWUP.md)
 
-Save new architecture illustrations, internal infrastructure diagrams and UI wireframes here as editable SVG (or retain other original editable source formats where appropriate). Link them from this index and HANDOFF.md. Preserve the chat illustration's composition, typography, colors and hierarchy when saving it. Reuse original SVG source when available; otherwise recreate faithfully and disclose any differences. Keep the existing visual style rather than substituting dense technical cards. Revise affected diagrams together with architecture/design decisions. Clearly identify planned vs implemented components. Keep credentials, private data and generated customer media out of documentation assets. Retain git history rather than accumulating obsolete duplicate diagrams.
+The 98/98 tests and repository clean/synchronized indicators belong to the historical 420e5ea checkpoint, not a live status claim. Representative graph execution, not exhaustive GPU settings.
 
-## Playground — actual P2 shell
+## Actual playground screenshots
 
-![Implemented P2 local shell](playground-shell-p2.png)
+Historical browser captures, not proposals or live screenshots. Synthetic inputs or masked private metadata only.
 
-Actual browser screenshot, not a proposal. Inputs and inference remain pending P3/P4; this is not final product design.
+| Phase | Open |
+|---|---|
+| P2 shell | [Screenshot](playground-shell-p2.png) |
+| P3 generate / edit | [Generate](playground-p3-generate.png) · [Edit](playground-p3-edit.png) |
+| P4 archived result | [Screenshot](playground-p4-result.png) |
+| P5 history | [Screenshot](playground-p5-history.png) |
+| Mask painter | [Screenshot](playground-mask-painter.png) |
 
-## Playground — actual P3 model interfaces
+![Implemented mask drawing](playground-mask-painter.png)
 
-![FIBO generation form](playground-p3-generate.png)
+## Maintenance and provenance
 
-![FIBO ordered references](playground-p3-edit.png)
+Editable SVGs are original sources where available or faithful reconstructions of chat figures; they are not exact exports of the chat renderer. The batch architecture and qualification status cards were reconstructed from the owner's supplied screenshot references, preserving layout, color, typography and meaning with explicit status/snapshot captions. The Freefield diagram recreates the preceding chat comparison. The system and playground architecture illustrations retain their layouts with updated implementation labels. The [original wireframe](playground-wireframe.svg) remains a dated concept, not the current UI.
 
-Browser screenshots using synthetic test inputs. Validation is functional; GPU execution is still pending P4.
-
-## Playground — actual P4 verified result
-
-![Actual archived result after reattachment](playground-p4-result.png)
-
-Synthetic BiRefNet output, verified by the managed archive; screenshot captured on reattachment. Form resets independently on page refresh. No actual preview frame is claimed.
-
-## Playground — actual P5 history screen
-
-![History screen with private media and metadata masked](playground-p5-history.png)
-
-Actual browser screenshot; private reference and output media, filenames and run metadata masked.
-
-## Playground — implemented mask painter
-
-![Actual source-image mask painter with synthetic input](playground-mask-painter.png)
-
-Captured from the local browser qualification. White-on-black PNG mask is exported at original image dimensions; the red overlay is preview-only. No private media. Not final product UI.
+Update the index and affected current diagrams at every relevant project turn; link from HANDOFF.md. Keep historical snapshots dated and labeled. See [documentation rules](../DOCUMENTATION.md). Never save credentials or private media.

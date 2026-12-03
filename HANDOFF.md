@@ -1,4 +1,29 @@
 # RenderLab — living handoff
+[**Dashboard**](docs/README.md) · [Visual library](docs/visuals/README.md) · [Documentation rules](docs/DOCUMENTATION.md) · [Next: batch architecture](docs/architecture/BATCH.md)
+
+## Resume here — latest checkpoint
+
+| Area | Status |
+|---|---|
+| Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
+| FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
+| Mask drawing | 🟢 App-owned, optional mask is a normal model input |
+| Generic batch infrastructure | 🔵 Planned; Freefield audit complete |
+| Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
+| Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
+
+**Exact next action:** finalize the model-agnostic batch execution/persistence and safety contract, then implement after owner instruction. Reuse Freefield's independent jobs, not its browser-side loop. Registry opt-in per mode; initial count 1–4; persistent parent/child identity; bounded seeds; existing single GPU/CPU writer and managed archive. No batch runtime code or video/audio work has started.
+
+[![Planned generic batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH.md)
+
+**Latest turn:** owner requested a visual documentation pass and mandatory updates every project turn, even read-only. Repository-wide navigation/status/provenance refresh, three new editable diagrams, current architecture label reconciliation, pinned Freefield audit and historical qualification snapshot. No runtime, deployment, model or GPU changes. Prior qualification results are historical; runtime not rechecked during documentation-only pass. Read the linked technical record before changing execution behavior.
+
+## Navigate the handoff
+
+[Decisions and scope](#owner-decisions-and-roadmap) · [Current state](#current-state) · [Access](#current-access) · [Historical playground plan](#historical-internal-playground-plan) · [Source map](#source-map) · [Continuity](#continuity-rule) · [Visuals](#visual-references) · [Latest image qualification](#follow-up-cleanup-and-qualification--2026-12-03) · [Batch audit checkpoint](#batch-audit-and-documentation-checkpoint--2026-12-03)
+
+The sections below retain historical phase evidence. Latest checkpoints supersede older descriptions and next-action notes.
+
 
 Updated: 2026-12-03 (Africa/Cairo).
 Current branch: main; verify actual HEAD, remote and live state. Historical baseline 391e38dd4f5fac6d60613e90928813f0725c9e36, CI run 47096208217 passed; newer commits and evidence below supersede that baseline. Both Modal apps deployed. Do not infer active-container state from earlier observations.
@@ -33,7 +58,7 @@ Internal graphical playground http://127.0.0.1:3300 and trusted programmatic API
 - Trusted HTTP requires Modal-Key/Modal-Secret and gateway bearer Authorization. GPU API supports submission, lookup, cancellation, SSE. TS RenderLabRunner is an adapter; never bypass managed archive/claim lifecycle for playground.
 - Secret names only: renderlab-inference-auth, renderlab-gemini, renderlab-r2, renderlab-history-edge, renderlab-huggingface (HF_TOKEN). No secret values in git, logs, browser or chat.
 
-## Next: internal playground plan
+## Historical internal playground plan
 
 Purpose: use all registered models without writing test scripts, and qualify future models through the same interface. This is an internal development/test tool, not the final RenderLab product. Registry-driven UI, generic components, model-specific preprocessing backend-owned. No independent inference backend or new database.
 
@@ -93,15 +118,15 @@ After playground: video/audio model integration and additional image models as a
 
 ## Continuity rule
 
-Before ending each substantive project turn, update this handoff with changed decisions, current status, code/deploy references, observed failures and exact next action. Read-only turns with no state change need no edit. Keep detailed evidence in linked technical docs rather than copying logs. Commit handoff with relevant code changes and push per existing authorized workflow. For incomplete work record dirty files, last verified state and next safe step. Never mark pending work complete or rely on chat memory alone. The canonical path stays HANDOFF.md in the repository root; no need for the owner to request updates each time.
+Before ending every RenderLab project turn, including read-only audits, planning and progress checks, update this handoff with changed decisions or no-change checkpoint, current status, code/deploy references, observed failures and exact next action. Update affected dashboard, docs and illustrations. Follow [documentation rules](docs/DOCUMENTATION.md). Keep detailed evidence in linked technical docs rather than copying logs. Commit handoff with relevant code changes and push per existing authorized workflow. For incomplete work record dirty files, last verified state and next safe step. Never mark pending work complete or rely on chat memory alone. The canonical path stays HANDOFF.md in the repository root; no need for the owner to request updates each time.
 
 ## Visual references
 
 [Visual artifact index](docs/visuals/README.md) contains version-controlled editable source diagrams:
-- [System overview](docs/visuals/system-overview.svg) — deployed infrastructure and planned playground.
+- [System overview](docs/visuals/system-overview.svg) — deployed infrastructure and implemented local playground.
 - [Inference lifecycle](docs/visuals/inference-lifecycle.svg) — current internal managed run, archival and recovery path.
 - [FIBO architecture](docs/visuals/fibo-architecture.svg) — faithful recreation of the green-outlined chat illustration, updated Full/Lite caption.
-- [Playground architecture](docs/visuals/playground-architecture.svg) — proposed local UI and trusted adapter.
+- [Playground architecture](docs/visuals/playground-architecture.svg) — implemented local UI and trusted adapter.
 - [Playground wireframe](docs/visuals/playground-wireframe.svg) — proposed three-pane layout, recreated from the planning illustration.
 
 Owner requested that visual artifacts from project conversations be retained in the repo. Save new diagrams and wireframes under docs/visuals, update the index and affected assets with architectural/design changes, and commit them with the handoff. These are editable documentation references; P1 was the next implementation step at that documentation turn. No application or cloud changes were made in this documentation turn.
@@ -182,4 +207,12 @@ Original owner FIBO Lite action a0621e5d-fd3d-4a5a-a5f8-c65f47513fa6 / run 20261
 - Full A10G configured managed path: masked 1-ref and 2-ref actual runs 30.3/43.0 GPU seconds, original/output SHA-256, mask pixel evidence, verified deletion tombstones. No user media modified. Both variants validate boundary steps/seeds/dimensions and 1–4 refs offline; not exhaustive GPU parameter testing.
 - Live isolated Modal scratch volume: actual production ScratchBatch relocation, injected exception after commit, fresh worker resume and third fresh mount byte/manifest verification. Ambiguous reservation retained, new epoch isolated. No production volume mount or GPU, no real outage/physical host failure. Script model-infra/qualify_scratch_volume.py --execute requires Python 3.12 and Modal. Initial version mismatch failed before executing; corrected pass.
 - Runtime loopback http://127.0.0.1:3300, hidden cleanup3-server.* logs/PID. No automatic reboot startup. No new cloud deployment or weights. Preserve exclusions and single writer.
-- Completed Full 3/4-reference qualification: exact synthetic runs 20261203-173958609-3330 (44.2 GPU s) and 20261203-174349222-14c6 (44.6 GPU s), all original and output bytes verified, guarded deletion passed; real preview on 4-ref. [Evidence](docs/playground/cleanup-full-multiref-results.json). Both FIBO variants now have representative 5/5 workflow graph execution coverage on the configured A10G tier (lab or archive-verified managed path). Separate registry/lab/managed-workflows.json records verified managed evidence without fabricating device telemetry; catalog shows 1/1 generate and 4/4 edit each. No active qualification job remains. Actual physical host failure/provider outage and production GPU-worker replacement remain unverified external/production limitations; exhaustive parameters/tiers are not claimed. Next: plan video/audio model integration when owner instructs; no new model integration started.
+- Completed Full 3/4-reference qualification: exact synthetic runs 20261203-173958609-3330 (44.2 GPU s) and 20261203-174349222-14c6 (44.6 GPU s), all original and output bytes verified, guarded deletion passed; real preview on 4-ref. [Evidence](docs/playground/cleanup-full-multiref-results.json). Both FIBO variants now have representative 5/5 workflow graph execution coverage on the configured A10G tier (lab or archive-verified managed path). Separate registry/lab/managed-workflows.json records verified managed evidence without fabricating device telemetry; catalog shows 1/1 generate and 4/4 edit each. No active qualification job remains. Actual physical host failure/provider outage and production GPU-worker replacement remain unverified external/production limitations; exhaustive parameters/tiers are not claimed. Historical next action before batch request: plan video/audio. Superseded by the batch audit checkpoint below.
+
+## Batch audit and documentation checkpoint — 2026-12-03
+
+- Owner confirmed batch generation must be model-agnostic infrastructure; modes opt in, playground exposes capability. FIBO generate/edit are first planned consumers, not hardcoded infrastructure dependencies. Mask painter remains app-owned.
+- [Freefield audit and proposed architecture](docs/architecture/BATCH.md): pinned upstream b9540bc7 matches upstream main at audit; Freefield uses browser 1–4 independent submissions, random seeds and per-run history. Reuse existing runner/history rather than adding another engine. Parent record, child keys, recovery/cancel/delete semantics remain design work. No runtime implementation.
+- [Dashboard](docs/README.md), [documentation standard](docs/DOCUMENTATION.md) and [visual library](docs/visuals/README.md) are the new navigation surfaces. [Freefield flow](docs/visuals/freefield-batch-flow.svg), [planned RenderLab batch](docs/visuals/batch-architecture.svg) and [qualification snapshot](docs/visuals/qualification-status.svg) are editable reconstructions; status snapshot refers to 420e5ea, not the current live Git state. Old phase records retained.
+- Every RenderLab project turn must record a handoff checkpoint, including read-only work. Update affected docs and illustration source. Use meaningful color and text labels, clear links and concise summaries. No runtime verification or GPU jobs during docs pass. Documentation check: 20 Markdown pages, 270 internal links and eight editable SVGs parsed, zero errors; git diff --check passed. Reproducible validator: python tools/check_docs.py.
+- Next: finalize the file-level generic batch contract, shared input persistence, seed bounds, commit-before-submit, cancellation, mixed-state recovery and guarded deletion. Do not replay ambiguous children. Then implement on owner instruction. Video/audio remains deferred until batch work.

@@ -1,5 +1,12 @@
 # Image-scope cleanup — 2026-12-03
 
+[Dashboard](../../docs/README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../../docs/visuals/README.md)
+
+**🟢 Closed within scope:** subsequent follow-up completed browser timing, history optimization, mask drawing and isolated live scratch relocation. [Current evidence](CLEANUP-FOLLOWUP.md). Boot persistence excluded.
+
+**Sections:** [Closed](#closed) · [Current state](#current-state) · [Next](#next)
+
+
 Owner explicitly excluded automatic playground startup after WANDA reboot. Do not configure it. A normal manual restart of the existing process after building the updated frontend is not a boot-startup change.
 
 ## Closed

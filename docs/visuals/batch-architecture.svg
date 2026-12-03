@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 674" width="736" height="674" role="img" aria-labelledby="title desc">
+<title id="title">Recommended RenderLab batch architecture (planned)</title>
+<desc id="desc">One client request, persistent generic batch parent, four independent child jobs with distinct seeds, existing single GPU runner and managed archive. Proposed, not implemented.</desc>
+<rect x=".5" y=".5" width="735" height="673" rx="16" fill="#333333" stroke="#4a4a4a"/>
+<g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle" fill="#f5f5f5">
+<g fill="none" stroke="#a1a1a1" stroke-width="1.8"><path d="M368 98V143 M368 288V323H113V355 M283 323V355 M452 323V355 M622 323V355 M113 429V467 M283 429V467 M452 429V467 M622 429V467 M368 540V574"/></g>
+<rect x="203" y="27" width="330" height="70" rx="16" fill="#393d40" stroke="#718096" stroke-width="2"/>
+<text x="368" y="71" font-size="24">Any client application</text>
+<text x="389" y="126" font-size="18" text-anchor="start" fill="#bdbdbd">One request</text>
+<rect x="27" y="143" width="682" height="397" rx="20" fill="none" stroke="#718096" stroke-width="2" stroke-dasharray="8 8"/>
+<text x="368" y="176" font-size="21" fill="#bdbdbd">RenderLab infrastructure</text>
+<rect x="151" y="201" width="434" height="86" rx="15" fill="#393d40" stroke="#718096" stroke-width="2"/>
+<text x="368" y="236" font-size="24">Generic batch orchestrator</text><text x="368" y="265" font-size="21" fill="#bdbdbd">Persistent parent record</text>
+<g fill="#393d40" stroke="#718096" stroke-width="2"><rect x="39" y="355" width="149" height="73" rx="13"/><rect x="209" y="355" width="149" height="73" rx="13"/><rect x="379" y="355" width="149" height="73" rx="13"/><rect x="549" y="355" width="149" height="73" rx="13"/><rect x="39" y="467" width="659" height="57" rx="14"/></g>
+<g font-size="20"><text x="113" y="383">Child 1</text><text x="283" y="383">Child 2</text><text x="452" y="383">Child 3</text><text x="622" y="383">Child 4</text></g>
+<g font-size="18" fill="#bdbdbd"><text x="113" y="409">Unique seed</text><text x="283" y="409">Unique seed</text><text x="452" y="409">Unique seed</text><text x="622" y="409">Unique seed</text></g>
+<text x="368" y="502" font-size="21">Existing managed runner · Modal GPU</text>
+<rect x="151" y="574" width="434" height="73" rx="16" fill="#303d35" stroke="#26976b" stroke-width="2"/>
+<text x="368" y="603" font-size="21">Existing history + R2 archive</text><text x="368" y="628" font-size="18" fill="#bdbdbd">Batch and individual results</text>
+<text x="18" y="666" text-anchor="start" font-size="11" fill="#bdbdbd">PLANNED · Single GPU worker · Independent managed jobs, not parallel GPU workers</text>
+</g></svg>

@@ -1,6 +1,13 @@
 # RenderLab internal playground
 
-P4 managed inference, registry-driven forms and offline validation. Next.js 16.5.0, React 19.2.0, Astryx core/theme/CLI 0.7.17, StyleX 0.19.0, Tailwind 4.3.5. Exact versions are pinned in package.json and package-lock.json. Astryx precompiled CSS, neutral theme and token bridge follow the installed core README's Next.js + Tailwind instructions. No separate StyleX compilation.
+[Dashboard](../../docs/README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../../docs/visuals/README.md)
+
+**🟢 Current: P1–P6 and follow-up cleanup implemented.** [Open local playground](http://127.0.0.1:3300) when running; loopback only, no reboot startup. [Phase index](../../docs/playground/README.md) · [Latest results](../../docs/playground/CLEANUP-FOLLOWUP.md) · [Planned batch](../../docs/architecture/BATCH.md). Earlier phase notes are historical.
+
+**Sections:** [Local use](#local-use) · [Trusted diagnostics](#trusted-diagnostics) · [Verification (P2)](#verification-p2) · [P3 forms and offline validation](#p3-forms-and-offline-validation) · [P4 lifecycle](#p4-lifecycle) · [P5 history and diagnostics](#p5-history-and-diagnostics) · [P6 qualification](#p6-qualification) · [Post-P6 cleanup](#post-p6-cleanup) · [Follow-up cleanup](#follow-up-cleanup)
+
+
+P1–P6 managed inference, registry-driven forms, history, diagnostics and offline validation. Next.js 16.5.0, React 19.2.0, Astryx core/theme/CLI 0.7.17, StyleX 0.19.0, Tailwind 4.3.5. Exact versions are pinned in package.json and package-lock.json. Astryx precompiled CSS, neutral theme and token bridge follow the installed core README's Next.js + Tailwind instructions. No separate StyleX compilation.
 
 ## Local use
 
@@ -10,13 +17,13 @@ On WANDA, from this directory:
     npm run build
     npm start
 
-Open http://127.0.0.1:3300. The production process binds IPv4 loopback only. npm run dev uses the same address/port. Do not expose the playground on LAN, via reverse proxy or public deployment without a separately approved access boundary. On 2026-12-03 the production shell was launched as a hidden local Node process; logs and PID are in B:\homelab\renderlab-inference\p2-server.*. It is not a boot-persistent service. Do not stop an unrelated process if the port is occupied.
+Open http://127.0.0.1:3300. The production process binds IPv4 loopback only. npm run dev uses the same address/port. Do not expose the playground on LAN, via reverse proxy or public deployment without a separately approved access boundary. On 2026-12-03 the production shell was launched as a hidden local Node process; logs and PID are in B:\homelab\renderlab-inference\cleanup3-server.*. It is not a boot-persistent service. Do not stop an unrelated process if the port is occupied.
 
 ## Trusted diagnostics
 
-GET /api/diagnostics runs tools/modal_diagnostics.py through a bounded server-only child process, using the existing authenticated WANDA Modal Python SDK profile. No secrets are copied into the app, client bundle or browser. Only safe handle resolution and committed volume checkpoint sizes are returned; no GPU calls. Fixed loopback Host and Origin checks reject foreign origins. Python must be on PATH (or set RENDERLAB_PYTHON server-side) with the authenticated Modal SDK available. Native inspect_models RPC is not yet verified; direct committed volume list succeeds. Handle hydration does not prove the functions are responsive. CPU diagnostics latency/failure is explicitly displayed, not a fake connected indicator. No arbitrary command execution or browser-selected backend URLs.
+GET /api/diagnostics runs tools/modal_diagnostics.py through a bounded server-only child process, using the existing authenticated WANDA Modal Python SDK profile. No secrets are copied into the app, client bundle or browser. Only safe handle resolution and committed volume checkpoint sizes are returned; no GPU calls. Fixed loopback Host and Origin checks reject foreign origins. Python must be on PATH (or set RENDERLAB_PYTHON server-side) with the authenticated Modal SDK available. Representative native inspect_models RPC and direct committed volume size checks passed in prior qualification. Handle hydration does not prove the functions are responsive. CPU diagnostics latency/failure is explicitly displayed, not a fake connected indicator. No arbitrary command execution or browser-selected backend URLs.
 
-P3 complete: model-facing catalog and dynamic Astryx controls; P4: implement managed submit, progress, preview, cancel, recovery. P5: history/media/diagnostics. Disabled Generate is intentional; no inference action exists in P2.
+P3–P6 are implemented. Generate requires validation and no active action. For historical P2 evidence see the section below.
 
 ## Verification (P2)
 

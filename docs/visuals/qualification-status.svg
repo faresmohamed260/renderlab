@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 630" width="736" height="630" role="img" aria-labelledby="title desc">
+<title id="title">FIBO Full/Lite qualification and repository status snapshot</title><desc id="desc">Historical verified checkpoint at commit 420e5ea on 2026-12-03: five workflows per variant, 98 regression tests, successful build, clean synchronized repository. Not live status.</desc>
+<defs><g id="check"><circle r="6.5" fill="#19b86a"/><path d="M-3 0l2 2 4-5" fill="none" stroke="#193d2c" stroke-width="1.5"/></g></defs>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#f5f5f5">
+<rect x=".5" y=".5" width="735" height="369" rx="15" fill="#333" stroke="#4a4a4a"/>
+<g font-size="13" fill="#bdbdbd"><text x="16" y="30">Full · BF16</text><text x="373" y="30">Lite · INT8</text></g>
+<g font-size="36" font-weight="600" fill="#19b86a"><text x="16" y="78">5/5</text><text x="373" y="78">5/5</text></g>
+<path d="M16 101H361 M373 101H719" stroke="#26976b" stroke-width="2"/>
+<path d="M16 122H719 M16 176H719 M16 212H719 M16 248H719 M16 284H719 M16 320H719" stroke="#494949" stroke-width="1"/>
+<g font-size="13" font-weight="600"><text x="16" y="165">Workflow</text><text x="476" y="165">Full</text><text x="616" y="165">Lite</text></g>
+<g font-size="13"><text x="16" y="199">Generate</text><text x="16" y="235">Edit — 1 reference</text><text x="16" y="271">Edit — 2 references</text><text x="16" y="307">Edit — 3 references</text><text x="16" y="343">Edit — 4 references</text></g>
+<g><use href="#check" x="483" y="194"/><use href="#check" x="623" y="194"/><use href="#check" x="483" y="230"/><use href="#check" x="623" y="230"/><use href="#check" x="483" y="266"/><use href="#check" x="623" y="266"/><use href="#check" x="483" y="302"/><use href="#check" x="623" y="302"/><use href="#check" x="483" y="338"/><use href="#check" x="623" y="338"/></g>
+<text x="0" y="403" font-size="21" font-weight="600">Repository status</text>
+<rect x=".5" y="419" width="735" height="190" rx="15" fill="#333" stroke="#4a4a4a"/>
+<g font-size="13" fill="#bdbdbd"><text x="16" y="446">Regression tests</text><text x="16" y="476">Production build</text><text x="16" y="506">Working tree</text><text x="16" y="536">GitHub synchronization</text></g>
+<g font-size="13" fill="#19b86a" text-anchor="end"><text x="719" y="446">98/98 passed</text><text x="719" y="476">Passed</text><text x="719" y="506">Clean</text><text x="719" y="536">Up to date</text></g>
+<path d="M16 550H719" stroke="#494949"/>
+<text x="16" y="575" font-size="13">Qualification commit: 420e5ea</text>
+<text x="16" y="596" font-size="12" fill="#bdbdbd">Updated handoff · Detailed qualification evidence (see linked documentation)</text>
+<text x="16" y="624" font-size="11" fill="#bdbdbd">Historical snapshot · 2026-12-03 · Representative workflows, not exhaustive parameters or live Git status</text>
+</g></svg>

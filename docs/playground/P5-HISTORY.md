@@ -1,5 +1,10 @@
 # P5 — history and diagnostics
 
+[Dashboard](../../docs/README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../../docs/visuals/README.md)
+
+**🟢 Implemented:** follow-up increased bounded history reads to 12 concurrent workers and added original reference SHA-256/size for new runs. [Latest evidence](CLEANUP-FOLLOWUP.md). Original P5 descriptions below are historical.
+
+
 The local Next.js playground now provides History without creating another history database or writer. The trusted Python bridge reads committed Modal volume metadata, filters by the configured playground owner, and returns projected fields only. List requests scan at most 40 metadata entries per page, at most 20 owned runs, using five concurrent read workers. Refresh restarts pagination; a moving archive can shift scan offsets. No inference/GPU endpoint is called for list or detail.
 
 Routes:

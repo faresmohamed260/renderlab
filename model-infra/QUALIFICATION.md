@@ -1,5 +1,12 @@
 # Inference qualification — 2026-12-02
 
+[Dashboard](../docs/README.md) · [Handoff](../HANDOFF.md) · [Visual library](../docs/visuals/README.md)
+
+**🟢 Evidence log:** image-scope representative qualification is complete; actual provider outage, physical host loss and production GPU-worker replacement remain unverified. [Latest cleanup and qualification](../docs/playground/CLEANUP-FOLLOWUP.md). Entries below are chronological snapshots, not current status.
+
+**Sections:** [Follow-up: edge authentication and durable completion receipts](#follow-up-edge-authentication-and-durable-completion-receipts) · [Follow-up: native unattended holds and durable duplicate protection](#follow-up-native-unattended-holds-and-durable-duplicate-protection) · [Follow-up: FIBO 2.0 model integration](#follow-up-fibo-20-model-integration) · [Gemini cloud qualification (2026-12-02)](#gemini-cloud-qualification-2026-12-02) · [Freefield registry qualification (2026-12-02)](#freefield-registry-qualification-2026-12-02) · [Freefield operational adaptations (2026-12-02)](#freefield-operational-adaptations-2026-12-02) · [RenderLab consolidation (2026-12-02)](#renderlab-consolidation-2026-12-02) · [Compatibility endpoint retirement (2026-12-02)](#compatibility-endpoint-retirement-2026-12-02) · [Private R2 lifecycle qualification (2026-12-03)](#private-r2-lifecycle-qualification-2026-12-03) · [Live workflow-to-R2 qualification (2026-12-03)](#live-workflow-to-r2-qualification-2026-12-03) · [Durable CPU history service (2026-12-03)](#durable-cpu-history-service-2026-12-03) · [Managed scratch-batch lifecycle (2026-12-03)](#managed-scratch-batch-lifecycle-2026-12-03) · [BiRefNet onboarding (2026-12-03)](#birefnet-onboarding-2026-12-03) · [BiRefNet follow-up closure (2026-12-03)](#birefnet-follow-up-closure-2026-12-03) · [Reliability closure qualification (2026-12-03)](#reliability-closure-qualification-2026-12-03) · [Durable recovery and quarantine follow-up (2026-12-03)](#durable-recovery-and-quarantine-follow-up-2026-12-03) · [Section 2 model infrastructure qualification (2026-12-03)](#section-2-model-infrastructure-qualification-2026-12-03) · [Full/Lite qualification (2026-12-03)](#fulllite-qualification-2026-12-03) · [Live isolated scratch volume follow-up (2026-12-03)](#live-isolated-scratch-volume-follow-up-2026-12-03)
+
+
 Observed on Modal A10G, single GPU container, ComfyUI pinned e3bee7f, proxy 0.1.6.
 
 | Check | Observed result |

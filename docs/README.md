@@ -1,0 +1,60 @@
+# RenderLab project dashboard
+
+[Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
+
+> **Next:** generic managed batching using the audited Freefield pattern. The architecture is agreed in principle; no batch code is implemented.
+
+## At a glance
+
+| Area | Status | Open |
+|---|---|---|
+| Image inference, claims, receipts and recovery | 🟢 Verified within scope | [Architecture](../model-infra/README.md) |
+| FIBO Full / Lite | 🟢 5/5 + 5/5 representative graphs | [Results](playground/CLEANUP-FOLLOWUP.md) |
+| BiRefNet | 🟢 Full qualified | [Registry](../workflow-registry/README.md#birefnet-background-removal) |
+| Playground and mask drawing | 🟢 Implemented | [Usage](../apps/playground/README.md) · [Screenshot](visuals/playground-mask-painter.png) |
+| Browser submission | 🟢 3.5 s acknowledgment (one measured run) | [Evidence](playground/cleanup-browser-results.json) |
+| History loading | 🟢 Improved (9.4 → 7.1 s, one comparison) | [Evidence](playground/CLEANUP-FOLLOWUP.md#completed-cleanup) |
+| Isolated Modal scratch relocation | 🟢 Qualified | [Evidence](playground/CLEANUP-FOLLOWUP.md#live-cloud-scratch-quarantine) |
+| Physical host loss / actual provider outage / production worker relocation | 🟠 Unverified | [Limits](playground/CLEANUP-FOLLOWUP.md#remaining-qualification) |
+| Generic batch generation | 🔵 Planned | [Design and audit](architecture/BATCH.md) |
+| Automatic reboot startup | ⚪ Excluded | [Owner decisions](../HANDOFF.md#owner-decisions-and-roadmap) |
+
+## Visual overview
+
+[![System architecture](visuals/system-overview.svg)](visuals/system-overview.svg)
+
+[Inference lifecycle](visuals/inference-lifecycle.svg) · [FIBO architecture](visuals/fibo-architecture.svg) · [Playground architecture](visuals/playground-architecture.svg)
+
+[![Planned batch architecture](visuals/batch-architecture.svg)](architecture/BATCH.md)
+
+Blue-gray dashed boundary = proposed batch orchestration. Existing runner and archive remain unchanged in principle. No parallel GPU workers.
+
+## Qualification
+
+[![Qualification checkpoint](visuals/qualification-status.svg)](playground/CLEANUP-FOLLOWUP.md)
+
+Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/commit/420e5ea), 2026-12-03. Not live Git or test status.
+
+## Roadmap
+
+| Stage | State | Detail |
+|---|---|---|
+| Image infrastructure | 🟢 Complete within tested scope | [Qualification record](../model-infra/QUALIFICATION.md) |
+| Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
+| Generic batch execution | 🔵 Next | [Freefield comparison](architecture/BATCH.md) |
+| Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
+| Final product UI and product authentication | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
+
+## Find anything
+
+| Need | Document |
+|---|---|
+| Resume the project | [HANDOFF.md](../HANDOFF.md) — authoritative state and next action |
+| Operator commands / cloud services | [Infrastructure guide](../model-infra/README.md) |
+| Models, contracts and packs | [Registry guide](../workflow-registry/README.md) · [Full/Lite](../workflow-registry/lite/README.md) |
+| Playground setup / routes | [App guide](../apps/playground/README.md) · [Phase index](playground/README.md) |
+| Raw qualification evidence | [Infrastructure evidence](../model-infra/QUALIFICATION.md) · [Managed workflow evidence](../workflow-registry/lab/managed-workflows.json) |
+| Diagrams / screenshots | [Visual library](visuals/README.md) |
+| Maintain these docs | [Documentation rules](DOCUMENTATION.md) |
+
+Legend: 🟢 implemented/verified in stated scope · 🟠 limitation/unverified · 🔵 planned · ⚪ excluded. Text labels accompany colors.

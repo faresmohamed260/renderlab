@@ -1,5 +1,12 @@
 # P6 — playground end-to-end qualification
 
+[Dashboard](../../docs/README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../../docs/visuals/README.md)
+
+**🟢 Historical P6:** six live HTTP workflows passed. The orphan and browser timing gaps were subsequently addressed; isolated real GPU-evidence recovery and Full/Lite representative graph coverage followed. [Cleanup](CLEANUP.md) · [Latest evidence](CLEANUP-FOLLOWUP.md).
+
+**Sections:** [Real workflow results](#real-workflow-results) · [Status race correction](#status-race-correction) · [Interrupted archive qualification](#interrupted-archive-qualification) · [Scope and closure](#scope-and-closure)
+
+
 Date: 2026-12-03. Existing image scope: FIBO Lite INT8, BiRefNet Full. Actual local playground HTTP endpoints, existing production Modal and R2 services. No new model downloads, deployed cloud service or GPU tier changes.
 
 ## Real workflow results

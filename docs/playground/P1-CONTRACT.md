@@ -1,5 +1,12 @@
 # P1 — Playground integration contract audit
 
+[Dashboard](../../docs/README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../../docs/visuals/README.md)
+
+**🟢 Historical P1 audit:** implementation followed in P2–P6. [Current status](CLEANUP-FOLLOWUP.md). Proposed sections are original design evidence, not current blockers.
+
+**Sections:** [1. Verified reuse and gaps](#1-verified-reuse-and-gaps) · [2. Model-facing form contract](#2-model-facing-form-contract) · [3. Proposed browser contract (typed, implementation pending)](#3-proposed-browser-contract-typed-implementation-pending) · [4. Asynchronous identity and consistency design](#4-asynchronous-identity-and-consistency-design) · [5. Acceptance gate and implementation boundaries](#5-acceptance-gate-and-implementation-boundaries) · [6. Audit verification record](#6-audit-verification-record)
+
+
 Date: 2026-12-03, Cairo. Audited implementation baseline 391e38d; documentation baseline c79d256. Status: design contract for P2–P6, NOT implemented API. No new service, deployed endpoint, UI code, model download or GPU render authorized by this audit. Keep the owner-approved Next.js/React/TypeScript/Astryx/Tailwind stack and Modal-only architecture.
 
 ## 1. Verified reuse and gaps

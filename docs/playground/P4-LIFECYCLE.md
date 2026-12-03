@@ -1,5 +1,12 @@
 # P4 — managed inference integration
 
+[Dashboard](../../docs/README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../../docs/visuals/README.md)
+
+**🟢 Implemented:** managed lifecycle, stable action identity and guarded recovery. [Latest browser verification](CLEANUP-FOLLOWUP.md). Phase-specific outstanding items may be superseded.
+
+**Sections:** [Execution path](#execution-path) · [UI and routes](#ui-and-routes) · [Qualification record](#qualification-record)
+
+
 Date: 2026-12-03. Implementation is local to apps/playground. Existing Modal deployments, model packs, native history writer, R2 and gateway are unchanged.
 
 ## Execution path

@@ -1,5 +1,12 @@
 # RenderLab workflow registry
 
+[Dashboard](../docs/README.md) · [Handoff](../HANDOFF.md) · [Visual library](../docs/visuals/README.md)
+
+**🟢 Current: six image workflows; both FIBO variants have representative 5/5 graph coverage.** Managed archive is live; generic batching is planned. [Batch audit](../docs/architecture/BATCH.md). Earlier staged-state notes are retained as historical evidence.
+
+**Sections:** [Add a workflow](#add-a-workflow) · [Server-side integration](#server-side-integration) · [Operational tooling](#operational-tooling) · [Model ownership convention](#model-ownership-convention) · [Durable media storage (staged, not enabled)](#durable-media-storage-staged-not-enabled) · [Durable native CPU history](#durable-native-cpu-history) · [Operator diagnostics and CPU schema gate](#operator-diagnostics-and-cpu-schema-gate) · [Measured GPU map, variants and lab](#measured-gpu-map-variants-and-lab) · [BiRefNet background removal](#birefnet-background-removal)
+
+
 This is a selective adoption of Freefield at `b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb` (MIT). The original `server/registry.ts`, `server/variants.ts`, `schema/app.schema.json`, and `tools/catalog.py` are retained. `server/runner.ts` differs only by accepting a caller-provided idempotency key and passing it to the official Comfy SDK 0.5.0. The package lock pins upstream dependencies; package scripts are scoped to this registry. Original upstream tests are preserved under `upstream-tests/` for reference but need Freefield's original application fixtures; they are not represented as passing RenderLab tests.
 
 ## Add a workflow

@@ -1,0 +1,29 @@
+# Documentation and visual communication
+
+[Dashboard](README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md)
+
+The owner prefers visual, scannable project communication: compact diagrams, meaningful status colors, short lists, comparison tables, and direct navigation links. Maintain detailed engineering evidence underneath these summaries.
+
+## Every project turn
+
+1. Read AGENTS.md and HANDOFF.md; verify actual state as needed.
+2. Update the canonical handoff checkpoint **before ending every RenderLab project turn**, including read-only audits, decisions, planning and progress checks. Record outcome, evidence or explicitly not tested, blockers, and exact next action. If nothing changed, state that instead of inventing work.
+3. Update affected documentation and the dashboard when status, scope, architecture or next action changes. Link detail rather than duplicating logs.
+4. Save every new project illustration from chat (architecture, comparison, lifecycle, roadmap, qualification cards and wireframes) as original editable SVG/source when available. Otherwise faithfully reconstruct and disclose that fact. Screenshots are evidence, not substitutes for editable diagrams.
+5. Maintain the visual index, affected current diagrams, and handoff links. Date historical snapshots; update current diagrams as implementation changes. Preserve old evidence and Git history.
+6. Verify links, SVG XML and git diff. Commit/push using the approved workflow. If access or verification fails, disclose the limitation.
+
+## Visual language
+
+| Color / label | Meaning |
+|---|---|
+| 🟢 Green — verified | Implemented and tested within explicit scope |
+| 🟠 Amber — limitation | Partial coverage, blocked, or external unverified condition |
+| 🔵 Blue — planned | Approved direction or proposed work, not implemented |
+| ⚪ Gray — excluded | Deferred by owner or deliberately out of scope |
+
+Use restrained color, plain labels, high contrast and consistent typography. Prefer a small status table near the top of a long technical page, navigation to major sections, and clickable references. Preserve the layout, proportions and style of chat illustrations. Do not turn a diagram into a dense wall of text. Use real observed results; identify historical snapshots and avoid claims of live state without checking.
+
+## Evidence and ownership
+
+Never copy secret values, customer media, or private credentials into docs. Keep historical qualification logs and limitations; do not rewrite past outcomes. Distinguish app-owned UI (e.g. mask drawing) from infrastructure-owned execution (e.g. batch orchestration). Technical evidence remains canonical in the linked source and qualification records; the dashboard is a navigational projection.

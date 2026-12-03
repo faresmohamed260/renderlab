@@ -1,5 +1,10 @@
 # Full and Lite model variants
 
+[Dashboard](../../docs/README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../../docs/visuals/README.md)
+
+**🟢 Current:** FIBO Lite INT8 (default) and Full BF16 each qualified on five representative graphs on configured A10G. BiRefNet Full only. [Managed qualification](../../docs/playground/CLEANUP-FOLLOWUP.md). Not exhaustive parameters or device tiers.
+
+
 Adapted from Freefield `server/variants.ts`, `lite/variants.json` and pack builder at commit `b9540bc7` (MIT).
 
 FIBO 2.0 uses official Comfy-Org BF16 and INT8 ConvRot files from the same immutable revision, CC BY-NC 4.0. Full uses the BF16 denoiser and Qwen3-VL text encoder (25.66 GB including the shared VAE); Lite uses the existing INT8 versions (13.60 GB). No workflow topology or preprocessing changes. Default selection comes from the generic app manifest's `default_variant`; FIBO defaults to Lite to preserve its existing behavior, while an explicit Full selects BF16. Other models without a reviewed Lite mapping still reject Lite. The default GPU remains A10G.
