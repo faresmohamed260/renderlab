@@ -95,3 +95,16 @@ Both production apps redeployed; 12/12 deployed graph configurations valid and 5
 | FIBO Full generation | 25.6 s | 🟢 Verified and deleted |
 
 Together with browser ×4, 6/6 managed runs passed. [Exact managed evidence](kandinsky-imagesr-managed-results.json). All synthetic managed media removed through guarded deletion. 122/122 local regressions, production build and TypeScript passed; seven workflows, fourteen used node definitions, zero schema errors/warnings; 12/12 deployed Full/Lite configurations validated. FIBO and BiRefNet representative switching verified, not a new exhaustive retest of all parameter combinations. Shared inference architecture, one worker, no additional backend or local GPU. Source cap 1MP / 24 MB, RGB output; no Lite or batching enabled for ImageSR, no video/audio started.
+
+## Ephemeral app cleanup
+
+On 2026-12-04 at 00:33 Cairo time, the owner flagged two failed initial CPU qualification apps still listed as live. Verified exact IDs, ephemeral state, zero tasks and zero containers before stopping only those apps.
+
+| App | ID | Final state |
+|---|---|---|
+| renderlab-imagesr-candidate | ap-PTfDhA4vPoizeAeY7q0Vve | 🟢 Stopped 00:33:50 |
+| renderlab-imagesr-candidate | ap-lafEjBfbi9d8vm7tqq7Kh6 | 🟢 Stopped 00:33:55 |
+| renderlab-inference | ap-8bVTbCvrqB6LOT288ZrGDF | 🟢 Deployed; untouched |
+| renderlab-history | ap-kfrFkxuGZlQdljQUDadbK1 | 🟢 Deployed; untouched |
+
+Post-cleanup Modal app and container lists confirmed two live production apps, zero running containers. No model files, volumes, archives, or production deployments modified. No new inference tests run. Future qualification closeout must check live app IDs and stop orphaned failed ephemeral test apps after verifying ownership and state.

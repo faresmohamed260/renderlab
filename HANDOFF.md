@@ -17,7 +17,7 @@
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** Kandinsky ImageSR 2.0 activated and qualified: nested bundle 5/5 hashes, 10/10 isolated A10G tests, 4096 square boundary, all three managed scales including actual browser ×4, BiRefNet and FIBO Lite/Full switching 6/6 managed runs verified/deleted. 122/122 local regressions; 12/12 deployed graph configurations. Both Modal apps deployed; playground running. Fixed generic history parameter projection. [Qualification](docs/architecture/KANDINSKY-IMAGESR.md).
+**Latest turn:** closed two orphaned crash-looping ephemeral Kandinsky qualification apps on 2026-12-04. Verified only renderlab-inference and renderlab-history remain deployed/live, with zero running containers. Production services and weights untouched. Prior Kandinsky integration and qualification evidence remains valid. [Cleanup evidence](docs/architecture/KANDINSKY-IMAGESR.md#ephemeral-app-cleanup).
 
 ## Navigate the handoff
 

@@ -16,3 +16,5 @@ Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md 
 - Every README is a visual landing page, with relevant inline architecture/figure or screenshot, compact tables and links to detailed technical references; no text-only module READMEs. Follow docs/DOCUMENTATION.md.
 
 - Nested model bundles are supported by the canonical pack installer: preserve repository-relative paths under bundles/<id>, require SHA-256 pins, and use validated pinned custom-node subdirectories. Kandinsky ImageSR is activated/qualified; see docs/architecture/KANDINSKY-IMAGESR.md. Do not add model-specific presentation or history projection branches.
+
+- Qualification closeout must inspect Modal app and container lists, even after failed startup or local CLI exit. Stop only exact, owned, obsolete ephemeral qualification app IDs after checking their state, tasks and containers; never stop production deployments or unrelated jobs. Record final live app/container counts and any cleanup exceptions in handoff and evidence.
