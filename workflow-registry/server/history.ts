@@ -318,7 +318,18 @@ export class History {
    * server just watched cannot have aged out, so before believing "expired" ask again a few times.
    */
   private async secondLook(job: JobLike, tries = 3, pauseMs = 1500): Promise<JobLike> {
-    if (normStatus(job.status) !== "expired" || !this.recheck) return job;
+    const status = normStatus(job.status);
+    if (!this.recheck) return job;
+    // Fast jobs can finish before the event stream observes a running state.
+    // Read the durable terminal receipt once for authoritative native timing.
+    if (status === "succeeded" && (!job.startedAt || !job.completedAt)) {
+      try {
+        const again = await this.recheck(job.id);
+        if (normStatus(again.status) === status && again.startedAt && again.completedAt) return again;
+      } catch { /* keep original success */ }
+      return job;
+    }
+    if (status !== "expired") return job;
     for (let i = 0; i < tries; i++) {
       await new Promise((r) => setTimeout(r, pauseMs));
       try {
@@ -416,8 +427,8 @@ export class History {
     if (!waitError) job = await this.secondLook(job);
     entry.started = job.startedAt?.toISOString() ?? entry.started;
     entry.finished = (job.completedAt ?? new Date()).toISOString();
-    // backends that do not report timings: fall back to when this server saw it start running
-    entry.seconds = secondsBetween(job.startedAt, job.completedAt) ?? (entry.started ? secondsBetween(entry.started, entry.finished) : null);
+    // Do not label polling/observation time as measured execution time.
+    entry.seconds = secondsBetween(job.startedAt, job.completedAt);
     entry.total = secondsBetween(entry.created, entry.finished);
     if (this.removed.has(entry.id)) {
       this.live.delete(entry.id);

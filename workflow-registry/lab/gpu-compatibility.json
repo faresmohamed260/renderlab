@@ -12,6 +12,30 @@
       "status": "ok",
       "variant": "full"
     },
+    "birefnet-remove-background|full|NVIDIA A10, 23028 MiB|birefnet-cat-fur": {
+      "app": "birefnet-remove-background",
+      "case": "birefnet-cat-fur",
+      "error": null,
+      "gpu": "NVIDIA A10, 23028 MiB",
+      "offloaded": false,
+      "peak_vram_gb": 2.77,
+      "run": "qualification-c449f651331942aab3e156c0d7a77941",
+      "seconds": 1.0,
+      "status": "ok",
+      "variant": "full"
+    },
+    "birefnet-remove-background|full|NVIDIA A10, 23028 MiB|birefnet-portrait-4k": {
+      "app": "birefnet-remove-background",
+      "case": "birefnet-portrait-4k",
+      "error": null,
+      "gpu": "NVIDIA A10, 23028 MiB",
+      "offloaded": false,
+      "peak_vram_gb": 1.96,
+      "run": "qualification-c449f651331942aab3e156c0d7a77941",
+      "seconds": 5.0,
+      "status": "ok",
+      "variant": "full"
+    },
     "fibo-edit-1|full|NVIDIA A10, 23028 MiB|fibo-single-reference": {
       "app": "fibo-edit-1",
       "case": "fibo-single-reference",

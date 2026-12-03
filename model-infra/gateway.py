@@ -10,6 +10,8 @@ import logging
 import os
 import re
 import time
+from datetime import datetime, timezone
+from urllib.request import urlopen
 from pathlib import Path
 
 from aiohttp import ClientSession, ClientTimeout, web, ClientError
@@ -51,6 +53,68 @@ def save_receipt(job):
     return True
 
 
+def native_timing(job, history):
+    """Use only the exact prompt's native ComfyUI execution lifecycle events."""
+    job_id = job["id"]
+    if not isinstance(history, dict):
+        return {}
+    entry = history.get(job_id)
+    if not isinstance(entry, dict) or not isinstance(entry.get("status"), dict):
+        return {}
+    terminal_event = {"succeeded": "execution_success", "failed": "execution_error",
+                      "canceled": "execution_interrupted"}.get(job.get("status"))
+    if not terminal_event:
+        return {}
+    messages = entry["status"].get("messages")
+    if not isinstance(messages, list):
+        return {}
+    start = end = None
+    for item in messages:
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            continue
+        kind, data = item
+        if not isinstance(data, dict) or data.get("prompt_id") != job_id:
+            continue
+        ts = data.get("timestamp")
+        if type(ts) is not int or not 0 < ts < 253402300799999:
+            continue
+        if kind == "execution_start" and start is None:
+            start = ts
+        if kind == terminal_event:
+            end = ts
+    if start is None or end is None or end < start:
+        return {}
+    def iso(ms):
+        return datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat()
+    return {"started_at": iso(start), "completed_at": iso(end)}
+
+
+def record_terminal(job):
+    """Enrich the terminal receipt from ComfyUI history, without delaying recovery on failure."""
+    if job.get("status") not in FINAL:
+        return False
+    job_id = job["id"]
+    old = read_receipt(job_id)
+    if old is not None:
+        job.update(old)
+        return True
+    if not job.get("started_at") or not job.get("completed_at"):
+        try:
+            comfy = os.environ.get("RENDERLAB_COMFY_URL", "http://127.0.0.1:8188").rstrip("/")
+            with urlopen(f"{comfy}/history/{job_id}", timeout=5) as response:
+                timing = native_timing(job, json.load(response))
+            if timing:
+                job.update(timing)
+        except (OSError, ValueError, OverflowError, TypeError):
+            log.warning("Native execution timing unavailable for job %s", job_id)
+    saved = save_receipt(job)
+    # Both the hold and HTTP poll may observe completion. Return the committed
+    # receipt if the other observer won the race; never change terminal identity.
+    if saved:
+        job.update(read_receipt(job_id) or {})
+    return saved
+
+
 async def commit(app):
     await asyncio.to_thread(app["commit_state"])
 
@@ -59,7 +123,7 @@ async def track(app, job):
     job_id = job.get("id")
     if not isinstance(job_id, str) or not re.fullmatch(r"[0-9a-fA-F-]{36}", job_id):
         raise ValueError("Invalid upstream job identifier")
-    if save_receipt(job):
+    if await asyncio.to_thread(record_terminal, job):
         await commit(app)
         app["holding"].discard(job_id)
         return
@@ -117,6 +181,7 @@ async def submit(request, headers):
             try:
                 await commit(app)
                 await track(app, job)
+                data = json.dumps(job).encode()
             except Exception:
                 log.exception("Render accepted but native hold setup failed")
                 return failure(503, "tracking_setup_failed", "Render accepted; recover using job ID", {"job_id": job["id"]})
@@ -176,6 +241,7 @@ async def forward(request):
                 job = json.loads(data)
                 if isinstance(job, dict):
                     await track(request.app, job)
+                    data = json.dumps(job).encode()
             return web.Response(status=upstream.status, body=relink(data, request), headers=passthrough)
         response = web.StreamResponse(status=upstream.status, headers=passthrough)
         await response.prepare(request)

@@ -272,7 +272,7 @@ class Inference:
                 with urlopen(f"http://127.0.0.1:8189/api/v2/jobs/{job_id}", timeout=15) as res:
                     record = json.load(res)
                 failures = 0
-                if record.get("id") == job_id and gateway.save_receipt(record):
+                if record.get("id") == job_id and gateway.record_terminal(record):
                     self.commit_state()
                     print(f"Native hold finished {job_id}: {record['status']} after {time.monotonic()-started:.1f}s", flush=True)
                     return {"status": record["status"]}

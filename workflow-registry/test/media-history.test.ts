@@ -219,3 +219,27 @@ test("durable history recovers a known accepted job after an ambiguous submissio
     assert.equal(calls,1);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+test("fast terminal job reads native timestamps from durable receipt",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-timing-"));
+  try {
+    const fast={...job(),startedAt:null,completedAt:null};
+    const timed={...job(),startedAt:new Date("2026-12-03T02:00:00.000Z"),completedAt:new Date("2026-12-03T02:00:01.250Z")};
+    const history=new History(dir,new MemoryMedia(),{recheck:async(id)=>{assert.equal(id,fast.id);return timed;}});
+    const entry=await history.start(app,values,undefined,"timing-owner");
+    const done=await history.follow(entry,fast);
+    assert.equal(done.status,"succeeded");
+    assert.equal(done.seconds,1.3);
+    assert.equal(done.started,timed.startedAt.toISOString());
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("unavailable native timing remains null rather than a polling estimate",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-timing-"));
+  try {
+    const fast={...job(),startedAt:null,completedAt:null};
+    const history=new History(dir,new MemoryMedia(),{recheck:async()=>fast});
+    const entry=await history.start(app,values,undefined,"timing-owner");
+    const done=await history.follow(entry,fast);
+    assert.equal(done.status,"succeeded");
+    assert.equal(done.seconds,null);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

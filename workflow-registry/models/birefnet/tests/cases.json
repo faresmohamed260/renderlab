@@ -6,6 +6,20 @@
       "values": {
         "image": "asset:source.png"
       }
+    },
+    {
+      "id": "birefnet-portrait-4k",
+      "app": "birefnet-remove-background",
+      "values": {
+        "image": "asset:portrait.jpg"
+      }
+    },
+    {
+      "id": "birefnet-cat-fur",
+      "app": "birefnet-remove-background",
+      "values": {
+        "image": "asset:cat.png"
+      }
     }
   ]
 }
