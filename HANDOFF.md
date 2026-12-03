@@ -94,3 +94,13 @@ After playground: video/audio model integration and additional image models as a
 ## Continuity rule
 
 Before ending each substantive project turn, update this handoff with changed decisions, current status, code/deploy references, observed failures and exact next action. Read-only turns with no state change need no edit. Keep detailed evidence in linked technical docs rather than copying logs. Commit handoff with relevant code changes and push per existing authorized workflow. For incomplete work record dirty files, last verified state and next safe step. Never mark pending work complete or rely on chat memory alone. The canonical path stays HANDOFF.md in the repository root; no need for the owner to request updates each time.
+
+## Visual references
+
+[Visual artifact index](docs/visuals/README.md) contains version-controlled editable source diagrams:
+- [System overview](docs/visuals/system-overview.svg) — deployed infrastructure and planned playground.
+- [Inference lifecycle](docs/visuals/inference-lifecycle.svg) — current internal managed run, archival and recovery path.
+- [Playground architecture](docs/visuals/playground-architecture.svg) — proposed local UI and trusted adapter.
+- [Playground wireframe](docs/visuals/playground-wireframe.svg) — proposed three-pane layout, recreated from the planning illustration.
+
+Owner requested that visual artifacts from project conversations be retained in the repo. Save new diagrams and wireframes under docs/visuals, update the index and affected assets with architectural/design changes, and commit them with the handoff. These are editable documentation references; P1 remains the next implementation step. No application or cloud changes were made in this documentation turn.
