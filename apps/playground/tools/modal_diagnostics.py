@@ -29,8 +29,19 @@ def main():
             for entry in volume.listdir(folder):
                 actual[entry.path.lstrip("/")] = entry.size
         result["files"] = sum(actual.get(p) == n for p, n in expected.items())
-        result["status"] = "ready" if result["files"] == len(expected) else "partial"
-        result["message"] = "Native handles and committed checkpoint sizes verified. CPU inventory RPC is not yet qualified."
+        result["status"] = "partial"
+        try:
+            inventory=modal.Function.from_name("renderlab-inference","inspect_models",environment_name="main")
+            # One representative read-only RPC; never download or activate GPU.
+            call=inventory.spawn("birefnet")
+            answer=call.get(timeout=18)
+            result["inventory"]="Reachable" if answer.get("ready") else "Pack not ready"
+            if answer.get("ready") and result["files"]==len(expected):
+                result["status"]="ready"
+            result["message"]="Native handles, checkpoint sizes and representative CPU inventory checked."
+        except Exception:
+            result["inventory"]="Unavailable"
+            result["message"]="Checkpoint sizes checked; CPU inventory RPC did not complete."
     except Exception:
         # No raw SDK exceptions, credentials, account metadata, or file paths in browser payloads.
         if result["handles"]:

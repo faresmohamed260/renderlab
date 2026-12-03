@@ -358,10 +358,10 @@ def prepare_workflow():
     return make_app()
 
 # Operator-only model management. No web endpoint or GPU is needed.
-# Optional gated repo credential: provision renderlab-huggingface (HF_TOKEN) explicitly.
-hf_secrets = []
-if os.environ.get("RENDERLAB_ENABLE_HF") == "1":
-    hf_secrets = [modal.Secret.from_name("renderlab-huggingface", environment_name="main", required_keys=["HF_TOKEN"])]
+# The authorized HF credential is provisioned in this workspace. Modal dependency
+# declarations must be identical during deployment and remote module import.
+# Bind only the operator CPU functions; never expose HF_TOKEN to inference.
+hf_secrets = [modal.Secret.from_name("renderlab-huggingface", environment_name="main", required_keys=["HF_TOKEN"])]
 pack_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("huggingface_hub[hf-xet]")

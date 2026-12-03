@@ -31,3 +31,7 @@ Local Python must have Pillow and jsonschema available. Run python -m unittest d
 ## P4 lifecycle
 
 See ../../docs/playground/P4-LIFECYCLE.md for implemented action routes, journal location, security boundaries, exact live tests and remaining qualification. Run local tests with python -m unittest discover -s tools -p 'test_*.py'. No new GPU backend or archive writer. Do not resubmit an uncertain action. Use New run only after committed terminal state. Live preview frame and newly interrupted archive recovery through the adapter remain unqualified. P5 history UI next.
+
+### P4 hotfix
+
+Inventory startup issue repaired and live CPU inventory verified; diagnostics now checks representative BiRefNet inventory RPC and direct size checks across all packs. Status polling is independent of optional live relay. Cold start can exceed inference duration. See HANDOFF.md. Current server logs p4-hotfix-server.*.
