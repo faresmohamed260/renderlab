@@ -13,7 +13,7 @@ function MediaCard({run,file,original}:{run:string;file:Media;original:boolean})
  return <article className="history-media">
   {show&&!failed?<img src={src} alt={original?"Original reference":"Archived generated output"} onError={()=>setFailed(true)}/>:<div className="media-placeholder">{failed?"Media unavailable":original?"Original reference":"Archived output"}<Button label={failed?"Retry preview":"View image"} variant="secondary" size="sm" clickAction={()=>{setFailed(false);setShow(true)}}/></div>}
   <div className="muted break-all">{file.name}</div>
-  <div className="muted">{original?"Original bytes · no stored checksum":"SHA-256 checked on retrieval"}</div>
+  <div className="muted">{file.sha256?"SHA-256 checked against history on retrieval":original?"Legacy original · R2 checksum checked":"Checksum unavailable"}</div>
   <a className="archive-link" href={src} download={file.name}>Download {original?"original":"output"}</a>
  </article>
 }

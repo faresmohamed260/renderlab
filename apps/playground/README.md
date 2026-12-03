@@ -43,3 +43,7 @@ See ../../docs/playground/P5-HISTORY.md for the owner-filtered committed history
 ## P6 qualification
 
 See ../../docs/playground/P6-QUALIFICATION.md and p6-workflow-results.json in that directory. Six real image workflow HTTP tests passed, including live deletion and preview; isolated R2 interrupted-archive recovery passed using synthetic GPU evidence. 23 regression tests. Opt-in qualification scripts and synthetic PNGs are under tools; preserve existing action IDs on resume, do not rerun uncertain actions. Production fault/other media limits remain.
+
+## Post-P6 cleanup
+
+See ../../docs/playground/CLEANUP.md. New references have independent history size/SHA-256 in addition to R2 object checksums. Legacy records are not rewritten. Real GPU-evidence isolated recovery passed. No boot persistence per owner. Current logs cleanup-server.*.

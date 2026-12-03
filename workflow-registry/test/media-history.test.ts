@@ -1,6 +1,7 @@
 import {test} from "node:test";
+import {createHash} from "node:crypto";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,readdirSync,readFileSync} from "node:fs";
+import {mkdtempSync,rmSync,readdirSync,readFileSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {History,type JobLike} from "../server/history.ts";
@@ -278,4 +279,28 @@ test("committed output recovery never contacts GPU frames or recheck",async()=>{
     assert.equal(done?.status,"succeeded");
     assert.equal(calls,0);
   }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("original reference manifest independently checks stored bytes and preserves legacy reads",async()=>{
+ const dir=mkdtempSync(join(tmpdir(),"renderlab-checksum-"));const store=new MemoryMedia();
+ try{
+  const h=new History(dir,store);
+  const e=await h.start(app,values,undefined,"alice");
+  const f=e.inputs[0];
+  assert.equal(f.sha256,createHash("sha256").update(image).digest("hex"));
+  assert.equal(f.size_bytes,image.length);
+  assert.deepEqual((await h.file(e.id,f.file,"alice"))?.bytes,image);
+  const original=store.objects.get(e.id+"/"+f.file)!;
+  store.objects.set(e.id+"/"+f.file,{...original,bytes:result});
+  await assert.rejects(h.file(e.id,f.file,"alice"),/checksum/);
+  store.objects.set(e.id+"/"+f.file,original);
+  const path=join(dir,e.id,"meta.json");
+  const disk=JSON.parse(readFileSync(path,"utf8"));
+  delete disk.inputs[0].sha256;delete disk.inputs[0].size_bytes;
+  writeFileSync(path,JSON.stringify(disk));
+  assert.deepEqual((await new History(dir,store).file(e.id,f.file,"alice"))?.bytes,image);
+  const other=await h.start(app,{},undefined,"bob","full",{originals:[{id:"image-1",kind:"image",name:"original.png",bytes:image,type:"image/png"}]});
+  assert.equal(other.inputs[0].sha256,createHash("sha256").update(image).digest("hex"));
+  assert.equal(other.inputs[0].size_bytes,image.length);
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });

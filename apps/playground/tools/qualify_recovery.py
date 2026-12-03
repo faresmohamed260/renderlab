@@ -60,7 +60,7 @@ def isolated(op,p):
                 proc.wait()
         owner=e["owner"];key=p["key"]
         if op=="recover":
-            evidence=materialize_manifest(manifest,receipt,claim,lambda _: [base64.b64decode(p["image"])],root)
+            evidence=materialize_manifest(manifest,receipt,claim,lambda _: [base64.b64decode(p.get("output",p["image"]))],root)
             req={"action":"recover","owner":owner,"key":key,"job_id":e["job"],"committed_job":evidence}
             result=child(req)
             assert result["id"]==e["id"] and result["job"]==e["job"] and result["status"]=="succeeded"
@@ -68,7 +68,8 @@ def isolated(op,p):
             new=json.loads((folder/"meta.json").read_text());ack=json.loads((root/"acks"/(e["job"]+".json")).read_text())
             for f in new["inputs"]+new["outputs"]:
                 data=child({"action":"file","owner":owner,"id":e["id"],"file":f["file"]})
-                assert base64.b64decode(data["data_base64"])==base64.b64decode(p["image"])
+                expected=p.get("output",p["image"]) if f["file"].startswith("out-") else p["image"]
+                assert base64.b64decode(data["data_base64"])==base64.b64decode(expected)
             return {"entry":new,"ack":ack,"id":new["id"],"status":"succeeded","mediaVerified":True}
         if op=="delete":
             (root/"acks").mkdir();(root/"acks"/(e["job"]+".json")).write_text(json.dumps(p["ack"]))
@@ -88,19 +89,35 @@ def main():
     if "--execute" not in sys.argv:
         print("Dry run: isolated CPU and synthetic R2 fault/recovery; no GPU")
         return
-    key=str(uuid.uuid4());job=str(uuid.uuid4());owner="qualification-p6-recovery-"+key
-    gateway=a.key_for(owner,key);ch=hashlib.sha256(gateway.encode()).hexdigest()
-    data=Path(__file__).with_name("p6-ref-0.png").read_bytes();encoded=base64.b64encode(data).decode()
-    p={"key":key,"job":job,"owner":owner,"gatewayKey":gateway,"image":encoded,"claimHash":ch}
-    print("Isolated synthetic identity",key,job,flush=True)
+    real="--real-evidence" in sys.argv
+    if real:
+        # Only the explicitly created synthetic BiRefNet qualification identity.
+        p=json.loads(Path(os.environ["CHECKSUM_EVIDENCE"]).read_text())
+        key,job,owner=p["key"],p["job"],p["owner"]
+        assert owner=="qualification-checksum-"+key
+        gateway=a.key_for(owner,key);ch=hashlib.sha256(gateway.encode()).hexdigest()
+        assert p["claimHash"]==ch and p["gatewayKey"]==gateway
+        claim,receipt,manifest=p["claim"],p["receipt"],p["manifest"]
+        assert claim["phase"]=="accepted" and claim["job_id"]==receipt["id"]==manifest["job_id"]==job
+        assert manifest["epoch"]==claim["scratch_epoch"] and len(manifest["outputs"])==1
+        data=base64.b64decode(p["output"],validate=True)
+        assert len(data)==manifest["outputs"][0]["size_bytes"] and hashlib.sha256(data).hexdigest()==manifest["outputs"][0]["sha256"]
+        print("Real GPU receipt and exact output evidence",job,"source run",p["run"],flush=True)
+    else:
+        key=str(uuid.uuid4());job=str(uuid.uuid4());owner="qualification-p6-recovery-"+key
+        gateway=a.key_for(owner,key);ch=hashlib.sha256(gateway.encode()).hexdigest()
+        data=Path(__file__).with_name("p6-ref-0.png").read_bytes();encoded=base64.b64encode(data).decode()
+        p={"key":key,"job":job,"owner":owner,"gatewayKey":gateway,"image":encoded,"claimHash":ch}
+    print("Isolated test identity",key,job,flush=True)
     with app.run():
         call=isolated.spawn("fault",p);print("Fault call",call.object_id,flush=True);fault=call.get(timeout=150)
         e=fault["entry"];assert fault["partialWrite"] and e["status"]=="archive_pending" and not e["outputs"]
         print("PASS real R2 partial output hidden",e["id"],flush=True)
-        epoch=uuid.uuid4().hex;claim={"phase":"accepted","job_id":job,"scratch_epoch":epoch}
-        out={"job_id":job,"node_id":"6","name":"synthetic.png","type":"image","content_type":"image/png"}
-        receipt={"id":job,"status":"succeeded","outputs":[out]}
-        manifest={"version":1,"job_id":job,"epoch":epoch,"outputs":[{**out,"path":"synthetic.png","size_bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}]}
+        if not real:
+            epoch=uuid.uuid4().hex;claim={"phase":"accepted","job_id":job,"scratch_epoch":epoch}
+            out={"job_id":job,"node_id":"6","name":"synthetic.png","type":"image","content_type":"image/png"}
+            receipt={"id":job,"status":"succeeded","outputs":[out]}
+            manifest={"version":1,"job_id":job,"epoch":epoch,"outputs":[{**out,"path":"synthetic.png","size_bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}]}
         p.update(entry=e,claim=claim,receipt=receipt,manifest=manifest)
         journal=Path(os.environ["P6_RECOVERY_JOURNAL"]);journal.write_text(json.dumps(p),encoding="utf-8")
         hp="runs/"+e["id"]+"/meta.json";h=Snapshot({hp:e});c=Snapshot({"submission-keys/"+ch+".json":claim,"receipts/"+job+".json":receipt})

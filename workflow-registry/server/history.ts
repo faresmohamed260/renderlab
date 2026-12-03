@@ -33,7 +33,7 @@ export type Entry = {
   total: number | null;
   values: Record<string, unknown>;
   preset: string | null;
-  inputs: { id: string; type: string; file: string; name: string }[];
+  inputs: { id: string; type: string; file: string; name: string; size_bytes?: number; sha256?: string }[];
   outputs: { file: string; type: string; name: string; node: string; size_bytes?: number; sha256?: string }[];
   error: { message: string; class_type?: string | null; node?: string | null } | null;
   /** the visitor who started it, on a hosted demo; never sent to the browser */
@@ -257,7 +257,7 @@ export class History {
         const f = v as FileValue;
         const file = `input-${input.id}${safeExt(f.name, f.type)}`;
         pending.push({file, bytes:f.bytes, type:f.type || "application/octet-stream"});
-        inputs.push({ id: input.id, type: input.type, file, name: f.name || file });
+        inputs.push({ id: input.id, type: input.type, file, name: f.name || file, size_bytes: f.bytes.length, sha256: createHash("sha256").update(f.bytes).digest("hex") });
       } else {
         shown[input.id] = v;
       }
@@ -269,7 +269,7 @@ export class History {
         ids.add(original.id);
         const file = `input-${original.id}${safeExt(original.name, original.type)}`;
         pending.push({file,bytes:original.bytes,type:original.type || "application/octet-stream"});
-        inputs.push({id:original.id,type:original.kind,file,name:original.name || file});
+        inputs.push({id:original.id,type:original.kind,file,name:original.name || file,size_bytes:original.bytes.length,sha256:createHash("sha256").update(original.bytes).digest("hex")});
       }
     }
     mkdirSync(folder);
@@ -569,8 +569,17 @@ export class History {
     if (!owner?.trim() || !ID.test(id) || !/^(input|out)-[a-z0-9_-]+\.[a-z0-9]{1,5}$/.test(name)) return null;
     const entry = this.read(id, owner);
     if (!entry || entry.status === "deleting") return null;
-    if (!entry.inputs.some(f=>f.file===name) && !entry.outputs.some(f=>f.file===name)) return null;
-    return await this.media.get(id, name);
+    const file = [...entry.inputs,...entry.outputs].find(f=>f.file===name);
+    if (!file) return null;
+    const result = await this.media.get(id, name);
+    // Older runs may lack a history checksum; R2 independently verifies its
+    // object metadata on every read. Never silently ignore a partial manifest.
+    if (file.sha256 !== undefined || file.size_bytes !== undefined) {
+      if (!file.sha256 || !/^[a-f0-9]{64}$/.test(file.sha256) || file.size_bytes !== result.bytes.length ||
+          createHash("sha256").update(result.bytes).digest("hex") !== file.sha256)
+        throw new Error("History media checksum mismatch");
+    }
+    return result;
   }
 
   preview(id: string, owner: string): { bytes: Uint8Array; type: string } | null {

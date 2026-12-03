@@ -49,4 +49,13 @@ class HistoryTests(unittest.TestCase):
         self.e["status"]="lost"
         self.assertTrue(h.get_run(self.h,self.c,self.id)["canRecover"])
         self.assertFalse(h.get_run(self.h,self.c,self.id)["canDelete"])
+    def test_original_checksum_enforced(self):
+        self.e["inputs"][0].update(size_bytes=len(self.bytes),sha256=hashlib.sha256(self.bytes).hexdigest())
+        with patch.object(a,"native") as native:
+            native.return_value.remote.return_value={"data_base64":base64.b64encode(self.bytes).decode(),"content_type":"image/png"}
+            self.assertEqual(h.read_media(self.h,self.c,self.id,"input-image.png")["content_type"],"image/png")
+            self.e["inputs"][0]["sha256"]="0"*64
+            with self.assertRaises(ValueError):h.read_media(self.h,self.c,self.id,"input-image.png")
+            del self.e["inputs"][0]["sha256"]
+            self.assertFalse(h.get_run(self.h,self.c,self.id)["inputs"])
 if __name__=="__main__":unittest.main()

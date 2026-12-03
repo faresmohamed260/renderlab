@@ -198,3 +198,7 @@ Owner provisioned renderlab-gemini in main; enabled by default on CPU preparatio
 ### Inventory startup regression hotfix (2026-12-03)
 
 Conditional HF secret binding caused Modal startup dependency mismatch (2 vs 3); removed deploy-only environment toggle and bound provisioned secret consistently to operator CPU functions. Inference redeployed; all 3 production pack inventory RPCs returned ready. 52 infrastructure tests passed. No checkpoint changes. See HANDOFF.md for playground incident and verified original user result.
+
+### Post-P6 archive integrity cleanup (2026-12-03)
+
+Independent reference manifest checksums added to native history; history redeployed and live BiRefNet synthetic archive verified. Real accepted claim, GPU receipt and committed recovery manifest plus matching archived bytes exercised through isolated R2 fault and recovery; same isolated run and original GPU job recovered, no rerender. No production outage or scratch interruption claimed. See docs/playground/CLEANUP.md.

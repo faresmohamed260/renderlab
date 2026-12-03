@@ -44,8 +44,8 @@ def terminal_verified(e,h,c,key):
 def safe_file(o,output=False):
     f=o.get("file","");name=o.get("name","")
     if not FILE.fullmatch(f) or not isinstance(name,str) or o.get("type")!="image" or f.rsplit(".",1)[1] not in MIME:return None
-    if output and (not HEX.fullmatch(o.get("sha256","")) or type(o.get("size_bytes"))!=int or o["size_bytes"]<=0):return None
-    return {"file":f,"name":name[:200],"type":"image","sizeBytes":o.get("size_bytes"),"sha256":o.get("sha256") if output else None}
+    if (output or "sha256" in o or "size_bytes" in o) and (not HEX.fullmatch(o.get("sha256","")) or type(o.get("size_bytes"))!=int or o["size_bytes"]<=0):return None
+    return {"file":f,"name":name[:200],"type":"image","sizeBytes":o.get("size_bytes"),"sha256":o.get("sha256")}
 def project(e,h,c,keys,detail=False):
     key=keys.get(e.get("actionHash"));verified=terminal_verified(e,h,c,key) if detail else False
     v={"id":e["id"],"workflow":e["app"],"status":e["status"],"variant":e.get("variant") or "full","created":e.get("created"),"seconds":e.get("seconds"),"total":e.get("total"),"actionId":key,"jobId":e.get("job"),"outputCount":len(e.get("outputs",[]))}
