@@ -26,4 +26,9 @@ Both archive verification and exact synthetic deletion confirmed by committed to
 
 ## Remaining qualification
 
-Actual third-party provider outage and physical host loss remain external limitations; do not deliberately disrupt production. The live isolated Volume test is stronger than local-directory tests but does not claim production worker relocation. Full/Lite exhaustive Cartesian testing is impractical; report bounded representative execution and validation coverage only. No reboot startup. 
+Actual third-party provider outage and physical host loss remain external limitations; do not deliberately disrupt production. The live isolated Volume test is stronger than local-directory tests but does not claim production worker relocation. Full/Lite exhaustive Cartesian testing is impractical; report bounded representative execution and validation coverage only. No reboot startup.
+## Final Full/Lite graph coverage
+
+Full 3-ref run 20261203-173958609-3330 (action 03bafe0e-a754-44d2-9f2c-3123c597b9fa, job cd86444f-b6c4-48b8-a474-0752a8bdfe91) completed in 44.2 GPU seconds. Full 4-ref run 20261203-174349222-14c6 (action 5d467cfc-d531-48a2-a23c-06bc59c37459, job b9028379-86d4-4552-93b1-dcf2aa68aa51) completed in 44.6 GPU seconds with observed live preview. Both used natural prompts, synthetic references, four steps and configured A10G; all original bytes/output checksums and native terminal acknowledgments verified, exact synthetic guarded deletion passed. See cleanup-full-multiref-results.json. All four new Full tests are deleted. No active qualification job remains; idle container scale-down is independent.
+
+Both variants now have representative 5/5 graph coverage (generate, 1–4 references) on A10G through prior isolated lab or managed runs. Registry lab/managed-workflows.json records managed evidence separately from measured GPU telemetry. Catalog combines both sources for graph counts and retains the parameter-coverage caveat. No exhaustive GPU parameter/tier or perceptual quality guarantee. Remaining external/production failure conditions stay explicitly unverified. Next roadmap: video/audio planning on owner instruction.

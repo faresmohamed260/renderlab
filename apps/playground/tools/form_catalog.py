@@ -31,6 +31,7 @@ def from_graph(f):
 def catalog():
     lite=read(REGISTRY/"lite/variants.json")["variants"]
     measures=list(read(REGISTRY/"lab/gpu-compatibility.json")["measurements"].values())
+    managed=read(REGISTRY/"lab/managed-workflows.json")["evidence"]
     schema=read(REGISTRY/"schema/form.schema.json")
     models=[]
     for mid,model in model_catalog(REGISTRY).items():
@@ -60,8 +61,9 @@ def catalog():
                 pack=model["pack"]+("-lite" if variant=="lite" else "")
                 require((REGISTRY/"packs"/(pack+".json")).is_file(),"Missing pack")
                 passed={v["app"] for v in measures if v.get("variant")==variant and v.get("status")=="ok" and "NVIDIA A10," in v.get("gpu","")}
-                n=len(set(m["workflowIds"])&passed);total=len(selected)
-                variants.append(dict(id=variant,label="Lite" if variant=="lite" else "Full",pack=pack,staged="unknown",qualification="verified" if n==total else "partial" if n else "unknown",note=f"{n}/{total} workflow graphs tested on A10G; parameter coverage is limited."))
+                managed_passed={v["workflow"] for v in managed if v.get("variant")==variant and v.get("archiveVerified") is True and v.get("configuredGpu")=="A10G" and v.get("runId") and v.get("jobId")}
+                workflow_ids=set(m["workflowIds"]);n=len(workflow_ids&(passed|managed_passed));total=len(selected)
+                variants.append(dict(id=variant,label="Lite" if variant=="lite" else "Full",pack=pack,staged="unknown",qualification="verified" if n==total else "partial" if n else "unknown",note=f"{n}/{total} graphs qualified on A10G (lab or verified managed run); parameter coverage is limited."))
             default=next(iter(defaults));require(default in {v["id"] for v in variants},"Missing default variant")
             modes.append({**m,"defaultVariant":default,"variants":variants,"outputKinds":sorted({o["type"] for a in selected for o in a["outputs"]}),"status":"ready" if all(a["status"]=="ready" for a in selected) else "draft","transport":"preprocess" if model.get("preprocessor") else "workflow"})
         require(covered==set(apps),"Unrepresented workflow")

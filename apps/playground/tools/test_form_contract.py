@@ -12,6 +12,12 @@ class ContractTests(unittest.TestCase):
         c=catalog();self.assertEqual(len(c["models"]),2)
         self.assertEqual(sum(len(mode["workflowIds"]) for m in c["models"] for mode in m["modes"]),6)
         self.assertNotIn("secrets",str(c));self.assertNotIn("preparation.py",str(c))
+        fibo=next(m for m in c["models"] if m["id"]=="fibo-2")
+        edit=next(m for m in fibo["modes"] if m["id"]=="edit")
+        lite=next(v for v in edit["variants"] if v["id"]=="lite")
+        self.assertEqual(lite["qualification"],"verified");self.assertTrue(lite["note"].startswith("4/4"))
+        full=next(v for v in edit["variants"] if v["id"]=="full")
+        self.assertEqual(full["qualification"],"verified");self.assertTrue(full["note"].startswith("4/4"))
     def test_generation(self):
         self.assertEqual(validate(request())["workflowId"],"fibo-generate")
         self.assertEqual(validate(request(values={},files={"inspiration":[picture()]}))["originalCount"],1)

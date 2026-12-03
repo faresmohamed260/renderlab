@@ -19,3 +19,5 @@ Playground http://127.0.0.1:3300, hidden Node process logs/PID B:/homelab/render
 - Mask drawing UI (upload-only remains functional).
 - Live cloud scratch quarantine relocation and bounded Full/Lite coverage review. Actual external provider outage / physical host loss remain unverified limitations; do not deliberately disrupt production or claim exhaustive parameter qualification.
 - No automatic WANDA reboot startup, per owner. No new hosting, local GPU inference, custom quantization, usage limits, billing or subscriptions.
+
+All listed follow-up cleanup items have been addressed within bounded scope; see [CLEANUP-FOLLOWUP.md](CLEANUP-FOLLOWUP.md) for actual tests and remaining external limitations. No reboot startup.

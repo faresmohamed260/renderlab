@@ -1,0 +1,32 @@
+[
+  {
+    "id": "03bafe0e-a754-44d2-9f2c-3123c597b9fa",
+    "workflow": "fibo-edit-3",
+    "variant": "full",
+    "seed": 469842662,
+    "phase": "succeeded",
+    "preview": false,
+    "progress": true,
+    "postMs": 6158,
+    "runId": "20261203-173958609-3330",
+    "jobId": "cd86444f-b6c4-48b8-a474-0752a8bdfe91",
+    "seconds": 44.2,
+    "verified": true,
+    "deleted": true
+  },
+  {
+    "id": "5d467cfc-d531-48a2-a23c-06bc59c37459",
+    "workflow": "fibo-edit-4",
+    "variant": "full",
+    "seed": 2136235734,
+    "phase": "succeeded",
+    "preview": true,
+    "progress": true,
+    "postMs": 6559,
+    "runId": "20261203-174349222-14c6",
+    "jobId": "b9028379-86d4-4552-93b1-dcf2aa68aa51",
+    "seconds": 44.6,
+    "verified": true,
+    "deleted": true
+  }
+]

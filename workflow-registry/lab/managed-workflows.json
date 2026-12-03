@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "note": "Archive-verified representative managed workflow runs on the configured A10G tier; not measured device telemetry or exhaustive parameters.",
+  "evidence": [
+    {
+      "runId": "20261203-164201900-6f4a",
+      "variant": "lite",
+      "workflow": "fibo-generate",
+      "jobId": "9f59bdc4-6e5e-414e-a9e1-2c86e8e7ca92",
+      "archiveVerified": true,
+      "source": "docs/playground/p6-workflow-results.json",
+      "configuredGpu": "A10G"
+    },
+    {
+      "runId": "20261203-164522022-d93d",
+      "variant": "lite",
+      "workflow": "fibo-edit-1",
+      "jobId": "35b0cb10-bbc2-4249-9b34-bbd3d8c60acb",
+      "archiveVerified": true,
+      "source": "docs/playground/p6-workflow-results.json",
+      "configuredGpu": "A10G"
+    },
+    {
+      "runId": "20261203-164735336-6174",
+      "variant": "lite",
+      "workflow": "fibo-edit-2",
+      "jobId": "31bc865e-81d0-4467-9df8-5e754b43afe7",
+      "archiveVerified": true,
+      "source": "docs/playground/p6-workflow-results.json",
+      "configuredGpu": "A10G"
+    },
+    {
+      "runId": "20261203-165013417-b87a",
+      "variant": "lite",
+      "workflow": "fibo-edit-3",
+      "jobId": "5e6de1bd-eede-44f0-b1fe-7c79ec6f810d",
+      "archiveVerified": true,
+      "source": "docs/playground/p6-workflow-results.json",
+      "configuredGpu": "A10G"
+    },
+    {
+      "runId": "20261203-165323585-ce1f",
+      "variant": "lite",
+      "workflow": "fibo-edit-4",
+      "jobId": "ceb2e88b-ee50-4b68-a050-080da8691d86",
+      "archiveVerified": true,
+      "source": "docs/playground/p6-workflow-results.json",
+      "configuredGpu": "A10G"
+    },
+    {
+      "runId": "20261203-165634781-a709",
+      "variant": "full",
+      "workflow": "birefnet-remove-background",
+      "jobId": "f5979399-8f72-407f-9765-4d8ab0dbccf0",
+      "archiveVerified": true,
+      "source": "docs/playground/p6-workflow-results.json",
+      "configuredGpu": "A10G"
+    },
+    {
+      "runId": "20261203-172751481-3c61",
+      "variant": "full",
+      "workflow": "fibo-edit-1",
+      "jobId": "bb827c19-928c-45f3-9d18-9a7016f624a3",
+      "archiveVerified": true,
+      "source": "docs/playground/cleanup-browser-results.json",
+      "configuredGpu": "A10G"
+    },
+    {
+      "runId": "20261203-173523899-d67f",
+      "variant": "full",
+      "workflow": "fibo-edit-2",
+      "jobId": "43937d94-3983-47d5-a950-23b2cdb59c56",
+      "archiveVerified": true,
+      "source": "docs/playground/cleanup-browser-results.json",
+      "configuredGpu": "A10G"
+    },
+    {
+      "runId": "20261203-173958609-3330",
+      "source": "docs/playground/cleanup-full-multiref-results.json",
+      "workflow": "fibo-edit-3",
+      "configuredGpu": "A10G",
+      "jobId": "cd86444f-b6c4-48b8-a474-0752a8bdfe91",
+      "archiveVerified": true,
+      "variant": "full"
+    },
+    {
+      "workflow": "fibo-edit-4",
+      "variant": "full",
+      "runId": "20261203-174349222-14c6",
+      "archiveVerified": true,
+      "source": "docs/playground/cleanup-full-multiref-results.json",
+      "jobId": "b9028379-86d4-4552-93b1-dcf2aa68aa51",
+      "configuredGpu": "A10G"
+    }
+  ]
+}
