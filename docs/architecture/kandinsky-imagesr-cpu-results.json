@@ -1,0 +1,191 @@
+{
+  "firstStartupFailure": "Qualification wrapper imported local modal_app in remote environment before execution; corrected local-only declaration.",
+  "candidateNodes": {
+    "KandinskyImageSRUpscale": {
+      "input": {
+        "required": {
+          "imagesr_model": [
+            "KANDINSKY_IMAGESR_MODEL",
+            {}
+          ],
+          "image": [
+            "IMAGE",
+            {}
+          ],
+          "scale": [
+            "COMBO",
+            {
+              "default": "x4",
+              "multiselect": false,
+              "options": [
+                "x1",
+                "x2",
+                "x4"
+              ]
+            }
+          ],
+          "creativity": [
+            "INT",
+            {
+              "default": 4,
+              "min": 0,
+              "max": 8
+            }
+          ]
+        }
+      },
+      "input_order": {
+        "required": [
+          "imagesr_model",
+          "image",
+          "scale",
+          "creativity"
+        ]
+      },
+      "is_input_list": false,
+      "output": [
+        "IMAGE"
+      ],
+      "output_is_list": [
+        false
+      ],
+      "output_name": [
+        "image"
+      ],
+      "output_tooltips": [
+        null
+      ],
+      "output_matchtypes": null,
+      "name": "KandinskyImageSRUpscale",
+      "display_name": "Upscale with Kandinsky ImageSR 2.0",
+      "description": "",
+      "python_module": "custom_nodes.kandinsky-image-sr",
+      "category": "Kandinsky/ImageSR",
+      "output_node": false,
+      "deprecated": false,
+      "experimental": false,
+      "dev_only": false,
+      "api_node": false,
+      "price_badge": null,
+      "search_aliases": null,
+      "essentials_category": null,
+      "has_intermediate_output": false
+    },
+    "LoadKandinskyImageSR": {
+      "input": {
+        "required": {
+          "model": [
+            "STRING",
+            {
+              "tooltip": "Hugging Face model ID or local bundle",
+              "default": "kandinskylab/Kandinsky-ImageSR-2.0",
+              "multiline": false
+            }
+          ],
+          "transformer_weights": [
+            "STRING",
+            {
+              "tooltip": "Optional ImageSR GGUF, INT8/W4A8 ConvRot or FP8 transformer",
+              "default": "",
+              "multiline": false
+            }
+          ],
+          "compile_vae_decoder": [
+            "BOOLEAN",
+            {
+              "tooltip": "Compile the decoder on the first run",
+              "default": false
+            }
+          ]
+        },
+        "optional": {
+          "compile_vae_encoder": [
+            "BOOLEAN",
+            {
+              "tooltip": "Compile the VAE encoder on the first run",
+              "default": false
+            }
+          ],
+          "compile_dit": [
+            "BOOLEAN",
+            {
+              "tooltip": "Compile the repeated transformer blocks",
+              "default": false
+            }
+          ],
+          "attention": [
+            "COMBO",
+            {
+              "tooltip": "PyTorch SDPA by default. Select FlashAttention-3 on a supported Hopper GPU",
+              "default": "native",
+              "multiselect": false,
+              "options": [
+                "auto",
+                "flash",
+                "flash3",
+                "native"
+              ]
+            }
+          ]
+        }
+      },
+      "input_order": {
+        "required": [
+          "model",
+          "transformer_weights",
+          "compile_vae_decoder"
+        ],
+        "optional": [
+          "compile_vae_encoder",
+          "compile_dit",
+          "attention"
+        ]
+      },
+      "is_input_list": false,
+      "output": [
+        "KANDINSKY_IMAGESR_MODEL"
+      ],
+      "output_is_list": [
+        false
+      ],
+      "output_name": [
+        "imagesr_model"
+      ],
+      "output_tooltips": [
+        null
+      ],
+      "output_matchtypes": null,
+      "name": "LoadKandinskyImageSR",
+      "display_name": "Load Kandinsky ImageSR 2.0",
+      "description": "",
+      "python_module": "custom_nodes.kandinsky-image-sr",
+      "category": "Kandinsky/ImageSR",
+      "output_node": false,
+      "deprecated": false,
+      "experimental": false,
+      "dev_only": false,
+      "api_node": false,
+      "price_badge": null,
+      "search_aliases": null,
+      "essentials_category": null,
+      "has_intermediate_output": false
+    }
+  },
+  "stage": {
+    "verified": true,
+    "files": 5,
+    "bytes": 8097600164
+  },
+  "versions": {
+    "torch": "2.10.0+cu128",
+    "torchvision": "0.25.0+cu128",
+    "torchaudio": "2.10.0+cu128",
+    "diffusers": "0.43.0",
+    "transformers": "5.24.1",
+    "huggingface-hub": "1.33.0",
+    "safetensors": "0.8.0",
+    "accelerate": "1.16.0",
+    "kandinsky-image-sr": "1.1.3"
+  },
+  "existingGraphSchemasPassed": 6
+}

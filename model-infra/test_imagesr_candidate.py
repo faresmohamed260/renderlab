@@ -1,6 +1,9 @@
 """Offline gate for the pinned candidate. Does not imply ComfyUI or GPU qualification."""
 import json
 import unittest
+import tempfile,hashlib,sys
+from unittest.mock import patch
+import pack_runtime
 from pathlib import Path
 from jsonschema import Draft202012Validator
 
@@ -40,5 +43,33 @@ class ImageSRCandidateTests(unittest.TestCase):
     def test_not_advertised_as_live(self):
         self.assertFalse((ROOT/"models"/"kandinsky-imagesr-2").exists())
         self.assertFalse((ROOT/"apps"/"kandinsky-imagesr-upscale").exists())
+
+    def test_nested_pack_destinations_and_pins(self):
+        pack=pack_runtime.load_pack(CANDIDATE/"packs","kandinsky-imagesr-2")
+        dest=[pack_runtime.model_spec(m) for m in pack["models"]]
+        self.assertEqual(len(set(dest)),5)
+        self.assertIn(("bundles/kandinsky-imagesr-2/vae","diffusion_pytorch_model.safetensors"),dest)
+        self.assertIn(("bundles/kandinsky-imagesr-2/transformer","diffusion_pytorch_model.safetensors"),dest)
+        self.assertEqual(list(pack_runtime.custom_node_specs(CANDIDATE/"packs").values())[0][1],"comfyui")
+        m=pack["models"][0]
+        for update in ({"dir":"bundles/../escape"},{"dir":"bundles/other/sub"},{"sha256":""},{"file":"../model_index.json"}):
+            with self.assertRaises(ValueError):pack_runtime.model_spec({**m,**update})
+
+    def test_checksum_staging_and_existing_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);src=root/"fixture";src.write_bytes(b"abc")
+            m={"repo":"a/b","file":"vae/config.json","revision":"a"*40,"dir":"bundles/example/vae","gb":3e-9,"sha256":hashlib.sha256(b"abc").hexdigest()}
+            pack={"pack":"example","models":[m]}
+            commits=[]
+            with patch("huggingface_hub.hf_hub_download",return_value=str(src)):
+                r=pack_runtime.ensure_models(pack,root,commit=lambda:commits.append(True))
+                self.assertFalse(r["failed"]);self.assertEqual(len(commits),1)
+                dest=root/m["dir"]/"config.json";self.assertEqual(dest.read_bytes(),b"abc")
+                dest.write_bytes(b"xyz")
+                r=pack_runtime.ensure_models(pack,root,commit=lambda:commits.append(True))
+                self.assertTrue(r["failed"]);self.assertEqual(dest.read_bytes(),b"xyz");self.assertEqual(len(commits),1)
+                dest.unlink();src.write_bytes(b"xyz")
+                r=pack_runtime.ensure_models(pack,root,commit=lambda:commits.append(True))
+                self.assertTrue(r["failed"]);self.assertFalse(dest.exists())
 
 if __name__=="__main__":unittest.main()

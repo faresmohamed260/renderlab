@@ -43,10 +43,14 @@ image = (
 base_image = image
 
 def install_custom_nodes(base, packs):
-    from pack_runtime import custom_nodes
-    for repo, revision in custom_nodes(packs).items():
+    from pack_runtime import custom_node_specs
+    for repo, (revision,subdir) in custom_node_specs(packs).items():
         name = repo.rsplit("/", 1)[-1].removesuffix(".git")
         target = f"{COMFY}/custom_nodes/{name}"
+        if subdir:
+            source=f"/opt/renderlab-upstream/{name}"
+            base=base.run_commands(f"git clone {repo} {source} && git -C {source} checkout {revision}",f"pip install {source}",f"ln -s {source}/{subdir} {target}","pip check")
+            continue
         base = base.run_commands(
             f"git clone {repo} {target} && git -C {target} checkout {revision}",
             f"if [ -f {target}/requirements.txt ]; then pip install -r {target}/requirements.txt; fi",

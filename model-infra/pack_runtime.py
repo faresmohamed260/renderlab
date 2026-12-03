@@ -2,6 +2,7 @@
 Only checked-in packs are accepted. Revision pins are mandatory.
 """
 import json
+import hashlib
 import re
 from pathlib import Path, PurePosixPath
 
@@ -13,9 +14,10 @@ MODEL_DIRS = frozenset(("diffusion_models", "text_encoders", "vae", "loras", "ch
 EXTENSIONS = frozenset((".safetensors", ".gguf", ".onnx", ".json", ".model", ".txt", ".tiktoken"))
 PIN = re.compile(r"[0-9a-f]{40}")
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+BUNDLE_DIR = re.compile(r"bundles/[a-z0-9]+(?:-[a-z0-9]+)*(?:/[A-Za-z0-9_-]+)*")
 NODE_REPO = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?")
 
-def custom_nodes(packs):
+def custom_node_specs(packs):
     """Upstream discovery with strict pins, collision detection and safe clone URLs."""
     out, names = {}, {}
     for path in sorted(Path(packs).glob("*.json")):
@@ -28,28 +30,47 @@ def custom_nodes(packs):
                 raise ValueError("Custom nodes require a pinned HTTPS GitHub repository")
             canonical = f"https://github.com/{hit[1]}/{hit[2]}.git"
             name = hit[2].lower()
-            if (canonical in out and out[canonical] != commit) or (name in names and names[name] != canonical):
+            subdir=c.get("subdirectory")
+            if subdir is not None and (not isinstance(subdir,str) or not re.fullmatch(r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*",subdir)):raise ValueError("Invalid custom-node subdirectory")
+            spec=(commit,subdir)
+            if (canonical in out and out[canonical] != spec) or (name in names and names[name] != canonical):
                 raise ValueError("Conflicting custom-node pins or directory names")
-            out[canonical], names[name] = commit, canonical
+            out[canonical], names[name] = spec, canonical
     return out
+
+def custom_nodes(packs):
+    return {repo:spec[0] for repo,spec in custom_node_specs(packs).items()}
+
+def checksum(path):
+    h=hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda:stream.read(4*1024*1024),b''):h.update(block)
+    return h.hexdigest()
 
 def model_spec(m):
     repo, file, revision, folder = (m[k] for k in ("repo", "file", "revision", "dir"))
     if not REPO.fullmatch(repo) or any(x in (".","..") for x in repo.split("/")) or not PIN.fullmatch(revision):
         raise ValueError("Model repository and commit must be pinned")
     p = PurePosixPath(file)
-    if p.is_absolute() or any(x in ("..", ".") for x in p.parts) or "\\" in file or p.suffix.lower() not in EXTENSIONS or folder not in MODEL_DIRS:
+    if p.is_absolute() or any(x in ("..", ".") for x in p.parts) or "\\" in file or p.suffix.lower() not in EXTENSIONS or (folder not in MODEL_DIRS and not BUNDLE_DIR.fullmatch(folder)):
         raise ValueError("Unsupported model file or directory")
     if not re.fullmatch(r"[A-Za-z0-9_. /+()@-]+", file):
         raise ValueError("Unsupported model filename")
+    if folder.startswith("bundles/"):
+        # Preserve the repository-relative tree under exactly one named bundle.
+        parts=folder.split("/")[2:]
+        if parts!=list(p.parts[:-1]) or not re.fullmatch(r"[a-f0-9]{64}",m.get("sha256","")):raise ValueError("Nested bundle path and SHA-256 pin required")
     return folder, p.name
 
 def load_pack(packs, name):
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or name == "index":
         raise ValueError("Invalid pack")
     pack = json.loads((Path(packs) / (name + ".json")).read_text(encoding="utf-8"))
+    seen=set()
     for m in pack["models"]:
-        model_spec(m)
+        dest=model_spec(m)
+        if dest in seen:raise ValueError("Duplicate pack destination")
+        seen.add(dest)
     return pack
 
 def inspect_pack(pack, model_root, check_hub=False, token=None):
@@ -80,6 +101,9 @@ def ensure_models(pack, model_root, token=None, commit=lambda: None, progress=la
         folder, name = model_spec(m)
         key = folder + "/" + name
         if m["status"] == "installed":
+            if m.get("sha256") and checksum(Path(model_root)/folder/name)!=m["sha256"]:
+                failed[m["file"]]="Existing file checksum mismatch; refusing to overwrite"
+                progress(key,"failed","checksum_mismatch");continue
             progress(key, "installed")
             print("Already present:", m["file"], flush=True)
             continue
@@ -101,6 +125,7 @@ def ensure_models(pack, model_root, token=None, commit=lambda: None, progress=la
             os.close(fd)
             try:
                 shutil.copyfile(path, temp)
+                if m.get("sha256") and checksum(temp)!=m["sha256"]:raise ValueError("Downloaded SHA-256 mismatch")
                 Path(temp).replace(dest)
                 commit()
             finally:

@@ -114,7 +114,7 @@ def build_packs(apps: list[dict]) -> dict[str, dict]:
             "apps": sorted(p["apps"]),
             "download_gb": round(sum(m["gb"] for m in models), 2),
             "needs_hf_token": any(m["gated"] for m in models),
-            "custom_nodes": [{"repo": r, "commit": c} for r, c in sorted(p["custom_nodes"].items())],
+            "custom_nodes": [c for _, c in sorted(p["custom_nodes"].items())],
             "models": models,
         }
     return out
@@ -127,9 +127,12 @@ def add_to_pack(p: dict, a: dict, variant: str) -> None:
         entry = p["models"].setdefault(key, {**{k: m[k] for k in ("repo", "file", "dir", "gb")},
                                              "name": basename(m["file"]), "gated": bool(m.get("gated")),
                                              "license": m.get("license"), "used_by": []})
+        if m.get("sha256"):entry["sha256"]=m["sha256"]
         entry["used_by"].append(a["id"])
     for c in a.get("custom_nodes", []):
-        p["custom_nodes"][c["repo"]] = c["commit"]
+        old=p["custom_nodes"].get(c["repo"])
+        if old and old!=c:raise ValueError("Conflicting custom node declarations")
+        p["custom_nodes"][c["repo"]] = c
 
 
 def default_packs() -> list[str]:

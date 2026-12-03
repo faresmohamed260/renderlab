@@ -7,17 +7,17 @@
 |---|---|
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
-| Kandinsky ImageSR 2.0 | 🟠 Candidate prepared; pack/runtime qualification pending |
+| Kandinsky ImageSR 2.0 | 🟠 Five checksum-pinned files staged; CPU gate passed; isolated GPU running |
 | Mask drawing | 🟢 App-owned, optional mask is a normal model input |
 | Generic batch infrastructure | 🟢 12 Lite + 4 Full representative outputs; shared prep/storage, live cancel and controlled recovery verified |
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** integrate Kandinsky ImageSR 2.0 ahead of video/audio per owner instruction. Candidate graph/form/bundle pins and reusable tile/slider presentation prepared. Extend existing pack installer for nested bundles, qualify pinned official ComfyUI node/runtime in isolation, then stage weights and verify A10G scales/creativity before activation. [Integration plan](docs/architecture/KANDINSKY-IMAGESR.md).
+**Exact next action:** inspect the isolated GPU run (B:/homelab/renderlab-inference/imagesr-gpu.*), confirm scales/creativity and exact dimensions before canonical promotion and production redeploy. Then managed archive qualification, existing model regression and browser activation. Do not replay ambiguous runs. No video/audio started.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** audited Kandinsky ImageSR 2.0 official model and node; exact x1/x2/x4 and creativity 0–8, default 4 confirmed. Owner reference uses x4 initially. Prepared isolated candidate graph/form/manifest and pinned five-file inventory, reusable generic tile and labeled-slider presentation, editable reference SVG and offline tests. Active catalog and cloud deployment unchanged; no weights/GPU activity. Existing batch hardening checkpoint remains valid. [Details](docs/architecture/KANDINSKY-IMAGESR.md).
+**Latest turn:** nested bundle support and pinned upstream subdirectory installer implemented. All five Kandinsky files (8,097,600,164 bytes) staged and SHA-256 verified on existing model Volume. Actual isolated CPU object_info confirms exact controls and all six prior graph schemas. Isolated A10G qualification running; production unchanged. [Integration](docs/architecture/KANDINSKY-IMAGESR.md) · [CPU evidence](docs/architecture/kandinsky-imagesr-cpu-results.json).
 
 ## Navigate the handoff
 
@@ -257,3 +257,7 @@ Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 
 
 - Owner chose ImageSR next: x1 Enhance, x2/x4 Upscale and creativity integer 0–8. Default x4 from reference; creativity 4 official. Full BF16 first; MIT runtime/transformer, Apache-2.0 VAE. Model pin 124c46dec91d01085e2f13cb791bb8ca04ff5722; source pin 328b8a2ea9f71b76233439f5e29f07581e754ac3. Five-file bundle 8097600164 bytes. No download or deployment.
 - Candidate workflow-registry/candidates/kandinsky-imagesr-2 excluded from active registry. App-owned generic tile options and slider labels added; 118 local regression tests (67 infrastructure, 30 playground, 21 registry), typecheck and existing six-workflow validation passed; 27 Markdown pages, 440 links, 13 SVGs, eight visual READMEs, zero documentation errors. Provisional 1MP input cap. [Integration](docs/architecture/KANDINSKY-IMAGESR.md). Next: nested bundle pack support, pinned runtime isolated CPU gate, A10G smoke and browser qualification before activation. No video/audio started.
+
+## Kandinsky bundle/runtime checkpoint — 2026-12-03
+
+- Nested bundle staging with SHA-256 checks, strict relative paths, duplicate destination rejection and pinned node subdirectory install. Five files staged and verified; CPU node discovery and six existing graph schema checks passed. [Evidence](docs/architecture/kandinsky-imagesr-cpu-results.json). Initial wrapper import failure fixed; actual GPU gate running (imagesr-gpu.* logs and PID under B:/homelab/renderlab-inference). No production changes yet.
