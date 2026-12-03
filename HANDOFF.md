@@ -10,7 +10,7 @@ Non-commercial personal research and technical portfolio for potential employers
 
 Explicitly removed from scope (2026-12-03): alternative hosting (RunPod/Vast.ai), local GPU inference, custom quantization, usage limits, billing and subscriptions. Retain video/audio integration, additional image models as agreed, final frontend and product authentication/access control. Existing service authentication and ownership safeguards remain mandatory.
 
-Next: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. Playground plan is documented below; P1 has not started. No final visual design or exact local hosting arrangement approved.
+Next: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. Playground plan is documented below; P1 source/design audit is complete; P2 is next. No final visual design or exact local hosting arrangement approved.
 
 ## Current state
 
@@ -70,8 +70,8 @@ Three panes: left navigation (registered model families, History, Diagnostics), 
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | Contract audit: model-owned inputs vs workflow bindings, discovery, variants, async run handle and job identity, progress/previews/cancel, serialized history and reconnect/recovery, credentials. Produce precise typed adapter contract and list missing capabilities. | NEXT — not started |
-| P2 | Next.js/Astryx shell, local hosting, secure server adapter. | Pending |
+| P1 | Contract audit: model-owned inputs vs workflow bindings, discovery, variants, async run handle and job identity, progress/previews/cancel, serialized history and reconnect/recovery, credentials. Produce precise typed adapter contract and list missing capabilities. | Complete — contract documented |
+| P2 | Next.js/Astryx shell, local hosting, secure server adapter. | NEXT — not started |
 | P3 | Registry-driven forms, uploads, model/mode/variant discovery and validation. | Pending |
 | P4 | Async lifecycle, progress/preview/cancel, recovery. Implement only necessary generic bridge gaps identified by P1. | Pending |
 | P5 | History, media viewer/download and execution diagnostics. | Pending |
@@ -104,6 +104,15 @@ Before ending each substantive project turn, update this handoff with changed de
 - [Playground architecture](docs/visuals/playground-architecture.svg) — proposed local UI and trusted adapter.
 - [Playground wireframe](docs/visuals/playground-wireframe.svg) — proposed three-pane layout, recreated from the planning illustration.
 
-Owner requested that visual artifacts from project conversations be retained in the repo. Save new diagrams and wireframes under docs/visuals, update the index and affected assets with architectural/design changes, and commit them with the handoff. These are editable documentation references; P1 remains the next implementation step. No application or cloud changes were made in this documentation turn.
+Owner requested that visual artifacts from project conversations be retained in the repo. Save new diagrams and wireframes under docs/visuals, update the index and affected assets with architectural/design changes, and commit them with the handoff. These are editable documentation references; P1 was the next implementation step at that documentation turn. No application or cloud changes were made in this documentation turn.
 
-Visual style correction (owner feedback): preserve the actual chat illustration layout, centered large typography, rounded containers and simple connectors. FIBO reference recreated from supplied screenshot; overview and lifecycle restyled to match. Keep original SVG source when available, otherwise faithful editable recreations with any updates disclosed. No code/deploy change; P1 remains next.
+Visual style correction (owner feedback): preserve the actual chat illustration layout, centered large typography, rounded containers and simple connectors. FIBO reference recreated from supplied screenshot; overview and lifecycle restyled to match. Keep original SVG source when available, otherwise faithful editable recreations with any updates disclosed. No code/deploy change; P1 was next at that documentation turn.
+
+
+## P1 audit complete — 2026-12-03
+
+- [Integration contract](docs/playground/P1-CONTRACT.md) and [proposed typed DTOs](docs/playground/contract.ts) are authoritative for playground implementation. Existing backend unchanged.
+- Reuse Freefield route semantics, registry, Meter and runner; preserve native Modal writer and R2. Model-facing input metadata is missing; workflow graph fields alone cannot generate user-facing FIBO forms. Native history serializes, so live polling/cancel require an owner-verified read-only committed-state projection and GPU event relay. Use native spawn/reattach, stable action ID, minimal local atomic correlation journal; no second history writer, new database or automatic resubmit. Exact hash domains documented.
+- FIBO 32 MiB encoded preparation-body limit, image/seed/dimension constraints, original media archival, legacy INT8 history labels and incomplete timing/metadata explicitly documented. Pre-accept cancellation is not currently supported; only expose after cooperative safety design. Real live cross-volume visibility and cancel races are P4 qualification gates.
+- All 84 local tests passed; Modal native handles resolved; direct volume listing verified six checkpoint paths/sizes and a committed synthetic history snapshot; cross-language hash vector passed. CPU inspect_models calls stalled; no GPU containers at last check. P2 must verify CPU diagnostics and bridge credentials/timeout behavior before claiming service health.
+- Next: P2 Next.js/Astryx local-only application shell, pin compatible dependency versions and prototype trusted native bridge. Exact path/hosting still to be chosen; no UI or runtime code implemented yet.
