@@ -11,6 +11,7 @@ image = (
     .add_local_file(root / "package-lock.json", "/registry/package-lock.json", copy=True)
     .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
     .add_local_dir(root / "server", "/registry/server")
+    .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
     .add_local_dir(root / "apps", "/registry/apps")
     .add_local_dir(root / "schema", "/registry/schema")
     .add_local_file(root / "test" / "qualify-r2.ts", "/registry/test/qualify-r2.ts")
@@ -20,10 +21,10 @@ image = (
 @app.function(image=image, cpu=1, memory=1024, timeout=600,
               secrets=[modal.Secret.from_name("renderlab-r2", environment_name="main",
                        required_keys=["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"])])
-def qualify(prolonged: bool = False):
-    subprocess.run(["node", "--experimental-strip-types", "test/qualify-r2.ts"] + (["--prolonged"] if prolonged else []),
+def qualify(prolonged: bool = False, aged_offline: bool = False):
+    subprocess.run(["node", "--experimental-strip-types", "test/qualify-r2.ts"] + (["--prolonged"] if prolonged else []) + (["--aged-offline"] if aged_offline else []),
                    cwd="/registry", check=True)
 
 @app.local_entrypoint()
-def main(prolonged: bool = False):
-    qualify.remote(prolonged)
+def main(prolonged: bool = False, aged_offline: bool = False):
+    qualify.remote(prolonged, aged_offline)

@@ -1,8 +1,10 @@
 /** Operator-only live qualification. Synthetic fixtures only; never list or delete other runs. */
 import assert from "node:assert/strict";
-import {spawnSync} from "node:child_process";
+import {spawnSync,spawn} from "node:child_process";
+import {createHash} from "node:crypto";
+import {createInterface} from "node:readline";
 import {fileURLToPath} from "node:url";
-import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {History,type JobLike} from "../server/history.ts";
@@ -22,6 +24,69 @@ const now=new Date();
 const fakeJob:JobLike={id:"qualification-synthetic-job",status:"succeeded",startedAt:now,completedAt:now,
   outputs:[{name:"result.png",type:"image",nodeId:"8",contentType:"image/png",toBytes:async()=>output}],
   error:null,wait:async()=>{},cancel:async()=>{},async *events(){}};
+if(process.argv.includes("--aged-offline")){
+  // Separate isolated history and real R2. Model seven elapsed days by
+  // advancing persisted timestamps; do not wait seven days or disrupt R2.
+  let id:string|undefined;
+  try{
+    const key="aged-recovery";
+    const hashed=createHash("sha256").update(JSON.stringify([owner,key])).digest("hex");
+    const entry=await new History(root,media).start(app,{vgl:"Synthetic qualification",image_1:{bytes:source,name:"source.png",type:"image/png"}},undefined,owner,"full",{actionKey:hashed});
+    id=entry.id;
+    const unavailable:MediaStore={put:async()=>{throw new Error("Injected storage unavailable");},
+      get:(run,file)=>media.get(run,file),removeRun:run=>media.removeRun(run)};
+    const first=await new History(root,unavailable).recover(id,owner,fakeJob);
+    assert.equal(first?.status,"archive_pending");
+    const metadata=join(root,id,"meta.json");
+    const saved=JSON.parse(readFileSync(metadata,"utf8"));
+    const old=new Date(Date.now()-7*24*3600*1000).toISOString();
+    saved.created=old;saved.started=old;saved.finished=old;
+    writeFileSync(metadata,JSON.stringify(saved));
+    for(let i=0;i<3;i++){
+      const pending=await new History(root,unavailable).recover(id,owner,fakeJob,true);
+      assert.equal(pending?.status,"archive_pending");
+      assert.equal(pending?.job,fakeJob.id);
+      assert.equal(pending?.outputs.length,0);
+    }
+    const proof=join(root,"verified-output.png");
+    writeFileSync(proof,output);
+    const request={action:"recover",owner,key,job_id:fakeJob.id,committed_job:{
+      id:fakeJob.id,status:"succeeded",started_at:old,completed_at:old,outputs:[{
+        name:"result.png",type:"image",node_id:"8",content_type:"image/png",
+        size_bytes:output.length,sha256:createHash("sha256").update(output).digest("hex"),local_file:proof}]}};
+    // Use the exact native history child with intentionally unreachable GPU URLs.
+    const child=spawn(process.execPath,["--experimental-strip-types","server/history-service.ts"],{
+      cwd:fileURLToPath(new URL("..",import.meta.url)),env:{...process.env,RENDERLAB_HISTORY_DIR:root,
+        RENDERLAB_GPU_URL:"https://invalid.invalid",RENDERLAB_PREP_URL:"https://invalid.invalid",
+        RENDERLAB_INFERENCE_TOKEN:"qualification-only",MODAL_KEY:"qualification-only",MODAL_SECRET:"qualification-only"},
+      stdio:["pipe","pipe","inherit"]});
+    const exit=new Promise<number|null>((resolve,reject)=>{child.once("error",reject);child.once("close",resolve);});
+    child.stdin.write(JSON.stringify(request)+"\n");
+    let result:any;
+    for await(const line of createInterface({input:child.stdout})){
+      const m=JSON.parse(line);
+      if(m.checkpoint)child.stdin.write("committed\n");
+      else if(m.result!==undefined){result=m.result;child.stdin.end();}
+      else throw new Error("Isolated history service failed");
+    }
+    assert.equal(await exit,0);
+    assert.equal(result?.status,"succeeded");
+    assert.equal(result?.id,id);
+    assert.equal(result?.job,fakeJob.id);
+    assert.deepEqual((await media.get(id,"out-01.png")).bytes,output);
+    assert.deepEqual((await media.get(id,"input-image_1.png")).bytes,source);
+    console.log("PASS: seven-day-old archive recovered through exact native CPU history child, unavailable GPU URL, same job, real R2 hashes");
+    assert.equal(await new History(root,media).remove(id,owner),true);
+    for(const file of ["input-image_1.png","out-01.png"])
+      await assert.rejects(media.get(id,file),(e:any)=>e?.$metadata?.httpStatusCode===404 || e?.name==="NoSuchKey");
+    id=undefined;
+  }finally{
+    if(id)await media.removeRun(id);
+    rmSync(root,{recursive:true,force:true});
+  }
+  console.log("QUALIFIED: aged archive recovery with isolated injected outage");
+  process.exit(0);
+}
 if(interrupted){
   // Terminate the isolated CPU child after a real verified R2 write, before
   // history can mark the archive complete. No production service is stopped.

@@ -146,6 +146,17 @@ def qualify():
                 assert q.get("queue_running") and q.get("queue_pending"),"No live overlap observed"
                 a,z=await asyncio.gather(terminal(session,jid),terminal(session,jid2))
                 assert a["outputs"] and z["outputs"]
+                from recovery_evidence import materialize_manifest
+                for recovered_id,receipt,key in ((jid,a,"fibo"),(jid2,z,"birefnet")):
+                    manifest=json.loads((state/"recovery"/(recovered_id+".json")).read_text())
+                    claim=json.loads(submission_keys.claim_path(key).read_text())
+                    dest=state/("restore-"+key);dest.mkdir()
+                    recovered=materialize_manifest(manifest,receipt,claim,
+                        lambda rel:iter([(work/"output"/rel).read_bytes()]),dest)
+                    assert recovered["outputs"]
+                    with Image.open(recovered["outputs"][0]["local_file"]) as im:
+                        im.load();assert im.size==(512,512)
+                print("PASS: live native output manifests verified against accepted claims and committed file hashes",flush=True)
                 for prefix in ("queue-fibo","queue-birefnet"):
                     files=list((work/"output").glob(prefix+"*.png"));assert len(files)==1
                     with Image.open(files[0]) as result:

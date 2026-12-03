@@ -13,6 +13,7 @@ import modal
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--execute",action="store_true",help="Run three paid synthetic jobs")
+    p.add_argument("--recovery-evidence",action="store_true",help="Verify live committed output evidence and the native recover action")
     p.add_argument("--timing-only",action="store_true",help="Run one fast synthetic BiRefNet job and verify native timing")
     args=p.parse_args()
     if not args.execute:
@@ -38,6 +39,16 @@ def main():
         assert run["status"]=="succeeded",run["status"]
         assert run["job"] and len(run["outputs"])==1
         runs.append((request,run))
+        if args.recovery_evidence:
+            from history_app import committed_recovery
+            import tempfile
+            with tempfile.TemporaryDirectory() as directory:
+                proof=committed_recovery(owner,str(i),directory)
+                assert proof and proof["id"]==run["job"] and len(proof["outputs"])==len(run["outputs"])
+                assert proof["outputs"][0]["sha256"]==run["outputs"][0]["sha256"]
+                print("PASS: production committed output bytes match verified R2 archive",proof["outputs"][0]["sha256"],flush=True)
+            assert f.remote({"action":"recover","owner":owner,"key":str(i)})["id"]==run["id"]
+            print("PASS: native recovery resolves the original accepted job",flush=True)
         if args.timing_only:
             v=modal.Volume.from_name("renderlab-inference-state",environment_name="main")
             receipt=json.loads(b"".join(v.read_file("receipts/"+run["job"]+".json")))

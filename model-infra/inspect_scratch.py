@@ -26,10 +26,21 @@ def inspect():
     history = modal.Volume.from_name("renderlab-history-state", environment_name="main")
     marker = read(state, "scratch-epoch.json")
     root_names = {e.path.rstrip("/").split("/")[-1] for e in state.listdir("/")}
+    quarantines=[]
+    if "quarantine" in root_names:
+        from scratch_lifecycle import EPOCH
+        for item in state.listdir("quarantine"):
+            epoch=item.path.rstrip("/").split("/")[-1]
+            if not EPOCH.fullmatch(epoch):continue
+            metadata=read(state,"quarantine/"+epoch+"/manifest.json")
+            if not isinstance(metadata,dict) or metadata.get("state")!="reclaimed":
+                quarantines.append({"epoch":epoch,"state":metadata.get("state") if isinstance(metadata,dict) else "unknown",
+                                    "reason":metadata.get("reason") if isinstance(metadata,dict) else "missing_manifest",
+                                    "auto_reclaim":metadata.get("auto_reclaim") is True if isinstance(metadata,dict) else False})
     if marker is None:
         if "scratch-v1" in root_names:
             return {"status": "retained", "reason": "scratch_without_epoch"}
-        return {"status": "no_batch"}
+        return {"status": "no_batch", **({"quarantines":quarantines} if quarantines else {})}
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         atomic_json(root / "scratch-epoch.json", marker)
@@ -59,6 +70,8 @@ def inspect():
                 receipt = read(state, "receipts/" + job + ".json")
                 if receipt is not None:
                     atomic_json(receipts / (job + ".json"), receipt)
+                evidence=read(state,"recovery/"+job+".json")
+                if evidence is not None:atomic_json(root/"recovery"/(job+".json"),evidence)
             ok, reason = batch.ready()
             if not ok:
                 blockers.append({"claim": name, "job": job, "reason": reason})
@@ -67,7 +80,8 @@ def inspect():
             raise RuntimeError("Service became active during inspection; discard snapshot")
         return {"status": "retained" if blockers else "eligible_on_next_worker_boot",
                 "epoch": epoch, "blockers": blockers,
-                "interrupted_reclamation": marker.get("reclaiming") is True}
+                "interrupted_reclamation": marker.get("reclaiming") is True,
+                **({"quarantines":quarantines} if quarantines else {})}
 
 if __name__ == "__main__":
     print(json.dumps(inspect(), indent=2))

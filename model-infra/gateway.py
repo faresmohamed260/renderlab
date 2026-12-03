@@ -17,6 +17,7 @@ from pathlib import Path
 from aiohttp import ClientSession, ClientTimeout, web, ClientError
 from submission_keys import atomic_json, reserve, claim_path, load_json, CLAIMS
 import model_manager
+from recovery_evidence import build_manifest
 
 PROXY = os.environ.get("RENDERLAB_PROXY_URL", "http://127.0.0.1:8189")
 HOP = {"host", "authorization", "content-length", "transfer-encoding",
@@ -98,15 +99,20 @@ def record_terminal(job):
     if old is not None:
         job.update(old)
         return True
-    if not job.get("started_at") or not job.get("completed_at"):
+    if job.get("status") == "succeeded" or not job.get("started_at") or not job.get("completed_at"):
         try:
             comfy = os.environ.get("RENDERLAB_COMFY_URL", "http://127.0.0.1:8188").rstrip("/")
             with urlopen(f"{comfy}/history/{job_id}", timeout=5) as response:
-                timing = native_timing(job, json.load(response))
-            if timing:
-                job.update(timing)
-        except (OSError, ValueError, OverflowError, TypeError):
-            log.warning("Native execution timing unavailable for job %s", job_id)
+                history = json.load(response)
+            if not job.get("started_at") or not job.get("completed_at"):
+                job.update(native_timing(job, history))
+            if job.get("status") == "succeeded":
+                marker=load_json(RECEIPTS.parent/"scratch-epoch.json")
+                if marker:
+                    manifest=build_manifest(job,history,RECEIPTS.parent/"scratch-v1/output",marker["epoch"])
+                    atomic_json(RECEIPTS.parent/"recovery"/(job_id+".json"),manifest)
+        except (OSError, ValueError, OverflowError, TypeError, KeyError, AttributeError):
+            log.warning("Native execution or recovery evidence unavailable for job %s", job_id)
     saved = save_receipt(job)
     # Both the hold and HTTP poll may observe completion. Return the committed
     # receipt if the other observer won the race; never change terminal identity.

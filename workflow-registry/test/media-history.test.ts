@@ -263,3 +263,18 @@ test("missing declared output or empty bytes cannot be acknowledged as success",
     assert.equal(done?.outputs.length,2);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test("committed output recovery never contacts GPU frames or recheck",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-cold-recovery-"));
+  try{
+    const media=new MemoryMedia();
+    let calls=0;
+    const history=new History(dir,media,{frames:async function*(){calls++;throw new Error("GPU must remain off");},
+      recheck:async()=>{calls++;throw new Error("GPU must remain off");}});
+    const e=await new History(dir,media).start(app,values,undefined,"cold-owner");
+    const completed={...job(),startedAt:null,completedAt:null};
+    const done=await history.recover(e.id,"cold-owner",completed,true);
+    assert.equal(done?.status,"succeeded");
+    assert.equal(calls,0);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

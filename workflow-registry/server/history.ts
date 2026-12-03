@@ -27,7 +27,7 @@ export type Entry = {
   created: string;
   started: string | null;
   finished: string | null;
-  /** execution time on the GPU (started → finished), when the backend reports both */
+  /** execution time on the GPU (started â†’ finished), when the backend reports both */
   seconds: number | null;
   /** wall time from pressing Generate to the result, cold starts and queueing included */
   total: number | null;
@@ -340,7 +340,7 @@ export class History {
     return job;
   }
 
-  async follow(entry: Entry, job: JobLike): Promise<Entry> {
+  async follow(entry: Entry, job: JobLike, offline = false): Promise<Entry> {
     const persisted = this.read(entry.id);
     if (!persisted || persisted.status === "deleting" || this.removed.has(entry.id)) {   // deleted while it was being submitted
       await job.cancel().catch(() => {});
@@ -368,6 +368,7 @@ export class History {
     // live progress from the event stream; the poll in wait() below stays the source of truth
     const stream = (async () => {
       try {
+        if (offline) return;
         if (this.frames) {
           for await (const f of this.frames(job.id, stop.signal)) {
             this.onContact();
@@ -424,7 +425,7 @@ export class History {
       await stream;
     }
 
-    if (!waitError) job = await this.secondLook(job);
+    if (!waitError && !offline) job = await this.secondLook(job);
     entry.started = job.startedAt?.toISOString() ?? entry.started;
     entry.finished = (job.completedAt ?? new Date()).toISOString();
     // Do not label polling/observation time as measured execution time.
@@ -519,12 +520,12 @@ export class History {
   }
 
   /** Reattach only to a known accepted job. Caller resolves the durable submission claim. */
-  async recover(id: string, owner: string, job: JobLike) {
+  async recover(id: string, owner: string, job: JobLike, offline = false) {
     const entry = this.read(id, owner);
     if (!owner?.trim() || !entry || entry.deleted || entry.status === "deleting" || this.live.has(id)) throw new Error("Run cannot be recovered");
     if (entry.job && entry.job !== job.id) throw new Error("Job identity mismatch");
     if (entry.status === "succeeded" || entry.status === "failed" || entry.status === "canceled") return this.view(entry);
-    await this.follow(entry,job);
+    await this.follow(entry,job,offline);
     return this.get(id,owner);
   }
 

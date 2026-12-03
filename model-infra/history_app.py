@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -22,6 +23,7 @@ image = (
     .add_local_file(root / "package-lock.json", "/registry/package-lock.json", copy=True)
     .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
     .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
+    .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
     .add_local_dir(root / "server", "/registry/server")
     .add_local_dir(root / "apps", "/registry/apps")
     .add_local_dir(root / "schema", "/registry/schema")
@@ -73,6 +75,40 @@ def interrupted_job(owner, key):
     return None
 
 
+def committed_recovery(owner, key, destination, volume=None):
+    """Load exact committed output evidence without contacting the GPU."""
+    from recovery_evidence import materialize_manifest, JOB
+    _, claim = read_claim(owner,key)
+    if not claim or claim.get("phase")!="accepted":
+        return None
+    jid=claim.get("job_id")
+    if not isinstance(jid,str) or not JOB.fullmatch(jid):
+        return None
+    v=volume or modal.Volume.from_name("renderlab-inference-state",environment_name="main")
+    def read_json(path):
+        return json.loads(b"".join(v.read_file(path)))
+    try:
+        evidence=read_json("recovery/"+jid+".json")
+    except FileNotFoundError:
+        return None # Legacy/unrecorded job: existing recovery path remains.
+    from recovery_evidence import EPOCH
+    epoch=claim.get("scratch_epoch")
+    if not isinstance(epoch,str) or not EPOCH.fullmatch(epoch):raise ValueError("Invalid recovery epoch")
+    try:
+        marker=read_json("scratch-epoch.json")
+    except FileNotFoundError:
+        marker={}
+    if marker.get("epoch")==epoch and not marker.get("reclaiming") and not marker.get("quarantining"):
+        prefix="scratch-v1/output/"
+    else:
+        quarantined=read_json("quarantine/"+epoch+"/manifest.json")
+        if quarantined.get("epoch")!=epoch or quarantined.get("state")!="retained":
+            raise ValueError("Scratch epoch unavailable")
+        prefix="quarantine/"+epoch+"/scratch-v1/output/"
+    receipt=read_json("receipts/"+jid+".json")
+    return materialize_manifest(evidence,receipt,claim,lambda rel:v.read_file(prefix+rel),destination)
+
+
 def acknowledge_archive(request, result, directory=Path("/history/acks"), commit=None):
     """Only trusted, committed History results can acknowledge a submission.
     No GPU call; the GPU independently checks its terminal receipt.
@@ -116,10 +152,16 @@ def acknowledge_archive(request, result, directory=Path("/history/acks"), commit
     volumes={"/history":state}, secrets=secrets)
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
+    with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
+        return _history_action(request,directory)
+
+
+def _history_action(request, recovery_directory):
     if not isinstance(request, dict) or request.get("action") not in {"run","recover","list","get","file","delete"}:
         raise ValueError("Unknown history action")
     request = dict(request)
-    request.pop("job_id",None)
+    for field in ("job_id","interrupted_job","committed_job","recovery_blocked"):
+        request.pop(field,None)
     owner = request.get("owner")
     if not isinstance(owner,str) or not owner.strip() or len(owner)>200:
         raise ValueError("Trusted owner required")
@@ -129,6 +171,13 @@ def history_action(request: dict):
             raise ValueError("Stable action key required")
         request["job_id"] = accepted_job(owner,key)
         request["interrupted_job"] = interrupted_job(owner,key)
+        if request["job_id"] and not request["interrupted_job"]:
+            try:
+                request["committed_job"]=committed_recovery(owner,key,recovery_directory)
+            except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                # Existing evidence is inconsistent or unavailable: preserve the
+                # run, do not substitute a guessed file or start another render.
+                request["recovery_blocked"]=True
     state.reload()
     gpu = modal.Cls.from_name("renderlab-inference","Inference",environment_name="main")().serve
     prep = modal.Function.from_name("renderlab-inference","prepare_workflow",environment_name="main")

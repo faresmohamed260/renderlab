@@ -2,12 +2,12 @@
  * One writer; no public HTTP or browser-supplied identity.
  * Parent commits the volume synchronously before acknowledging state transitions.
  */
-import {readSync,writeSync,existsSync} from "node:fs";
+import {readSync,writeSync,existsSync,readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {RenderLabRunner,type Prepared} from "../renderlab.ts";
 import {R2MediaStore} from "./media-storage.ts";
-import type {OriginalMedia} from "./history.ts";
+import type {OriginalMedia,JobLike} from "./history.ts";
 let pending=Buffer.alloc(0);
 function line():string {
   const chunks:Buffer[]=[];
@@ -58,6 +58,24 @@ async function main(){
     if(["succeeded","failed","canceled"].includes(existing.status))return existing;
     if(typeof request.job_id!=="string")return existing;
     if(request.interrupted_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id);
+    if(request.recovery_blocked)return existing;
+    if(request.committed_job){
+      // Only the trusted Python parent can supply verified local paths; it
+      // strips caller-supplied recovery metadata before reading Modal state.
+      const c=request.committed_job;
+      if(c.id!==request.job_id || c.status!=="succeeded")throw new Error("Recovery identity mismatch");
+      const job:JobLike={id:c.id,status:"succeeded",error:null,
+        startedAt:c.started_at?new Date(c.started_at):null,completedAt:c.completed_at?new Date(c.completed_at):null,
+        outputs:c.outputs.map((o:any)=>({name:o.name,type:o.type,nodeId:o.node_id,contentType:o.content_type,
+          toBytes:async()=>{
+            const bytes=readFileSync(o.local_file);
+            if(bytes.length!==o.size_bytes||createHash("sha256").update(bytes).digest("hex")!==o.sha256)
+              throw new Error("Committed output checksum mismatch");
+            return bytes;
+          }})),
+        wait:async()=>{},cancel:async()=>{},async *events(){}};
+      return history.recover(existing.id,owner,job,true);
+    }
     return history.recover(existing.id,owner,await runner.jobs().get(request.job_id));
   }
   if(action!=="run")throw new Error("Unknown history action");

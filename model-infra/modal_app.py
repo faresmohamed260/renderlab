@@ -51,6 +51,7 @@ for repo, revision in (custom_nodes(registry / "packs") if modal.is_local() else
 image = (
     image
     .add_local_file(str(root / "gateway.py"), "/opt/renderlab/gateway.py")
+    .add_local_file(str(root / "recovery_evidence.py"), "/opt/renderlab/recovery_evidence.py")
     .add_local_file(str(root / "model_manager.py"), "/opt/renderlab/model_manager.py")
     .add_local_file(str(root / "submission_keys.py"), "/opt/renderlab/submission_keys.py")
     .add_local_file(str(root / "scratch_lifecycle.py"), "/opt/renderlab/scratch_lifecycle.py")
@@ -158,10 +159,21 @@ class Inference:
             Path(DATA, name).mkdir(parents=True, exist_ok=True)
         self.history_state = modal.Volume.from_name("renderlab-history-state", environment_name="main")
         self.scratch = ScratchBatch(DATA, gateway.CLAIMS, gateway.RECEIPTS, self.read_archive_ack)
-        prior_scratch = self.scratch.current() is not None
+        from submission_keys import load_json
+        marker=load_json(self.scratch.marker)
+        if marker and marker.get("quarantining"):
+            print(f"Scratch quarantine: {self.scratch.quarantine(self.commit_state, marker.get('reason'))}",flush=True)
         self.reclaim_scratch()
+        prior_scratch = self.scratch.current() is not None
         self.scratch_epoch = self.scratch.ensure()
-        print(f"Scratch recovery: {self.scratch.reconcile_interrupted(self.task_id, self.commit_state, prior_scratch)}", flush=True)
+        recovery=self.scratch.reconcile_interrupted(self.task_id, self.commit_state, prior_scratch)
+        print(f"Scratch recovery: {recovery}", flush=True)
+        if recovery in ("output_retained","submission_unresolved","archive_unacknowledged"):
+            moved, reason=self.scratch.quarantine(self.commit_state,recovery)
+            print(f"Scratch quarantine: {reason}",flush=True)
+            if moved:
+                self.scratch_epoch=self.scratch.ensure()
+                self.scratch.reconcile_interrupted(self.task_id,self.commit_state)
         self.commit_state()
         work = str(self.scratch.path)
         for name in ("input", "output", "user", "proxy"):
@@ -209,6 +221,8 @@ class Inference:
         try:
             reclaimed, reason = self.scratch.reclaim(self.commit_state)
             print(f"Scratch batch: {reason}", flush=True)
+            for epoch, outcome in self.scratch.reclaim_quarantined(self.commit_state):
+                print(f"Quarantine {epoch}: {outcome}",flush=True)
         except Exception as exc:
             print(f"Scratch retained: {type(exc).__name__}", flush=True)
 

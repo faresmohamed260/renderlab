@@ -175,6 +175,57 @@ batch.reclaim(checkpoint)
         self.assertEqual(self.batch.reconcile_interrupted("second", self.commit), "submission_unresolved")
         self.assertFalse((self.receipts / (JOB + ".json")).exists())
 
+    def test_ambiguous_batch_quarantined_without_losing_files(self):
+        self.claim("a",status="reserved")
+        output=self.batch.path/"output"/"partial.png"
+        output.parent.mkdir();output.write_bytes(b"partial")
+        self.assertEqual(self.batch.quarantine(self.commit,"output_retained"),(True,"quarantined"))
+        dest=self.root/"quarantine"/self.epoch/"scratch-v1"
+        self.assertEqual((dest/"output/partial.png").read_bytes(),b"partial")
+        self.assertTrue((self.claims/"a.json").is_file())
+        self.assertEqual(self.batch.reclaim_quarantined(self.commit),[(self.epoch,"operator_review_required")])
+        self.assertFalse(self.batch.marker.exists())
+        new_epoch=self.batch.ensure()
+        self.assertNotEqual(new_epoch,self.epoch)
+        self.assertTrue(self.batch.ready()[0])
+        self.assertTrue(self.legacy.exists())
+
+    def test_quarantine_resumes_after_committed_move(self):
+        self.claim("a",status="reserved")
+        def fail_after_move():
+            self.commits+=1
+            if self.commits==2:raise RuntimeError("crash after relocation")
+        with self.assertRaises(RuntimeError):self.batch.quarantine(fail_after_move,"submission_unresolved")
+        self.assertFalse(self.batch.ready()[0])
+        with self.assertRaises(RuntimeError):self.batch.ensure()
+        self.assertEqual(self.batch.quarantine(self.commit,"submission_unresolved"),(True,"quarantined"))
+        self.assertTrue((self.root/"quarantine"/self.epoch/"scratch-v1/input/shared.png").is_file())
+        self.assertNotEqual(self.batch.ensure(),self.epoch)
+
+    def test_legacy_unacknowledged_success_not_quarantined(self):
+        self.claim("a");self.receipt()
+        self.assertEqual(self.batch.quarantine(self.commit,"output_retained"),(False,"legacy_success_requires_original_paths"))
+        self.assertEqual(self.batch.current(),self.epoch)
+        self.assertTrue(self.working.is_file())
+
+    def test_quarantine_reclaim_only_after_verified_ack(self):
+        self.claim("a")
+        self.receipt()
+        evidence=self.root/"recovery"/(JOB+".json")
+        output=self.batch.path/"output"/"image.png";output.parent.mkdir();output.write_bytes(b"result")
+        atomic_json(evidence,{"epoch":self.epoch,"job_id":JOB,"outputs":[{"path":"image.png","node_id":"8","name":"image.png","size_bytes":4,"sha256":"a"*64}]})
+        self.assertTrue(self.batch.quarantine(self.commit,"output_retained")[0])
+        dest=self.root/"quarantine"/self.epoch
+        self.assertEqual(self.batch.reclaim_quarantined(self.commit),[(self.epoch,"archive_unacknowledged")])
+        self.assertTrue((dest/"scratch-v1").is_dir())
+        self.ack("a")
+        self.acks[JOB]["outputs"][0].update(node="8",name="image.png",sha256="b"*64)
+        self.assertEqual(self.batch.reclaim_quarantined(self.commit),[(self.epoch,"archive_evidence_mismatch")])
+        self.acks[JOB]["outputs"][0]["sha256"]="a"*64
+        self.assertEqual(self.batch.reclaim_quarantined(self.commit),[(self.epoch,"reclaimed")])
+        self.assertFalse((dest/"scratch-v1").exists())
+        self.assertEqual(self.batch.reclaim_quarantined(self.commit),[])
+
     def test_empty_batch_can_be_reclaimed(self):
         self.assertTrue(self.batch.reclaim(self.commit)[0])
         self.assertEqual(self.commits,3)
