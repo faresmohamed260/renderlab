@@ -54,7 +54,7 @@ Historical browser captures, not proposals or live screenshots. Synthetic inputs
 | P4 archived result | [Screenshot](playground-p4-result.png) |
 | P5 history | [Screenshot](playground-p5-history.png) |
 | Mask painter | [Screenshot](playground-mask-painter.png) |
-| Batch count and live child rows | [Controls](playground-batch-controls.png) · [Progress](playground-batch-progress.png) |
+| Batch count and live child rows | [Controls](playground-batch-controls.png) · [Progress](playground-batch-progress.png) · [Grouped history](playground-batch-history.png) |
 
 ![Implemented mask drawing](playground-mask-painter.png)
 

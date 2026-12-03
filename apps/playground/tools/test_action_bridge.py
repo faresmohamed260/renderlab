@@ -132,4 +132,25 @@ class Tests(unittest.TestCase):
         self.meta.update(deleted=True,status="deleting",inputs=[],outputs=[])
         v,_=a.batch_status(self.key,record,self.h,self.c,True)
         self.assertFalse(v["outputs"]);self.assertEqual(v["children"][0]["phase"],"deleted")
+    def test_batch_file_requires_exact_owned_child_and_checksum(self):
+        import modal,base64
+        raw=b"synthetic-output";ck=a.child_key(a.OWNER,self.key,0)
+        claim=hashlib.sha256(a.key_for(a.OWNER,ck).encode()).hexdigest()
+        out={"file":"out-1.png","name":"result.png","type":"image","node":"1","size_bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+        self.meta.update(actionHash=a.key_for(a.OWNER,a.key_for(a.OWNER,ck)),status="succeeded",outputs=[out])
+        self.c.files["submission-keys/"+claim+".json"]={"phase":"accepted","job_id":self.job,"scratch_epoch":"x"}
+        self.h.files["acks/"+self.job+".json"]={"run_id":self.run,"job_id":self.job,"status":"succeeded","claim":claim,"epoch":"x","outputs":[out]}
+        parent={"id":a.owner_key(a.OWNER,self.key),"key":self.key,"owner":a.OWNER,"status":"partial","children":[{"index":0,"key":ck,"seed":42,"status":"succeeded","runId":self.run,"jobId":self.job},{"index":1,"key":a.child_key(a.OWNER,self.key,1),"seed":43,"status":"skipped","runId":None,"jobId":None}]}
+        self.h.files["batches/"+parent["id"]+".json"]=parent
+        a.path_for(self.key).mkdir();a.save(a.path_for(self.key),{**self.record,"batchCount":2})
+        def volume(name,**kw):return self.h if name=="renderlab-history-state" else self.c
+        with patch.object(modal.Volume,"from_name",side_effect=volume),patch.object(a,"native") as native:
+            native.return_value.remote.return_value={"data_base64":base64.b64encode(raw).decode(),"content_type":"image/png"}
+            self.assertEqual(a.media(self.key,"out-b1-out-1.png")["content_type"],"image/png")
+            native.return_value.remote.assert_called_once_with({"action":"file","owner":a.OWNER,"id":self.run,"file":"out-1.png"})
+            for name in ("out-b2-out-1.png","out-b3-out-1.png","out-b1-out-2.png","out-b1-../out-1.png"):
+                with self.assertRaises(ValueError):a.media(self.key,name)
+            self.h.files.pop("acks/"+self.job+".json")
+            with self.assertRaises(ValueError):a.media(self.key,"out-b1-out-1.png")
+            self.assertEqual(native.return_value.remote.call_count,1)
 if __name__=="__main__":unittest.main()
