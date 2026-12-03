@@ -1,0 +1,50 @@
+[
+  {
+    "requests": 1,
+    "phase": "complete",
+    "variant": "full",
+    "workflow": "fibo-edit-1",
+    "mask": {
+      "w": 512,
+      "h": 512,
+      "center": 255,
+      "corner": 0
+    },
+    "offlineValidated": true,
+    "actionId": "4a6f1549-b05a-41dd-95a8-7f1b643f5959",
+    "responseMs": 3893,
+    "clickToResponseMs": 3921,
+    "status": 202,
+    "error": "Initial response timeout; do not replay",
+    "runId": "20261203-172751481-3c61",
+    "jobId": "bb827c19-928c-45f3-9d18-9a7016f624a3",
+    "gpuSeconds": 30.3,
+    "archivedMask": {
+      "w": 512,
+      "h": 512,
+      "center": 255,
+      "corner": 0
+    },
+    "verified": true,
+    "reattached": true,
+    "deleted": true,
+    "deletionEvidence": "Committed tombstone: deleted=true, empty inputs, outputs and values; HTTP 404"
+  },
+  {
+    "requests": 1,
+    "phase": "complete",
+    "variant": "full",
+    "workflow": "fibo-edit-2",
+    "offlineValidated": true,
+    "actionId": "24b8ca16-9cc3-4d55-aedf-68fc7a410d0e",
+    "responseMs": 3101,
+    "clickToResponseMs": 3132,
+    "status": 202,
+    "browserAckMs": 3502,
+    "runId": "20261203-173523899-d67f",
+    "jobId": "43937d94-3983-47d5-a950-23b2cdb59c56",
+    "gpuSeconds": 43,
+    "verified": true,
+    "deleted": true
+  }
+]

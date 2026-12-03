@@ -53,3 +53,9 @@ Synthetic BiRefNet output, verified by the managed archive; screenshot captured 
 ![History screen with private media and metadata masked](playground-p5-history.png)
 
 Actual browser screenshot; private reference and output media, filenames and run metadata masked.
+
+## Playground — implemented mask painter
+
+![Actual source-image mask painter with synthetic input](playground-mask-painter.png)
+
+Captured from the local browser qualification. White-on-black PNG mask is exported at original image dimensions; the red overlay is preview-only. No private media. Not final product UI.

@@ -202,3 +202,7 @@ Conditional HF secret binding caused Modal startup dependency mismatch (2 vs 3);
 ### Post-P6 archive integrity cleanup (2026-12-03)
 
 Independent reference manifest checksums added to native history; history redeployed and live BiRefNet synthetic archive verified. Real accepted claim, GPU receipt and committed recovery manifest plus matching archived bytes exercised through isolated R2 fault and recovery; same isolated run and original GPU job recovered, no rerender. No production outage or scratch interruption claimed. See docs/playground/CLEANUP.md.
+
+## Live isolated scratch volume follow-up (2026-12-03)
+
+See docs/playground/CLEANUP-FOLLOWUP.md. Production ScratchBatch code passed three single-use Modal CPU containers sharing only an ephemeral isolated Volume: committed relocation, injected post-commit exception, fresh-container resume with preserved input/output/proxy bytes and review-only unresolved claim, distinct epoch, third fresh mount SHA-256 and manifest verification. No production volume, GPU worker or R2 secret mounted; not a production crash or provider outage. Reproducible opt-in model-infra/qualify_scratch_volume.py --execute (Python 3.12). 52 infrastructure tests passed. Actual Full masked and two-ref managed runs independently verified and cleaned; remaining Full 3/4 testing in progress at this checkpoint.

@@ -69,10 +69,14 @@ def list_runs(h,c,offset=0):
     def read_owned(path):
         try:return owned(h,path.split("/")[1])
         except ValueError:return None
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        for e in pool.map(read_owned,paths[offset:offset+40]):
-            i+=1
-            if e:items.append(project(e,h,c,keys))
+    # Bounded ordered batches: avoid submitting a full page once filled.
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        for start in range(offset,min(offset+40,len(paths)),12):
+            batch=paths[start:min(start+12,offset+40)]
+            for e in pool.map(read_owned,batch):
+                i+=1
+                if e:items.append(project(e,h,c,keys))
+                if len(items)>=20:break
             if len(items)>=20:break
     return {"items":items,"nextOffset":i if i<len(paths) else None}
 def get_run(h,c,rid):return project(owned(h,rid),h,c,correlations(),True)

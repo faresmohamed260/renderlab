@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {MaskPainter} from "./mask-painter";
 import {Button} from "@astryxdesign/core/Button";
 import {TextInput} from "@astryxdesign/core/TextInput";
 import {TextArea} from "@astryxdesign/core/TextArea";
@@ -32,16 +33,17 @@ export function ModelForm({modelId,mode,active,onAction}:{modelId:string;mode:Mo
  const [advanced,setAdvanced]=useState(false);
  const [result,setResult]=useState<Validation|null>(null);
  const [busy,setBusy]=useState(false);
- function update(v:Values,fs:Files){const next=prune(mode,v,fs);setValues(next.values);setFiles(next.files);setResult(null)}
+ const [submission,setSubmission]=useState<"pending"|"acknowledged"|"unconfirmed"|null>(null);
+ function update(v:Values,fs:Files){for(const f of mode.fields){const source=f.media?.paintOver;if(source&&files[source]?.[0]!==fs[source]?.[0])delete fs[f.id]}const next=prune(mode,v,fs);setValues(next.values);setFiles(next.files);setResult(null)}
  async function submit(){
   if(active||busy)return;
   const id=crypto.randomUUID();
   // Persist the identity before dispatch. A lost response is not authorization to replay.
-  onAction(id);
+  setSubmission("pending");onAction(id);
   const form=new FormData(),p=prune(mode,values,files);
   form.append("envelope",JSON.stringify({actionId:id,modelId,modeId:mode.id,variant,values:p.values}));
   for(const [key,items] of Object.entries(p.files))for(const f of items)form.append("file:"+key,f,f.name);
-  try{await fetch("/api/actions",{method:"POST",body:form})}catch{/* status checks retain the same ID */}
+  try{const response=await fetch("/api/actions",{method:"POST",body:form});const ack=await response.json();setSubmission(response.status===202&&ack?.actionId===id?"acknowledged":"unconfirmed")}catch{setSubmission("unconfirmed")/* status checks retain the same ID */}
  }
  async function validate(){
   setBusy(true);setResult(null);
@@ -56,12 +58,13 @@ export function ModelForm({modelId,mode,active,onAction}:{modelId:string;mode:Mo
  return <div className="flex flex-col gap-4">
   {mode.variants.length>1?<Selector label="Variant" value={variant} options={mode.variants.map(v=>({label:v.label+(v.id===mode.defaultVariant?" (default)":""),value:v.id}))} onChange={v=>{setVariant(v as Variant);setResult(null)}} width="full"/>:<div className="muted">Variant: {selected?.label}</div>}
   <p className="muted">{selected?.note}</p>
-  {mode.fields.filter(f=>matches(f.visibleWhen,{...values,...files})&&(!f.advanced||advanced)).map(f=><FieldControl key={f.id} field={f} value={values[f.id]} files={files[f.id]??[]} required={!!f.required||!!f.requiredWhen&&matches(f.requiredWhen,{...values,...files})} change={v=>update({...values,[f.id]:v},files)} setFiles={fs=>update(values,{...files,[f.id]:fs})}/>)}
+  {mode.fields.filter(f=>matches(f.visibleWhen,{...values,...files})&&(!f.advanced||advanced)).map(f=><div key={f.id} className="flex flex-col gap-2"><FieldControl field={f} value={values[f.id]} files={files[f.id]??[]} required={!!f.required||!!f.requiredWhen&&matches(f.requiredWhen,{...values,...files})} change={v=>update({...values,[f.id]:v},files)} setFiles={fs=>update(values,{...files,[f.id]:fs})}/>{f.media?.paintOver&&files[f.media.paintOver]?.length===1&&<MaskPainter source={files[f.media.paintOver][0]} onApply={file=>update(values,{...files,[f.id]:[file]})}/>}</div>)}
   {mode.fields.some(f=>f.advanced)&&<Button variant="ghost" label={advanced?"Hide advanced parameters":"Advanced parameters"} clickAction={()=>setAdvanced(!advanced)}/>}
   {!advanced&&mode.fields.some(f=>f.advanced&&values[f.id]!==undefined&&values[f.id]!==f.default)&&<p className="muted">Custom advanced values are retained.</p>}
   <Button label={busy?"Validating…":"Validate inputs"} variant="secondary" isDisabled={busy||mode.status!=="ready"} clickAction={validate}/>
   {result&&<div role="status" className="validation" data-valid={result.valid}><strong>{result.valid?"Inputs valid":"Validation failed"}</strong><p className="muted">{result.valid?result.workflowId+" · "+result.originalCount+" original files · "+result.encodedBytes+" encoded bytes":result.error??"Invalid input"}</p></div>}
   <Button label={mode.label==="Edit"?"Run edit":mode.label} variant="primary" isDisabled={active||busy||!result?.valid||mode.status!=="ready"} clickAction={submit}/>
+  {active&&submission&&<p role="status" className="muted" data-submission={submission}>{submission==="acknowledged"?"Submission acknowledged":submission==="pending"?"Waiting for submission acknowledgment…":"Submission response not confirmed; check the existing action. Do not resubmit."}</p>}
   <p className="muted">Validate inputs before submitting. Inference runs on Modal.</p>
  </div>
 }

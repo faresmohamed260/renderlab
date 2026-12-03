@@ -30,4 +30,12 @@ class ContractTests(unittest.TestCase):
         for p in [request(values={}),request(values={"instruction":"x","width":1536,"height":1536}),request(values={"instruction":"x","seed":-1}),request(values={"instruction":"x","width":257}),request(values={"instruction":"x","steps":9}),request(values={"instruction":"x","prefix":"x"}),request(values={"vgl_json":"[]"}),request(values={"vgl_json":"{}"}),request("edit"),request(files={"images":[picture()]}),request(files={"inspiration":[{**picture(),"type":"image/jpeg"}]}),request(files={"inspiration":[{**picture(),"data":"bad"}]}),request(values={"vgl_json":'{"x":1}'},files={"inspiration":[picture()]})]:
             with self.subTest(payload=str(p)[:80]):
                 with self.assertRaises(ValueError):validate(p)
+    def test_full_lite_boundary_parameters(self):
+        for variant in ("full","lite"):
+            for steps,seed,width,height in ((1,1,256,256),(8,2147483647,1536,1024)):
+                p=request(variant=variant,values={"instruction":"A cube","steps":steps,"seed":seed,"width":width,"height":height})
+                self.assertTrue(validate(p)["valid"])
+            for count in range(1,5):
+                for steps in (1,8):
+                    self.assertEqual(validate(request("edit",variant=variant,values={"instruction":"Edit","steps":steps},files={"images":[picture(str(i)+".png") for i in range(count)]}))["workflowId"],"fibo-edit-"+str(count))
 if __name__=="__main__":unittest.main()

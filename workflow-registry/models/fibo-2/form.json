@@ -191,7 +191,7 @@
             "maxPixels": 16777216,
             "paintOver": "images"
           },
-          "help": "Optional white-on-black mask. Upload a mask; drawing tools are not included yet."
+          "help": "Optional white-on-black mask. Upload a mask or draw over the source image."
         },
         {
           "id": "seed",

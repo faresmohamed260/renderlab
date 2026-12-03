@@ -47,3 +47,7 @@ See ../../docs/playground/P6-QUALIFICATION.md and p6-workflow-results.json in th
 ## Post-P6 cleanup
 
 See ../../docs/playground/CLEANUP.md. New references have independent history size/SHA-256 in addition to R2 object checksums. Legacy records are not rewritten. Real GPU-evidence isolated recovery passed. No boot persistence per owner. Current logs cleanup-server.*.
+
+## Follow-up cleanup
+
+See ../../docs/playground/CLEANUP-FOLLOWUP.md for the mask painter, measured browser acknowledgment, history performance, isolated live scratch qualification and Full/Lite evidence. The playground remains loopback-only and does not start on reboot. The mask uses registry media.paintOver, remains optional and single-reference only, and is cleared when its source changes. Upload masks remain supported. The browser reads the submission JSON and correlates its action ID; status and recovery still use the original action independently. A 202 acknowledgment is not a successful render. Use tools/qualify_browser.cjs without --execute for offline browser checks; explicit --execute with a new RL_BROWSER_JOURNAL authorizes one synthetic Full edit, never a replay. --references=1..4 selects the graph. tools/verify_browser_action.cjs --verify-and-delete verifies an existing synthetic journal and never submits. RL_PLAYWRIGHT may point to a local Playwright package. Current server logs cleanup3-server.*.

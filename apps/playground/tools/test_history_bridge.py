@@ -58,4 +58,23 @@ class HistoryTests(unittest.TestCase):
             with self.assertRaises(ValueError):h.read_media(self.h,self.c,self.id,"input-image.png")
             del self.e["inputs"][0]["sha256"]
             self.assertFalse(h.get_run(self.h,self.c,self.id)["inputs"])
+    def test_pagination_order_and_owner_filter_across_batches(self):
+        self.h.files.clear()
+        expected=[]
+        for i in range(73):
+            e=copy.deepcopy(self.e)
+            rid=f"20261203-151259{i:03d}-f47a"
+            e.update(id=rid,owner="other" if i%7==0 else a.OWNER,deleted=i%11==0)
+            self.h.files["runs/"+rid+"/meta.json"]=e
+            if e["owner"]==a.OWNER and not e["deleted"]:expected.append(rid)
+        found=[]
+        offset=0
+        while offset is not None:
+            page=h.list_runs(self.h,self.c,offset)
+            self.assertLessEqual(len(page["items"]),20)
+            found.extend(x["id"] for x in page["items"])
+            next_offset=page["nextOffset"]
+            self.assertTrue(next_offset is None or next_offset>offset)
+            offset=next_offset
+        self.assertEqual(found,sorted(expected,reverse=True))
 if __name__=="__main__":unittest.main()
