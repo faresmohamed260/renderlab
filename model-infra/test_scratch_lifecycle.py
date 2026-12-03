@@ -1,4 +1,6 @@
 """Whole-batch reclamation regression tests: no Modal calls or real media."""
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -106,6 +108,34 @@ class ScratchTests(unittest.TestCase):
             resumed.ensure()
         self.assertTrue(resumed.reclaim(self.commit)[0])
         self.assertNotEqual(resumed.ensure(),self.epoch)
+        self.assertTrue(self.legacy.exists())
+
+    def test_abrupt_process_exit_during_retirement(self):
+        # The real Python child exits immediately after deleting scratch, before
+        # the next commit. This is a filesystem crash test, not a Modal outage.
+        script = """
+import os, sys
+from pathlib import Path
+from scratch_lifecycle import ScratchBatch
+root = Path(sys.argv[1])
+batch = ScratchBatch(root, root/"submission-keys", root/"receipts", lambda job: None)
+count = 0
+def checkpoint():
+    global count
+    count += 1
+    if count == 2:
+        os._exit(91)
+batch.reclaim(checkpoint)
+"""
+        child=subprocess.run([sys.executable,"-c",script,str(self.root)],
+            cwd=Path(__file__).resolve().parent)
+        self.assertEqual(child.returncode,91)
+        self.assertFalse(self.batch.path.exists())
+        self.assertTrue(self.batch.marker.exists())
+        with self.assertRaises(RuntimeError):
+            self.batch.ensure()
+        self.assertTrue(self.batch.reclaim(self.commit)[0])
+        self.assertNotEqual(self.batch.ensure(),self.epoch)
         self.assertTrue(self.legacy.exists())
 
     def test_empty_batch_can_be_reclaimed(self):

@@ -1,15 +1,18 @@
 /** Operator-only live qualification. Synthetic fixtures only; never list or delete other runs. */
 import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {History,type JobLike} from "../server/history.ts";
-import {R2MediaStore} from "../server/media-storage.ts";
+import {R2MediaStore,type MediaStore} from "../server/media-storage.ts";
 import {loadRegistry} from "../server/registry.ts";
 
 if(process.env.R2_BUCKET_NAME!=="renderlab-media")throw new Error("Qualification requires the dedicated renderlab-media bucket");
 const media=R2MediaStore.fromEnv();
-const root=mkdtempSync(join(tmpdir(),"renderlab-r2-"));
+const interrupted=process.argv[2]==="--interrupt";
+const root=interrupted?process.argv[3]:mkdtempSync(join(tmpdir(),"renderlab-r2-"));
 const owner="synthetic-qualification";
 const app=loadRegistry().apps.find(a=>a.id==="fibo-edit-1")!;
 const source=new Uint8Array(readFileSync(new URL("../models/fibo-2/tests/fixtures/source.png",import.meta.url)));
@@ -18,14 +21,46 @@ const now=new Date();
 const fakeJob:JobLike={id:"qualification-synthetic-job",status:"succeeded",startedAt:now,completedAt:now,
   outputs:[{name:"result.png",type:"image",nodeId:"8",contentType:"image/png",toBytes:async()=>output}],
   error:null,wait:async()=>{},cancel:async()=>{},async *events(){}};
+if(interrupted){
+  // Terminate the isolated CPU child after a real verified R2 write, before
+  // history can mark the archive complete. No production service is stopped.
+  const crashing:MediaStore={
+    put:async(run,file,bytes,type)=>{
+      await media.put(run,file,bytes,type);
+      if(file.startsWith("out-"))process.exit(91);
+    },
+    get:(run,file)=>media.get(run,file),
+    removeRun:run=>media.removeRun(run)
+  };
+  const history=new History(root,crashing);
+  await history.recover(process.argv[4],owner,fakeJob);
+  throw new Error("Expected interrupted output archive");
+}
 let id:string|undefined;
 try{
   const h=new History(root,media);
   const e=await h.start(app,{vgl:"Synthetic qualification",image_1:{bytes:source,name:"source.png",type:"image/png"}},undefined,owner);
   id=e.id;
   console.log("PASS: input archived and checksum verified");
-  assert.equal((await h.follow(e,fakeJob)).status,"succeeded");
-  console.log("PASS: output archived and checksum verified");
+  const child=spawnSync(process.execPath,["--experimental-strip-types",fileURLToPath(import.meta.url),"--interrupt",root,id],{stdio:"inherit"});
+  assert.equal(child.status,91,"child must exit at archive checkpoint");
+  const pending=new History(root,media).get(id,owner);
+  assert.equal(pending?.status,"archive_pending","archive must remain pending after interruption");
+  assert.equal(pending?.job,fakeJob.id);
+  assert.deepEqual((await media.get(id,"out-01.png")).bytes,output);
+  console.log("PASS: CPU child terminated after verified R2 copy; pending metadata and same job survived");
+  const unavailable:MediaStore={
+    put:async()=>{throw new Error("Injected storage outage");},
+    get:(run,file)=>media.get(run,file),
+    removeRun:run=>media.removeRun(run)
+  };
+  const failed=await new History(root,unavailable).recover(id,owner,fakeJob);
+  assert.equal(failed?.status,"archive_pending");
+  assert.equal(failed?.job,fakeJob.id);
+  const recovered=await new History(root,media).recover(id,owner,fakeJob);
+  assert.equal(recovered?.status,"succeeded");
+  assert.equal(recovered?.job,fakeJob.id);
+  console.log("PASS: injected outage retained pending archive; same synthetic job recovered with real R2");
   const reopened=new History(root,media);
   assert.deepEqual((await reopened.file(id,"out-01.png",owner))?.bytes,output);
   assert.deepEqual((await reopened.file(id,"input-image_1.png",owner))?.bytes,source);
@@ -39,7 +74,7 @@ try{
   console.log("PASS: both test objects removed and verified absent");
 }catch(e){
   // Do not expose provider diagnostics, endpoints, or credentials.
-  console.error("Qualification failed:",e instanceof Error?e.name:"Error");
+  console.error("Qualification failed:",e instanceof Error?e.name:"Error",e instanceof assert.AssertionError?e.stack?.split("\n").slice(0,2).join(" "):"");
   process.exitCode=1;
 }finally{
   if(id){try{await media.removeRun(id);}catch{console.error("Synthetic run cleanup failed; inspect run",id);process.exitCode=1;}}
