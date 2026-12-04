@@ -133,4 +133,6 @@ Eight apps, seven unchanged workflows, 187 offline tests and four real template 
 
 ### Studio MVP planning — D1
 
+[![Studio planning roadmap](visuals/studio-planning-roadmap.svg)](studio/MVP-PRODUCT-DEFINITION.md#6-planning-and-design-progress)
+
 [Product definition and release gates](studio/MVP-PRODUCT-DEFINITION.md). Existing eight apps, image-first experience, proposed release priorities and boundaries. No visual design approved or implementation started. Feature/model expansion deferred.

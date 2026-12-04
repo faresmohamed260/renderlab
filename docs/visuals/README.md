@@ -134,3 +134,9 @@ Editable template inheritance and execution architecture.
 [![Post-A6 comparison](freefield-post-a6-comparison.svg)](../architecture/FREEFIELD-COMPARISON.md)
 
 Latest source comparison. Earlier comparison visual and app-abstraction proposal are historical snapshots.
+
+## Studio planning roadmap — D1 checkpoint
+
+[![Studio planning roadmap](studio-planning-roadmap.svg)](../studio/MVP-PRODUCT-DEFINITION.md#6-planning-and-design-progress)
+
+Editable reconstruction of the chat roadmap: 1/7 (14%), planning only. Historical D1 snapshot; not release progress.

@@ -4,7 +4,7 @@
 
 **Status:** Product definition complete as a proposed planning baseline, 2026-12-04. Owner authorized planning/design of the image MVP before further feature or model expansion. Detailed product choices are proposed, not approved visual designs or implementation instructions. No code, prototypes, deployments or inference changes in D1.
 
-## Purpose and audience
+## 1. Product vision — purpose and audience
 
 RenderLab is a non-commercial personal research and technical portfolio project: a unified creative image workspace that exposes existing managed inference as useful tools, not a model testing console. A user discovers a capability, supplies an image or instruction, generates a result and returns to previous work without understanding ComfyUI, GPU allocation, graph IDs or storage. A potential employer should be able to understand the product and engineering through a coherent demonstration.
 
@@ -12,7 +12,19 @@ RenderLab is a non-commercial personal research and technical portfolio project:
 
 **Proposed initial audience:** Owner as primary operator, desktop-first web application with responsive core layouts. A small authenticated invited audience is a later possibility, not authorization for public access. Respect FIBO CC BY-NC 4.0 and all model/asset terms. No commercial service. Separate permanent studio from apps/playground; preserve playground as developer qualification client.
 
-## Existing capability baseline
+**Product vision:** RenderLab is a unified AI creative studio for creating, editing, enhancing and managing images through specialized creative apps. Abstract away models, workflows, GPU infrastructure and storage.
+
+| Product characteristic | Direction |
+|---|---|
+| Product type | Creative web application |
+| Initial audience | Personal use and portfolio demonstration |
+| Platform | Desktop-first, responsive web |
+| Initial medium | Images |
+| Visual identity | Premium, minimal, image-focused; exact style not selected |
+| Inference provider | Existing Modal infrastructure |
+| Business model | Non-commercial |
+
+## 2. MVP creative tools — existing capability baseline
 
 Catalog owns supported inputs, implementations, variants, constraints and output kinds. Eight apps, three models and seven workflows were qualified in A1–A6; last recorded regression checkpoint 187/187. These are prior results, not new verification. Studio integration and aesthetic quality are not yet qualified.
 
@@ -29,7 +41,7 @@ Catalog owns supported inputs, implementations, variants, constraints and output
 
 Design for all eight apps; four specialized templates are candidates for initial release subject to reviewed visual outputs and honest descriptions. Withhold or mark experimental if quality review fails. No claim of exact preservation or photographic quality from functional tests alone. No new models, templates or workflows required.
 
-## Scope and priorities
+## 3. Feature priorities — scope and priorities
 
 P0 is essential for end-to-end MVP release, P1 desirable if it does not delay the core, P2 later. Page names are working labels for D2, not approved navigation.
 
@@ -51,6 +63,28 @@ P0 is essential for end-to-end MVP release, P1 desirable if it does not delay th
 | P2 | Lab publication/catalog enrichment | Reviewed reusable examples, richer model metadata; manual approved examples sufficient for MVP |
 | P2 | Public showcase, advanced canvas, mobile-native client, richer accounts | Separate later phase |
 
+### Feature-priority traceability (D1 chat summary)
+
+| Feature | MVP priority |
+|---|---|
+| App discovery | Essential (P0) |
+| Dynamic creative workspace | Essential (P0) |
+| Image uploads and mask editing | Essential (P0) |
+| Model and variant selection, where supported | Essential (P0) |
+| Single and supported batch generation | Essential (P0) |
+| Generation progress and cancellation | Essential (P0) |
+| Result preview and download | Essential (P0) |
+| Generation history and library | Essential (P0) |
+| Interrupted execution recovery | Essential (P0) |
+| Authentication and private access | Essential (P0) |
+| Recreate | Desirable (P1) |
+| Use In | Desirable (P1) |
+| Before/after comparison | Desirable (P1) |
+| Library search and filters | Desirable (P1) |
+| Appearance preferences | Desirable (P1) |
+
+Search and filters are both intended P1 refinements, not a promise of an existing search endpoint. Model and variant selection is conditional on catalog support; do not invent alternative implementations.
+
 ## Intended experience
 
 Premium creative tool, not administrative dashboard. Images lead; calm, consistent controls; discovery does not distract from result. Shared shell and workspace, adaptable forms and common actions. Approachable defaults with supported advanced settings. Full/Lite does not guarantee quality or speed; describe real measured tradeoffs.
@@ -59,7 +93,18 @@ Primary journey: discover -> select -> upload/describe -> validate -> generate -
 
 Visual style is not selected. Keep existing Stitch Studio Quiet, Gallery First and Workbench concepts (see handoff), mock content illustrative. Shell layout, design system, components, typography, motion and high-fidelity screens belong to later stages. Astryx is existing playground technology, not a finalized studio decision.
 
-## Technical boundaries
+## 4. Product boundaries and technical constraints
+
+Explicitly outside this MVP (not necessarily permanently excluded):
+
+- Video and audio generation.
+- Additional models and creative apps.
+- Advanced node-based workflow editors.
+- Billing, subscriptions and usage limits (also excluded by existing owner decisions).
+- Native mobile applications.
+- Public community galleries.
+
+The temporary playground remains separate from the permanent studio.
 
 - Native API: app_catalog, app_validate, app_run, app_get, app_recover; existing history/batch and protected progress/cancel paths separate. Browser cannot call privileged native Modal directly, supply arbitrary owner or receive secrets. Trusted web/session integration is a prerequisite for real studio execution. Audit single CPU writer contention and progress/cancel correlation before promising real-time UX.
 - App request contains appId, values, files and optional implementationId, variant, batchCount, catalogRevision. Catalog-supported controls only; explicit stale catalog refresh, canonical server validation and actual prepared-workflow guard. Templates expose only their bindings.
@@ -68,7 +113,17 @@ Visual style is not selected. Keep existing Stitch Studio Quiet, Gallery First a
 - Preserve app/implementation/model/workflow/variant identity and original action; legacy records remain viewable without invented metadata. Guarded deletion only. Retain earlier lost synthetic evidence. R2 archive private, not a public gallery.
 - Modal-only inference, no new inference service, local GPU, alternate hosting, quantization, billing/subscriptions/usage limits or automatic reboot startup. Video/audio and additional app/model expansion deferred. Fresh CPU CI, lab publisher and richer catalog remain separate backlog. Essential safe studio integration work may be proposed later, not authorized now.
 
-## Release acceptance gates (future testing)
+## 5. Definition of a successful MVP — release acceptance gates (future testing)
+
+- [ ] Users can discover and execute the four essential creative apps.
+- [ ] The interface dynamically supports each app's input requirements.
+- [ ] Users can track, cancel and recover supported generation jobs.
+- [ ] Users can view, download and manage previous results.
+- [ ] Authentication and private media access are verified.
+- [ ] All approved screens and interaction states are implemented.
+- [ ] Existing infrastructure and security safeguards remain intact.
+
+These are future release acceptance criteria, not completed implementation tasks. The detailed gates below elaborate the same requirements.
 
 | Gate | Evidence before MVP declaration |
 |---|---|
@@ -82,6 +137,26 @@ Visual style is not selected. Keep existing Stitch Studio Quiet, Gallery First a
 | Engineering | Existing regressions, security and studio end-to-end qualification pass; playground and deployed services undisturbed |
 
 Success means completion of the core journey, understandable status and repeatable results, not a subjective quality or speed guarantee. Establish performance targets from actual studio measurements later. No arbitrary SLA or release date.
+
+## 6. Planning and design progress
+
+[![Studio planning roadmap: one of seven stages, 14 percent](../visuals/studio-planning-roadmap.svg)](../visuals/studio-planning-roadmap.svg)
+
+1 of 7 stages complete (14%, rounded); planning progress only, not MVP implementation progress.
+
+| Stage | Status |
+|---|---|
+| D1 — Product definition | Complete as proposed baseline |
+| D2 — Information architecture | Next |
+| D3 — User flows | Pending |
+| D4 — Wireframes | Pending |
+| D5 — Design system | Pending |
+| D6 — High-fidelity designs | Pending |
+| D7 — Frontend implementation plan | Pending |
+
+## Documentation and handoff
+
+The initial D1 record, living handoff, project dashboard and engineering instructions were committed and pushed in [954af22](https://github.com/faresmohamed260/renderlab/commit/954af22). Initial validation: 645 local links, zero errors. This is historical evidence; see the current handoff for the subsequent completeness audit. The original chat roadmap is faithfully reconstructed as editable SVG, not a new design concept.
 
 ## Decisions and clean handoff
 

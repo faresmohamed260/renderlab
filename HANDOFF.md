@@ -21,7 +21,7 @@
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** D1 product definition documented. Owner requested UI MVP planning/design before expansion; proposed image-first desktop web, four essential base apps and four template candidates, P0/P1 priorities, owner-first access and release gates. No runtime or UI changes, no new GPU/CI tests. [Product definition](docs/studio/MVP-PRODUCT-DEFINITION.md). Prior Stitch concepts preserved; visual direction unselected.
+**Latest turn (2026-12-04):** D1 completeness audit against the owner-quoted chat summary. Vision, eight apps, all 15 feature priorities, six explicit exclusions, seven future acceptance criteria, seven design stages and original closeout evidence now explicitly recorded in [MVP product definition](docs/studio/MVP-PRODUCT-DEFINITION.md). Saved an editable reconstruction of the [D1 planning roadmap](docs/visuals/studio-planning-roadmap.svg), 1/7 (14%). Documentation validation: 652 local links, 25 SVGs, zero errors. No changed product decisions or owner approvals, no code/runtime/GPU changes; D2 remains next.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
