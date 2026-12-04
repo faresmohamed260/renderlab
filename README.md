@@ -16,6 +16,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Creative app abstraction | 🟢 A1–A6 implemented; template execution qualified | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** A1–A6 complete; await owner direction. [Template app system](docs/architecture/A6-TEMPLATES.md).
+**Next:** A1–A6 complete; await owner direction on [remaining Freefield gaps](docs/architecture/FREEFIELD-COMPARISON.md).
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.

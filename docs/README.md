@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A1–A6 complete; await owner direction. [Template app system](architecture/A6-TEMPLATES.md). Playground remains temporary developer tooling.
+> **Next:** A1–A6 complete; await owner direction on [ranked post-A6 gaps](architecture/FREEFIELD-COMPARISON.md). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -82,11 +82,11 @@ Activated, staged and live-qualified in representative scope. [Integration and g
 
 All three managed scales, BiRefNet and FIBO Lite/Full switching: 6/6 archive-verified and deleted. [Managed evidence](architecture/kandinsky-imagesr-managed-results.json).
 
-### Fresh Freefield comparison — 2026-12-04
+### Post-A6 Freefield comparison — 2026-12-04
 
-[![Workflow inventory](visuals/freefield-current-comparison.svg)](architecture/FREEFIELD-COMPARISON.md)
+[![Post-A6 comparison](visuals/freefield-post-a6-comparison.svg)](architecture/FREEFIELD-COMPARISON.md)
 
-[Ranked gaps, source evidence and scope](architecture/FREEFIELD-COMPARISON.md). No runtime changes.
+[Ranked gaps, source evidence and scope](architecture/FREEFIELD-COMPARISON.md). App abstraction and templates complete; remaining CPU CI, multimodal, example publication and later studio work. No runtime changes.
 
 ### Creative app abstraction — proposed
 

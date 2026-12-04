@@ -1,5 +1,5 @@
 # RenderLab — living handoff
-[**Dashboard**](docs/README.md) · [Visual library](docs/visuals/README.md) · [Documentation rules](docs/DOCUMENTATION.md) · [Next: creative app abstraction](docs/architecture/APP-ABSTRACTION.md)
+[**Dashboard**](docs/README.md) · [Visual library](docs/visuals/README.md) · [Documentation rules](docs/DOCUMENTATION.md) · [Latest Freefield comparison](docs/architecture/FREEFIELD-COMPARISON.md)
 
 ## Resume here — latest checkpoint
 
@@ -16,11 +16,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** await owner direction for the next project phase. Preserve the guarded lost action. No permanent studio work authorized.
+**Exact next action:** await owner decision on post-A6 gaps. Recommended: fresh CPU ComfyUI CI and generated consistency, then multimodal media contract and owner-selected video/audio model qualification; reviewed lab example publication and catalog enrichment follow. Permanent studio later. [Ranked comparison](docs/architecture/FREEFIELD-COMPARISON.md). Preserve guarded lost actions.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** A6 template compiler and four derived apps implemented. CPU history deployed, 187/187 offline tests, seven preset routes and 4/4 live template runs verified and deleted; duplicate and override safeguards verified. Seven base CPU routes passed. Eight apps, seven unchanged workflows. [A6 implementation/evidence](docs/architecture/A6-TEMPLATES.md). GitHub regression 47277177348 and CodeQL 47277177343 passed; zero open alerts. No product UI or visual-quality claims.
+**Latest turn:** post-A6 Freefield audit at RenderLab a681ee4 and upstream b9540bc (unchanged). Eight creative apps validated, seven workflows, three model families; A1–A6 closed. Remaining gaps ranked in [current comparison](docs/architecture/FREEFIELD-COMPARISON.md). Two deployed Modal apps, zero tasks/containers/ephemeral apps. Last A6 evidence 187/187 tests, CI/CodeQL passed and zero open alerts; no new full regression, security rescan, GPU or runtime changes during this audit.
 
 ## Navigate the handoff
 
@@ -29,7 +29,7 @@
 The sections below retain historical phase evidence. Latest checkpoints supersede older descriptions and next-action notes.
 
 
-Updated: 2026-12-03 (Africa/Cairo).
+Updated: 2026-12-04 (Africa/Cairo).
 Current branch: main; verify actual HEAD, remote and live state. Historical baseline 391e38dd4f5fac6d60613e90928813f0725c9e36, CI run 47096208217 passed; newer commits and evidence below supersede that baseline. Both Modal apps deployed. Do not infer active-container state from earlier observations.
 Read AGENTS.md and this file before continuing. Verify git and live state. Detailed historical evidence: model-infra/QUALIFICATION.md (later entries supersede old status).
 
@@ -55,7 +55,7 @@ Roadmap: internal playground, then model expansion, then polished product develo
 ## Current access
 
 Internal graphical playground http://127.0.0.1:3300 and trusted programmatic API. No final product frontend or product account UI. No automatic WANDA reboot startup.
-- Native Python: modal.Function.from_name("renderlab-history", "history_action", environment_name="main"). Actions run/recover/list/get/file/delete. .spawn() for long jobs; .remote() for appropriate synchronous operations. All actions serialize on one CPU writer. No native history progress, cancel or list-active action: P1 must audit async access during runs.
+- Native Python: modal.Function.from_name("renderlab-history", "history_action", environment_name="main"). Creative actions app_catalog/app_validate/app_run/app_get/app_recover; legacy run/recover/list/get/file/delete and batch actions remain supported. .spawn() for long jobs; .remote() for appropriate synchronous operations. History writes serialize on one CPU writer; existing gateway live progress/cancel and native batch cancel paths remain separate. [A4 contract](docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04).
 - Native run takes action, trusted owner, stable key, model_id, inputs, originals, optional variant. Reuse owner/key for retries/recovery; new key only for intentional new render. file retrieves verified archived media. Audit model-owned inputs and upload bindings; do not require end users to author VGL JSON.
 - Protected preparation endpoint: https://faresmohamed260-main--renderlab-prepare.us-east.modal.run
 - Protected GPU proxy: https://faresmohamed260-main--renderlab-inference-serve.us-east.modal.run

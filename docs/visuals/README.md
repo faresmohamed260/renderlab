@@ -128,3 +128,9 @@ Editable representative live qualification snapshot and guarded lost-job boundar
 [![Template app system](template-app-system.svg)](../architecture/A6-TEMPLATES.md)
 
 Editable template inheritance and execution architecture.
+
+## Post-A6 Freefield comparison
+
+[![Post-A6 comparison](freefield-post-a6-comparison.svg)](../architecture/FREEFIELD-COMPARISON.md)
+
+Latest source comparison. Earlier comparison visual and app-abstraction proposal are historical snapshots.

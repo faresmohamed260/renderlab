@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Freefield audit](FREEFIELD-COMPARISON.md) · [Visual library](../visuals/README.md)
 
-**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1–A4 are implemented and A5 compatibility qualification has passed; A6 is pending. Earlier checkpoints remain historical context.
+**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1–A6 are complete within documented qualification scope; eight apps (four canonical, four derived) use seven execution workflows. Earlier checkpoints remain historical context.
 
 ![Proposed creative app architecture](../visuals/renderlab-app-architecture.svg)
 

@@ -65,4 +65,4 @@ The pinned pack installer supports nested Diffusers bundles in addition to flat 
 
 [![Trusted app execution](../docs/visuals/creative-app-execution.svg)](../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04)
 
-Existing CPU history service owns app admission, committed identity, exact prepared workflow guard and recovery. [Native actions and evidence](../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). No additional service; A5 live qualification pending.
+Existing CPU history service owns app admission, committed identity, exact prepared workflow guard and recovery. [Native actions and evidence](../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). No additional service; A5 live compatibility and A6 representative derived-app qualification passed. [Latest comparison](../docs/architecture/FREEFIELD-COMPARISON.md).
