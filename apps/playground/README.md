@@ -58,3 +58,7 @@ Do not expose the trusted bridge publicly. [Setup and operator details](REFERENC
 [![Actual browser controls](../../docs/visuals/playground-imagesr-controls.png)](../../docs/architecture/KANDINSKY-IMAGESR.md)
 
 Activated and browser tested. Real managed ×4 output and archive verified. Read [qualification details](../../docs/architecture/KANDINSKY-IMAGESR.md).
+
+## Scope clarification
+
+This playground is a temporary developer testing and qualification environment, not the permanent RenderLab studio. Keep it focused on testing infrastructure and app contracts. See [proposed creative app abstraction](../../docs/architecture/APP-ABSTRACTION.md).

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** owner decision after [fresh Freefield comparison](architecture/FREEFIELD-COMPARISON.md). Recommended CI expansion, then video/audio media contract.
+> **Next:** adapt Freefield-style creative app abstraction; [migration proposal](architecture/APP-ABSTRACTION.md). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -87,3 +87,9 @@ All three managed scales, BiRefNet and FIBO Lite/Full switching: 6/6 archive-ver
 [![Workflow inventory](visuals/freefield-current-comparison.svg)](architecture/FREEFIELD-COMPARISON.md)
 
 [Ranked gaps, source evidence and scope](architecture/FREEFIELD-COMPARISON.md). No runtime changes.
+
+### Creative app abstraction — proposed
+
+[![Proposed app architecture](visuals/renderlab-app-architecture.svg)](architecture/APP-ABSTRACTION.md)
+
+Owner requested direction; no new app contract or runtime code implemented yet.

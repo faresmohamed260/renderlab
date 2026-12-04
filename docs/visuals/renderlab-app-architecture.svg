@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="560" viewBox="0 0 736 560" role="img" aria-labelledby="title desc">
+<title id="title">Proposed RenderLab creative app architecture</title><desc id="desc">Future studio calls a new creative app layer with four tools, which routes to the existing FIBO, BiRefNet and Kandinsky registry, then the existing managed Modal runner and history/R2 storage. Proposed, not implemented.</desc>
+<rect x=".5" y=".5" width="735" height="559" rx="16" fill="#252525" stroke="#505050"/>
+<g font-family="Segoe UI,Arial,sans-serif" text-anchor="middle" fill="#f5f5f5">
+<rect x="20" y="15" width="696" height="58" rx="8" fill="#383838" stroke="#777"/>
+<text x="368" y="38" font-size="19" font-weight="600">Future RenderLab Studio</text><text x="368" y="59" font-size="14" fill="#bdbdbd">Independent product frontend</text>
+<rect x="20" y="99" width="696" height="149" rx="10" fill="#30343a" stroke="#6095d1"/>
+<text x="368" y="123" font-size="17" font-weight="600" fill="#8ab7e7">Creative app layer — new</text>
+<g fill="#383838" stroke="#707070"><rect x="34" y="136" width="326" height="36" rx="6"/><rect x="376" y="136" width="326" height="36" rx="6"/><rect x="34" y="180" width="326" height="36" rx="6"/><rect x="376" y="180" width="326" height="36" rx="6"/></g>
+<g font-size="15"><text x="197" y="159">Create Image</text><text x="539" y="159">Edit Image</text><text x="197" y="203">Remove Background</text><text x="539" y="203">Enhance &amp; Upscale</text></g>
+<text x="368" y="236" font-size="13" fill="#bdbdbd">App definitions · Inputs · Controls · Model selection</text>
+<rect x="20" y="274" width="696" height="108" rx="10" fill="#303a36" stroke="#26976b"/>
+<text x="368" y="299" font-size="17" font-weight="600" fill="#43ca8a">Existing model and workflow registry</text>
+<g fill="#383838" stroke="#707070"><rect x="34" y="311" width="214" height="35" rx="6"/><rect x="261" y="311" width="214" height="35" rx="6"/><rect x="488" y="311" width="214" height="35" rx="6"/></g>
+<g font-size="15"><text x="141" y="334">FIBO</text><text x="368" y="334">BiRefNet</text><text x="595" y="334">Kandinsky</text></g>
+<text x="368" y="369" font-size="13" fill="#bdbdbd">Preparation · Graphs · Weights · Variants</text>
+<rect x="20" y="408" width="696" height="65" rx="8" fill="#303a36" stroke="#26976b"/>
+<text x="368" y="434" font-size="18" font-weight="600">Existing inference infrastructure</text><text x="368" y="456" font-size="14" fill="#bdbdbd">Modal · Managed runner · Batch orchestration · Recovery</text>
+<rect x="20" y="499" width="696" height="44" rx="8" fill="#383838" stroke="#777"/><text x="368" y="527" font-size="18" font-weight="600">Existing history and R2 storage</text>
+<g stroke="#aaa" fill="none" stroke-width="1.5"><path d="M368 76V94m-5 -5 5 5 5 -5 M368 251V269m-5 -5 5 5 5 -5 M368 385V403m-5 -5 5 5 5 -5 M368 476V494m-5 -5 5 5 5 -5"/></g>
+</g></svg>

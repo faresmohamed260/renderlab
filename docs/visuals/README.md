@@ -88,3 +88,7 @@ Editable reconstruction of the chat comparison card; counts at December 4 audit 
 [![Freefield app-centric abstraction](freefield-app-abstraction.svg)](../architecture/FREEFIELD-COMPARISON.md#app-centric-abstraction-discussion--2026-12-04)
 
 Editable reconstruction of the conceptual chat diagram, not a literal directory tree or approved RenderLab architecture change.
+
+[![Proposed RenderLab app architecture](renderlab-app-architecture.svg)](../architecture/APP-ABSTRACTION.md)
+
+Editable reconstruction of the chat diagram; proposed app layer, not live architecture.

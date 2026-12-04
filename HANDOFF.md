@@ -1,5 +1,5 @@
 # RenderLab — living handoff
-[**Dashboard**](docs/README.md) · [Visual library](docs/visuals/README.md) · [Documentation rules](docs/DOCUMENTATION.md) · [Next: Kandinsky ImageSR](docs/architecture/KANDINSKY-IMAGESR.md)
+[**Dashboard**](docs/README.md) · [Visual library](docs/visuals/README.md) · [Documentation rules](docs/DOCUMENTATION.md) · [Next: creative app abstraction](docs/architecture/APP-ABSTRACTION.md)
 
 ## Resume here — latest checkpoint
 
@@ -13,11 +13,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** await owner direction on app/tool abstraction and future roadmap. Prior CI and multimodal recommendations remain proposals; no restructuring authorized.
+**Exact next action:** await implementation instruction for [creative app abstraction](docs/architecture/APP-ABSTRACTION.md). Owner approved direction, not exact schema/path. Start contract/catalog and compatibility tests; keep playground temporary, no studio redesign.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** owner observed Freefield app-centric studio/repository abstraction. Discussed distinction from RenderLab model/mode-centric playground; existing app manifests already separate executable workflows. Saved conceptual illustration and discussion in [Freefield audit](docs/architecture/FREEFIELD-COMPARISON.md#app-centric-abstraction-discussion--2026-12-04). No architecture decision or runtime changes; no tests rerun.
+**Latest turn:** owner requested adapting Freefield app abstraction and clarified playground is temporary developer testing, never permanent product UI. Reopened upstream app manifests/template generator and local model/mode registry. Proposed separate declarative creative app layer over existing seven workflows, four initial tools and trusted routing; preserve infrastructure, IDs and archives. No implementation or runtime changes; no tests rerun. [App architecture proposal](docs/architecture/APP-ABSTRACTION.md).
 
 ## Navigate the handoff
 
