@@ -185,6 +185,6 @@ Real prepared model ID, exact predicted workflow ID and variant must match the t
 
 ## A5 live compatibility qualification — 2026-12-04
 
-[Full qualification report](A5-QUALIFICATION.md) · [Evidence](a5-qualification-results.json). Twelve app single-run configurations covering all four apps and seven workflows; four Full batch children with shared preparation, live Lite cancellation, exact committed archive recovery and fail-closed uncommitted worker interruption. Fresh legacy native compatibility passed. All verified synthetic archives deleted; one guarded lost action intentionally retained without archive objects. 176/176 offline tests. No runtime or studio changes. A6 is next on owner instruction after CI closeout.
+[Full qualification report](A5-QUALIFICATION.md) · [Evidence](a5-qualification-results.json). Twelve app single-run configurations covering all four apps and seven workflows; four Full batch children with shared preparation, live Lite cancellation, exact committed archive recovery and fail-closed uncommitted worker interruption. Fresh legacy native compatibility passed. All verified synthetic archives deleted; one guarded lost action intentionally retained without archive objects. 176/176 offline tests. No runtime or studio changes. A6 is next on owner instruction ; CI passed.
 
 ![A5 qualification](../visuals/a5-qualification.svg)

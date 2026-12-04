@@ -6,7 +6,7 @@
 | Area | Status |
 |---|---|
 | Creative app abstraction A1–A5 | 🟢 App execution qualified; A6 templates next |
-| Automated CI | 🟢 Security pass 176/176; GitHub run 47250904839 passed |
+| Automated CI | 🟢 A5 176/176; GitHub run 47256020936 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
@@ -16,11 +16,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** confirm A5 CI and security status, then await owner instruction for A6 reusable template app system. Preserve the guarded lost action; never force cleanup or replay. No permanent studio work authorized.
+**Exact next action:** await owner instruction for A6 reusable template app system. Preserve the guarded lost action; never force cleanup or replay. No permanent studio work authorized.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** A5 live compatibility passed: 12/12 single app configurations, 4/4 Full batch children, Lite cancellation with three skipped, exact completed archive recovery, guarded lost worker interruption, fresh legacy BiRefNet. Verified archives deleted; one synthetic uncommitted lost/uncertain record and retained scratch evidence intentionally preserved (no archive objects, no replay). 176/176 offline tests. No production runtime/deployment changes. [A5 report](docs/architecture/A5-QUALIFICATION.md). CI pending at this checkpoint.
+**Latest turn:** A5 live compatibility passed: 12/12 single app configurations, 4/4 Full batch children, Lite cancellation with three skipped, exact completed archive recovery, guarded lost worker interruption, fresh legacy BiRefNet. Verified archives deleted; one synthetic uncommitted lost/uncertain record and retained scratch evidence intentionally preserved (no archive objects, no replay). 176/176 offline tests. No production runtime/deployment changes. [A5 report](docs/architecture/A5-QUALIFICATION.md). GitHub regression 47256020936 and CodeQL 47256021111 passed; zero open alerts.
 
 ## Navigate the handoff
 

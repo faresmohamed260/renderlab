@@ -1202,5 +1202,29 @@
     }
   ],
   "runningContainersAtCheckpoint": 1,
-  "status": "qualification passed with guarded lost-record retention; CI pending"
+  "status": "complete; guarded lost action retained",
+  "ci": {
+    "regressionRun": 47256020936,
+    "commit": "d79b92d9ae1e41449e7d86625b47b2232d5a6e22",
+    "openAlerts": {
+      "secret-scanning": 0,
+      "dependabot": 0,
+      "code-scanning": 0
+    },
+    "conclusion": "success",
+    "codeqlRun": 47256021111
+  },
+  "finalLiveApps": [
+    {
+      "name": "renderlab-inference",
+      "state": "deployed",
+      "tasks": "0"
+    },
+    {
+      "name": "renderlab-history",
+      "state": "deployed",
+      "tasks": "0"
+    }
+  ],
+  "finalRunningContainers": 0
 }

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A6 — reusable template apps on owner instruction after A5 CI closeout. [A5 qualification](architecture/A5-QUALIFICATION.md). Playground remains temporary developer tooling.
+> **Next:** A6 — reusable template apps on owner instruction. [A5 qualification](architecture/A5-QUALIFICATION.md). Playground remains temporary developer tooling.
 
 ## At a glance
 

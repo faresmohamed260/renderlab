@@ -45,3 +45,7 @@ Separate committed-output archive interruption: synthetic 640 × 640 input, Kand
 
 176/176 offline regression tests, seven workflows and 14 stored node schemas valid. Existing security remediation verified 12/12 deployed CPU graph configurations and five representative legacy renders on this same runtime. Fresh legacy BiRefNet model-based native submission also passed; no creative metadata or app reservation, exact archive readback and deletion verified. GitHub CI evidence recorded at closeout. No permanent studio or template app changes. Actual physical host or provider outage, exhaustive media/parameter/GPU combinations and browser cancellation-click qualification remain outside this representative scope.
 At this checkpoint: two production Modal deployments, no ephemeral qualification apps; 1 running containers. All verified synthetic archives deleted, except the unverified lost action whose guarded metadata/scratch evidence is retained (no archive objects). No production deployment changes in A5.
+
+## Final closeout
+
+[Regression gate](https://github.com/faresmohamed260/renderlab/actions/runs/47256020936) and [CodeQL](https://github.com/faresmohamed260/renderlab/actions/runs/47256021111) both succeeded at d79b92d. GitHub open alerts: Dependabot 0, CodeQL 0, secrets 0. Two deployed Modal apps; final running containers: 0. No ephemeral qualification apps. A5 complete within stated scope; A6 next.

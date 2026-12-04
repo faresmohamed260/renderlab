@@ -16,6 +16,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Creative app abstraction | 🟢 A1–A5 implemented and live qualified | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** A6 — reusable template app system on owner instruction after A5 CI closeout. [A5 qualification](docs/architecture/A5-QUALIFICATION.md).
+**Next:** A6 — reusable template app system on owner instruction. [A5 qualification](docs/architecture/A5-QUALIFICATION.md).
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.
