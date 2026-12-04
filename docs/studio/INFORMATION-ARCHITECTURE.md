@@ -75,7 +75,7 @@ Detail prioritizes verified result (or partial/failed state), then originals and
 
 Activity panel shows live/recoverable jobs by actual known state (reserved, preparing, running, archive pending, completed/partial/failed/canceled/skipped/uncertain, mapped only when supported). Current action first, other relevant unresolved or recent actions if supported. Cancel is requested until confirmed; show recovery for eligible original action, no automatic retry. Activity detail provides status even if no archive exists. Preserve retained guarded records; explain when deletion/recovery is unavailable. Do not promise percentages or global simultaneous job list until audited.
 
-Account menu contains Settings and Sign out. Settings P0 is session/account information and sign-out; P1 appearance (system/light/dark), no billing, profile/public account management or speculative fields. Authentication error and expired session recover through sign-in, not resubmission.
+Account menu contains Settings and Sign out. Settings P0 is session/account information and sign-out; P1 display/accessibility preferences (dark only), no billing, profile/public account management or speculative fields. Authentication error and expired session recover through sign-in, not resubmission.
 
 ## 5. App-specific content placement
 
@@ -116,7 +116,7 @@ Desktop: labeled primary rail, persistent utility region, wider media viewport a
 | Use In | P1 | Result actions, compatible app chooser; restore draft only |
 | Before/after comparison | P1 | Run detail and Studio paired viewer |
 | Library search and filters | P1 | Library toolbar |
-| Appearance preferences | P1 | Settings |
+| Display/accessibility preferences | P1 | Settings |
 
 D1 six exclusions and seven release gates are unchanged. No public galleries, advanced graph editors, video/audio, extra models/apps, native mobile, billing/usage controls. D1 keyboard/accessibility and truthful-state requirements apply across every screen; no placeholder controls passed off as functional.
 
@@ -137,4 +137,6 @@ D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, 
 **Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).
 
 
-**Current planning checkpoint:** [D5 design system](DESIGN-SYSTEM.md) revised as Filmstock after owner rejection of Quiet Precision, 5/7 drafted (71%); owner review before D6 high-fidelity designs. [Actual editable design-system specimens](../visuals/studio-design-system/README.md). Earlier progress figures are historical.
+**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) revised using owner-provided brand and dark-only direction; 5/7 drafted (71%); owner review before D6. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
+
+**Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.

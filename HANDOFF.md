@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Studio D1–D5 planning | 🔵 Product definition, information architecture, flows, wireframes and D5 revised for review; D6 on approval (5/7 drafted) |
+| Studio D1–D5 planning | 🔵 Product definition, information architecture, flows, wireframes and D5 Interference revision 3 for review; D6 on approval (5/7 drafted) |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187; GitHub run 47277177348 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** Owner visual review of [Filmstock D5 v0.2](docs/studio/DESIGN-SYSTEM.md). Inspect [research](docs/studio/D5-VISUAL-RESEARCH.md) and [Explore dark/paper](docs/visuals/studio-design-system/ds09-explore-dark.svg), [Studio dark/paper](docs/visuals/studio-design-system/ds10-studio-light.svg). Quiet Precision was explicitly rejected and must not be reused. On approval, D6 high-fidelity designs from D1–D4, revised tokens and 25 component contracts; D7 implementation plan follows. Planning/design only, no studio code, deployment or feature expansion. Preserve guarded lost actions.
+**Exact next action:** Owner review of [Interference D5 revision 3](docs/studio/DESIGN-SYSTEM.md), [actual visual specimens](docs/visuals/studio-interference/README.md) and [motion lab](docs/visuals/studio-interference/motion-lab.html). True black/dark only, existing logo, Apple-inspired selective optical materials and real spring/Sileo-like morphing required; cyan accent proposed. Quiet Precision and Filmstock rejected. D6 only after owner approval; retain D1–D4 workflows and private archive safety, no UI/runtime implementation or expansion.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -27,13 +27,13 @@
 
 [![Shared Studio wireframe](docs/visuals/studio-wireframes/w02-studio.svg)](docs/studio/WIREFRAMES.md)
 
-[![Filmstock Explore](docs/visuals/studio-design-system/ds09-explore-dark.svg)](docs/studio/DESIGN-SYSTEM.md)
+[![Interference Explore](docs/visuals/studio-interference/explore.svg)](docs/studio/DESIGN-SYSTEM.md)
 
-[![Studio planning roadmap D5](docs/visuals/studio-planning-roadmap-d5-r2.svg)](docs/studio/DESIGN-SYSTEM.md#9-handoff-and-next-stage)
+[Historical D5 roadmap](docs/visuals/studio-planning-roadmap-d5-r2.svg) (superseded; D5 review pending)
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** Owner rejected Quiet Precision. Research-led D5 revision Filmstock (warm ink/paper, ember action, editorial discovery, Inter + Georgia, neutral dark stage). Public OpenArt, Higgsfield, Krea, Firefly UI screenshots and Spectrum/Framer references reviewed; Mobbin failed and live authenticated access not verified. [Research](docs/studio/D5-VISUAL-RESEARCH.md) includes source decisions and limits. 84/84 contrast pairs passed (min text 4.987:1, non-text 3.75:1); 12 editable SVG boards, including four contextual Explore/Studio specimens in both themes, and two public-domain source photos with provenance. Rejected D5 preserved at 690851f. No new app code, packages, GPU or runtime changes. Owner review before D6.
+**Latest turn (2026-12-04):** Owner supplied Interference logo, background, icon, brand sheet and competitor screenshots; explicitly rejected Filmstock. D5 v0.3 dark-only redesign uses owner brand, #000000 canvas, #22D3EE primary proposed, #080B10 ink and selective violet/purple effects. [Research](docs/studio/D5-VISUAL-RESEARCH.md) grounds material and motion in Apple HIG, Sileo and Motion. 42/42 opaque contrast pairs pass; min text 5.526:1, non-text 3.504:1. [Three editable SVG boards and four original artwork files with hashes](docs/visuals/studio-interference/README.md) saved and raster-reviewed. Motion lab is standalone shape simulation with four spring presets, SVG morphing and accessibility controls; JS syntax and numerical settlement checked, browser interactions unverified. No light mode/theme toggle; D1–D4 theme preference superseded. No UI/runtime/deployment or new packages. Owner review before D6.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -309,3 +309,8 @@ Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 
 
 
 **Revised D5 closeout:** Final 12/12 SVG boards regenerated, bounds checked and rasterized; three contact sheets reviewed after correcting label encoding. Full checker: 43 Markdown pages, 949 local links, 73 SVGs, 11 visual READMEs, zero errors. 84/84 contrast pairs pass. Owner visual review before D6.
+
+
+**D5 revision 3 current checkpoint:** [Interference](docs/studio/DESIGN-SYSTEM.md) supersedes the two rejected D5 systems; prior Filmstock and Quiet Precision closeouts above are historical. Original brand art retained; two exact uploads plus two higher-resolution workstation counterparts. D6 pending owner review.
+
+**D5 revision 3 closeout evidence:** Full documentation checker: 44 Markdown pages, 959 local links, 76 SVGs, 12 visual READMEs, zero errors. Three current SVGs raster-reviewed, updated D4 settings boards W08/W16 regenerated and inspected (grayscale structural wireframes, not light theme). 42/42 opaque contrast pairs. JS syntax and four spring simulations checked. No browser-level interactive test or live Sileo integration.

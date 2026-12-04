@@ -1,4 +1,6 @@
-# Studio design system reference library — D5
+# Historical Filmstock boards — REJECTED
+
+**Do not use for D6.** [Current Interference system](../studio-interference/README.md). Exact historical design and generator/token combination preserved in [8890913](https://github.com/faresmohamed260/renderlab/tree/8890913). Reproduce the historical boards at that revision, not with current tokens.
 
 [Design system specification](../../studio/DESIGN-SYSTEM.md) · [Token reference](../../studio/design-system/tokens.json) · [Visual library](../README.md) · [Handoff](../../../HANDOFF.md)
 

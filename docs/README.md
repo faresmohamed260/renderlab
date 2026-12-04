@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** Owner review of [Filmstock D5](studio/DESIGN-SYSTEM.md) and [visual research](studio/D5-VISUAL-RESEARCH.md); D6 high-fidelity design after approval. D1–D4 scope unchanged; no implementation.
+> **Next:** Owner review of [Interference D5](studio/DESIGN-SYSTEM.md) and [visual specimens](visuals/studio-interference/README.md); D6 on approval. No implementation.
 
 ## At a glance
 
@@ -43,7 +43,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Permanent studio MVP planning/design | 🔵 D1–D4 drafted; D5 revised (5/7 drafted), review before D6 | [Design system](studio/DESIGN-SYSTEM.md) · [Editable boards](visuals/studio-design-system/README.md) |
+| Permanent studio MVP planning/design | 🔵 D1–D4 drafted; D5 revision 3 (5/7 drafted), owner review before D6 | [Design system](studio/DESIGN-SYSTEM.md) · [Visual specimens](visuals/studio-interference/README.md) |
 | Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
@@ -168,11 +168,10 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 17 actual editable low-fidelity wireframe boards, all D2 surfaces, eight app forms and D3 state groups, desktop/smaller-screen layouts. [Full board index](visuals/studio-wireframes/README.md). No selected visual styling or UI implementation. D5 next.
 
 
-### Studio MVP planning — revised D5
-[![Filmstock Explore](visuals/studio-design-system/ds09-explore-dark.svg)](studio/DESIGN-SYSTEM.md)
+### Studio MVP planning — D5 revision 3
 
-[![Filmstock Studio paper](visuals/studio-design-system/ds10-studio-light.svg)](studio/DESIGN-SYSTEM.md)
+[![Interference Explore](visuals/studio-interference/explore.svg)](studio/DESIGN-SYSTEM.md)
 
-[![D5 revised roadmap](visuals/studio-planning-roadmap-d5-r2.svg)](studio/DESIGN-SYSTEM.md)
+[![Interference Studio](visuals/studio-interference/studio.svg)](studio/DESIGN-SYSTEM.md)
 
-Quiet Precision rejected by owner; superseded by research-led Filmstock v0.2. [Research and source decisions](studio/D5-VISUAL-RESEARCH.md), [12 editable boards](visuals/studio-design-system/README.md), [84/84 contrast checks](studio/design-system/contrast-results.json). Four contextual specimens test Explore/Studio in both themes with public-domain sample photos, not generated output. D6 after owner visual approval; no implementation.
+Existing owner-provided brand, true black only, cyan-led controls, selective optical surfaces and actual spring presets. [Research](studio/D5-VISUAL-RESEARCH.md) · [Three editable specimens and assets](visuals/studio-interference/README.md) · [Motion lab](visuals/studio-interference/motion-lab.html) · [42 contrast checks](studio/design-system/contrast-results.json). Both prior designs rejected. Owner review before D6.

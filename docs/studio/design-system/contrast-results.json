@@ -1,351 +1,15 @@
 {
   "scope": "Opaque semantic color pairs only; not an accessibility audit",
-  "checks": 84,
-  "passing": 84,
-  "minimumTextContrast": 4.987,
-  "minimumNonTextContrast": 3.75,
+  "checks": 42,
+  "passing": 42,
+  "minimumTextContrast": 5.526,
+  "minimumNonTextContrast": 3.504,
   "pairs": [
     {
-      "theme": "light",
-      "foreground": "text",
-      "background": "canvas",
-      "ratio": 14.856,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "text",
-      "background": "surface",
-      "ratio": 16.389,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "text",
-      "background": "inset",
-      "ratio": 13.356,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "text",
-      "background": "hover",
-      "ratio": 12.063,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "secondary",
-      "background": "canvas",
-      "ratio": 8.118,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "secondary",
-      "background": "surface",
-      "ratio": 8.956,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "secondary",
-      "background": "inset",
-      "ratio": 7.299,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "secondary",
-      "background": "hover",
-      "ratio": 6.592,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "muted",
-      "background": "canvas",
-      "ratio": 6.142,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "muted",
-      "background": "surface",
-      "ratio": 6.776,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "muted",
-      "background": "inset",
-      "ratio": 5.522,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "muted",
-      "background": "hover",
-      "ratio": 4.987,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "onAccent",
-      "background": "accent",
-      "ratio": 6.735,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "onAccent",
-      "background": "accentHover",
-      "ratio": 8.574,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "onAccent",
-      "background": "accentPressed",
-      "ratio": 10.713,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "onSelected",
-      "background": "selected",
-      "ratio": 6.461,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "accent",
-      "background": "surface",
-      "ratio": 6.434,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "accent",
-      "background": "canvas",
-      "ratio": 5.832,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "success",
-      "background": "successTint",
-      "ratio": 6.635,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "success",
-      "background": "surface",
-      "ratio": 7.654,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "success",
-      "background": "canvas",
-      "ratio": 6.938,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "warning",
-      "background": "warningTint",
-      "ratio": 5.892,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "warning",
-      "background": "surface",
-      "ratio": 6.831,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "warning",
-      "background": "canvas",
-      "ratio": 6.192,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "danger",
-      "background": "dangerTint",
-      "ratio": 5.951,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "danger",
-      "background": "surface",
-      "ratio": 7.2,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "danger",
-      "background": "canvas",
-      "ratio": 6.527,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "info",
-      "background": "infoTint",
-      "ratio": 6.118,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "info",
-      "background": "surface",
-      "ratio": 7.17,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "info",
-      "background": "canvas",
-      "ratio": 6.499,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "focus",
-      "background": "canvas",
-      "ratio": 5.832,
-      "minimum": 3,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "focus",
-      "background": "surface",
-      "ratio": 6.434,
-      "minimum": 3,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "focus",
-      "background": "inset",
-      "ratio": 5.243,
-      "minimum": 3,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "focus",
-      "background": "hover",
-      "ratio": 4.736,
-      "minimum": 3,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "controlBorder",
-      "background": "canvas",
-      "ratio": 4.892,
-      "minimum": 3,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "controlBorder",
-      "background": "surface",
-      "ratio": 5.397,
-      "minimum": 3,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "controlBorder",
-      "background": "inset",
-      "ratio": 4.398,
-      "minimum": 3,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "controlBorder",
-      "background": "hover",
-      "ratio": 3.972,
-      "minimum": 3,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "stageText",
-      "background": "media",
-      "ratio": 15.421,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "stageText",
-      "background": "stagePanel",
-      "ratio": 14.426,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "stageSecondary",
-      "background": "media",
-      "ratio": 11.233,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "light",
-      "foreground": "stageSecondary",
-      "background": "stagePanel",
-      "ratio": 10.508,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
       "theme": "dark",
       "foreground": "text",
       "background": "canvas",
-      "ratio": 15.949,
+      "ratio": 19.287,
       "minimum": 4.5,
       "pass": true
     },
@@ -353,7 +17,7 @@
       "theme": "dark",
       "foreground": "text",
       "background": "surface",
-      "ratio": 14.426,
+      "ratio": 18.098,
       "minimum": 4.5,
       "pass": true
     },
@@ -361,7 +25,7 @@
       "theme": "dark",
       "foreground": "text",
       "background": "inset",
-      "ratio": 13.051,
+      "ratio": 16.453,
       "minimum": 4.5,
       "pass": true
     },
@@ -369,7 +33,7 @@
       "theme": "dark",
       "foreground": "text",
       "background": "hover",
-      "ratio": 11.704,
+      "ratio": 14.072,
       "minimum": 4.5,
       "pass": true
     },
@@ -377,7 +41,7 @@
       "theme": "dark",
       "foreground": "secondary",
       "background": "canvas",
-      "ratio": 10.37,
+      "ratio": 12.215,
       "minimum": 4.5,
       "pass": true
     },
@@ -385,135 +49,135 @@
       "theme": "dark",
       "foreground": "secondary",
       "background": "surface",
-      "ratio": 9.379,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "secondary",
-      "background": "inset",
-      "ratio": 8.485,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "secondary",
-      "background": "hover",
-      "ratio": 7.61,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "muted",
-      "background": "canvas",
-      "ratio": 7.708,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "muted",
-      "background": "surface",
-      "ratio": 6.972,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "muted",
-      "background": "inset",
-      "ratio": 6.307,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "muted",
-      "background": "hover",
-      "ratio": 5.656,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "onAccent",
-      "background": "accent",
-      "ratio": 7.413,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "onAccent",
-      "background": "accentHover",
-      "ratio": 8.586,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "onAccent",
-      "background": "accentPressed",
-      "ratio": 6.034,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "onSelected",
-      "background": "selected",
-      "ratio": 7.436,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "accent",
-      "background": "surface",
-      "ratio": 7.02,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "accent",
-      "background": "canvas",
-      "ratio": 7.761,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "success",
-      "background": "successTint",
-      "ratio": 7.741,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "success",
-      "background": "surface",
-      "ratio": 10.367,
-      "minimum": 4.5,
-      "pass": true
-    },
-    {
-      "theme": "dark",
-      "foreground": "success",
-      "background": "canvas",
       "ratio": 11.462,
       "minimum": 4.5,
       "pass": true
     },
     {
       "theme": "dark",
+      "foreground": "secondary",
+      "background": "inset",
+      "ratio": 10.421,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "secondary",
+      "background": "hover",
+      "ratio": 8.913,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "muted",
+      "background": "canvas",
+      "ratio": 7.574,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "muted",
+      "background": "surface",
+      "ratio": 7.107,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "muted",
+      "background": "inset",
+      "ratio": 6.462,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "muted",
+      "background": "hover",
+      "ratio": 5.526,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "onAccent",
+      "background": "accent",
+      "ratio": 10.503,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "onAccent",
+      "background": "accentHover",
+      "ratio": 13.095,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "onAccent",
+      "background": "accentPressed",
+      "ratio": 7.979,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "onSelected",
+      "background": "selected",
+      "ratio": 10.21,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "accent",
+      "background": "surface",
+      "ratio": 10.904,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "accent",
+      "background": "canvas",
+      "ratio": 11.62,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "success",
+      "background": "successTint",
+      "ratio": 9.535,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "success",
+      "background": "surface",
+      "ratio": 12.327,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "foreground": "success",
+      "background": "canvas",
+      "ratio": 13.136,
+      "minimum": 4.5,
+      "pass": true
+    },
+    {
+      "theme": "dark",
       "foreground": "warning",
       "background": "warningTint",
-      "ratio": 8.413,
+      "ratio": 10.111,
       "minimum": 4.5,
       "pass": true
     },
@@ -521,7 +185,7 @@
       "theme": "dark",
       "foreground": "warning",
       "background": "surface",
-      "ratio": 11.058,
+      "ratio": 13.654,
       "minimum": 4.5,
       "pass": true
     },
@@ -529,7 +193,7 @@
       "theme": "dark",
       "foreground": "warning",
       "background": "canvas",
-      "ratio": 12.226,
+      "ratio": 14.55,
       "minimum": 4.5,
       "pass": true
     },
@@ -537,7 +201,7 @@
       "theme": "dark",
       "foreground": "danger",
       "background": "dangerTint",
-      "ratio": 7.279,
+      "ratio": 8.203,
       "minimum": 4.5,
       "pass": true
     },
@@ -545,7 +209,7 @@
       "theme": "dark",
       "foreground": "danger",
       "background": "surface",
-      "ratio": 9.246,
+      "ratio": 10.257,
       "minimum": 4.5,
       "pass": true
     },
@@ -553,7 +217,7 @@
       "theme": "dark",
       "foreground": "danger",
       "background": "canvas",
-      "ratio": 10.223,
+      "ratio": 10.93,
       "minimum": 4.5,
       "pass": true
     },
@@ -561,7 +225,7 @@
       "theme": "dark",
       "foreground": "info",
       "background": "infoTint",
-      "ratio": 7.479,
+      "ratio": 7.641,
       "minimum": 4.5,
       "pass": true
     },
@@ -569,7 +233,7 @@
       "theme": "dark",
       "foreground": "info",
       "background": "surface",
-      "ratio": 10.365,
+      "ratio": 9.639,
       "minimum": 4.5,
       "pass": true
     },
@@ -577,7 +241,7 @@
       "theme": "dark",
       "foreground": "info",
       "background": "canvas",
-      "ratio": 11.459,
+      "ratio": 10.273,
       "minimum": 4.5,
       "pass": true
     },
@@ -585,7 +249,7 @@
       "theme": "dark",
       "foreground": "focus",
       "background": "canvas",
-      "ratio": 10.695,
+      "ratio": 14.487,
       "minimum": 3,
       "pass": true
     },
@@ -593,7 +257,7 @@
       "theme": "dark",
       "foreground": "focus",
       "background": "surface",
-      "ratio": 9.673,
+      "ratio": 13.594,
       "minimum": 3,
       "pass": true
     },
@@ -601,7 +265,7 @@
       "theme": "dark",
       "foreground": "focus",
       "background": "inset",
-      "ratio": 8.752,
+      "ratio": 12.359,
       "minimum": 3,
       "pass": true
     },
@@ -609,7 +273,7 @@
       "theme": "dark",
       "foreground": "focus",
       "background": "hover",
-      "ratio": 7.848,
+      "ratio": 10.571,
       "minimum": 3,
       "pass": true
     },
@@ -617,7 +281,7 @@
       "theme": "dark",
       "foreground": "controlBorder",
       "background": "canvas",
-      "ratio": 5.11,
+      "ratio": 4.803,
       "minimum": 3,
       "pass": true
     },
@@ -625,7 +289,7 @@
       "theme": "dark",
       "foreground": "controlBorder",
       "background": "surface",
-      "ratio": 4.622,
+      "ratio": 4.507,
       "minimum": 3,
       "pass": true
     },
@@ -633,7 +297,7 @@
       "theme": "dark",
       "foreground": "controlBorder",
       "background": "inset",
-      "ratio": 4.181,
+      "ratio": 4.097,
       "minimum": 3,
       "pass": true
     },
@@ -641,7 +305,7 @@
       "theme": "dark",
       "foreground": "controlBorder",
       "background": "hover",
-      "ratio": 3.75,
+      "ratio": 3.504,
       "minimum": 3,
       "pass": true
     },
@@ -649,7 +313,7 @@
       "theme": "dark",
       "foreground": "stageText",
       "background": "media",
-      "ratio": 16.374,
+      "ratio": 19.287,
       "minimum": 4.5,
       "pass": true
     },
@@ -657,7 +321,7 @@
       "theme": "dark",
       "foreground": "stageText",
       "background": "stagePanel",
-      "ratio": 14.426,
+      "ratio": 16.453,
       "minimum": 4.5,
       "pass": true
     },
@@ -665,7 +329,7 @@
       "theme": "dark",
       "foreground": "stageSecondary",
       "background": "media",
-      "ratio": 11.926,
+      "ratio": 12.215,
       "minimum": 4.5,
       "pass": true
     },
@@ -673,7 +337,7 @@
       "theme": "dark",
       "foreground": "stageSecondary",
       "background": "stagePanel",
-      "ratio": 10.508,
+      "ratio": 10.421,
       "minimum": 4.5,
       "pass": true
     }

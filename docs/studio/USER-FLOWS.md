@@ -84,7 +84,7 @@ The observed A4 contract has app_catalog/app_validate/app_run/app_get/app_recove
 | F18 P1 — Use In | Verified result -> Use In -> compatible eligible app chooser -> transfer selected verified image into supported input slot -> review N4 draft -> Generate | Check source MIME/size/pixels and target limits; user resolves incompatible input or existing draft conflict. No hidden transformation/upload, no automatic model selection or generation. Source history remains intact. |
 | F19 P1 — Compare | N4/N7/N8 eligible selected result -> choose available original and verified output -> paired view -> close to originating viewer | No original, multiple references without selection or incompatible media: explain/unavailable. Compare visually, not claim accuracy score. No new run. |
 | F20 P1 — Find work | N6 search/filter toolbar -> apply supported app/date/query filters -> select result -> Back preserves filters | No results -> clear filters; loading/error -> retry read. No promise of full-text prompt indexing or search API; audit fields and owner scoping. |
-| F21 P0/P1 — Account | Global Account -> N11 Settings -> view session; P1 system/light/dark preference if persisted -> return | Sign out confirmation if unsaved draft, clear private display/state, route N1. Active jobs continue; reauthenticate to inspect same action. No unapproved account creation or profile mutation. |
+| F21 P0/P1 — Account | Global Account -> N11 Settings -> view session; P1 display/accessibility preferences if persisted (dark only) -> return | Sign out confirmation if unsaved draft, clear private display/state, route N1. Active jobs continue; reauthenticate to inspect same action. No unapproved account creation or profile mutation. |
 
 ### Library workflows — D3 chat summary
 
@@ -143,7 +143,7 @@ Every state must be accessible without color alone: meaningful text, status sema
 | Use In | F18 |
 | Before/after comparison | F19 |
 | Library search and filters | F20 |
-| Appearance preferences | F21 |
+| Display/accessibility preferences | F21 |
 
 All 13 D2 surfaces (N0–N12) are accounted for by F01–F21 and shared error rules. All eight apps use the existing shared workspace; all six D1 exclusions and seven release acceptance gates remain in force. These are proposed design paths, not completed browser tests. Future D7 acceptance scenarios should exercise happy and alternate branches for each P0 flow and any enabled P1 flow.
 
@@ -166,4 +166,6 @@ This was a source/contract and documentation planning pass, not a new regression
 **Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).
 
 
-**Current planning checkpoint:** [D5 design system](DESIGN-SYSTEM.md) revised as Filmstock after owner rejection of Quiet Precision, 5/7 drafted (71%); owner review before D6 high-fidelity designs. [Actual editable design-system specimens](../visuals/studio-design-system/README.md). Earlier progress figures are historical.
+**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) revised using owner-provided brand and dark-only direction; 5/7 drafted (71%); owner review before D6. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
+
+**Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.

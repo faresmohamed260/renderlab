@@ -60,6 +60,10 @@ Before each future design-stage completion: reconcile the visible response with 
 
 The initial seven-board checkpoint above is historical. [DS08 supporting components](../visuals/studio-design-system/ds08-supporting-components.svg) now exists and all eight current boards were rendered/reviewed. DS03–DS06 refinements are preserved in Git. [Recovered closeout](https://github.com/faresmohamed260/renderlab/blob/690851fe1065be6109ef5352984fcfa38a158ba9/docs/studio/DESIGN-SYSTEM.md#d5-recovered-closeout--2026-12-04) records exact local reconciliation and full documentation verification. No additional visual generated in the closeout reply; link the actual DS08 artifact. D5 scope unchanged.
 
-## D5 revision — Filmstock (current)
+## D5 revision — Filmstock (historical, rejected)
 
 Quiet Precision explicitly rejected; previous D5 register entries and counts are historical at [690851f](https://github.com/faresmohamed260/renderlab/tree/690851fe1065be6109ef5352984fcfa38a158ba9). [Revised specification](DESIGN-SYSTEM.md), [research and source decisions](D5-VISUAL-RESEARCH.md), [tokens](design-system/tokens.json), [84/84 contrast evidence](design-system/contrast-results.json), [12 actual editable boards and sources](../visuals/studio-design-system/README.md), [source photo provenance](../visuals/studio-design-system/ASSETS.md), [revised roadmap](../visuals/studio-planning-roadmap-d5-r2.svg). Four new context specimens, eight regenerated reference boards; public screenshot previews are linked in research, not reproduced. Final response links actual artifacts. No D6 or UI implementation; review required.
+
+## D5 revision 3 — Interference (current)
+
+Both prior D5 designs rejected. [Specification](DESIGN-SYSTEM.md), [research](D5-VISUAL-RESEARCH.md), [dark-only tokens](design-system/tokens.json), [42 passing contrast pairs](design-system/contrast-results.json), [three original editable SVGs, generator and four owner artwork files with hashes](../visuals/studio-interference/README.md), [motion lab source](../visuals/studio-interference/motion-lab.html). Original logo preserved. Static raster review and numeric spring check; browser interaction not verified. Earlier entries historical, actual final reply links these artifacts. No D6, implementation or deployment.

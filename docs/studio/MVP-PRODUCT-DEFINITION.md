@@ -61,7 +61,7 @@ P0 is essential for end-to-end MVP release, P1 desirable if it does not delay th
 | P1 | Use In | Verified result becomes compatible app input after explicit user action |
 | P1 | Comparison | Simple before/after paired images; advanced wipe/batch compare later |
 | P1 | Library refinements | App/date filters and grouping; favorites only if persisted |
-| P1 | Appearance | Light/dark/system and display preferences if feasible |
+| P1 | Appearance | Dark-only display/accessibility preferences if feasible; no light/system theme |
 | P2 | Lab publication/catalog enrichment | Reviewed reusable examples, richer model metadata; manual approved examples sufficient for MVP |
 | P2 | Public showcase, advanced canvas, mobile-native client, richer accounts | Separate later phase |
 
@@ -83,7 +83,7 @@ P0 is essential for end-to-end MVP release, P1 desirable if it does not delay th
 | Use In | Desirable (P1) |
 | Before/after comparison | Desirable (P1) |
 | Library search and filters | Desirable (P1) |
-| Appearance preferences | Desirable (P1) |
+| Display/accessibility preferences | Desirable (P1) |
 
 Search and filters are both intended P1 refinements, not a promise of an existing search endpoint. Model and variant selection is conditional on catalog support; do not invent alternative implementations.
 
@@ -179,4 +179,6 @@ No new regression runs, GPU inference, runtime deployment or UI files in D1. Doc
 **Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).
 
 
-**Current planning checkpoint:** [D5 design system](DESIGN-SYSTEM.md) revised as Filmstock after owner rejection of Quiet Precision, 5/7 drafted (71%); owner review before D6 high-fidelity designs. [Actual editable design-system specimens](../visuals/studio-design-system/README.md). Earlier progress figures are historical.
+**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) revised using owner-provided brand and dark-only direction; 5/7 drafted (71%); owner review before D6. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
+
+**Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.
