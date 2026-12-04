@@ -22,6 +22,16 @@
 
 **Latest turn (2026-12-04, no-change checkpoint):** read-only Google Stitch query for the owner. `list_projects` returned zero owned and zero shared projects; `list_design_systems` returned an invalid-argument error with no arguments. No RenderLab code, runtime, Modal or GPU changes; next action unchanged.
 
+**Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
+
+| Concept | Direction | Stitch screen ID |
+|---|---|---|
+| A — Studio Quiet | Light, Inter, indigo accent, app tiles and recent-work gallery | `f6629906eb314e8e9280c0d81053f5a5` |
+| B — Gallery First | Dark, Geist and Inter, warm-white accent, masonry gallery | `097693ca801b45d2b05f15ef5b3bc523` |
+| C — Workbench | Light, Newsreader, Inter and JetBrains Mono, green accent, batch timeline and inspector | `ac44fa72b5dc4a08ba298c6394b08c1d` |
+
+Stitch sample content (names, batch titles, "Studio v2.4" model label, timings) is illustrative, not real RenderLab data. Screenshots and HTML were not downloaded or saved under `docs/visuals/`; they stay in Stitch pending owner review. Next action: owner picks or merges concepts; no implementation until then.
+
 **Previous turn:** post-A6 Freefield audit at RenderLab a681ee4 and upstream b9540bc (unchanged). Eight creative apps validated, seven workflows, three model families; A1–A6 closed. Remaining gaps ranked in [current comparison](docs/architecture/FREEFIELD-COMPARISON.md). Two deployed Modal apps, zero tasks/containers/ephemeral apps. Last A6 evidence 187/187 tests, CI/CodeQL passed and zero open alerts; no new full regression, security rescan, GPU or runtime changes during this audit.
 
 ## Navigate the handoff
