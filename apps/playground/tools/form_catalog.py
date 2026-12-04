@@ -6,7 +6,7 @@ REGISTRY=ROOT/"workflow-registry"
 sys.path.insert(0,str(ROOT/"model-infra"))
 from preparation_contract import catalog as model_catalog
 from model_forms import model_form,mode_variants,require,read,MEDIA
-MAX_BODY=32*1024*1024
+from form_validation import MAX_BODY
 def catalog():
     lite=read(REGISTRY/"lite/variants.json")["variants"]
     measures=list(read(REGISTRY/"lab/gpu-compatibility.json")["measurements"].values())

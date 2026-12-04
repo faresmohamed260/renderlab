@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "create-image",
+  "name": "Create Image",
+  "description": "Generate an image from a prompt, inspiration image or manual VGL.",
+  "category": "image",
+  "status": "ready",
+  "defaultImplementation": "fibo-2",
+  "implementations": [
+    {
+      "id": "fibo-2",
+      "modelId": "fibo-2",
+      "modeId": "generate",
+      "workflowIds": [
+        "fibo-generate"
+      ],
+      "form": "model-mode",
+      "variants": [
+        "lite",
+        "full"
+      ],
+      "defaultVariant": "lite"
+    }
+  ]
+}

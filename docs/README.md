@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A2 — register the initial creative apps on owner instruction. [A1 contract](architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04). Playground remains temporary developer tooling.
+> **Next:** A4 — trusted app submission/history on owner instruction after A2/A3 CI closeout. [A2/A3 contract and routes](architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -99,3 +99,9 @@ Owner requested direction; no new app contract or runtime code implemented yet.
 [![A1 contract](visuals/creative-app-contract.svg)](architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04)
 
 145/145 local regression tests. Contract/schema and read-only catalog implemented; four app registrations belong to A2. Expanded CI passed on GitHub. [Run evidence](architecture/a1-ci-results.json).
+
+### Creative app registration and routing — A2/A3
+
+[![Creative apps and routes](visuals/creative-app-routing.svg)](architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04)
+
+Four ready manifests, seven existing workflow routes, 158/158 local tests; offline plan only. Remote CI pending. No live app dispatch yet.

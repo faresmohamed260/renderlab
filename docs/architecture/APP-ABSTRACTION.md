@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Freefield audit](FREEFIELD-COMPARISON.md) · [Visual library](../visuals/README.md)
 
-**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1 contract/schema is implemented below; the original architecture proposal remains historical context. A2–A6 are pending.
+**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1–A3 are implemented below; the original architecture proposal remains historical context. A4–A6 are pending.
 
 ![Proposed creative app architecture](../visuals/renderlab-app-architecture.svg)
 
@@ -98,3 +98,38 @@ Seven workflow manifests and fourteen stored node schemas validated without erro
 ### CI closeout
 
 [GitHub run 47240940065](https://github.com/faresmohamed260/renderlab/actions/runs/47240940065) at eb75111 completed with success, covering the offline contracts/regression job and clean playground npm install/build/typecheck job. [Recorded evidence](a1-ci-results.json). Manual dispatch was used after no immediate push-triggered run was visible. Individual job-list API intermittently returned HTTP 502; overall run result confirmed via run endpoint. Separate Windows archive-based build attempt omitted the tracked docs/playground/contract.ts and failed type checking for that reason; it was not a full checkout and is not counted as a passed local build. Full GitHub checkout succeeded. No production changes or GPU calls. Remaining A2–A6 work is explicitly outside this turn.
+
+## A2 and A3 implementation — 2026-12-04
+
+![Creative app routing](../visuals/creative-app-routing.svg)
+
+| App | Implementation ID / model | Mode | Workflow IDs | Variants (default first) |
+|---|---|---|---|---|
+| [create-image](../../apps/creative/create-image/app.json) | fibo-2 | generate | fibo-generate | Lite, Full |
+| [edit-image](../../apps/creative/edit-image/app.json) | fibo-2 | edit | fibo-edit-1 through fibo-edit-4 | Lite, Full |
+| [remove-background](../../apps/creative/remove-background/app.json) | birefnet | birefnet-remove-background | birefnet-remove-background | Full |
+| [enhance-upscale](../../apps/creative/enhance-upscale/app.json) | kandinsky-imagesr-2 | upscale | kandinsky-imagesr-upscale | Full |
+
+A2 registers four canonical ready manifests, with one implementation per app and exactly the seven previously qualified execution graphs. Stable initial implementation IDs use existing model IDs; app IDs are separate. No graph, pack, weight, model-mode, history or batch IDs changed. The catalog revision is computed from projected forms and declarations, not deployment state.
+
+### A3 request and result
+
+[Resolver](../../model-infra/creative_routing.py) · [Shared validation](../../model-infra/form_validation.py) · [Routing tests](../../apps/creative/tests/test_routing.py).
+
+Request requires appId, values and files. Optional implementationId, variant, batchCount and catalogRevision select a declared implementation/variant, constrain count, and optionally reject stale catalogs. Defaults are resolved server-side. Reject all unknown envelope properties, draft apps, invalid IDs, disallowed variants, untrusted workflow/model/mode/owner/key overrides, invalid fields, bad media and unsupported batches. Inherited model controls and constraints remain canonical. FIBO preparation dry-run with offline writer selects the graph from reference count; direct mode must have exactly one workflow. Both routes check the selected workflow against the registered mode and app allowlist.
+
+The Python resolver returns contractVersion, catalogRevision, appId, implementationId, modelId, modeId, workflowId, variant, batchCount, validation facts and modelRequest (exact legacy validated native model request, including original bytes). CLI prints route facts without modelRequest. No cloud calls, durable action ID, archive writes, admission or inference. The existing temporary playground validation now calls the shared module and preserves its legacy response/dispatch shapes. Real A4 preparation must check the actual selected workflow against this route/allowlist before GPU admission; preserve trusted owner, idempotency, batch and recovery contracts. No runtime enforcement claim yet.
+
+### Regression evidence
+
+| Suite | Passed |
+|---|---:|
+| Infrastructure | 69 |
+| Temporary playground | 32 |
+| Creative contracts and routes | 23 |
+| Lab | 5 |
+| FIBO preparation | 8 |
+| Registry Node tests | 21 |
+| Total | 158/158 |
+
+Offline tests cover all seven workflow routes, Full/Lite edit branches, all 27 scale/creativity combinations, original reference ordering, optional masks, inspiration, manual VGL route parity, FIBO batch 1–4, nonbatch restrictions, synthetic multi-implementation selection/narrowing, stale catalog and invalid envelope/media rejection, and exact parity with the legacy model request. Registry 7/7; stored nodes 14/14; docs pass. The initial CLI smoke on a PowerShell pipe failed due to UTF-8 BOM; fixed and retested with BOM input. No live Modal inference or deployment, no product UI redesign, no A4–A6 changes. GitHub CI verification pending at implementation checkpoint.

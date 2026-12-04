@@ -1,4 +1,4 @@
-"""A1 read-only creative app contract. No dispatch, credentials or UI imports."""
+"""Read-only creative app contract. No dispatch, credentials or UI imports."""
 import argparse
 import hashlib
 import json
@@ -71,7 +71,7 @@ def validate_manifest(manifest,registry=REGISTRY,*,folder_id=None):
     return {**manifest,"implementations":result}
 
 def catalog(app_root=APP_ROOT,registry=REGISTRY):
-    """Read checked-in app folders only. A1 deliberately ships zero registered apps."""
+    """Read checked-in app folders only; draft entries are not executable."""
     root=Path(app_root)
     entries=[]
     Draft202012Validator.check_schema(strict_read(SCHEMA))
@@ -90,5 +90,5 @@ def main():
     args=parser.parse_args()
     value=catalog()
     if args.command=="catalog":print(json.dumps(value,ensure_ascii=True,indent=2))
-    else:print(f"{len(value['apps'])} creative apps; contract and references valid (A1 permits an empty catalog)")
+    else:print(f"{len(value['apps'])} creative apps; contract and references valid")
 if __name__=="__main__":main()

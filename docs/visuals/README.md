@@ -98,3 +98,9 @@ Editable reconstruction of the chat diagram; proposed app layer, not live archit
 [![A1 implemented contract](creative-app-contract.svg)](../architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04)
 
 New editable source diagram of implemented A1 contract. The earlier proposed full studio diagram remains historical; A2–A6 not implemented.
+
+## Creative app registration and routing — A2/A3
+
+[![A2/A3 routing](creative-app-routing.svg)](../architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04)
+
+Editable source diagram of four registered tools, seven workflow routes and the A4 boundary. Earlier A1 and full proposed studio diagrams are historical.

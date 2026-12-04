@@ -24,13 +24,30 @@ class CreativeContractTests(unittest.TestCase):
     def reject(self,manifest,registry=REGISTRY,**kw):
         with self.assertRaises((ValueError,ValidationError)):validate_manifest(manifest,registry,**kw)
 
-    def test_initial_catalog_empty_and_deterministic(self):
+    def test_catalog_deterministic_and_empty_fixture(self):
         c=catalog()
         self.assertEqual(c["contractVersion"],1)
         with tempfile.TemporaryDirectory() as td:
             self.assertEqual(catalog(td)["apps"],[])
         self.assertEqual(c,catalog())
         self.assertRegex(c["catalogRevision"],r"^[0-9a-f]{64}$")
+
+    def test_registered_apps_cover_existing_workflows(self):
+        expected={"create-image":("fibo-2","generate",["fibo-generate"],["lite","full"],"lite"),
+                  "edit-image":("fibo-2","edit",[f"fibo-edit-{i}" for i in range(1,5)],["lite","full"],"lite"),
+                  "remove-background":("birefnet","birefnet-remove-background",["birefnet-remove-background"],["full"],"full"),
+                  "enhance-upscale":("kandinsky-imagesr-2","upscale",["kandinsky-imagesr-upscale"],["full"],"full")}
+        apps={a["id"]:a for a in catalog()["apps"]}
+        self.assertEqual(set(apps),set(expected))
+        covered=set()
+        for aid,(mid,mode,wids,variants,default) in expected.items():
+            app=apps[aid];self.assertEqual(app["status"],"ready")
+            self.assertEqual(len(app["implementations"]),1)
+            impl=app["implementations"][0]
+            self.assertEqual((impl["modelId"],impl["modeId"],impl["workflowIds"],impl["variants"],impl["defaultVariant"]),(mid,mode,wids,variants,default))
+            self.assertEqual(impl["id"],app["defaultImplementation"])
+            self.assertFalse(covered.intersection(wids));covered.update(wids)
+        self.assertEqual(covered,{w for m in models().values() for w in m["workflows"]})
 
     def test_four_capabilities_inherit_canonical_forms(self):
         cases=[fixture(),fixture(mode="edit",workflows=tuple(f"fibo-edit-{i}" for i in range(1,5))),

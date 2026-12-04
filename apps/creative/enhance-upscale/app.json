@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "enhance-upscale",
+  "name": "Enhance & Upscale",
+  "description": "Enhance at original resolution or upscale by two or four with adjustable creativity.",
+  "category": "image",
+  "status": "ready",
+  "defaultImplementation": "kandinsky-imagesr-2",
+  "implementations": [
+    {
+      "id": "kandinsky-imagesr-2",
+      "modelId": "kandinsky-imagesr-2",
+      "modeId": "upscale",
+      "workflowIds": [
+        "kandinsky-imagesr-upscale"
+      ],
+      "form": "model-mode",
+      "variants": [
+        "full"
+      ],
+      "defaultVariant": "full"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "edit-image",
+  "name": "Edit Image",
+  "description": "Edit an image with one to four ordered references and an optional single-reference mask.",
+  "category": "image",
+  "status": "ready",
+  "defaultImplementation": "fibo-2",
+  "implementations": [
+    {
+      "id": "fibo-2",
+      "modelId": "fibo-2",
+      "modeId": "edit",
+      "workflowIds": [
+        "fibo-edit-1",
+        "fibo-edit-2",
+        "fibo-edit-3",
+        "fibo-edit-4"
+      ],
+      "form": "model-mode",
+      "variants": [
+        "lite",
+        "full"
+      ],
+      "defaultVariant": "lite"
+    }
+  ]
+}
