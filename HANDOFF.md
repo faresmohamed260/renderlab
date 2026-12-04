@@ -6,7 +6,7 @@
 | Area | Status |
 |---|---|
 | Creative app abstraction A1–A4 | 🟢 Trusted native app execution and identity; A5 live qualification pending |
-| Automated CI | 🟠 A4 174/174 local; remote CI pending |
+| Automated CI | 🟢 A4 174/174 local; GitHub run 47248586741 passed |
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
 | Kandinsky ImageSR 2.0 | 🟢 Activated; 10/10 isolated A10G, all 3 managed scales and switching verified |
@@ -15,11 +15,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** verify A4 CI then await owner instruction for A5 — qualify real app_run single and batch execution, route/identity, verified archives and original recovery, legacy compatibility and cleanup. Do not replay reserved/uncertain actions; no permanent studio or templates yet.
+**Exact next action:** await owner instruction for A5 — qualify real app_run single and batch execution, route/identity, verified archives and original recovery, legacy compatibility and cleanup. Do not replay reserved/uncertain actions; no permanent studio or templates yet.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** A4 implemented and deployed only to the existing CPU history service. Native app_catalog/app_validate/app_run/app_get/app_recover, owner-key durable route reservation, actual preparation guard, app identity in single/batch history and guarded archive status. 174/174 offline tests; deployed read-only 4-app catalog, 7/7 routes, invalid/forged request rejection and legacy list verified. No valid live app_run, GPU or R2 writes this turn; A5 qualifies those. [A4 scope and results](docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). [CPU evidence](docs/architecture/a4-cpu-results.json).
+**Latest turn:** A4 implemented and deployed only to the existing CPU history service. Native app_catalog/app_validate/app_run/app_get/app_recover, owner-key durable route reservation, actual preparation guard, app identity in single/batch history and guarded archive status. 174/174 offline tests; deployed read-only 4-app catalog, 7/7 routes, invalid/forged request rejection and legacy list verified. No valid live app_run, GPU or R2 writes this turn; A5 qualifies those. [A4 scope and results](docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). [CPU evidence](docs/architecture/a4-cpu-results.json). GitHub CI run 47248586741 at 77e7fc7 passed both jobs; [CI evidence](docs/architecture/a4-ci-results.json).
 
 ## Navigate the handoff
 

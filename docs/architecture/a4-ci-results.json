@@ -1,0 +1,35 @@
+{
+  "runId": 47248586741,
+  "headSha": "77e7fc7e377e396963a38b3bbc3d4bf27063b591",
+  "status": "completed",
+  "conclusion": "success",
+  "url": "https://github.com/faresmohamed260/renderlab/actions/runs/47248586741",
+  "jobs": [
+    {
+      "status": "completed",
+      "conclusion": "success",
+      "name": "Temporary playground production build",
+      "id": 144758115128
+    },
+    {
+      "status": "completed",
+      "conclusion": "success",
+      "name": "Offline contracts and regression suites",
+      "id": 144758115515
+    }
+  ],
+  "localTests": {
+    "registry": 22,
+    "total": 174,
+    "infrastructure": 83,
+    "creative": 23,
+    "passed": 174,
+    "lab": 5,
+    "modelOwned": 8,
+    "playground": 33
+  },
+  "cpuRoutes": 7,
+  "creativeApps": 4,
+  "gpuRuns": 0,
+  "nativeCpuEvidence": "a4-cpu-results.json"
+}

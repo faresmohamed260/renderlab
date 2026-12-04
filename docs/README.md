@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A5 — live app-based compatibility qualification after A4 CI closeout. [A4 native execution](architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). Playground remains temporary developer tooling.
+> **Next:** A5 — live app-based compatibility qualification on owner instruction. [A4 native execution](architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -110,4 +110,4 @@ Four ready manifests, seven existing workflow routes, 158/158 local tests; offli
 
 [![Trusted app execution](visuals/creative-app-execution.svg)](architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04)
 
-174/174 offline tests. Existing CPU history service deployed; 4-app catalog and 7/7 native read-only routes verified. [CPU evidence](architecture/a4-cpu-results.json). A5 actual app-run live qualification pending; GitHub CI pending at implementation checkpoint.
+174/174 offline tests. Existing CPU history service deployed; 4-app catalog and 7/7 native read-only routes verified. [CPU evidence](architecture/a4-cpu-results.json). A5 actual app-run live qualification pending; GitHub CI passed both jobs. [CI evidence](architecture/a4-ci-results.json).

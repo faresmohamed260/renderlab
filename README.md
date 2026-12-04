@@ -16,6 +16,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Creative app abstraction | 🟢 A1–A4 implemented; native CPU API verified | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** A5 — live app-based compatibility qualification on owner instruction after CI closeout. [Creative app abstraction](docs/architecture/APP-ABSTRACTION.md).
+**Next:** A5 — live app-based compatibility qualification on owner instruction. A4 CI passed. [Creative app abstraction](docs/architecture/APP-ABSTRACTION.md).
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.
