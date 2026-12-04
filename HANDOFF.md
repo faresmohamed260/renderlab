@@ -13,11 +13,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** await owner choice after [fresh Freefield audit](docs/architecture/FREEFIELD-COMPARISON.md). Recommended CI expansion, then generic video/audio contract and first representative models. Preserve scope exclusions and existing safeguards; no implementation started.
+**Exact next action:** await owner direction on app/tool abstraction and future roadmap. Prior CI and multimodal recommendations remain proposals; no restructuring authorized.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** fresh Freefield source comparison at RenderLab e3ea17d and upstream b9540bc7 (unchanged). Core image infrastructure, tooling, durable batch and archive safeguards present. Main gaps: multimodal media delivery, fuller CI, templates, lab-to-studio examples, richer catalog/history reuse and final studio. No runtime changes or new GPU tests; two production apps deployed, zero containers. [Audit](docs/architecture/FREEFIELD-COMPARISON.md).
+**Latest turn:** owner observed Freefield app-centric studio/repository abstraction. Discussed distinction from RenderLab model/mode-centric playground; existing app manifests already separate executable workflows. Saved conceptual illustration and discussion in [Freefield audit](docs/architecture/FREEFIELD-COMPARISON.md#app-centric-abstraction-discussion--2026-12-04). No architecture decision or runtime changes; no tests rerun.
 
 ## Navigate the handoff
 

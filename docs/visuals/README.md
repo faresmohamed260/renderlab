@@ -84,3 +84,7 @@ Editable reconstruction of the supplied screenshot, not a live browser capture. 
 [![Workflow inventory comparison](freefield-current-comparison.svg)](../architecture/FREEFIELD-COMPARISON.md)
 
 Editable reconstruction of the chat comparison card; counts at December 4 audit checkpoint.
+
+[![Freefield app-centric abstraction](freefield-app-abstraction.svg)](../architecture/FREEFIELD-COMPARISON.md#app-centric-abstraction-discussion--2026-12-04)
+
+Editable reconstruction of the conceptual chat diagram, not a literal directory tree or approved RenderLab architecture change.

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="470" viewBox="0 0 736 470" role="img" aria-labelledby="title desc">
+<title id="title">Freefield app-centric abstraction</title><desc id="desc">One creative studio, organized by image, video and audio capabilities, with task-oriented tools above shared models, workflows and inference. Conceptual diagram, not an exact source tree.</desc>
+<rect x=".5" y=".5" width="735" height="469" rx="16" fill="#252525" stroke="#505050"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f5f5f5" text-anchor="middle">
+<g fill="#383838" stroke="#707070"><rect x="20" y="20" width="696" height="66" rx="8"/><rect x="20" y="116" width="222" height="59" rx="8"/><rect x="257" y="116" width="222" height="59" rx="8"/><rect x="494" y="116" width="222" height="59" rx="8"/><rect x="20" y="205" width="222" height="40" rx="8"/><rect x="257" y="205" width="222" height="40" rx="8"/><rect x="494" y="205" width="222" height="40" rx="8"/><rect x="20" y="255" width="222" height="40" rx="8"/><rect x="257" y="255" width="222" height="40" rx="8"/><rect x="494" y="255" width="222" height="40" rx="8"/><rect x="20" y="325" width="696" height="52" rx="8" stroke="#64748b"/><rect x="20" y="407" width="696" height="43" rx="8"/></g>
+<g font-size="20" font-weight="600"><text x="368" y="49">Creative Studio</text><text x="131" y="152">Image</text><text x="368" y="152">Video</text><text x="605" y="152">Audio</text></g>
+<text x="368" y="70" font-size="14" fill="#bdbdbd">One unified application</text>
+<g font-size="15"><text x="131" y="230">Background removal</text><text x="368" y="230">Upscaling</text><text x="605" y="230">Relighting</text><text x="131" y="280">Image editing</text><text x="368" y="280">Motion transfer</text><text x="605" y="280">Music generation</text></g>
+<g font-size="18" font-weight="600"><text x="368" y="357">Shared models and workflows</text><text x="368" y="434">Shared inference infrastructure</text></g>
+<g stroke="#aaa" stroke-width="1.5" fill="none"><path d="M368 89V110m-5 -5 5 5 5 -5 M368 178V199m-5 -5 5 5 5 -5 M368 298V319m-5 -5 5 5 5 -5 M368 380V401m-5 -5 5 5 5 -5"/></g></g>
+</svg>

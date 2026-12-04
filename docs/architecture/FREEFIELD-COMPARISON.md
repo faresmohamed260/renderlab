@@ -43,3 +43,8 @@ RenderLab has stronger documented managed batch/claim/archive safeguards than th
 Exclude RunPod, Vast.ai, local GPU inference, custom quantization, usage limits, billing, subscriptions and reboot persistence per owner decisions. GPU tier selection remains an optional future Modal-only feature, not required now; existing qualification and configured tier remain. Actual physical host/provider outage and exhaustive parameter coverage remain unverified. No feature implementation, inference, service change, or regression rerun during this audit. Live Modal check: two deployed production apps, zero containers. Prior test evidence remains historical.
 
 Recommendation: expand the automated CI gate first, then plan the generic video/audio media contract and first representative model(s). Follow with template/example publication and later studio UX. Await owner decision before implementation.
+## App-centric abstraction discussion — 2026-12-04
+
+![Freefield app-centric abstraction](../visuals/freefield-app-abstraction.svg)
+
+Owner observed that Freefield organizes its studio and repository around creative apps/tools, rather than around model names. The existing RenderLab registry already has apps/*/app.json and workflow.api.json; the playground projects model/mode navigation from the model catalog. A creative tool could instead be the user-facing abstraction over one or more registered model workflows. This is a conceptual distinction, not an approved repository restructure, new app schema, model selection contract or frontend redesign. Keep the shared inference infrastructure and model-owned preparation. No code or runtime changes requested; await owner direction.
