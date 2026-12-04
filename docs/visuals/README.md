@@ -195,3 +195,5 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 [![Current Explore](studio-stitch/explore-r3.png)](studio-stitch/README.md)
 
 [All rounds and current exports](studio-stitch/README.md).
+
+[![R4 Explore](studio-stitch/explore-r4.png)](studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction) — current visible Stitch nodes, brand-only correction.

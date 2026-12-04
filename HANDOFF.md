@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** Review the three current [Stitch R3 anchor candidates](docs/visuals/studio-stitch/README.md) in private project 12211594650434054590. Use [competitor review gate](docs/studio/D6-COMPETITOR-REVIEW.md), [Stitch workflow](docs/studio/STITCH-WORKFLOW.md) and approved D5 Interference. On owner anchor review, complete remaining D6 screens, eight app forms, responsive/state variants and prototype; D7 before production implementation.
+**Exact next action:** Owner review of [R4 branding correction](docs/visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction) on existing Stitch layouts. Use actual visible project 12211594650434054590 nodes Explore 23dd8715133b466ab69f3df5409ff41f, Studio 7729546e56b34e808ce136e7f924c780, Library d260f05440c54881aec740b08c329a6a. Layout accepted; preserve it. Complete remaining D6 after review; D7 before implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -33,7 +33,7 @@
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** Owner chose Stitch and instructed deletion of old designs, competitor comparison and iteration. Old project deleted and absence verified. Fresh private project 12211594650434054590, design system assets/15774105459507312285. R1 and R2 Stitch rounds exported and inspected; R3 applied existing mark/background, common utility controls, larger image and semantic batch states. UTF-8 corrected, exact refinement reproduction verified, all three 1440x900 Chrome PNGs inspected, HTML/PNG updates read back in Stitch. [Workflow](docs/studio/STITCH-WORKFLOW.md), [comparison](docs/studio/D6-COMPETITOR-REVIEW.md), [exports](docs/visuals/studio-stitch/README.md). Three primary anchors ready for owner review, not D6 complete. No production implementation or runtime changes.
+**Latest turn (2026-12-04):** Owner clarified layouts are fine; only D5 color balance and missing background asset require correction. R4 updated actual visible Stitch nodes, not historical Explore/Library R3 IDs. Original brand mark and background embedded in existing slots, purple/violet nav and Studio variant, cyan CTA unchanged, green/amber Library status. Exact HTML patch reproduced, matching-size Chrome PNGs inspected, update_screen/get_screen and list_screens verified. [R4 exports, before snapshots, metadata and hashes](docs/visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction). No layout changes or new generation. No production UI changes. Remaining D6 pending.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -322,3 +322,7 @@ The [final chat palette](docs/visuals/studio-interference/chat-palette.svg) is s
 **D6 Stitch current checkpoint:** Three R3 anchors (Explore 6306de1a0a8241dfa39325abae93a774, Studio 7729546e56b34e808ce136e7f924c780, Library 5081b47291724146a6fb62f0fa40ab91) are current in Stitch; prior D5 upload limitation historical until Git synchronization verified. Other D6 surfaces, states, responsive designs, interactive prototype and motion/browser qualification pending.
 
 **D6 anchor closeout evidence:** 54 Markdown pages, 1043 local links, 78 SVGs, 13 visual READMEs checked; zero errors. R3 exact HTML reproduction verified. Stitch get_screen confirmed all three updated file identities. Actual previews 1440x900; Stitch metadata retains original 2560x2048 dimensions.
+
+**R4 supersedes R3 node pointers:** exact current visible nodes verified by list_screens, not historical R3 IDs. All before/after artifacts and generator saved. GitHub previously behind local; no new push verification this turn.
+
+R4 verification: 54 Markdown pages, 1068 local links, 78 SVGs, 13 visual READMEs; zero documentation errors. All three R4 HTML exports reproduced exactly.

@@ -43,3 +43,7 @@ Explore: acceptable tool hierarchy but generic logo dot, overly technical monoch
 | Material/motion | Approved static styling; real interaction/motion not demonstrated by these exports. |
 
 R2 screenshot review completed; R3 applied exact original brand artwork and targeted markup/CSS refinements, UTF-8 correction, Chrome 1440 × 900 render and visual review. [Current exports and IDs](../visuals/studio-stitch/README.md). Stitch updated and read back all three R3 screens. Owner review before using anchors for remaining D6 surfaces. No claim of full design completion, authenticated competitor audits or runtime qualification.
+
+## R4 owner correction
+
+Layout accepted as-is; earlier color treatment and absent supplied background rejected. Patched exact visible nodes only. Original mark and background, violet/purple highlights, cyan CTA and semantic status color. [R4 evidence](../visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction). No redesign, no new generation, no additional features.

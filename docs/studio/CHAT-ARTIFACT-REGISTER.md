@@ -77,3 +77,7 @@ Owner: “D5 is approved”. [Interference v0.3](DESIGN-SYSTEM.md) is now the ap
 ## D6 Stitch anchor iteration — in progress
 
 [Actual Stitch artifacts and IDs](../visuals/studio-stitch/README.md) preserve R1/R2 raw exports, R3 exact HTML and Chrome PNGs, prompts, requests, metadata and reproducible refinement. [Workflow](STITCH-WORKFLOW.md), [comparison and review issues](D6-COMPETITOR-REVIEW.md). Old project deleted. No new visual mockups authored in the reply, links to actual saved design outputs. R3 uploaded/read back, pending owner review. No D6 completion or implementation claim.
+
+## D6 R4 brand-only correction
+
+[Exact visible before/after HTML, PNG, IDs and reproducible patch](../visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction). Owner accepted layout; requested color balance and original background. Three actual nodes updated and verified, no new screen or generated chat artifact. Remaining D6 pending.

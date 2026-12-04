@@ -183,3 +183,7 @@ Existing owner-provided brand, true black only, cyan-led controls, selective opt
 [![Current Stitch Explore](visuals/studio-stitch/explore-r3.png)](visuals/studio-stitch/README.md)
 
 [Workflow](studio/STITCH-WORKFLOW.md) · [Competitor comparison gate](studio/D6-COMPETITOR-REVIEW.md) · [Three current anchor candidates](visuals/studio-stitch/README.md). Owner review pending; other D6 surfaces and interactive prototype pending.
+
+[![Current R4 Explore](visuals/studio-stitch/explore-r4.png)](visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction)
+
+R4 corrects branding only on exact visible Stitch nodes. Layout accepted; branding review pending. Earlier R3 checkpoint historical.

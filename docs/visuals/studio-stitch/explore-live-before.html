@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RenderLab — Interference v0.3 · Explore</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#22D3EE",
+            "background-light": "#f6f8f8",
+            "background-dark": "#101f22",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --rl-black: #000000;
+      --rl-ink: #080B10;
+      --rl-graphite: #15171D;
+      --rl-hover: #22252D;
+      --rl-text: #F5F5F7;
+      --rl-secondary: #C4C5CD;
+      --rl-muted: #989BA6;
+      --rl-border: #292C36;
+      --rl-control-border: #737985;
+      --rl-cyan: #22D3EE;
+      --rl-cyan-label: #001318;
+      --rl-selected-bg: #102B35;
+      --rl-selected-fg: #67E8F9;
+      --rl-violet: #7C3AED;
+      --rl-purple: #A855F7;
+    }
+
+    body {
+      background-color: var(--rl-black);
+      color: var(--rl-text);
+      font-family: 'Inter', 'Public Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .rl-sidebar {
+      width: 184px;
+      background-color: var(--rl-ink);
+      border: 1px solid var(--rl-border);
+    }
+
+    .rl-nav-active {
+      background-color: var(--rl-selected-bg);
+      color: var(--rl-selected-fg);
+    }
+
+    .rl-nav-inactive {
+      color: var(--rl-muted);
+    }
+
+    .rl-nav-inactive:hover {
+      background-color: var(--rl-hover);
+      color: var(--rl-text);
+    }
+
+    .rl-hero-card {
+      background: linear-gradient(135deg, #080B10 0%, #15171D 100%);
+      border: 1px solid var(--rl-border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .rl-hero-spectral {
+      position: relative;
+    }
+
+    .rl-hero-spectral::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(115deg, rgba(34, 211, 238, 0.42) 0%, rgba(124, 58, 237, 0.32) 38%, rgba(41, 44, 54, 0.9) 75%, rgba(168, 85, 247, 0.25) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .rl-card {
+      background-color: var(--rl-graphite);
+      border: 1px solid var(--rl-border);
+      border-radius: 18px;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .rl-card:hover {
+      background-color: var(--rl-hover);
+      border-color: var(--rl-control-border);
+    }
+
+    .rl-btn-primary {
+      background-color: var(--rl-cyan);
+      color: var(--rl-cyan-label);
+      border-radius: 12px;
+      transition: opacity 150ms ease;
+    }
+
+    .rl-btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .rl-badge-review {
+      border: 1px solid var(--rl-border);
+      color: var(--rl-muted);
+      background-color: rgba(8, 11, 16, 0.6);
+    }
+
+    .rl-utility-btn {
+      color: var(--rl-secondary);
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .rl-utility-btn:hover {
+      background-color: var(--rl-hover);
+      color: var(--rl-text);
+    }
+
+    .rl-text-primary { color: var(--rl-text); }
+    .rl-text-secondary { color: var(--rl-secondary); }
+    .rl-text-muted { color: var(--rl-muted); }
+  </style>
+</head>
+<body class="bg-black text-white min-h-screen flex p-4 gap-4 select-none">
+<!-- Left Inset Navigation Rail (184px) -->
+<aside class="rl-sidebar rounded-xl flex flex-col justify-between p-3 shrink-0 min-h-[calc(100vh-2rem)]">
+<div class="flex flex-col gap-6">
+<!-- Brand Header with Reserved Logo Slot -->
+<div class="flex items-center gap-2.5 px-1.5 pt-1">
+<div aria-label="RenderLab two-lobed purple and cyan interference-wave logo" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" role="img" style="background-color: #15171D; border: 1px solid #292C36;" title="Reserved slot: RenderLab two-lobed purple and cyan interference-wave logo">
+<span class="w-2.5 h-2.5 rounded-full" style="background: linear-gradient(135deg, #22D3EE, #7C3AED);"></span>
+</div>
+<div class="flex flex-col leading-tight">
+<span class="font-display text-base font-semibold rl-text-primary tracking-tight">RenderLab</span>
+<span class="text-[11px] rl-text-muted">Interference v0.3</span>
+</div>
+</div>
+<!-- Primary Navigation (Explore, Studio, Library) -->
+<nav aria-label="Primary" class="flex flex-col gap-1">
+<a aria-current="page" class="rl-nav-active flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">explore</span>
+<span>Explore</span>
+</a>
+<a class="rl-nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+<span>Studio</span>
+</a>
+<a class="rl-nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">photo_library</span>
+<span>Library</span>
+</a>
+</nav>
+</div>
+<!-- Subtle Environment Status Footer -->
+<div class="px-2 py-2 rounded-lg" style="background-color: rgba(21, 23, 29, 0.55); border: 1px solid #292C36;">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="text-[12px] rl-text-secondary font-medium">Private Studio</span>
+</div>
+</div>
+</aside>
+<!-- Main Workspace Column -->
+<div class="flex-1 flex flex-col min-w-0 bg-black">
+<!-- Top Utility Bar (No bottom border per Shell Border Ban) -->
+<header class="flex justify-between items-center w-full px-2 py-2 mb-4">
+<div class="flex items-center gap-2">
+<span class="font-display text-lg font-bold tracking-tight rl-text-primary">Explore</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="rl-utility-btn flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px] font-medium" type="button">
+<span class="material-symbols-outlined text-[18px]">notifications</span>
+<span>Activity</span>
+</button>
+<button class="rl-utility-btn flex items-center gap-2 px-3 py-1.5 rounded-lg text-[13px] font-medium" type="button">
+<span class="material-symbols-outlined text-[18px]">account_circle</span>
+<span>Account</span>
+</button>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col gap-8 px-2 pb-6">
+<!-- 1. Compact Brand-Led Hero Card -->
+<section class="rl-hero-card rl-hero-spectral rounded-[24px] px-7 py-6 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+<div class="flex flex-col gap-2 max-w-2xl">
+<h1 class="font-display text-[30px] leading-[1.2] font-semibold tracking-tight rl-text-primary">
+            RenderLab Studio
+          </h1>
+<p class="text-[14px] leading-relaxed rl-text-secondary">
+            Private AI image studio for controlled generation, precision editing, and clean production workflows on a true black canvas.
+          </p>
+</div>
+<div class="shrink-0">
+<button class="rl-btn-primary px-5 py-2.5 text-[14px] font-semibold inline-flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+<span>Create Image</span>
+</button>
+</div>
+</section>
+<!-- 2. Core Tools Section (2x2 Grid, 16px gap) -->
+<section class="flex flex-col gap-4">
+<h2 class="font-display text-[22px] font-semibold tracking-tight rl-text-primary">
+          Core Tools
+        </h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Create Image -->
+<a class="rl-card p-4 flex items-center gap-4 group" href="#">
+<div class="w-24 h-24 rounded-xl overflow-hidden shrink-0 bg-black">
+<img class="w-full h-full object-cover" data-alt="Abstract dark studio still life of a sculpted obsidian glass prism catching a sharp beam of cyan and violet interference light on a pure black background. Minimalist high-contrast lighting, crisp specular highlights, deep graphite shadows, and refined modern digital art aesthetic matching a dark-mode creative studio." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCfT5ZPoVPYLJHXXku3ycj6QL0AU17FkVSLR31gkNFANczATvGqu1g2KgV9gg0tE_xOPAHYMurwfvT5HtEY7nloAM6Cr2amr_P4i7UQchNjhLYC0Ur-OlFZTqUVIQehvKD_8c-72yJIEEGNfikYtrWEpMVNuMP4EwRNipRv833D06A5_F61BC2A16YAUGcJA9kAbdEYiOMpUq74b2xW7l96lw5oHIVFQh1YuvlBoLY6pDEN3I8DQgtZgYUyGQweJOQ"/>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<h3 class="text-[15px] font-semibold rl-text-primary">Create Image</h3>
+<p class="text-[13px] leading-snug rl-text-secondary">
+                Generate high-resolution imagery from text prompts with deterministic seed and aspect control.
+              </p>
+</div>
+</a>
+<!-- Edit Image -->
+<a class="rl-card p-4 flex items-center gap-4 group" href="#">
+<div class="w-24 h-24 rounded-xl overflow-hidden shrink-0 bg-black">
+<img class="w-full h-full object-cover" data-alt="Minimalist architectural interior render in deep matte charcoal and black tones, with a subtle cyan edge light revealing clean geometric concrete planes. Precision studio photography mood, restrained violet shadow tint, sharp focus, and modern dark-mode design aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrJGNHD6WEfJlinYBqb3H8zV-ZgsBxgBvOWYn4QWufX1nMBihqUhCErRjvx2_iRyX2TJXr0vopc6H2NAzPS4hks18zqO9a8dUP6qtrT-I4oGM3jf3Kc9fyV6fST2kh7_hVzfqco0GLO_Vpv7mYkF1qzU_RFbxsxU7RCFwJajLDNIpaSJUOW0HtwNlX-r_sA2C-gQb0Je1KU43JI9PG1W3d7HrfIYigXNzTlC1p7oH6BL9dqb4mvXBukc5gAb_tkYY"/>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<h3 class="text-[15px] font-semibold rl-text-primary">Edit Image</h3>
+<p class="text-[13px] leading-snug rl-text-secondary">
+                Modify regions, swap materials, or refine composition using targeted mask-guided instructions.
+              </p>
+</div>
+</a>
+<!-- Remove Background -->
+<a class="rl-card p-4 flex items-center gap-4 group" href="#">
+<div class="w-24 h-24 rounded-xl overflow-hidden shrink-0 bg-black">
+<img class="w-full h-full object-cover" data-alt="Sleek matte black wireless headphones floating cleanly against a pure pitch-black void, outlined by a razor-sharp cyan rim light. Studio product isolation style, ultra-clean edges, deep graphite reflections, and minimalist dark-mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDDwyNRKupbs7qcu0aSapL-9d3me_5r7Wf19LLsSLAMAYW4k37zw0EY5ubspAPibClhh-a2RRcCBtPR0C2GQGQqrRcUYWVo-SdMpQG1X9efalA2whaOBN8lwk5f4U5RLsrR6IpiahpV_9HLbAwnbyOjXTIN1QRlBMoh8nFLWujiWXQHfpMJSlMuvCe11cCQxhJTtzaDvpwTfvUp7mtFXLvqneH61-FgSLCbvAVKmcFQhEX76_wHuL0HaFhTZSaHang"/>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<h3 class="text-[15px] font-semibold rl-text-primary">Remove Background</h3>
+<p class="text-[13px] leading-snug rl-text-secondary">
+                Isolate subjects with clean alpha edges and hair-level detail preservation for immediate compositing.
+              </p>
+</div>
+</a>
+<!-- Enhance & Upscale -->
+<a class="rl-card p-4 flex items-center gap-4 group" href="#">
+<div class="w-24 h-24 rounded-xl overflow-hidden shrink-0 bg-black">
+<img class="w-full h-full object-cover" data-alt="Macro close-up of brushed dark anodized aluminum and fine optical glass lens elements illuminated by a subtle cyan and purple reflection. Crisp micro-texture detail, pure black background, high-clarity studio lighting, and modern technical aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCG1QC_IrH-brBhtuv8JyYU7vuBv4zGOcXjK6KIYWH8p_TZu3yY9z3hVrUaKR_xVePpz34zXtIElwP_ayN4pUq3r9yR-OCAdTm66CBN3eHGOxdWGUEBHkZQNKmuVNcNB7tEfurfPctkAbw808Dm8fdgsYTHEdyWXLwGRnMSKACzjwThNsAv4aQ5ijkOvUhpn8h6q_ZdQ5OPs9UT12rhGHBKLL0oKCwZ7vVrB9nKlR_Mfg7r7g_Lf-r01T3C1rFu0_0"/>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<h3 class="text-[15px] font-semibold rl-text-primary">Enhance &amp; Upscale</h3>
+<p class="text-[13px] leading-snug rl-text-secondary">
+                Increase resolution and restore fine surface texture without introducing artificial smoothing.
+              </p>
+</div>
+</a>
+</div>
+</section>
+<!-- 3. Specialized Tools Section (4-Column Row, 16px gap) -->
+<section class="flex flex-col gap-4">
+<h2 class="font-display text-[22px] font-semibold tracking-tight rl-text-primary">
+          Specialized Tools
+        </h2>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Product Photography -->
+<a class="rl-card p-4 flex flex-col justify-between gap-3" href="#">
+<div class="flex items-start justify-between gap-2">
+<span class="material-symbols-outlined text-[20px] rl-text-secondary">photo_camera</span>
+<span class="rl-badge-review text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0">Release Review</span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-[14px] font-semibold rl-text-primary">Product Photography</h3>
+<p class="text-[13px] leading-snug rl-text-muted">
+                Stage physical products in controlled studio environments.
+              </p>
+</div>
+</a>
+<!-- Image Relighting -->
+<a class="rl-card p-4 flex flex-col justify-between gap-3" href="#">
+<div class="flex items-start justify-between gap-2">
+<span class="material-symbols-outlined text-[20px] rl-text-secondary">wb_twilight</span>
+<span class="rl-badge-review text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0">Release Review</span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-[14px] font-semibold rl-text-primary">Image Relighting</h3>
+<p class="text-[13px] leading-snug rl-text-muted">
+                Recompute directional key and rim lighting on existing renders.
+              </p>
+</div>
+</a>
+<!-- Ghost Mannequin -->
+<a class="rl-card p-4 flex flex-col justify-between gap-3" href="#">
+<div class="flex items-start justify-between gap-2">
+<span class="material-symbols-outlined text-[20px] rl-text-secondary">checkroom</span>
+<span class="rl-badge-review text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0">Release Review</span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-[14px] font-semibold rl-text-primary">Ghost Mannequin</h3>
+<p class="text-[13px] leading-snug rl-text-muted">
+                Generate hollow-form apparel views with natural drape.
+              </p>
+</div>
+</a>
+<!-- Faithful Upscale -->
+<a class="rl-card p-4 flex flex-col justify-between gap-3" href="#">
+<div class="flex items-start justify-between gap-2">
+<span class="material-symbols-outlined text-[20px] rl-text-secondary">high_quality</span>
+<span class="rl-badge-review text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0">Release Review</span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-[14px] font-semibold rl-text-primary">Faithful Upscale</h3>
+<p class="text-[13px] leading-snug rl-text-muted">
+                Strict pixel-faithful enlargement with zero hallucinated detail.
+              </p>
+</div>
+</a>
+</div>
+</section>
+</main>
+</div>
+</body></html>
