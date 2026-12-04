@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="320" viewBox="0 0 736 320" role="img" aria-labelledby="title desc">
+<title id="title">RenderLab template app system</title><desc id="desc">Four derived apps inherit existing base apps and pass through canonical validation and trusted execution. Eight apps, seven unchanged workflows, four live template renders.</desc>
+<rect x=".5" y=".5" width="735" height="319" rx="14" fill="#252525" stroke="#505050"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f5f5f5" text-anchor="middle">
+<g fill="#303a36" stroke="#26976b"><rect x="16" y="16" width="526" height="48" rx="8"/><rect x="552" y="16" width="168" height="48" rx="8"/></g>
+<g font-size="15" font-weight="600"><text x="279" y="37">Edit Image · FIBO 2.0</text><text x="636" y="37">Enhance &amp; Upscale</text></g>
+<g font-size="12" fill="#bdbdbd"><text x="279" y="53">Canonical edit model form</text><text x="636" y="53">Kandinsky ImageSR</text></g>
+<g stroke="#aaa" stroke-width="1.4" fill="none"><path d="M279 65V81H100V94 M279 81V94 M279 81H458V94 M636 65V94"/></g>
+<g fill="#303a36" stroke="#26976b"><rect x="16" y="94" width="168" height="48" rx="8"/><rect x="195" y="94" width="168" height="48" rx="8"/><rect x="374" y="94" width="168" height="48" rx="8"/><rect x="552" y="94" width="168" height="48" rx="8"/></g>
+<g font-size="13" font-weight="600"><text x="100" y="114">Product Photography</text><text x="279" y="114">Image Relighting</text><text x="458" y="114">Ghost Mannequin</text><text x="636" y="114">Faithful Upscale</text></g>
+<g font-size="11" fill="#bdbdbd"><text x="100" y="132">Studio preset</text><text x="279" y="132">Lighting preset</text><text x="458" y="132">Fixed instruction</text><text x="636" y="132">Locked creativity</text></g>
+<path d="M100 144V158H636M279 144V158M458 144V158M636 144V158 M368 158V172" fill="none" stroke="#aaa"/>
+<rect x="16" y="172" width="704" height="46" rx="8" fill="#303a36" stroke="#26976b"/>
+<text x="368" y="191" font-size="15" font-weight="600">Compile bindings · validate canonical model inputs</text><text x="368" y="208" font-size="12" fill="#bdbdbd">No graph copies, hidden overrides or widened media limits</text>
+<path d="M368 220V234" stroke="#aaa"/>
+<rect x="16" y="234" width="704" height="42" rx="8" fill="#383838" stroke="#777"/>
+<text x="368" y="251" font-size="14" font-weight="600">Existing A4 trusted admission, inference and archive</text><text x="368" y="267" font-size="12" fill="#bdbdbd">Distinct template app identity, original run and recovery semantics</text>
+<text x="368" y="302" font-size="14" font-weight="600" fill="#43ca8a">8 apps · 7 unchanged workflows · 4/4 live template renders</text>
+</g></svg>

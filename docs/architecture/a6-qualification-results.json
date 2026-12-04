@@ -1,0 +1,214 @@
+{
+  "baseline": "f0a9322",
+  "catalogApps": 8,
+  "baseApps": 4,
+  "templates": 4,
+  "workflows": 7,
+  "localTests": 187,
+  "templateTests": 11,
+  "nativePresetChecks": [
+    "VALID faithful-upscale {'scale': 'double'}",
+    "VALID faithful-upscale {'scale': 'quadruple'}",
+    "VALID ghost-mannequin {}",
+    "VALID image-relighting {'lighting': 'soft'}",
+    "VALID image-relighting {'lighting': 'dramatic'}",
+    "VALID product-photography {'style': 'clean'}",
+    "VALID product-photography {'style': 'editorial'}"
+  ],
+  "catalogParity": true,
+  "invalidOverrideRejected": true,
+  "single": {
+    "owner": "qualification-a6-87b0d49bf23240e8bf0ab7e063d73464",
+    "rows": [
+      {
+        "case": "product-photography",
+        "key": "877c7e0d-88ed-4fad-989d-9539f46058cb",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-1",
+        "variant": "lite",
+        "requestHash": "90a018c068dc7616fa619b29dfa6f0e5c1a808fae001b4308afd5822dc6d4df5",
+        "callId": "fc-01M8ZSC83MWPKZC6W5ARAY2DEX",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "aa4d39b7f07c3a4cbf0ed8605946c49ea186b7d029c3512cdafd87b461781f5e",
+          "appId": "product-photography",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-1",
+          "variant": "lite",
+          "batchCount": 1,
+          "requestHash": "90a018c068dc7616fa619b29dfa6f0e5c1a808fae001b4308afd5822dc6d4df5"
+        },
+        "runId": "20261204-054551922-990f",
+        "jobId": "3c4cc5b7-f608-43c5-8b2b-a7e12704b5db",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "6a0cf0f18e8065084ca1184a21134b355bead2266185e47ee6c9f2c706b14bc0",
+        "gpuSeconds": 32.6,
+        "archiveVerified": true,
+        "changedRejected": true,
+        "legacyCollisionRejected": true,
+        "duplicateVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "image-relighting",
+        "key": "da6d210c-d2ae-4f11-8f93-ede8a1aa302d",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-1",
+        "variant": "full",
+        "requestHash": "942a81563244710c57b9f301c14181196037eedce842ed9c32a37d8a022c14bb",
+        "callId": "fc-01M8ZSF9JG881XGCVZBF4C7Y7Z",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "aa4d39b7f07c3a4cbf0ed8605946c49ea186b7d029c3512cdafd87b461781f5e",
+          "appId": "image-relighting",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-1",
+          "variant": "full",
+          "batchCount": 1,
+          "requestHash": "942a81563244710c57b9f301c14181196037eedce842ed9c32a37d8a022c14bb"
+        },
+        "runId": "20261204-054728888-4d70",
+        "jobId": "0b976380-41dd-494a-a64c-539eb1399127",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "8806da11b1c820d4498e65ab3ed0be8de1920dd852e29e70fbbada4f9aec32d6",
+        "gpuSeconds": 28.5,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "ghost-mannequin",
+        "key": "2c6e96b9-34e1-4c05-b1f9-fd6479523a1e",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-1",
+        "variant": "lite",
+        "requestHash": "e1c115fb2899d8f3df242734a6b57bbf51d44bfefae8aef2a28b32e07b2015e3",
+        "callId": "fc-01M8ZSHC5QNHJ7C0ACC47AV3FE",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "aa4d39b7f07c3a4cbf0ed8605946c49ea186b7d029c3512cdafd87b461781f5e",
+          "appId": "ghost-mannequin",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-1",
+          "variant": "lite",
+          "batchCount": 1,
+          "requestHash": "e1c115fb2899d8f3df242734a6b57bbf51d44bfefae8aef2a28b32e07b2015e3"
+        },
+        "runId": "20261204-054840247-6b29",
+        "jobId": "164c148c-0901-4631-9c5e-1f5629f17129",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "b21a2b2b8fac705e55c3e042fed4203542a3f28092b267f64c1b5053dd55c2c3",
+        "gpuSeconds": 29.7,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "faithful-upscale",
+        "key": "3efbafca-ba9e-4437-a9c6-0ce0efa7e2e7",
+        "phase": "succeeded",
+        "workflow": "kandinsky-imagesr-upscale",
+        "variant": "full",
+        "requestHash": "1ab165b3269b2eb68b74cacdc4e11c15109cca583c28534784747a6760c97f29",
+        "callId": "fc-01M8ZSKHD7BGV6MQSSHNAJBH8F",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "aa4d39b7f07c3a4cbf0ed8605946c49ea186b7d029c3512cdafd87b461781f5e",
+          "appId": "faithful-upscale",
+          "implementationId": "kandinsky-imagesr-2",
+          "modelId": "kandinsky-imagesr-2",
+          "modeId": "upscale",
+          "workflowId": "kandinsky-imagesr-upscale",
+          "variant": "full",
+          "batchCount": 1,
+          "requestHash": "1ab165b3269b2eb68b74cacdc4e11c15109cca583c28534784747a6760c97f29"
+        },
+        "runId": "20261204-054937637-d358",
+        "jobId": "6f415146-10cd-4b73-92df-fe2e6458b3e0",
+        "output": [
+          514,
+          386
+        ],
+        "mode": "RGB",
+        "outputSha256": "933b015cdd2a60df55234625ec2255c3a11cbf130efbf15181a02601de3f1cb7",
+        "gpuSeconds": 6.4,
+        "archiveVerified": true,
+        "deleted": true
+      }
+    ]
+  },
+  "deployment": "renderlab-history",
+  "inferenceDeploymentChanged": false,
+  "qualificationScope": "Representative execution and archive correctness, not photographic quality or exhaustive batch/preset/GPU combinations.",
+  "baseCpu": {
+    "catalogRevision": "aa4d39b7f07c3a4cbf0ed8605946c49ea186b7d029c3512cdafd87b461781f5e",
+    "apps": 8,
+    "routes": [
+      {
+        "appId": "create-image",
+        "workflowId": "fibo-generate",
+        "variant": "lite",
+        "valid": true
+      },
+      {
+        "appId": "edit-image",
+        "workflowId": "fibo-edit-1",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "edit-image",
+        "workflowId": "fibo-edit-2",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "edit-image",
+        "workflowId": "fibo-edit-3",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "edit-image",
+        "workflowId": "fibo-edit-4",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "remove-background",
+        "workflowId": "birefnet-remove-background",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "enhance-upscale",
+        "workflowId": "kandinsky-imagesr-upscale",
+        "variant": "full",
+        "valid": true
+      }
+    ],
+    "readOnly": true,
+    "unknownGet": true,
+    "unknownRecover": true,
+    "legacyList": true,
+    "invalidRunRejected": true,
+    "forgedIdentityRejected": true
+  },
+  "ci": "pending"
+}

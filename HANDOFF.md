@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Creative app abstraction A1–A5 | 🟢 App execution qualified; A6 templates next |
+| Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified, CI pending |
 | Automated CI | 🟢 A5 176/176; GitHub run 47256020936 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
@@ -16,11 +16,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** await owner instruction for A6 reusable template app system. Preserve the guarded lost action; never force cleanup or replay. No permanent studio work authorized.
+**Exact next action:** finish A6 CI; await owner direction for the next project phase. Preserve the guarded lost action. No permanent studio work authorized.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** A5 live compatibility passed: 12/12 single app configurations, 4/4 Full batch children, Lite cancellation with three skipped, exact completed archive recovery, guarded lost worker interruption, fresh legacy BiRefNet. Verified archives deleted; one synthetic uncommitted lost/uncertain record and retained scratch evidence intentionally preserved (no archive objects, no replay). 176/176 offline tests. No production runtime/deployment changes. [A5 report](docs/architecture/A5-QUALIFICATION.md). GitHub regression 47256020936 and CodeQL 47256021111 passed; zero open alerts.
+**Latest turn:** A6 template compiler and four derived apps implemented. CPU history deployed, 187/187 offline tests, seven preset routes and 4/4 live template runs verified and deleted; duplicate and override safeguards verified. Seven base CPU routes passed. Eight apps, seven unchanged workflows. [A6 implementation/evidence](docs/architecture/A6-TEMPLATES.md). Fresh CI pending. No product UI or visual-quality claims.
 
 ## Navigate the handoff
 

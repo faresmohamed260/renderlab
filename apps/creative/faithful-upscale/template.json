@@ -1,0 +1,38 @@
+{
+  "baseApp": "enhance-upscale",
+  "controls": [
+    {
+      "label": "Source image",
+      "id": "source",
+      "target": "image",
+      "maxCount": 1
+    },
+    {
+      "label": "Upscale factor",
+      "id": "scale",
+      "target": "scale",
+      "choices": [
+        {
+          "label": "2x",
+          "value": "double",
+          "bind": "x2"
+        },
+        {
+          "label": "4x",
+          "value": "quadruple",
+          "bind": "x4"
+        }
+      ],
+      "default": "double"
+    }
+  ],
+  "id": "faithful-upscale",
+  "name": "Faithful Upscale",
+  "version": 1,
+  "description": "Upscale an image with the lowest supported creativity setting.",
+  "implementationId": "kandinsky-imagesr-2",
+  "status": "ready",
+  "fixed": {
+    "creativity": 0
+  }
+}

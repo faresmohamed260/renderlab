@@ -4,7 +4,7 @@
 
 ![Creative app routing](../../docs/visuals/creative-app-routing.svg)
 
-**A1–A5 implemented and qualified.** This directory is the permanent declarative app namespace, not a frontend or deployable service.
+**A1–A6 implemented; representative template qualification passed.** This directory is the permanent declarative app namespace, not a frontend or deployable service.
 
 | Component | Source |
 |---|---|
@@ -38,4 +38,10 @@ Catalog entries are deterministic and include a content revision of the projecte
 
 ![Trusted app execution](../../docs/visuals/creative-app-execution.svg)
 
-[Native A4 API and execution contract](../../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04): app_catalog/app_validate/app_run/app_get/app_recover. Use native Modal from a trusted server; no browser-supplied owner or native plan. [A5 live compatibility qualification](../../docs/architecture/A5-QUALIFICATION.md) passed; A6 template apps next.
+[Native A4 API and execution contract](../../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04): app_catalog/app_validate/app_run/app_get/app_recover. Use native Modal from a trusted server; no browser-supplied owner or native plan. [A5 live compatibility qualification](../../docs/architecture/A5-QUALIFICATION.md) passed; A6 template system implemented.
+
+## Derived template apps
+
+[![Template app system](../../docs/visuals/template-app-system.svg)](../../docs/architecture/A6-TEMPLATES.md)
+
+Four derived apps inherit the existing model implementation, validated presets and simplified fields without graph duplication. [Template schema](schema/template.schema.json) · [Authoring and qualification](../../docs/architecture/A6-TEMPLATES.md). Use python model-infra/creative_apps.py generate --app faithful-upscale to inspect the compiled entry.

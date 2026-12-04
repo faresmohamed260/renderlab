@@ -1,0 +1,43 @@
+{
+  "baseApp": "edit-image",
+  "controls": [
+    {
+      "label": "Source image",
+      "id": "source",
+      "target": "images",
+      "maxCount": 1
+    },
+    {
+      "label": "Studio style",
+      "id": "style",
+      "target": "instruction",
+      "choices": [
+        {
+          "label": "Clean studio",
+          "value": "clean",
+          "bind": "Create a clean commercial studio product photograph on a neutral white background. Preserve the product identity, shape, colors, labels and proportions."
+        },
+        {
+          "label": "Editorial",
+          "value": "editorial",
+          "bind": "Create an elegant editorial product photograph with a restrained studio backdrop and soft directional lighting. Preserve the product identity, shape, colors, labels and proportions."
+        }
+      ],
+      "default": "clean"
+    },
+    {
+      "label": "Seed",
+      "id": "seed",
+      "target": "seed"
+    }
+  ],
+  "id": "product-photography",
+  "name": "Product Photography",
+  "version": 1,
+  "description": "Restyle a product photograph using a predefined studio setup.",
+  "implementationId": "fibo-2",
+  "status": "ready",
+  "fixed": {
+    "steps": 4
+  }
+}

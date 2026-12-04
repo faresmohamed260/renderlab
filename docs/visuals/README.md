@@ -122,3 +122,9 @@ Editable security and verification snapshot; counts are GitHub scanner results, 
 [![A5 qualification](a5-qualification.svg)](../architecture/A5-QUALIFICATION.md)
 
 Editable representative live qualification snapshot and guarded lost-job boundary.
+
+## A6 template app system
+
+[![Template app system](template-app-system.svg)](../architecture/A6-TEMPLATES.md)
+
+Editable template inheritance and execution architecture.

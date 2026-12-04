@@ -37,7 +37,7 @@ class CreativeContractTests(unittest.TestCase):
                   "edit-image":("fibo-2","edit",[f"fibo-edit-{i}" for i in range(1,5)],["lite","full"],"lite"),
                   "remove-background":("birefnet","birefnet-remove-background",["birefnet-remove-background"],["full"],"full"),
                   "enhance-upscale":("kandinsky-imagesr-2","upscale",["kandinsky-imagesr-upscale"],["full"],"full")}
-        apps={a["id"]:a for a in catalog()["apps"]}
+        apps={a["id"]:a for a in catalog()["apps"] if "template" not in a}
         self.assertEqual(set(apps),set(expected))
         covered=set()
         for aid,(mid,mode,wids,variants,default) in expected.items():

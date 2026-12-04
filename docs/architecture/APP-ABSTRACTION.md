@@ -188,3 +188,9 @@ Real prepared model ID, exact predicted workflow ID and variant must match the t
 [Full qualification report](A5-QUALIFICATION.md) · [Evidence](a5-qualification-results.json). Twelve app single-run configurations covering all four apps and seven workflows; four Full batch children with shared preparation, live Lite cancellation, exact committed archive recovery and fail-closed uncommitted worker interruption. Fresh legacy native compatibility passed. All verified synthetic archives deleted; one guarded lost action intentionally retained without archive objects. 176/176 offline tests. No runtime or studio changes. A6 is next on owner instruction ; CI passed.
 
 ![A5 qualification](../visuals/a5-qualification.svg)
+
+## A6 — Template system implementation
+
+[Full implementation and qualification](A6-TEMPLATES.md) · [Evidence](a6-qualification-results.json). Four canonical apps plus four derived templates; deterministic generation, fixed presets and bindings, canonical form and A4 trusted execution reused. 187/187 offline tests; seven native preset validations and four real template runs passed and archived media deleted. Fresh base CPU smoke passed seven routes. CPU history updated; no GPU infrastructure or permanent UI changes. Fresh CI pending at this checkpoint.
+
+![Template app system](../visuals/template-app-system.svg)

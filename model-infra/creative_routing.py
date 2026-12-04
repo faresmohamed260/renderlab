@@ -7,6 +7,7 @@ from creative_apps import APP_ROOT, REGISTRY, catalog, require
 from preparation_contract import catalog as models
 from model_forms import read, model_form, mode_variants
 from form_validation import validate_mode
+from creative_templates import bind_inputs
 
 def resolve(request, *, app_root=APP_ROOT, registry=REGISTRY):
     """Resolve a checked-in app into validated native inputs.
@@ -39,8 +40,10 @@ def resolve(request, *, app_root=APP_ROOT, registry=REGISTRY):
           "transport":"preprocess" if model.get("preprocessor") else "workflow",
           "variants":[{"id":v} for v in impl["variants"] if v in variants]}
     count=request.get("batchCount",1)
+    values,files=request["values"],request["files"]
+    if "template" in app:values,files=bind_inputs(app,values,files)
     envelope={"modelId":model["id"],"modeId":mode["id"],"variant":variant,
-              "values":request["values"],"files":request["files"],"batchCount":count}
+              "values":values,"files":files,"batchCount":count}
     facts,native=validate_mode(envelope,model,mode,root)
     require(facts["workflowId"] in impl["workflowIds"],"Workflow not allowed by app")
     return {"contractVersion":1,"catalogRevision":c["catalogRevision"],"appId":app["id"],

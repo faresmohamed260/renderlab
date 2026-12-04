@@ -27,7 +27,7 @@ class AppExecutionTests(unittest.TestCase):
     def test_inspection_is_read_only_and_no_native(self):
         def never(p):self.fail("inspection invoked native")
         c=self.actions.handle({"action":"app_catalog","owner":"alice"},never)
-        self.assertEqual(len(c["apps"]),4)
+        self.assertEqual(len([a for a in c["apps"] if "template" not in a]),4)
         r=self.actions.handle({"action":"app_validate","owner":"alice","request":self.request["request"]},never)
         self.assertEqual(r["workflowId"],"fibo-generate")
         self.assertNotIn("modelRequest",r)

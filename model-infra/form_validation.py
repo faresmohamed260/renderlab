@@ -18,6 +18,22 @@ def applies(r,values):
     if op=="present":return present(v)
     if op=="eq":return v==r["value"]
     return r.get("min",0)<=(len(v) if isinstance(v,list) else 0)<=r.get("max",10**9)
+def validate_scalar(f,v):
+    label=f["label"]
+    if f["type"] in ("number","slider","seed"):
+        require(type(v) in (int,float) and math.isfinite(v) and f.get("min",-1e20)<=v<=f.get("max",1e20),label+": out of range")
+        if f.get("step"):
+            n=(v-f.get("min",0))/f["step"];require(abs(n-round(n))<1e-8,label+": invalid step")
+    elif f["type"]=="json":
+        require(isinstance(v,str) and len(v)<=f.get("maxLength",100000),"Invalid JSON length")
+        try:v=json.loads(v)
+        except ValueError:raise ValueError("Invalid manual JSON") from None
+        require(isinstance(v,dict) and bool(v),"Manual JSON must be a nonempty object")
+    elif f["type"]=="select":require(v in [o["value"] for o in f["options"]],"Invalid option")
+    elif f["type"]=="toggle":require(type(v)==bool,"Invalid toggle")
+    else:require(isinstance(v,str) and len(v)<=f.get("maxLength",16000),"Invalid text length")
+    return v
+
 def validate_mode(p,model,mode,registry):
     """Return validated route facts and the existing native model request separately."""
     registry=Path(registry)
@@ -63,18 +79,7 @@ def validate_mode(p,model,mode,registry):
         required=f.get("required",False) or ("requiredWhen" in f and applies(f["requiredWhen"],vals))
         if not present(v):
             require(not required,label+" is required");continue
-        if f["type"] in ("number","slider","seed"):
-            require(type(v) in (int,float) and math.isfinite(v) and f.get("min",-1e20)<=v<=f.get("max",1e20),label+": out of range")
-            if f.get("step"):
-                n=(v-f.get("min",0))/f["step"];require(abs(n-round(n))<1e-8,label+": invalid step")
-        elif f["type"]=="json":
-            require(isinstance(v,str) and len(v)<=f.get("maxLength",100000),"Invalid JSON length")
-            try:v=json.loads(v)
-            except ValueError:raise ValueError("Invalid manual JSON") from None
-            require(isinstance(v,dict) and bool(v),"Manual JSON must be a nonempty object")
-        elif f["type"]=="select":require(v in [o["value"] for o in f["options"]],"Invalid option")
-        elif f["type"]=="toggle":require(type(v)==bool,"Invalid toggle")
-        else:require(isinstance(v,str) and len(v)<=f.get("maxLength",16000),"Invalid text length")
+        v=validate_scalar(f,v)
         clean[k]=v
     for c in mode["constraints"]:
         a,b=c["fields"];require(clean.get(a,0)*clean.get(b,0)<=c["max"],c["message"])

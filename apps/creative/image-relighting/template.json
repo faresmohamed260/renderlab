@@ -1,0 +1,43 @@
+{
+  "baseApp": "edit-image",
+  "controls": [
+    {
+      "label": "Source image",
+      "id": "source",
+      "target": "images",
+      "maxCount": 1
+    },
+    {
+      "label": "Lighting",
+      "id": "lighting",
+      "target": "instruction",
+      "choices": [
+        {
+          "label": "Soft studio",
+          "value": "soft",
+          "bind": "Relight the source with soft diffused studio illumination. Preserve the subject, composition, geometry and colors."
+        },
+        {
+          "label": "Dramatic",
+          "value": "dramatic",
+          "bind": "Relight the source with dramatic directional illumination and controlled shadows. Preserve the subject, composition, geometry and colors."
+        }
+      ],
+      "default": "soft"
+    },
+    {
+      "label": "Seed",
+      "id": "seed",
+      "target": "seed"
+    }
+  ],
+  "id": "image-relighting",
+  "name": "Image Relighting",
+  "version": 1,
+  "description": "Apply a selected lighting setup to a source image.",
+  "implementationId": "fibo-2",
+  "status": "ready",
+  "fixed": {
+    "steps": 4
+  }
+}

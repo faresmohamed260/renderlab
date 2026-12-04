@@ -32,7 +32,7 @@ image = (
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
-for name in ("creative_execution.py","creative_routing.py","creative_apps.py","form_validation.py","model_forms.py","preparation_contract.py"):
+for name in ("creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
     image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
 for name in ("model.json","form.json","preparation.py"):
     for source in sorted((root/"models").glob("*/"+name)):
@@ -40,8 +40,8 @@ for name in ("model.json","form.json","preparation.py"):
 image=image.add_local_dir(root/"packs","/registry/packs")
 creative_root=root.parent/"apps"/"creative"
 image=image.add_local_file(creative_root/"schema/app.schema.json","/apps/creative/schema/app.schema.json")
-for manifest in sorted(creative_root.glob("*/app.json")):
-    image=image.add_local_file(manifest,"/apps/creative/"+manifest.parent.name+"/app.json")
+for manifest in sorted([*creative_root.glob("*/app.json"),*creative_root.glob("*/template.json"),creative_root/"schema/template.schema.json"]):
+    image=image.add_local_file(manifest,"/apps/creative/"+manifest.parent.name+"/"+manifest.name)
 secrets = [
     modal.Secret.from_name("renderlab-r2", environment_name="main",
         required_keys=["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"]),

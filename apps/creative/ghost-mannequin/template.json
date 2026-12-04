@@ -1,0 +1,26 @@
+{
+  "baseApp": "edit-image",
+  "controls": [
+    {
+      "label": "Garment image",
+      "id": "source",
+      "target": "images",
+      "maxCount": 1
+    },
+    {
+      "label": "Seed",
+      "id": "seed",
+      "target": "seed"
+    }
+  ],
+  "id": "ghost-mannequin",
+  "name": "Ghost Mannequin",
+  "version": 1,
+  "description": "Create a ghost-mannequin garment photograph from a garment reference.",
+  "implementationId": "fibo-2",
+  "status": "ready",
+  "fixed": {
+    "instruction": "Create a centered front-facing invisible mannequin garment product photograph on a neutral light background. Preserve garment construction, seams, sleeves, fabric, exact colors and proportions. No visible mannequin or person.",
+    "steps": 4
+  }
+}

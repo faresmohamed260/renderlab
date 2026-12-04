@@ -13,7 +13,7 @@ def main():
     key=str(uuid.uuid4())
     def call(action,**kw):return f.remote({"action":action,"owner":owner,**kw})
     c=call("app_catalog")
-    assert {x["id"] for x in c["apps"]}=={"create-image","edit-image","remove-background","enhance-upscale"}
+    assert {x["id"] for x in c["apps"] if "template" not in x}=={"create-image","edit-image","remove-background","enhance-upscale"}
     buf=io.BytesIO();Image.new("RGB",(64,64),"red").save(buf,"PNG")
     image={"name":"source.png","type":"image/png","data":base64.b64encode(buf.getvalue()).decode()}
     cases=[("create-image",{"instruction":"A cube"},{},"fibo-generate","lite")]

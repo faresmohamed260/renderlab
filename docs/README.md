@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A6 — reusable template apps on owner instruction. [A5 qualification](architecture/A5-QUALIFICATION.md). Playground remains temporary developer tooling.
+> **Next:** A6 CI closeout, then owner direction. [Template app system](architecture/A6-TEMPLATES.md). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -123,3 +123,9 @@ Zero open GitHub alerts after patches and fresh CodeQL analysis. [Evidence and e
 [![A5 qualification](visuals/a5-qualification.svg)](architecture/A5-QUALIFICATION.md)
 
 12 single runs, 4 normal batch children, live cancellation, same-job archive recovery, fail-closed lost-job safety and fresh legacy smoke verified. One guarded synthetic record retained; all verified archives removed.
+
+### A6 — Template apps
+
+[![Template app system](visuals/template-app-system.svg)](architecture/A6-TEMPLATES.md)
+
+Eight apps, seven unchanged workflows, 187 offline tests and four real template runs qualified. Fresh CI pending.
