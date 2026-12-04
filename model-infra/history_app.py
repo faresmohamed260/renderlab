@@ -22,7 +22,8 @@ image = (
     .add_local_file(root / "package.json", "/registry/package.json", copy=True)
     .add_local_file(root / "package-lock.json", "/registry/package-lock.json", copy=True)
     .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
-    .pip_install("Pillow==12.2.0","jsonschema==4.26.0")
+    .pip_install("Pillow==13.0.0","jsonschema==4.26.0")
+    .run_commands("pip check")
     .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
     .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
     .add_local_file(Path(__file__).resolve().parent / "managed_batch.py", "/root/managed_batch.py")
@@ -318,3 +319,10 @@ def _history_action(request, recovery_directory):
         if proc.poll() is None:
             proc.kill()
         proc.wait()
+
+@app.function(image=image,cpu=0.25,memory=512,timeout=60,scaledown_window=5)
+def history_security_versions():
+    import importlib.metadata as metadata
+    import sys
+    return {"python":sys.version.split()[0],"Pillow":metadata.version("Pillow"),
+            "aiohttp":next((d.version for d in metadata.distributions() if d.metadata["Name"].lower()=="aiohttp"),None)}

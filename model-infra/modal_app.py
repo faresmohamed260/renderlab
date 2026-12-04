@@ -37,7 +37,7 @@ image = (
         f"pip install -r {COMFY}/requirements.txt",
         "pip check",
     )
-    .pip_install(f"comfy-api-proxy=={PROXY_VERSION}", "aiohttp", "huggingface_hub[hf-xet]")
+    .pip_install(f"comfy-api-proxy=={PROXY_VERSION}", "aiohttp==3.14.5", "Pillow==13.0.0", "huggingface_hub[hf-xet]")
 )
 # The same pinned installer is used by production and isolated qualification.
 base_image = image
@@ -60,6 +60,7 @@ def install_custom_nodes(base, packs):
 
 if modal.is_local():
     image = install_custom_nodes(base_image, registry / "packs")
+    image = image.run_commands("pip install aiohttp==3.14.5 Pillow==13.0.0","pip check","python -c \"import PIL,aiohttp; assert PIL.__version__ == '13.0.0' and aiohttp.__version__ == '3.14.5'\"")
 image = (
     image
     .add_local_file(str(root / "gateway.py"), "/opt/renderlab/gateway.py")
@@ -346,7 +347,8 @@ if modal.is_local() or Path("/opt/renderlab/preparation_contract.py").is_file():
                                                                 required_keys=[declared["key"]]))
 preparation_image = (
     modal.Image.debian_slim(python_version="3.12")
-    .pip_install("fastapi", *preparation_requirements)
+    .pip_install("fastapi", *preparation_requirements, "aiohttp==3.14.5")
+    .run_commands("pip check","python -c \"import PIL,aiohttp; assert PIL.__version__ == '13.0.0' and aiohttp.__version__ == '3.14.5'\"")
     .add_local_file(str(root / "preparation_contract.py"), "/opt/renderlab/preparation_contract.py")
     .add_local_file(str(root / "preparation_api.py"), "/opt/renderlab/preparation_api.py")
     .add_local_dir(str(registry / "apps"), "/opt/renderlab/registry/apps")
@@ -423,3 +425,17 @@ def qualify(run_id: str, only: list[str] | None = None):
     sys.path.insert(0,"/opt/renderlab/lab")
     from qualification import run_qualification
     return run_qualification(run_id,only,models,lab_volume)
+
+# Native operator-only diagnostics, no GPU or secrets needed.
+def _security_versions():
+    import importlib.metadata as metadata
+    import sys
+    return {"python":sys.version.split()[0],"Pillow":metadata.version("Pillow"),"aiohttp":metadata.version("aiohttp")}
+
+@app.function(image=cpu_image,cpu=0.5,memory=1024,timeout=120,scaledown_window=5)
+def inference_security_versions():
+    return _security_versions()
+
+@app.function(image=preparation_image,cpu=0.5,memory=1024,timeout=120,scaledown_window=5)
+def preparation_security_versions():
+    return _security_versions()

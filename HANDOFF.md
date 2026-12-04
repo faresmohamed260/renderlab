@@ -15,11 +15,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** recommend security dependency remediation and CodeQL finding verification before A5 live qualification; await owner direction. Preserve A4 admission/recovery safeguards and do not dismiss alerts without evidence.
+**Exact next action:** finish security deployment/version checks, CI, current-main CodeQL and Dependabot alert verification before A5.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** read-only GitHub security audit: 74 open alerts, 73 Dependabot (56 Pillow 12.2.0 and 17 aiohttp 3.14.3 in tools/requirements-ci.txt; 5 critical, 45 high, 22 medium, 1 low), 1 medium CodeQL #8 in scripts/dev-fixtures.mjs (absent from current tracked tree; stale finding suspected, not dismissed), 0 open secret alerts. GitHub advisories report fixes Pillow 13.0.0 and aiohttp 3.14.4; availability and compatibility unverified. CPU history image also pins Pillow 12.2.0, so assess all runtime environments, not just CI. No fixes, alerts dismissed, or deployments changed. A4 remains implemented, 174/174 local and CI 47248586741 passed. [A4 evidence](docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04).
+**Latest turn:** security remediation in progress. CI and production image sources pin Pillow 13.0.0 and aiohttp 3.14.5, FIBO preparation uses patched Pillow, Python 3.12 project venv on B: avoids the older shared interpreter. 174/174 local tests passed; Modal CLI compatibility pinned Typer/Click after initial fresh-env CLI error. Restored prior CodeQL workflow (same analysis category). History deployment succeeded, inference build and GitHub scan pending. No valid GPU app_run or A5 work. Do not dismiss alerts without evidence.
 
 ## Navigate the handoff
 
