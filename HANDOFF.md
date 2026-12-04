@@ -19,7 +19,7 @@
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** A2 registered four creative apps covering all seven workflows; A3 implemented offline app/model/variant selection and validated native request planning using shared canonical form validation. 158/158 local tests, 23 creative contract/routing tests, seven workflow manifests and fourteen node definitions valid. No runtime dispatch, history change, deployment, GPU or A4 work. [A2/A3 evidence](docs/architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04). GitHub run 47246407978 at 6769cc9 passed both jobs. [CI evidence](docs/architecture/a2-a3-ci-results.json).
+**Latest turn:** clarified A4 scope on owner question: trusted app submission, actual prepared workflow guard, durable app identity, existing single/batch runner and history metadata, backward compatibility and recovery. A2/A3 remain complete (158/158 local, CI run 47246407978 passed). No implementation, runtime change or new tests. [A4 scope](docs/architecture/APP-ABSTRACTION.md#a4-scope-clarification--2026-12-04).
 
 ## Navigate the handoff
 

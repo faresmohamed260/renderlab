@@ -133,3 +133,14 @@ The Python resolver returns contractVersion, catalogRevision, appId, implementat
 | Total | 158/158 |
 
 Offline tests cover all seven workflow routes, Full/Lite edit branches, all 27 scale/creativity combinations, original reference ordering, optional masks, inspiration, manual VGL route parity, FIBO batch 1–4, nonbatch restrictions, synthetic multi-implementation selection/narrowing, stale catalog and invalid envelope/media rejection, and exact parity with the legacy model request. Registry 7/7; stored nodes 14/14; docs pass. The initial CLI smoke on a PowerShell pipe failed due to UTF-8 BOM; fixed and retested with BOM input. No live Modal inference or deployment, no product UI redesign, no A4–A6 changes. GitHub push-triggered CI completed successfully: [run 47246407978](https://github.com/faresmohamed260/renderlab/actions/runs/47246407978) at 6769cc9, both offline contract/regression and clean playground build/typecheck jobs passed. [Recorded evidence](a2-a3-ci-results.json). A2 and A3 closed; A4 awaits owner direction.
+
+## A4 scope clarification — 2026-12-04
+
+Owner asked what A4 includes. A4 is the trusted app-based submission and history integration phase, not a new inference engine or permanent studio. Proposed acceptance scope:
+
+- Accept appId, optional implementationId/variant/batchCount/catalogRevision, values and files through a trusted submission entrypoint. Resolve on the server using A3; never trust a client-supplied native plan, workflow, owner or claim key. Validate actual preparation output against the resolved route before GPU admission.
+- Persist resolved app/implementation identity and route revision with the existing durable action, then use existing native single-run and batch paths, stable keys, archive and recovery. Preserve original request identity across retries/recovery; changed requests must not silently reuse a claim. No automatic replay of uncertain work.
+- Include app/implementation identity in new history records (including batch parent/children as appropriate), retain existing model/workflow/variant metadata and verified media. Legacy entries and direct model requests remain supported without retroactively rewriting archives.
+- Add offline regression coverage for route mismatch, stale catalog, owner isolation, duplicate/recovery semantics, batch propagation and legacy compatibility. Minimal developer-client changes only as required to exercise the contract; broader managed/live compatibility qualification is A5. Exact API envelope and storage changes require implementation-time audit.
+
+A4 is not started. No new tests, runtime changes, deployments or GPU calls during this scope discussion. A5 remains qualification, A6 templates; no permanent studio, video/audio expansion or extra backend in A4.
