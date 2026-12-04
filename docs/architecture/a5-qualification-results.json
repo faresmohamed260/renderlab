@@ -1,0 +1,1206 @@
+{
+  "baseline": "e995440",
+  "single": {
+    "owner": "qualification-a5-accd255b7fe14308b12990744cb4673d",
+    "rows": [
+      {
+        "case": "generate-lite",
+        "key": "f928ba60-fa12-4725-b8c3-e9cf0a3686da",
+        "phase": "succeeded",
+        "workflow": "fibo-generate",
+        "variant": "lite",
+        "requestHash": "d5cd440d8da4d953dc2e0ab7e71a4a5bc52fb09ca0133bc92e6be68e360dfcee",
+        "callId": "fc-01M8ZE8T3PBRYRC1FQXJ7HT2GV",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "create-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "generate",
+          "workflowId": "fibo-generate",
+          "variant": "lite",
+          "batchCount": 1,
+          "requestHash": "d5cd440d8da4d953dc2e0ab7e71a4a5bc52fb09ca0133bc92e6be68e360dfcee"
+        },
+        "runId": "20261204-023138715-bc68",
+        "jobId": "6823b214-99d3-401b-97ef-142749ae434a",
+        "output": [
+          512,
+          512
+        ],
+        "mode": "RGB",
+        "outputSha256": "f98616239066f6a943053a4e9f606244e1e893dc49b5da35689ae321f80d597f",
+        "gpuSeconds": 13.9,
+        "archiveVerified": true,
+        "changedRejected": true,
+        "legacyCollisionRejected": true,
+        "duplicateVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "edit-1-lite",
+        "key": "d53dc5aa-b841-4ad3-a721-53cb0adef9e9",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-1",
+        "variant": "lite",
+        "requestHash": "c187933ad1c272201c28aac03231ebc72070c5445bd2d64fba1de0ae2a2709f1",
+        "callId": "fc-01M8ZEB431GPM24TAHRAXBQJK2",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "edit-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-1",
+          "variant": "lite",
+          "batchCount": 1,
+          "requestHash": "c187933ad1c272201c28aac03231ebc72070c5445bd2d64fba1de0ae2a2709f1"
+        },
+        "runId": "20261204-023247752-f90b",
+        "jobId": "392cfdac-8ea7-4cf3-a23b-fb1290d93be4",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "e00580fd4a2c25e6396f195f5e323a525eb38edced89a303dd74d8dd8b9c5d9e",
+        "gpuSeconds": 14.8,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "edit-2-lite",
+        "key": "712a1dda-442a-424f-aef2-8b393a5f0f3b",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-2",
+        "variant": "lite",
+        "requestHash": "aed8d10722a6caf682693f53981f10a0c7eeceafbd35ff6cc59df31232bd15bd",
+        "callId": "fc-01M8ZECRTZPEGK79FCAT5RD6BY",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "edit-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-2",
+          "variant": "lite",
+          "batchCount": 1,
+          "requestHash": "aed8d10722a6caf682693f53981f10a0c7eeceafbd35ff6cc59df31232bd15bd"
+        },
+        "runId": "20261204-023343029-8d74",
+        "jobId": "d0118b15-00ab-40c5-80a1-6d91ba0edd8e",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "b3c5572d19c91b427c306f884d1b77eb44de26d656c4e295dac9ab7b09c9a515",
+        "gpuSeconds": 22,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "edit-3-lite",
+        "key": "20303983-a8a0-4424-bf7a-73dd16ab6495",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-3",
+        "variant": "lite",
+        "requestHash": "47c997f7cdebc6604d0ad9c1c52987355af429a1ca3b2128b679c265491f610f",
+        "callId": "fc-01M8ZEES143XA3FVN2PW7B18HY",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "edit-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-3",
+          "variant": "lite",
+          "batchCount": 1,
+          "requestHash": "47c997f7cdebc6604d0ad9c1c52987355af429a1ca3b2128b679c265491f610f"
+        },
+        "runId": "20261204-023448379-4d96",
+        "jobId": "c52210c9-4c9f-4190-8456-8af09e927e26",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "ec433d080e3f7c3a8385d8d2c33be27bb9f90f5d91f9900cf1d36617faa2fdff",
+        "gpuSeconds": 29.7,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "edit-4-lite",
+        "key": "7148d53c-4b25-442d-b190-2127ea0fcc3f",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-4",
+        "variant": "lite",
+        "requestHash": "1d0f7726c94821ae18a347cc76c77201e40181c6a09f49744a83ecfc3f2e04cf",
+        "callId": "fc-01M8ZEGZEZAZ1ZD8PNPH45K3QH",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "edit-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-4",
+          "variant": "lite",
+          "batchCount": 1,
+          "requestHash": "1d0f7726c94821ae18a347cc76c77201e40181c6a09f49744a83ecfc3f2e04cf"
+        },
+        "runId": "20261204-023600513-ed7e",
+        "jobId": "27df733d-1146-4880-b5ee-f3e7b95abc0a",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "d8e8f3e70271db79d8cbea88c8dfb51abe667b8d2ddb7ee4665cf47d1cb4d14e",
+        "gpuSeconds": 38.2,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "generate-full",
+        "key": "7deeb9c9-0979-41fd-b26d-af5986796b5d",
+        "phase": "succeeded",
+        "workflow": "fibo-generate",
+        "variant": "full",
+        "requestHash": "acb21b2433e1979d6ccc5e56d15aed48a1aa4bc08ab77d19373704d4606cc11d",
+        "callId": "fc-01M8ZEKGKZ38CFDXN4YZS8J7ZA",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "create-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "generate",
+          "workflowId": "fibo-generate",
+          "variant": "full",
+          "batchCount": 1,
+          "requestHash": "acb21b2433e1979d6ccc5e56d15aed48a1aa4bc08ab77d19373704d4606cc11d"
+        },
+        "runId": "20261204-023723517-4fa1",
+        "jobId": "cda88195-e93b-45dc-a9bb-3f8932db4c85",
+        "output": [
+          512,
+          512
+        ],
+        "mode": "RGB",
+        "outputSha256": "26a411bd16fdd9b83b07f268afda34a89e423566fb56ccc4de05d0d7244905b9",
+        "gpuSeconds": 17.9,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "edit-1-full",
+        "key": "2c3b7c12-6635-436e-9c41-7736a9aaa1fd",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-1",
+        "variant": "full",
+        "requestHash": "463f72d8bc8d15717546529d3ab1d2597f80983a80ba3d126cab25f2fa413573",
+        "callId": "fc-01M8ZEN50RYB1BACZNCE5PX0P9",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "edit-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-1",
+          "variant": "full",
+          "batchCount": 1,
+          "requestHash": "463f72d8bc8d15717546529d3ab1d2597f80983a80ba3d126cab25f2fa413573"
+        },
+        "runId": "20261204-023816793-361a",
+        "jobId": "e34f4243-20d9-4107-b4b6-5074e9cf9869",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "2d2ff4cec104776904c6b79b3c971dccd2c90c267cb647245d03d0daa74a7d93",
+        "gpuSeconds": 9,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "edit-2-full",
+        "key": "5371e137-4ef0-4087-80a5-be880092d00b",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-2",
+        "variant": "full",
+        "requestHash": "4c80aabfe3a03b7f08b140c24d8d1601cb8f376887188565c2b37f3e6a0d14a2",
+        "callId": "fc-01M8ZEPHGWN6H5V0B3QBC7ESEA",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "edit-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-2",
+          "variant": "full",
+          "batchCount": 1,
+          "requestHash": "4c80aabfe3a03b7f08b140c24d8d1601cb8f376887188565c2b37f3e6a0d14a2"
+        },
+        "runId": "20261204-023859580-b2f7",
+        "jobId": "5c204289-887d-4554-b1d9-775b94c73691",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "b23a52eef432ce4a009cd556aed83d69a893d8354080a8865d3cb56e06944b26",
+        "gpuSeconds": 13.9,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "edit-3-full",
+        "key": "0aa7ed1f-dc89-4fe7-ae92-d6ab10f4a64e",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-3",
+        "variant": "full",
+        "requestHash": "375e33841548f69f886e19f7ef51e7c70f86afcfc45ca6eaf3635fd5c60c98fa",
+        "callId": "fc-01M8ZER2B8GX9K8K1JS3P4M9KZ",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "edit-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-3",
+          "variant": "full",
+          "batchCount": 1,
+          "requestHash": "375e33841548f69f886e19f7ef51e7c70f86afcfc45ca6eaf3635fd5c60c98fa"
+        },
+        "runId": "20261204-023953429-446f",
+        "jobId": "18eff8d9-70d7-4faa-8f4b-014157676c59",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "b79447aa2c550981cc27d9e9dd0b09ff7410da4d18e815fd2c9efad3ba056a2f",
+        "gpuSeconds": 19.5,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "edit-4-full",
+        "key": "cdd1c980-4383-42e9-a5a0-9cfddb8a6798",
+        "phase": "succeeded",
+        "workflow": "fibo-edit-4",
+        "variant": "full",
+        "requestHash": "15cd13358b66cb245abc970ce09df66bec481a287b43dafbf4b5efe406a52c55",
+        "callId": "fc-01M8ZET0FW1VK57476DPNG0TKY",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "edit-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-4",
+          "variant": "full",
+          "batchCount": 1,
+          "requestHash": "15cd13358b66cb245abc970ce09df66bec481a287b43dafbf4b5efe406a52c55"
+        },
+        "runId": "20261204-024057272-6b53",
+        "jobId": "188f1b39-71da-4a2c-be78-57b5cfcb172d",
+        "output": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "outputSha256": "67d4a818d99cbdf8eeca56f5ad754ec128cf6bddc648e9b4ca122bad31efa0d3",
+        "gpuSeconds": 26.1,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "background",
+        "key": "da4eb5cd-fe4a-4c91-9525-c58329fc6a12",
+        "phase": "succeeded",
+        "workflow": "birefnet-remove-background",
+        "variant": "full",
+        "requestHash": "f3cd5476934380166460b33a56b8ed337effef72373104ebf19834eee6eb241f",
+        "callId": "fc-01M8ZEW497MA8FZMWRPWF2X43B",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "remove-background",
+          "implementationId": "birefnet",
+          "modelId": "birefnet",
+          "modeId": "birefnet-remove-background",
+          "workflowId": "birefnet-remove-background",
+          "variant": "full",
+          "batchCount": 1,
+          "requestHash": "f3cd5476934380166460b33a56b8ed337effef72373104ebf19834eee6eb241f"
+        },
+        "runId": "20261204-024205259-c73a",
+        "jobId": "8670a374-e6f8-4a1c-9593-24023989c312",
+        "output": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "outputSha256": "314aff9567926bc599e7e139058537f78e9a6c1e2f290ab14443aec5b0a9fedf",
+        "gpuSeconds": 1.2,
+        "archiveVerified": true,
+        "deleted": true
+      },
+      {
+        "case": "upscale",
+        "key": "eea14e51-a6cb-4c70-8298-c6f5ea78f699",
+        "phase": "succeeded",
+        "workflow": "kandinsky-imagesr-upscale",
+        "variant": "full",
+        "requestHash": "55f0f604ad7d1e416561a6cd799995a9d5638cf93cb61cb342089c0db2737f6a",
+        "callId": "fc-01M8ZEX6XWWP15BEBSARP1CGFK",
+        "route": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "enhance-upscale",
+          "implementationId": "kandinsky-imagesr-2",
+          "modelId": "kandinsky-imagesr-2",
+          "modeId": "upscale",
+          "workflowId": "kandinsky-imagesr-upscale",
+          "variant": "full",
+          "batchCount": 1,
+          "requestHash": "55f0f604ad7d1e416561a6cd799995a9d5638cf93cb61cb342089c0db2737f6a"
+        },
+        "runId": "20261204-024238221-5d42",
+        "jobId": "7fff8601-49ab-4948-9884-235d7e66b828",
+        "output": [
+          1028,
+          772
+        ],
+        "mode": "RGB",
+        "outputSha256": "4fcaaa2f650cce534259202bc18f9b47a0c625cfa06421db946f7f2719d385fb",
+        "gpuSeconds": 7.8,
+        "archiveVerified": true,
+        "deleted": true
+      }
+    ]
+  },
+  "batches": [
+    {
+      "case": "full-generate",
+      "owner": "qualification-a5-batch-919d7d0734cf4045ae2de26b40ff5dbe",
+      "key": "28a9c296-9024-4a6a-83be-6d32e53a99b0",
+      "phase": "succeeded",
+      "parentId": "1d68b61e6c1d341787ae1606ed7f3d9c0608fe66523a22b42a4654cba334f83b",
+      "variant": "full",
+      "count": 2,
+      "requestHash": "f10996f1a9d983e4268b6ac13a07251b29b7cd8dd9120d5b976dc9d32744938f",
+      "callId": "fc-01M8ZEYHX35TZPDJEFE5F71B2G",
+      "parent": {
+        "creative": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "create-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "generate",
+          "workflowId": "fibo-generate",
+          "variant": "full",
+          "batchCount": 2,
+          "requestHash": "f10996f1a9d983e4268b6ac13a07251b29b7cd8dd9120d5b976dc9d32744938f"
+        },
+        "version": 1,
+        "id": "1d68b61e6c1d341787ae1606ed7f3d9c0608fe66523a22b42a4654cba334f83b",
+        "key": "28a9c296-9024-4a6a-83be-6d32e53a99b0",
+        "fingerprint": "ef70077b5cf9b2fac1dae0e073f5d538250ab101afa8fe9f7d410f2a407a21cd",
+        "modelId": "fibo-2",
+        "modeId": "generate",
+        "variant": "full",
+        "createdAt": "2026-12-04T04:43:21.277114+02:00",
+        "status": "succeeded",
+        "children": [
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "full",
+              "batchCount": 2,
+              "requestHash": "f10996f1a9d983e4268b6ac13a07251b29b7cd8dd9120d5b976dc9d32744938f"
+            },
+            "index": 0,
+            "key": "1b1035c4-f125-5844-a5c8-20dd6d2e5f4e",
+            "seed": 42,
+            "status": "succeeded",
+            "runId": "20261204-024348210-dae3",
+            "jobId": "12ec1a24-4695-469b-9fba-e2661d43d148"
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "full",
+              "batchCount": 2,
+              "requestHash": "f10996f1a9d983e4268b6ac13a07251b29b7cd8dd9120d5b976dc9d32744938f"
+            },
+            "index": 1,
+            "key": "589536bb-a42f-55d5-9a15-8ebb0586ddcc",
+            "seed": 43,
+            "status": "succeeded",
+            "runId": "20261204-024422525-8f29",
+            "jobId": "8e5d067a-30ac-4170-8ac0-61e7788e216d"
+          }
+        ],
+        "sharedOriginals": true,
+        "preparationCalls": 1
+      },
+      "historyProjectionVerified": true,
+      "childCollisionRejected": true,
+      "duplicateVerified": true,
+      "archive": {
+        "shared": [],
+        "children": [
+          {
+            "run": "20261204-024348210-dae3",
+            "objects": [
+              {
+                "file": "out-01.png",
+                "sizeBytes": 179368
+              }
+            ]
+          },
+          {
+            "run": "20261204-024422525-8f29",
+            "objects": [
+              {
+                "file": "out-01.png",
+                "sizeBytes": 175495
+              }
+            ]
+          }
+        ]
+      },
+      "verified": true,
+      "deleted": true,
+      "archiveAfter": {
+        "shared": [],
+        "children": [
+          {
+            "run": "20261204-024348210-dae3",
+            "objects": []
+          },
+          {
+            "run": "20261204-024422525-8f29",
+            "objects": []
+          }
+        ]
+      }
+    },
+    {
+      "case": "full-edit",
+      "owner": "qualification-a5-batch-2d10e883c55a46588aef9d4cd2c00bbe",
+      "key": "d1669106-ed46-4306-9809-0a304c85e8ae",
+      "phase": "succeeded",
+      "parentId": "56d8328d7a80f9730e414b51eb956d34a59f4a4fd4d51650ec42f1550bdc9b58",
+      "variant": "full",
+      "count": 2,
+      "requestHash": "598f88de4a9fc749bfddfb3ce3a6f75ed327021b7277b195ac121158cf195860",
+      "callId": "fc-01M8ZF2F75CY6SR6EAC5FTHK6T",
+      "parent": {
+        "creative": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "edit-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "edit",
+          "workflowId": "fibo-edit-1",
+          "variant": "full",
+          "batchCount": 2,
+          "requestHash": "598f88de4a9fc749bfddfb3ce3a6f75ed327021b7277b195ac121158cf195860"
+        },
+        "version": 1,
+        "id": "56d8328d7a80f9730e414b51eb956d34a59f4a4fd4d51650ec42f1550bdc9b58",
+        "key": "d1669106-ed46-4306-9809-0a304c85e8ae",
+        "fingerprint": "96dc5cbf2b1e63a2dd4e14b9323b7fd6af7304b26352002a0373c2b62bb4266a",
+        "modelId": "fibo-2",
+        "modeId": "edit",
+        "variant": "full",
+        "createdAt": "2026-12-04T04:45:29.496741+02:00",
+        "status": "succeeded",
+        "children": [
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "edit-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "edit",
+              "workflowId": "fibo-edit-1",
+              "variant": "full",
+              "batchCount": 2,
+              "requestHash": "598f88de4a9fc749bfddfb3ce3a6f75ed327021b7277b195ac121158cf195860"
+            },
+            "index": 0,
+            "key": "dcaedd4a-c2e4-57f0-b5f3-6a71a74cd848",
+            "seed": 42,
+            "status": "succeeded",
+            "runId": "20261204-024549483-50a0",
+            "jobId": "de4a0e2b-57ca-49c3-92c9-5538933db319"
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "edit-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "edit",
+              "workflowId": "fibo-edit-1",
+              "variant": "full",
+              "batchCount": 2,
+              "requestHash": "598f88de4a9fc749bfddfb3ce3a6f75ed327021b7277b195ac121158cf195860"
+            },
+            "index": 1,
+            "key": "012737e7-4ec8-5a87-b9fa-4de4644e91f7",
+            "seed": 43,
+            "status": "succeeded",
+            "runId": "20261204-024621035-39e4",
+            "jobId": "307f5c7f-ecea-43f2-a1c3-3267169839a9"
+          }
+        ],
+        "sharedOriginals": true,
+        "preparationCalls": 1
+      },
+      "historyProjectionVerified": true,
+      "childCollisionRejected": true,
+      "duplicateVerified": true,
+      "archive": {
+        "shared": [
+          {
+            "file": "9f1c92bb1099122383e0684bf141c769001275204da2a9bb837ab1350a92d8fb-input-images-1.png",
+            "sizeBytes": 1903
+          },
+          {
+            "file": "9fb6fee75d70f3011dea68a5989565e3a1ccdd08538190920e2b946cbe9498cc-input-mask-1.png",
+            "sizeBytes": 783
+          }
+        ],
+        "children": [
+          {
+            "run": "20261204-024549483-50a0",
+            "objects": [
+              {
+                "file": "out-01.png",
+                "sizeBytes": 271672
+              }
+            ]
+          },
+          {
+            "run": "20261204-024621035-39e4",
+            "objects": [
+              {
+                "file": "out-01.png",
+                "sizeBytes": 260054
+              }
+            ]
+          }
+        ]
+      },
+      "directDeleteBlocked": true,
+      "verified": true,
+      "deleted": true,
+      "archiveAfter": {
+        "shared": [],
+        "children": [
+          {
+            "run": "20261204-024549483-50a0",
+            "objects": []
+          },
+          {
+            "run": "20261204-024621035-39e4",
+            "objects": []
+          }
+        ]
+      }
+    },
+    {
+      "case": "cancel",
+      "owner": "qualification-a5-batch-276529fb0d6645c293fad845a07c7f8e",
+      "key": "f6c15aa4-54f9-40a4-825a-1d3aed382c4d",
+      "phase": "canceled",
+      "parentId": "a796e6c9556cea041042e91836fd3e8dfea6c944e6ff3318f0bc6e3dba0fa769",
+      "variant": "lite",
+      "count": 4,
+      "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1",
+      "callId": "fc-01M8ZF6N8RVT7354N54EPK1KW5",
+      "parent": {
+        "creative": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "create-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "generate",
+          "workflowId": "fibo-generate",
+          "variant": "lite",
+          "batchCount": 4,
+          "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+        },
+        "version": 1,
+        "id": "a796e6c9556cea041042e91836fd3e8dfea6c944e6ff3318f0bc6e3dba0fa769",
+        "key": "f6c15aa4-54f9-40a4-825a-1d3aed382c4d",
+        "fingerprint": "f3af69985bcc151e93b56a4d7e6b45e16f74d501630073c6196fcb9bf4cfc25f",
+        "modelId": "fibo-2",
+        "modeId": "generate",
+        "variant": "lite",
+        "createdAt": "2026-12-04T04:47:47.328966+02:00",
+        "status": "canceled",
+        "children": [
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 0,
+            "key": "a7c1f1c3-6977-5eb5-ab29-3bc65d608b83",
+            "seed": 42,
+            "status": "canceled",
+            "runId": "20261204-024811307-7a7f",
+            "jobId": "fab71ef6-4f34-46fc-ad54-ae0837d9bb9c"
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 1,
+            "key": "90eca188-6444-5d15-81d1-2c058c190108",
+            "seed": 43,
+            "status": "skipped",
+            "runId": null,
+            "jobId": null
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 2,
+            "key": "87ae8ced-9056-571f-8c52-de087e2c2a23",
+            "seed": 44,
+            "status": "skipped",
+            "runId": null,
+            "jobId": null
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 3,
+            "key": "39584089-3bbc-5a9a-a8a4-b0b7244ef557",
+            "seed": 45,
+            "status": "skipped",
+            "runId": null,
+            "jobId": null
+          }
+        ],
+        "sharedOriginals": true,
+        "preparationCalls": 1
+      },
+      "acceptedJob": "fab71ef6-4f34-46fc-ad54-ae0837d9bb9c",
+      "cancel": {
+        "requested": true,
+        "confirmed": false,
+        "reason": "Batch stop committed; already admitted child may settle"
+      },
+      "gpuCancel": {
+        "requested": true,
+        "confirmed": false
+      },
+      "archive": {
+        "shared": [],
+        "children": [
+          {
+            "run": "20261204-024811307-7a7f",
+            "objects": []
+          }
+        ]
+      },
+      "verified": true,
+      "deleted": true,
+      "archiveAfter": {
+        "shared": [],
+        "children": [
+          {
+            "run": "20261204-024811307-7a7f",
+            "objects": []
+          }
+        ]
+      }
+    }
+  ],
+  "interruptedWorker": {
+    "inspection": {
+      "claim": {
+        "phase": "accepted",
+        "job_id": "60ee8637-7328-45b5-8b9f-3e42d0f921e6",
+        "scratch_epoch": "f371d77c59f2446e832abd38ad25163b"
+      },
+      "receipt": null,
+      "ack": null,
+      "epoch": {
+        "epoch": "6ae5b0b17a7a48df82871d365a4ed28c",
+        "worker": "ta-01M8ZFAXXHF2RAAPYZQ9P0JPNR"
+      },
+      "run": {
+        "id": "20261204-024926881-36a7",
+        "job": "60ee8637-7328-45b5-8b9f-3e42d0f921e6",
+        "status": "lost",
+        "error": {
+          "message": "Could not reach inference job"
+        },
+        "creative": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "create-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "generate",
+          "workflowId": "fibo-generate",
+          "variant": "lite",
+          "batchCount": 4,
+          "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+        },
+        "outputs": []
+      },
+      "guardedDeletionRejected": true,
+      "archiveInspection": {
+        "shared": [],
+        "children": [
+          {
+            "run": "20261204-024926881-36a7",
+            "objects": []
+          }
+        ]
+      },
+      "appViewStatus": "recoverable",
+      "childStatus": "uncertain",
+      "noReplay": true,
+      "retained": true
+    },
+    "original": {
+      "case": "interrupt",
+      "owner": "qualification-a5-batch-1bcf3da6c3544c02afa4bacdefcbf8a9",
+      "key": "6f629fa7-56d9-4bad-bb61-3a42d5ed2214",
+      "phase": "recoverable",
+      "parentId": "20c20602bb016e9b031365a92c07a04a2b4e5639a02934aec59969601f25c551",
+      "variant": "lite",
+      "count": 4,
+      "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1",
+      "callId": "fc-01M8ZF8Y8HMEJ3SM3NGCJ49D7Y",
+      "parent": {
+        "creative": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "create-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "generate",
+          "workflowId": "fibo-generate",
+          "variant": "lite",
+          "batchCount": 4,
+          "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+        },
+        "version": 1,
+        "id": "20c20602bb016e9b031365a92c07a04a2b4e5639a02934aec59969601f25c551",
+        "key": "6f629fa7-56d9-4bad-bb61-3a42d5ed2214",
+        "fingerprint": "f3af69985bcc151e93b56a4d7e6b45e16f74d501630073c6196fcb9bf4cfc25f",
+        "modelId": "fibo-2",
+        "modeId": "generate",
+        "variant": "lite",
+        "createdAt": "2026-12-04T04:49:02.687352+02:00",
+        "status": "recoverable",
+        "children": [
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 0,
+            "key": "25753481-c9fa-51e3-9dd1-b092fc199092",
+            "seed": 42,
+            "status": "uncertain",
+            "runId": "20261204-024926881-36a7",
+            "jobId": "60ee8637-7328-45b5-8b9f-3e42d0f921e6"
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 1,
+            "key": "98a7fd19-74e2-5c54-b443-77055eba8784",
+            "seed": 43,
+            "status": "skipped",
+            "runId": null,
+            "jobId": null
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 2,
+            "key": "862298ac-6f2d-5a50-b6af-67a080234d6c",
+            "seed": 44,
+            "status": "skipped",
+            "runId": null,
+            "jobId": null
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 3,
+            "key": "b8cd4adc-c65a-501e-89a3-3fa7570fc566",
+            "seed": 45,
+            "status": "skipped",
+            "runId": null,
+            "jobId": null
+          }
+        ],
+        "sharedOriginals": true,
+        "preparationCalls": 1
+      },
+      "acceptedJob": "60ee8637-7328-45b5-8b9f-3e42d0f921e6",
+      "workerBefore": "ta-01M8ZE98BFX0VGAPMBYNZMCK3R",
+      "epochBefore": "f371d77c59f2446e832abd38ad25163b",
+      "soleOutstandingClaim": "submission-keys/fdaa581d16d56c0bc6d9b2a5e1d2f5a9978ad85bd767e8484d1fd095bd48b9ef.json",
+      "stopRequested": true,
+      "workerStopAcknowledged": true,
+      "beforeRecovery": {
+        "creative": {
+          "contractVersion": 1,
+          "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+          "appId": "create-image",
+          "implementationId": "fibo-2",
+          "modelId": "fibo-2",
+          "modeId": "generate",
+          "workflowId": "fibo-generate",
+          "variant": "lite",
+          "batchCount": 4,
+          "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+        },
+        "version": 1,
+        "id": "20c20602bb016e9b031365a92c07a04a2b4e5639a02934aec59969601f25c551",
+        "key": "6f629fa7-56d9-4bad-bb61-3a42d5ed2214",
+        "fingerprint": "f3af69985bcc151e93b56a4d7e6b45e16f74d501630073c6196fcb9bf4cfc25f",
+        "modelId": "fibo-2",
+        "modeId": "generate",
+        "variant": "lite",
+        "createdAt": "2026-12-04T04:49:02.687352+02:00",
+        "status": "recoverable",
+        "children": [
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 0,
+            "key": "25753481-c9fa-51e3-9dd1-b092fc199092",
+            "seed": 42,
+            "status": "lost",
+            "runId": "20261204-024926881-36a7",
+            "jobId": "60ee8637-7328-45b5-8b9f-3e42d0f921e6"
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 1,
+            "key": "98a7fd19-74e2-5c54-b443-77055eba8784",
+            "seed": 43,
+            "status": "skipped",
+            "runId": null,
+            "jobId": null
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 2,
+            "key": "862298ac-6f2d-5a50-b6af-67a080234d6c",
+            "seed": 44,
+            "status": "skipped",
+            "runId": null,
+            "jobId": null
+          },
+          {
+            "creative": {
+              "contractVersion": 1,
+              "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+              "appId": "create-image",
+              "implementationId": "fibo-2",
+              "modelId": "fibo-2",
+              "modeId": "generate",
+              "workflowId": "fibo-generate",
+              "variant": "lite",
+              "batchCount": 4,
+              "requestHash": "c8abcede702d5e3dfc1c786d006f2635fac91d02ea53fbc0854fefaaf23f37f1"
+            },
+            "index": 3,
+            "key": "b8cd4adc-c65a-501e-89a3-3fa7570fc566",
+            "seed": 45,
+            "status": "skipped",
+            "runId": null,
+            "jobId": null
+          }
+        ],
+        "sharedOriginals": true,
+        "preparationCalls": 1
+      }
+    }
+  },
+  "interruptedArchive": {
+    "owner": "qualification-a5-archive-a938c9e548a64918a397a5f0a712ca6f",
+    "key": "d13e8eb0-cac4-4815-ba22-59a78ea5b9f6",
+    "requestHash": "25baa06a351a2705c039d7d1929e06f3dc2ac34b8dd66c7d0936d45666c49353",
+    "phase": "succeeded",
+    "callId": "fc-01M8ZFK2XKSSCQ6CX5JAQ88WZ2",
+    "acceptedJob": "3d3cb6b7-956b-45e1-bf14-a645c1b66ff7",
+    "receipt": {
+      "id": "3d3cb6b7-956b-45e1-bf14-a645c1b66ff7",
+      "status": "succeeded",
+      "created_at": "2026-12-04T04:55:10.015064+02:00",
+      "started_at": "2026-12-04T04:55:10.015+02:00",
+      "completed_at": "2026-12-04T04:55:31.006+02:00",
+      "expires_at": "2026-12-05T04:55:10.015064+02:00",
+      "queue_position": null,
+      "progress": null,
+      "outputs": [
+        {
+          "node_id": "4",
+          "name": "kandinsky-imagesr_00001_.png",
+          "type": "image",
+          "content_type": "image/png",
+          "size_bytes": 0,
+          "id": "eyJqIjogIjNkM2NiNmI3LTk1NmItNDVlMS1iZjE0LWE2NDVjMWI2NmZmNyIsICJmIjogImthbmRpbnNreS1pbWFnZXNyXzAwMDAxXy5wbmciLCAicyI6ICIiLCAidCI6ICJvdXRwdXQifQ.q_r1_eoZlQWAIbfQbqBIrCeVsNMgOEzVPUwNxGQPegQ",
+          "hash": null,
+          "url": "http://127.0.0.1:8189/api/v2/assets/eyJqIjogIjNkM2NiNmI3LTk1NmItNDVlMS1iZjE0LWE2NDVjMWI2NmZmNyIsICJmIjogImthbmRpbnNreS1pbWFnZXNyXzAwMDAxXy5wbmciLCAicyI6ICIiLCAidCI6ICJvdXRwdXQifQ.q_r1_eoZlQWAIbfQbqBIrCeVsNMgOEzVPUwNxGQPegQ/content",
+          "url_expires_at": "2026-12-05T04:55:31.302703+02:00",
+          "job_id": "3d3cb6b7-956b-45e1-bf14-a645c1b66ff7"
+        }
+      ],
+      "error": null,
+      "outputs_reused": false
+    },
+    "recoveryEvidence": {
+      "version": 1,
+      "job_id": "3d3cb6b7-956b-45e1-bf14-a645c1b66ff7",
+      "epoch": "eb6fb8260d304ade81f14cdf7917869a",
+      "outputs": [
+        {
+          "node_id": "4",
+          "name": "kandinsky-imagesr_00001_.png",
+          "type": "image",
+          "content_type": "image/png",
+          "path": "kandinsky-imagesr_00001_.png",
+          "size_bytes": 18132952,
+          "sha256": "e41720d69c5aa2359fc26a717060098f53a07a1d56e63c854f459ec65f657f22"
+        }
+      ]
+    },
+    "interruptRequested": true,
+    "interruptAcknowledged": true,
+    "beforeRecovery": {
+      "status": "archive_pending",
+      "route": {
+        "contractVersion": 1,
+        "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+        "appId": "enhance-upscale",
+        "implementationId": "kandinsky-imagesr-2",
+        "modelId": "kandinsky-imagesr-2",
+        "modeId": "upscale",
+        "workflowId": "kandinsky-imagesr-upscale",
+        "variant": "full",
+        "batchCount": 1,
+        "requestHash": "25baa06a351a2705c039d7d1929e06f3dc2ac34b8dd66c7d0936d45666c49353"
+      },
+      "runId": "20261204-025447582-1d51"
+    },
+    "route": {
+      "contractVersion": 1,
+      "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+      "appId": "enhance-upscale",
+      "implementationId": "kandinsky-imagesr-2",
+      "modelId": "kandinsky-imagesr-2",
+      "modeId": "upscale",
+      "workflowId": "kandinsky-imagesr-upscale",
+      "variant": "full",
+      "batchCount": 1,
+      "requestHash": "25baa06a351a2705c039d7d1929e06f3dc2ac34b8dd66c7d0936d45666c49353"
+    },
+    "runId": "20261204-025447582-1d51",
+    "jobId": "3d3cb6b7-956b-45e1-bf14-a645c1b66ff7",
+    "archiveVerified": true,
+    "ack": {
+      "job_id": "3d3cb6b7-956b-45e1-bf14-a645c1b66ff7",
+      "claim": "2359c642a2583098147d5561c49965e1ad3692cc4f744543f266b2a48fc732c2",
+      "epoch": "eb6fb8260d304ade81f14cdf7917869a",
+      "status": "succeeded",
+      "run_id": "20261204-025447582-1d51",
+      "outputs": [
+        {
+          "file": "out-01.png",
+          "type": "image",
+          "name": "kandinsky-imagesr_00001_.png",
+          "node": "4",
+          "size_bytes": 18132952,
+          "sha256": "e41720d69c5aa2359fc26a717060098f53a07a1d56e63c854f459ec65f657f22",
+          "url": "/api/history/20261204-025447582-1d51/files/out-01.png"
+        }
+      ]
+    },
+    "deleted": true
+  },
+  "localTests": 176,
+  "workflowCount": 7,
+  "nodeDefinitions": 14,
+  "legacy": {
+    "owner": "qualification-a5-legacy-863c12db4aca40b6b8e840f98e0c7f31",
+    "key": "f260f76b-16a7-4126-ad58-0f4d927be89f",
+    "phase": "succeeded",
+    "runId": "20261204-025934503-541e",
+    "jobId": "5a5700f5-2974-47e9-9fdc-db5e00f68e2d",
+    "outputSha256": "314aff9567926bc599e7e139058537f78e9a6c1e2f290ab14443aec5b0a9fedf",
+    "archiveVerified": true,
+    "deleted": true
+  },
+  "scope": "representative live A5 app compatibility, not exhaustive provider outage or parameter qualification",
+  "liveApps": [
+    {
+      "name": "renderlab-inference",
+      "id": "ap-8bVTbCvrqB6LOT288ZrGDF",
+      "tasks": "1",
+      "state": "deployed"
+    },
+    {
+      "name": "renderlab-history",
+      "id": "ap-kfrFkxuGZlQdljQUDadbK1",
+      "tasks": "0",
+      "state": "deployed"
+    }
+  ],
+  "runningContainersAtCheckpoint": 1,
+  "status": "qualification passed with guarded lost-record retention; CI pending"
+}

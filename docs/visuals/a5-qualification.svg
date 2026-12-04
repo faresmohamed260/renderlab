@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="318" viewBox="0 0 736 318" role="img" aria-labelledby="title desc">
+<title id="title">RenderLab A5 compatibility qualification</title><desc id="desc">Twelve single configurations, four normal batch children, one completed archive recovery, live cancellation and guarded lost-job interruption. 176 offline tests passed.</desc>
+<rect x=".5" y=".5" width="735" height="317" rx="14" fill="#252525" stroke="#505050"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f5f5f5">
+<g font-size="13" fill="#bdbdbd"><text x="24" y="28">Single-run configurations</text><text x="368" y="28" text-anchor="middle">Batch child renders</text><text x="712" y="28" text-anchor="end">Regression tests</text></g>
+<g fill="#43ca8a" font-size="30" font-weight="600"><text x="24" y="65">12/12</text><text x="368" y="65" text-anchor="middle">4/4</text><text x="712" y="65" text-anchor="end">176/176</text></g>
+<path d="M24 84H712 M24 255H712" stroke="#505050"/>
+<g font-size="15">
+<text x="24" y="111">FIBO Full and Lite · all five workflows</text><text x="712" y="111" text-anchor="end" fill="#43ca8a">Passed</text>
+<text x="24" y="140">BiRefNet · Kandinsky ImageSR</text><text x="712" y="140" text-anchor="end" fill="#43ca8a">Passed</text>
+<text x="24" y="169">Batch shared preparation and original media</text><text x="712" y="169" text-anchor="end" fill="#43ca8a">Passed</text>
+<text x="24" y="198">Cancellation · three later children skipped</text><text x="712" y="198" text-anchor="end" fill="#43ca8a">Passed</text>
+<text x="24" y="227">Interrupted archive · same run and job recovered</text><text x="712" y="227" text-anchor="end" fill="#43ca8a">Passed</text>
+</g>
+<text x="24" y="278" font-size="13" fill="#e4b65e">Uncommitted worker interruption: fail-closed, evidence retained, no replay.</text>
+<text x="24" y="299" font-size="12" fill="#bdbdbd">All verified synthetic archives removed; no unverified deletion.</text>
+</g></svg>

@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Freefield audit](FREEFIELD-COMPARISON.md) · [Visual library](../visuals/README.md)
 
-**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1–A4 are implemented below; the original architecture proposal remains historical context. A5–A6 are pending.
+**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1–A4 are implemented and A5 compatibility qualification has passed; A6 is pending. Earlier checkpoints remain historical context.
 
 ![Proposed creative app architecture](../visuals/renderlab-app-architecture.svg)
 
@@ -182,3 +182,9 @@ Real prepared model ID, exact predicted workflow ID and variant must match the t
 ### Verification and scope
 
 174/174 offline regressions (83 infrastructure, 33 playground, 23 creative, 5 lab, 8 model preparation, 22 registry); includes 14 new lifecycle tests, Node actual-prepared mismatch before admission and archive recovery, and playground history identity projection. Seven registered workflows and fourteen stored node schemas remain valid. CPU history deployment only; existing inference deployment untouched. Initial native CPU smoke passed all 7 routes, 4-app catalog, unknown action/recovery, legacy owner-isolated empty list, invalid app and forged route rejection. Final redeployment adds the terminal acknowledgment guard; final native inspection passed 7/7 routes and all rejection/read-only checks. [Native CPU evidence](a4-cpu-results.json). Push-triggered GitHub CI [run 47248586741](https://github.com/faresmohamed260/renderlab/actions/runs/47248586741) at 77e7fc7 passed both jobs. [CI evidence](a4-ci-results.json). A4 implementation closed; A5 live compatibility qualification pending. No valid app_run invoked on Modal, no new paid GPU tests or live R2 writes; A5 must qualify actual app-based single/batch renders, cancellation, interruption, history and archive readback, including legacy production smoke. No A6 templates or permanent studio work.
+
+## A5 live compatibility qualification — 2026-12-04
+
+[Full qualification report](A5-QUALIFICATION.md) · [Evidence](a5-qualification-results.json). Twelve app single-run configurations covering all four apps and seven workflows; four Full batch children with shared preparation, live Lite cancellation, exact committed archive recovery and fail-closed uncommitted worker interruption. Fresh legacy native compatibility passed. All verified synthetic archives deleted; one guarded lost action intentionally retained without archive objects. 176/176 offline tests. No runtime or studio changes. A6 is next on owner instruction after CI closeout.
+
+![A5 qualification](../visuals/a5-qualification.svg)

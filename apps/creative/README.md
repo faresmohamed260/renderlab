@@ -4,7 +4,7 @@
 
 ![Creative app routing](../../docs/visuals/creative-app-routing.svg)
 
-**A1–A4 implemented.** This directory is the permanent declarative app namespace, not a frontend or deployable service.
+**A1–A5 implemented and qualified.** This directory is the permanent declarative app namespace, not a frontend or deployable service.
 
 | Component | Source |
 |---|---|
@@ -38,4 +38,4 @@ Catalog entries are deterministic and include a content revision of the projecte
 
 ![Trusted app execution](../../docs/visuals/creative-app-execution.svg)
 
-[Native A4 API and execution contract](../../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04): app_catalog/app_validate/app_run/app_get/app_recover. Use native Modal from a trusted server; no browser-supplied owner or native plan. A5 live render qualification remains pending.
+[Native A4 API and execution contract](../../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04): app_catalog/app_validate/app_run/app_get/app_recover. Use native Modal from a trusted server; no browser-supplied owner or native plan. [A5 live compatibility qualification](../../docs/architecture/A5-QUALIFICATION.md) passed; A6 template apps next.

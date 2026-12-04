@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Creative app abstraction A1–A4 | 🟢 Trusted native app execution and identity; A5 live qualification pending |
+| Creative app abstraction A1–A5 | 🟢 App execution qualified; A6 templates next |
 | Automated CI | 🟢 Security pass 176/176; GitHub run 47250904839 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
@@ -16,11 +16,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** await owner instruction for A5 live app-based compatibility qualification. Security remediation passed within scanner and representative runtime scope. Use patched Python 3.12 venv on WANDA and preserve native app identity, claims and archive safeguards.
+**Exact next action:** confirm A5 CI and security status, then await owner instruction for A6 reusable template app system. Preserve the guarded lost action; never force cleanup or replay. No permanent studio work authorized.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** security remediation completed. Pillow 13.0.0 and aiohttp 3.14.5 verified in deployed history, inference and preparation; patched aiohttp in pack management (Pillow absent). Dedicated local Python 3.12 venv and rebuilt playground. 176/176 tests including two new random-seed tests, 12/12 graph configurations, 7/7 native routes, 5/5 legacy live renders verified/deleted. GitHub CI 47250904839 passed, CodeQL 47250904845 zero findings; #8 and #9 fixed automatically. Initial 74 open alerts reduced to zero. No A5 app_run qualification. [Evidence](docs/architecture/SECURITY-REMEDIATION.md).
+**Latest turn:** A5 live compatibility passed: 12/12 single app configurations, 4/4 Full batch children, Lite cancellation with three skipped, exact completed archive recovery, guarded lost worker interruption, fresh legacy BiRefNet. Verified archives deleted; one synthetic uncommitted lost/uncertain record and retained scratch evidence intentionally preserved (no archive objects, no replay). 176/176 offline tests. No production runtime/deployment changes. [A5 report](docs/architecture/A5-QUALIFICATION.md). CI pending at this checkpoint.
 
 ## Navigate the handoff
 

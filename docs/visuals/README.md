@@ -116,3 +116,9 @@ Editable architecture of implemented trusted native app execution; actual GPU co
 [![Security remediation](security-remediation.svg)](../architecture/SECURITY-REMEDIATION.md)
 
 Editable security and verification snapshot; counts are GitHub scanner results, not an absolute security guarantee.
+
+## A5 qualification
+
+[![A5 qualification](a5-qualification.svg)](../architecture/A5-QUALIFICATION.md)
+
+Editable representative live qualification snapshot and guarded lost-job boundary.

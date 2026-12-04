@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A5 — live app-based compatibility qualification on owner instruction. [A4 native execution](architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). Playground remains temporary developer tooling.
+> **Next:** A6 — reusable template apps on owner instruction after A5 CI closeout. [A5 qualification](architecture/A5-QUALIFICATION.md). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -117,3 +117,9 @@ Four ready manifests, seven existing workflow routes, 158/158 local tests; offli
 [![Security remediation](visuals/security-remediation.svg)](architecture/SECURITY-REMEDIATION.md)
 
 Zero open GitHub alerts after patches and fresh CodeQL analysis. [Evidence and environment pins](architecture/SECURITY-REMEDIATION.md). Five live managed regression renders verified and deleted; A5 remains pending.
+
+### A5 — compatibility qualification
+
+[![A5 qualification](visuals/a5-qualification.svg)](architecture/A5-QUALIFICATION.md)
+
+12 single runs, 4 normal batch children, live cancellation, same-job archive recovery, fail-closed lost-job safety and fresh legacy smoke verified. One guarded synthetic record retained; all verified archives removed.
