@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Studio D1–D3 planning | 🔵 Product definition, information architecture and user flows documented; D4 next (3/7) |
+| Studio D1–D4 planning | 🔵 Product definition, information architecture, user flows and wireframes documented; D5 next (4/7) |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187; GitHub run 47277177348 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** D4 — wireframes, on owner instruction. Read [D1 product definition](docs/studio/MVP-PRODUCT-DEFINITION.md), [D2 information architecture](docs/studio/INFORMATION-ARCHITECTURE.md) and [D3 user flows](docs/studio/USER-FLOWS.md). Design low-fidelity N0–N12 surfaces and interaction states, especially shared Studio, mask, Activity, run/batch detail, sign-in and settings. No final visual styling, implementation or feature expansion. Preserve guarded lost actions.
+**Exact next action:** D5 — design system, on owner instruction. Read [D1](docs/studio/MVP-PRODUCT-DEFINITION.md), [D2](docs/studio/INFORMATION-ARCHITECTURE.md), [D3](docs/studio/USER-FLOWS.md) and [D4 wireframes](docs/studio/WIREFRAMES.md). Define tokens, components, typography, theme, interaction states, responsive/accessibility and motion rules from the actual editable boards. No studio implementation or feature expansion; D6 high-fidelity and D7 implementation plan follow. Preserve guarded lost actions.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -25,11 +25,13 @@
 
 [Cancel and recovery decisions](docs/visuals/studio-recovery-flows.svg)
 
-[![Studio planning roadmap D3](docs/visuals/studio-planning-roadmap-d3.svg)](docs/studio/USER-FLOWS.md#8-handoff-and-next-stage)
+[![Shared Studio wireframe](docs/visuals/studio-wireframes/w02-studio.svg)](docs/studio/WIREFRAMES.md)
+
+[![Studio planning roadmap D4](docs/visuals/studio-planning-roadmap-d4.svg)](docs/studio/WIREFRAMES.md#4-handoff-limitations-and-next-stage)
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** Owner requested reply/documentation and artifact completeness audit. Initial planning and D1–D3 reviewed against prior replies and D3 screenshots. [Chat artifact register](docs/studio/CHAT-ARTIFACT-REGISTER.md) maps text and 14 visuals (11 new editable reconstructions, three existing roadmaps); canonical engineering diagrams retained. Vertical D3 journey, mask, generation lifecycle, cancellation/recovery and state grid now saved and linked. Original renderer icons/typography approximated; exact external reference thumbnails and Stitch exports not available locally. Added mandatory completion gate in docs/DOCUMENTATION.md and AGENTS.md. Validation: 37 Markdown pages, 762 links, 41 SVGs, zero errors. No scope/implementation/runtime change; D4 remains next, 3/7 planning complete (43%).
+**Latest turn (2026-12-04):** D4 wireframes complete as proposed low-fidelity baseline. [Specification](docs/studio/WIREFRAMES.md) and [17 editable SVG boards](docs/visuals/studio-wireframes/README.md) cover all 13 D2 surfaces, eight app form variants, 13 D3 state groups, all 21 flows by traceability and 15 D1 priorities; desktop and smaller-screen alternatives. All 17 regenerated, XML and bounds checked, rasterized and contact sheets inspected with existing Sharp. Optional Edge preview failed; Sharp review succeeded. No chosen visual style, UI implementation, runtime/GPU/deployment changes or interaction qualification. D4 4/7 (57%); D5 next. Original SVGs and reproducible static source saved; previous artifacts retained. Documentation validation: 39 Markdown pages, 854 local links, 59 SVGs, 10 visual READMEs, zero errors.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 

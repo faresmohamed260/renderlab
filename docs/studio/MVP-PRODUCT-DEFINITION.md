@@ -175,3 +175,5 @@ Open decisions: owner-only versus invited showcase; session/auth mechanism and s
 No new regression runs, GPU inference, runtime deployment or UI files in D1. Documentation validation and Git synchronization recorded in handoff.
 
 [Chat-to-repository completeness register](CHAT-ARTIFACT-REGISTER.md) — all D1 requirements and illustrations retained.
+
+**Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).

@@ -162,3 +162,5 @@ Outstanding implementation dependencies: authenticated web/session adapter and h
 This was a source/contract and documentation planning pass, not a new regression, security, GPU, deployment or UX qualification. Documentation validation and Git synchronization recorded in living handoff.
 
 [Chat-to-repository completeness register](CHAT-ARTIFACT-REGISTER.md) — all D3 requirements and illustrations retained, including screenshot-referenced artifacts.
+
+**Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).

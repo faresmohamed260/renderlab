@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** D4 wireframes, planning/design only. [D1 product definition](studio/MVP-PRODUCT-DEFINITION.md) · [D2 information architecture](studio/INFORMATION-ARCHITECTURE.md) · [D3 user flows](studio/USER-FLOWS.md). Playground remains temporary developer tooling.
+> **Next:** D5 design system, planning/design only. [D1](studio/MVP-PRODUCT-DEFINITION.md) · [D2](studio/INFORMATION-ARCHITECTURE.md) · [D3](studio/USER-FLOWS.md) · [D4 wireframes](studio/WIREFRAMES.md). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -43,7 +43,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Permanent studio MVP planning/design | 🔵 D1–D3 documented; D4 next (3/7) | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) · [Information architecture](studio/INFORMATION-ARCHITECTURE.md) · [User flows](studio/USER-FLOWS.md) |
+| Permanent studio MVP planning/design | 🔵 D1–D4 documented; D5 next (4/7) | [Wireframes](studio/WIREFRAMES.md) · [Editable boards](visuals/studio-wireframes/README.md) |
 | Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
@@ -145,7 +145,7 @@ Eight apps, seven unchanged workflows, 187 offline tests and four real template 
 
 Proposed three primary destinations, 13 page/surface entries, shared workspace, eight app placements, all 15 D1 feature priorities mapped. D3 user flows next; no UI implementation or selected visual style.
 
-### Studio MVP planning — D3
+### Studio MVP planning — D3 (historical checkpoint)
 
 [![Primary creative journey](visuals/studio-user-flows.svg)](studio/USER-FLOWS.md)
 
@@ -157,4 +157,12 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 
 ### Studio chat artifact completeness audit
 
-[Chat-to-repository register](studio/CHAT-ARTIFACT-REGISTER.md): initial planning and D1–D3 text/visual coverage; 14 indexed editable visuals (11 new reconstructions, three retained roadmaps). Canonical specs remain unchanged in scope. D4 still next.
+[Chat-to-repository register](studio/CHAT-ARTIFACT-REGISTER.md): initial planning and D1–D3 text/visual coverage; 14 indexed editable visuals (11 new reconstructions, three retained roadmaps). Canonical specs remain unchanged in scope. D4 was next at this historical audit; see current checkpoint below.
+
+### Studio MVP planning — D4
+
+[![Shared Studio wireframe](visuals/studio-wireframes/w02-studio.svg)](studio/WIREFRAMES.md)
+
+[![D4 planning roadmap](visuals/studio-planning-roadmap-d4.svg)](studio/WIREFRAMES.md#4-handoff-limitations-and-next-stage)
+
+17 actual editable low-fidelity wireframe boards, all D2 surfaces, eight app forms and D3 state groups, desktop/smaller-screen layouts. [Full board index](visuals/studio-wireframes/README.md). No selected visual styling or UI implementation. D5 next.

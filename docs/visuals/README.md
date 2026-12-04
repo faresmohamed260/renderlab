@@ -174,3 +174,9 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 - [D3 generation lifecycle](studio-chat-d3-generation-lifecycle.svg)
 - [D3 cancellation and recovery](studio-chat-d3-cancel-recovery.svg)
 - [D3 interaction states](studio-chat-d3-interaction-states.svg)
+
+## D4 actual editable wireframes
+
+[![Shared Studio](studio-wireframes/w02-studio.svg)](../studio/WIREFRAMES.md)
+
+[All 17 wireframe boards](studio-wireframes/README.md) and [D4 roadmap](studio-planning-roadmap-d4.svg). Full-size editable SVGs, original static generator, all 13 D2 surfaces, eight app forms, 13 D3 state groups and smaller-screen alternatives. No selected visual style or implementation.

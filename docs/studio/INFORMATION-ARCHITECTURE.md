@@ -133,3 +133,5 @@ Open for D3/D4/D7: exact auth and studio hosting; draft persistence/privacy; act
 D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, regression suite or UI code. Visual style remains unselected; existing Stitch explorations retained. Documentation checks, Git synchronization and exact next action recorded in handoff.
 
 [Chat-to-repository completeness register](CHAT-ARTIFACT-REGISTER.md) — all D2 requirements and illustrations retained.
+
+**Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).
