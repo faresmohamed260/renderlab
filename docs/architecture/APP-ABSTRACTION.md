@@ -59,7 +59,7 @@ No new runtime/deployment/database, no product UI redesign, no paid GPU tests or
 
 | Phase | Status |
 |---|---|
-| Expanded CI gate | 🟢 Implemented; local regression checks passed, clean GitHub execution to verify |
+| Expanded CI gate | 🟢 Implemented; local and full GitHub CI passed |
 | A1 contract/schema and read-only catalog | 🟢 Implemented and locally tested |
 | A2 app registrations | 🔵 Next; zero production app manifests |
 | A3–A6 routing, submission/history, qualification and templates | 🔵 Pending |
@@ -93,4 +93,8 @@ Selected category is an output media kind; every implementation must support it.
 | Node registry | 21 |
 | Total | 145/145 |
 
-Seven workflow manifests and fourteen stored node schemas validated without errors; no live inference or runtime deployment changes. Local Windows Python 3.10.6 and Node 25.2.1 used for regression run; GitHub clean build/job evidence recorded at closeout. No A2 registrations or frontend redesign. Next: A2 on owner instruction.
+Seven workflow manifests and fourteen stored node schemas validated without errors; no live inference or runtime deployment changes. Local Windows Python 3.10.6 and Node 25.2.1 used for regression run; Full GitHub workflow success confirmed at closeout. No A2 registrations or frontend redesign. Next: A2 on owner instruction.
+
+### CI closeout
+
+[GitHub run 47240940065](https://github.com/faresmohamed260/renderlab/actions/runs/47240940065) at eb75111 completed with success, covering the offline contracts/regression job and clean playground npm install/build/typecheck job. [Recorded evidence](a1-ci-results.json). Manual dispatch was used after no immediate push-triggered run was visible. Individual job-list API intermittently returned HTTP 502; overall run result confirmed via run endpoint. Separate Windows archive-based build attempt omitted the tracked docs/playground/contract.ts and failed type checking for that reason; it was not a full checkout and is not counted as a passed local build. Full GitHub checkout succeeded. No production changes or GPU calls. Remaining A2–A6 work is explicitly outside this turn.

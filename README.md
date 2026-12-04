@@ -16,6 +16,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Creative app abstraction | 🟢 A1 contract complete; A2 next | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** A2 — register initial creative apps after A1/CI closeout. [Creative app abstraction](docs/architecture/APP-ABSTRACTION.md).
+**Next:** A2 — register initial creative apps on owner instruction. [Creative app abstraction](docs/architecture/APP-ABSTRACTION.md).
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.

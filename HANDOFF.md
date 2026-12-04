@@ -6,7 +6,7 @@
 | Area | Status |
 |---|---|
 | Creative app abstraction A1 | 🟢 Contract and schema; 10 fixture tests; A2 registration pending |
-| Automated CI | 🟠 Expanded; remote verification pending |
+| Automated CI | 🟢 Expanded; GitHub run 47240940065 passed |
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
 | Kandinsky ImageSR 2.0 | 🟢 Activated; 10/10 isolated A10G, all 3 managed scales and switching verified |
@@ -15,11 +15,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** verify the expanded GitHub CI execution for this A1 commit, then await owner instruction for A2 (register four initial apps). No app dispatch, GPU or studio redesign authorized this turn.
+**Exact next action:** await owner instruction for A2 — register four initial creative apps using validated contract v1; preserve canonical model forms, workflow IDs and existing managed runtime. No app dispatch or studio redesign until later phases.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** expanded CI and implemented A1 creative app contract/schema, deterministic read-only catalog and shared model form/variant reader independent of temporary playground. All 145/145 local regression tests passed; 7 workflows and 14 stored node definitions valid. GitHub fresh gate pending verification. Zero production creative app manifests (A2 next); no runtime, model, history or archive changes. [A1 implementation](docs/architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04).
+**Latest turn:** completed expanded CI and A1 creative app contract/schema, deterministic read-only catalog and shared canonical model form/variant reader. 145/145 local tests, seven workflow manifests, fourteen stored node definitions valid; full GitHub run 47240940065 at eb75111 succeeded (offline contracts and clean playground build/typecheck). Zero production creative apps; A2 next. Separate partial Windows archive build omitted tracked docs contract; not counted as passed. No cloud/runtime/weight/history changes. [A1 implementation and CI evidence](docs/architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04).
 
 ## Navigate the handoff
 

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A2 — register the initial creative apps after A1/CI closeout. [A1 contract](architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04). Playground remains temporary developer tooling.
+> **Next:** A2 — register the initial creative apps on owner instruction. [A1 contract](architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -98,4 +98,4 @@ Owner requested direction; no new app contract or runtime code implemented yet.
 
 [![A1 contract](visuals/creative-app-contract.svg)](architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04)
 
-145/145 local regression tests. Contract/schema and read-only catalog implemented; four app registrations belong to A2. CI expanded; remote evidence pending at this checkpoint.
+145/145 local regression tests. Contract/schema and read-only catalog implemented; four app registrations belong to A2. Expanded CI passed on GitHub. [Run evidence](architecture/a1-ci-results.json).
