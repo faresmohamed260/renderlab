@@ -81,3 +81,7 @@ Owner: “D5 is approved”. [Interference v0.3](DESIGN-SYSTEM.md) is now the ap
 ## D6 R4 brand-only correction
 
 [Exact visible before/after HTML, PNG, IDs and reproducible patch](../visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction). Owner accepted layout; requested color balance and original background. Three actual nodes updated and verified, no new screen or generated chat artifact. Remaining D6 pending.
+
+## R4 anchor approval
+
+[Owner approval and exact visible R4 screen records](../visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04). All three existing layouts and corrected brand approved. Remaining core workspace requests in [new candidate library](../visuals/studio-stitch/remaining-core/README.md). No production changes.

@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** Owner review of [R4 branding correction](docs/visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction) on existing Stitch layouts. Use actual visible project 12211594650434054590 nodes Explore 23dd8715133b466ab69f3df5409ff41f, Studio 7729546e56b34e808ce136e7f924c780, Library d260f05440c54881aec740b08c329a6a. Layout accepted; preserve it. Complete remaining D6 after review; D7 before implementation.
+**Exact next action:** Owner review of [three remaining core app workspaces](docs/visuals/studio-stitch/remaining-core/README.md) in Stitch project 12211594650434054590, then four specialized app forms. Keep approved R4 anchors unchanged. Remaining supporting surfaces, advanced/state/dialog/responsive designs and prototype pending; D7 before implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -33,7 +33,7 @@
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** Owner clarified layouts are fine; only D5 color balance and missing background asset require correction. R4 updated actual visible Stitch nodes, not historical Explore/Library R3 IDs. Original brand mark and background embedded in existing slots, purple/violet nav and Studio variant, cyan CTA unchanged, green/amber Library status. Exact HTML patch reproduced, matching-size Chrome PNGs inspected, update_screen/get_screen and list_screens verified. [R4 exports, before snapshots, metadata and hashes](docs/visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction). No layout changes or new generation. No production UI changes. Remaining D6 pending.
+**Latest turn (2026-12-04):** Owner approved R4 anchors and authorized continuing D6. Three remaining core workspaces generated in Stitch, raw exports saved, corrected brand and broken sample previews, refined against actual forms and rendered 1440x900. Updated and read back screen resources; update_project appended/positioned three new visible canvas instances, get_project confirmed six visible screens; approved Explore/Studio/Library exact file identities unchanged. [Core batch evidence](docs/visuals/studio-stitch/remaining-core/README.md). New core drafts pending owner review. Advanced details, templates, supporting surfaces, responsive/state/prototype pending; no production code or deployment.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -326,3 +326,9 @@ The [final chat palette](docs/visuals/studio-interference/chat-palette.svg) is s
 **R4 supersedes R3 node pointers:** exact current visible nodes verified by list_screens, not historical R3 IDs. All before/after artifacts and generator saved. GitHub previously behind local; no new push verification this turn.
 
 R4 verification: 54 Markdown pages, 1068 local links, 78 SVGs, 13 visual READMEs; zero documentation errors. All three R4 HTML exports reproduced exactly.
+
+**R4 owner approval:** 2026-12-04 — “excellent, approved, you can continue”. Three anchors locked. [Approval and evidence](docs/visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04).
+
+**D6 core batch:** Create Image 07902be300be4e9b8f04f0ed7a869b4e; Remove Background 4dd3754db5174ee2a2eb1523cedcbef7; Enhance & Upscale 03a657d8f00d4bf2ba9906d34fbba2ed. Canvas membership verified via get_project; use update_project screen_instances to append newly generated resources, preserving existing instances and hidden assets. No GitHub push retry this turn.
+
+Core D6 validation: 58 Markdown pages, 1112 local links, 78 SVGs, 14 visual READMEs, zero errors. Three refined HTML exports reproduced exactly; 1440x900 Chrome previews inspected. Six visible Stitch nodes verified.

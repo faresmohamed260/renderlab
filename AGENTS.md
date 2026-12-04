@@ -40,3 +40,7 @@ Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md 
 - Owner D6 directive: use Google Stitch via WANDA protected MCP bridge, current project 12211594650434054590 and Interference design system asset 15774105459507312285. Old project deleted; never reuse old designs. Follow docs/studio/STITCH-WORKFLOW.md and D6-COMPETITOR-REVIEW.md; compare Freefield, Higgsfield, OpenArt, Kling and comparable studios, iterate and inspect actual exports. R3 anchors in docs/visuals/studio-stitch/README.md; owner review before remaining D6, D7 before implementation. Preserve all raw and refined design artifacts.
 
 - R4 owner correction: preserve existing layouts; apply original Interference background in Explore and purple/violet selective identity accents, cyan primary CTA and semantic status colors. Current visible node IDs in HANDOFF and R4 section of docs/visuals/studio-stitch/README.md; always list_screens to verify actual nodes before editing. R3 pointers historical.
+
+- R4 anchors owner-approved 2026-12-04. Freeze exact visible nodes and apply their brand/layout to new D6 screens. Do not regenerate or edit approved anchors without owner instruction. D6 remaining screens and prototype pending.
+
+- New Stitch screen resources may not yet be canvas instances. Preserve existing instances and hidden assets; append via update_project screen_instances, verify get_project/get_screen. Core batch pending owner review at docs/visuals/studio-stitch/remaining-core/README.md.

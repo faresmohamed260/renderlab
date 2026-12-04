@@ -16,6 +16,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Creative app abstraction | 🟢 A1–A6 implemented; template execution qualified | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** Review [three current Stitch D6 anchor candidates](docs/visuals/studio-stitch/README.md), then complete remaining D6 designs using [approved Interference D5](docs/studio/DESIGN-SYSTEM.md). Planning/design only.
+**Next:** Continue D6 remaining screens from the [approved R4 anchors](docs/visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04). Planning/design only.
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.

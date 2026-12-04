@@ -47,3 +47,5 @@ R2 screenshot review completed; R3 applied exact original brand artwork and targ
 ## R4 owner correction
 
 Layout accepted as-is; earlier color treatment and absent supplied background rejected. Patched exact visible nodes only. Original mark and background, violet/purple highlights, cyan CTA and semantic status color. [R4 evidence](../visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction). No redesign, no new generation, no additional features.
+
+**Owner approved R4:** preserve the approved layout, original brand artwork, violet/purple balance and cyan actions for every remaining screen. New candidates must pass the same app-contract and visual checks; no rework to approved anchors.

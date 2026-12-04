@@ -104,3 +104,7 @@ Owner accepted the existing layouts, not the color application. Requested only p
 | studio-r4.png | 099084557b9470aefdefb5a463b15cd834d1d3a5c93ca08e6557e046fefe3edf |
 | library-r4.html | 1034b535890f73c75482e2e43fd923ea8bdeb3808dee6a3b914ea49b529bf5e2 |
 | library-r4.png | 6d49ee16245048936d6eca04264455aa0ce0af8e98a026d5fa4d12edba262adf |
+
+## R4 owner approval — 2026-12-04
+
+Owner: “excellent, approved, you can continue”. The exact three visible R4 nodes, artwork, color treatment and layouts are approved anchors. Freeze them; use for remaining D6 surfaces. Approval does not cover unfinished forms, other screens, responsive variants, prototype or implementation. [Remaining core workspace briefs](remaining-core/README.md).

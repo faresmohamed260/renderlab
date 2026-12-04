@@ -187,3 +187,9 @@ Existing owner-provided brand, true black only, cyan-led controls, selective opt
 [![Current R4 Explore](visuals/studio-stitch/explore-r4.png)](visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction)
 
 R4 corrects branding only on exact visible Stitch nodes. Layout accepted; branding review pending. Earlier R3 checkpoint historical.
+
+**R4 anchor approval:** owner approved Explore, Studio and Library on 2026-12-04. [Remaining core workspace design batch](visuals/studio-stitch/remaining-core/README.md). D6 continues; D7 pending.
+
+[![Core app workspace batch](visuals/studio-stitch/remaining-core/create-image-refined.png)](visuals/studio-stitch/remaining-core/README.md)
+
+Six visible Stitch screens: three approved anchors plus three new core candidates. Next four specialized forms after review.

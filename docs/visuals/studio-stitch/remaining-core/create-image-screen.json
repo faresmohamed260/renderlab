@@ -1,0 +1,55 @@
+{
+  "screenshot": {
+    "name": "projects/12211594650434054590/files/f82229dd2b6e42cbb777b97be87a08f2",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/f82229dd2b6e42cbb777b97be87a08f2:download"
+  },
+  "htmlCode": {
+    "name": "projects/12211594650434054590/files/71bb89c45ef74c4ca42239cf19cda4f0",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/71bb89c45ef74c4ca42239cf19cda4f0:download",
+    "mimeType": "text/html"
+  },
+  "id": "07902be300be4e9b8f04f0ed7a869b4e",
+  "generatedBy": "figaro_agent",
+  "width": "2560",
+  "height": "2048",
+  "title": "RenderLab - Create Image",
+  "prompt": "Create a NEW standalone desktop screen (1440x900) for RenderLab — Interference v0.3, preserving the exact R4 anchor layout:\n1. Common Shell:\n- Pure black #000000 background.\n- 184px inset left rail (#080B10, border #292C36, 24px/18px radius): top header with reserved empty logo slot and \"RenderLab\" wordmark (no version subtitle). Navigation items: Explore, Studio (active), Library. Active nav item (\"Studio\") uses a gradient from violet #7C3AED through purple #A855F7 into selected ink #102B35, pale cyan #67E8F9 label, and thin purple inset highlight. Bottom footer: \"Private Studio\" pill with cyan dot.\n- Single top utility row inside the main content area (no full-width top bar): \"Studio\" page heading (30px, #F5F5F7) on the left, and \"Activity\" and \"Account\" utility buttons on the right.\n\n2. 336px Left Inspector (#080B10 / #15171D, border #292C36, 16px gap):\n- App switcher: \"Create Image\" selected.\n- Instruction textarea: ready draft state with clean placeholder text (e.g. \"Describe the image you want to create...\").\n- Optional inspiration image upload (one): compact upload slot labeled \"Inspiration image (optional, 1 max)\" with \"+ Add\" button.\n- Width and Height: two numeric inputs side by side for Width and Height, labeled as example values (e.g. \"1024\" and \"1024\", with \"Example values\" helper label). No unsupported aspect ratio presets.\n- Quality / Variant segmented control: \"Lite\" and \"Full\", with \"Lite\" selected by default using a restrained purple/violet gradient.\n- Batch count stepper: \"1\" selected by default, range 1–4 (- / 1 / +).\n- Advanced disclosure: collapsible \"Advanced\" row (seed, steps, negative prompt, and manual VGL only when applicable).\n- Bottom primary CTA: full-width cyan #22D3EE button with #001318 label \"Generate\".\n\n3. Main True-Black Media Viewer (#000000, border #292C36):\n- Large true-black canvas occupying the remaining width.\n- Clean empty draft state with NO generated output, NO hero, NO mock artwork. Show a minimal, restrained neutral empty state (e.g. subtle icon and \"Ready draft · No generated output\").\n- Bottom status bar showing \"No active job\" in muted text (#989BA6).\n- No invented model controls, no pricing, no credit meters, no progress percentages.",
+  "name": "projects/12211594650434054590/screens/07902be300be4e9b8f04f0ed7a869b4e",
+  "theme": {
+    "colorMode": "DARK",
+    "roundness": "ROUND_TWELVE",
+    "customColor": "#22D3EE",
+    "headlineFont": "INTER",
+    "bodyFont": "INTER",
+    "labelFont": "INTER",
+    "overridePrimaryColor": "#22D3EE",
+    "overrideSecondaryColor": "#A855F7",
+    "overrideTertiaryColor": "#7C3AED",
+    "overrideNeutralColor": "#080B10"
+  },
+  "deviceType": "DESKTOP",
+  "screenType": "DESIGN",
+  "screenMetadata": {
+    "agentType": "PRO_AGENT",
+    "status": "COMPLETE"
+  },
+  "designSystem": {
+    "name": "assets/15774105459507312285",
+    "designSystem": {
+      "displayName": "RenderLab Interference v0.3",
+      "theme": {
+        "colorMode": "DARK",
+        "roundness": "ROUND_TWELVE",
+        "customColor": "#22D3EE",
+        "headlineFont": "INTER",
+        "bodyFont": "INTER",
+        "labelFont": "INTER",
+        "overridePrimaryColor": "#22D3EE",
+        "overrideSecondaryColor": "#A855F7",
+        "overrideTertiaryColor": "#7C3AED",
+        "overrideNeutralColor": "#080B10"
+      }
+    },
+    "version": "1"
+  }
+}
