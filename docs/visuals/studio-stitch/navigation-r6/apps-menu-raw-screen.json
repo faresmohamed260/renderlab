@@ -1,0 +1,55 @@
+{
+  "screenshot": {
+    "name": "projects/12211594650434054590/files/83038e9e7cc14b2e916effb51a51665f",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/83038e9e7cc14b2e916effb51a51665f:download"
+  },
+  "htmlCode": {
+    "name": "projects/12211594650434054590/files/e67e504d8e294b7c921a1fae9cc38fb0",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/e67e504d8e294b7c921a1fae9cc38fb0:download",
+    "mimeType": "text/html"
+  },
+  "id": "fab3031be8ee4d0a8cd51dc8cf69227d",
+  "generatedBy": "HatterAgent",
+  "width": "2560",
+  "height": "2048",
+  "title": "RenderLab - apps-menu",
+  "prompt": "Preserve the entire approved Explore layout, true black #000000 background, purple/violet/cyan Interference v0.3 palette, and the existing RenderLab brand mark slot in the left sidebar.\n1. In the left sidebar navigation, update the navigation items to: Explore, Library, Image, and Apps (with Apps in an active/open state).\n2. Add an open floating apps-menu panel positioned directly beside the sidebar (overlapping the left edge of the main content area, using raised graphite #15171D / optical translucent surface, #292C36 border, 12px-18px radius). Inside the apps-menu, list the RenderLab apps cleanly (Core Tools: Create Image, Edit Image, Remove Background, Enhance & Upscale; Specialized Tools: Product Photography, Image Relighting, Ghost Mannequin, Faithful Upscale with Release Review badges).\n3. Keep the rest of the Explore page behind it unchanged.",
+  "name": "projects/12211594650434054590/screens/fab3031be8ee4d0a8cd51dc8cf69227d",
+  "theme": {
+    "colorMode": "DARK",
+    "roundness": "ROUND_TWELVE",
+    "customColor": "#22D3EE",
+    "headlineFont": "INTER",
+    "bodyFont": "INTER",
+    "labelFont": "INTER",
+    "overridePrimaryColor": "#22D3EE",
+    "overrideSecondaryColor": "#A855F7",
+    "overrideTertiaryColor": "#7C3AED",
+    "overrideNeutralColor": "#080B10"
+  },
+  "deviceType": "DESKTOP",
+  "screenType": "DESIGN",
+  "screenMetadata": {
+    "agentType": "PRO_AGENT",
+    "status": "COMPLETE"
+  },
+  "designSystem": {
+    "name": "assets/15774105459507312285",
+    "designSystem": {
+      "displayName": "RenderLab Interference v0.3",
+      "theme": {
+        "colorMode": "DARK",
+        "roundness": "ROUND_TWELVE",
+        "customColor": "#22D3EE",
+        "headlineFont": "INTER",
+        "bodyFont": "INTER",
+        "labelFont": "INTER",
+        "overridePrimaryColor": "#22D3EE",
+        "overrideSecondaryColor": "#A855F7",
+        "overrideTertiaryColor": "#7C3AED",
+        "overrideNeutralColor": "#080B10"
+      }
+    },
+    "version": "1"
+  }
+}

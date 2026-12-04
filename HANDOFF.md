@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** Review the [current six R5 screens](docs/visuals/studio-stitch/shell-r5/README.md), particularly the three new core candidates, then four specialized app forms. Use R5 shared shell and approved Interference brand. Supporting surfaces, responsive/state variants and prototype pending; D7 before implementation.
+**Exact next action:** Review [current eight R6 screen/state designs](docs/visuals/studio-stitch/navigation-r6/README.md), particularly core drafts and menus, then four specialized forms. Preserve D5 brand and R5 shell. D6 supporting surfaces, responsive/state and interactive prototype pending; D7 before implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -33,7 +33,7 @@
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** Owner requested shared header consistency and redundant label removal. R5 updated six existing Stitch screens in place, matching title and Activity/Account styles, removing Private Studio, Studio idle line and Library privacy badge. Original branding/layouts otherwise preserved. All six actual previews visually inspected and screen updates read back. [R5 current exports](docs/visuals/studio-stitch/shell-r5/README.md). Three anchors retain approval with these owner-directed changes; three core candidates await review. No runtime changes. GitHub previously synchronized at b5d459f; verify R5 push.
+**Latest turn (2026-12-04):** Owner approved Higgsfield-style category flyouts adapted to sidebar, with Library independent. R6 updated six existing Stitch nodes, renamed Studio visible title and canvas label Edit Image, removed app switchers and added Image and Apps menu-open states. Eight rendered designs and exact file IDs verified; hidden asset and existing positions preserved. [R6 exports](docs/visuals/studio-stitch/navigation-r6/README.md). Information architecture and D3/D4 updated; old navigation diagrams historical. No backend or production frontend changes.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -336,3 +336,7 @@ Core D6 validation: 58 Markdown pages, 1112 local links, 78 SVGs, 14 visual READ
 **Documentation audit:** current status is centralized in docs/studio/CURRENT-STATUS.md; dated evidence and superseded designs are historical. Git synchronization retry used command-scoped HTTP/1.1 and 1 MiB postBuffer; original D5 artwork commit accepted by GitHub. Do not force push. Verify remote final head after closeout.
 
 R5 validation: 60 Markdown pages, 1171 links, 78 SVGs, 15 visual READMEs, zero errors; exact HTML reproduction and six Stitch readbacks verified.
+
+**R6 current nodes:** Image open 6d3cc2a4eb1b4f52be0e9b6ef5d76c92; Apps open fab3031be8ee4d0a8cd51dc8cf69227d; six prior IDs unchanged. Use R6 exports and current status, not R5/R4 old navigation.
+
+R6 validation: 61 Markdown pages, 1230 local links, 78 SVGs, 16 visual READMEs, zero errors. Eight exact HTML exports reproduced and eight Stitch file identities verified. Hosted cross-screen navigation and motion are not qualified.

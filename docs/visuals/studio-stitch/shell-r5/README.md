@@ -45,3 +45,5 @@ All six exact prior live screen file identities verified; no new nodes or canvas
 | enhance-upscale.png | 33a3ebe7ce6f0d238c0f6dbda0803c09a0187d0fe4ed754781f83042b92451d3 |
 
 Scope: static design correction only. Three approved anchor layouts retained with owner-requested R5 changes; three core drafts still require review. No new production code or runtime verification. Future screens must follow the shared shell.
+
+**R6 current:** [owner-directed scalable navigation and eight current exports](../navigation-r6/README.md). Six existing nodes updated and two open-menu states attached; R5 shell retained, earlier navigation historical. No production changes.

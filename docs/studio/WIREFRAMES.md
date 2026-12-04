@@ -8,7 +8,7 @@
 
 ## 1. Layout decisions
 
-Desktop: a persistent compact labeled left rail for Explore, Studio, Library; Activity and Account utilities in the shell; Settings and sign out accessible through account navigation (rail shortcuts in boards are provisional). App-specific controls live in a left form region; media/result and action status occupy the larger adjacent region. Generate remains reachable near the form's lower edge. Library presents grouped batches and individual verified work; detail uses a viewer with adjacent metadata/action inspector. Activity panel is a utility overlay; the action detail is an independently accessible surface for recovery and status. No new primary destination. Explore after sign in; Studio entry resolves last eligible app or Create Image, without submission.
+Desktop: a persistent compact labeled left rail with Explore and Library above Image/Apps creative flyouts; Activity and Account utilities in the shell; Settings and sign out accessible through account navigation (rail shortcuts in boards are provisional). App-specific controls live in a left form region; media/result and action status occupy the larger adjacent region. Generate remains reachable near the form's lower edge. Library presents grouped batches and individual verified work; detail uses a viewer with adjacent metadata/action inspector. Activity panel is a utility overlay; the action detail is an independently accessible surface for recovery and status. No new primary destination. Explore after sign in; Studio entry resolves last eligible app or Create Image, without submission.
 
 Smaller web screens: compact labeled navigation, menu for utilities, vertically stacked form then result and metadata, focused mask editor, reachable batch selector. Proposed small-screen boards illustrate compact bottom primary navigation plus menu; exact pattern, sizes, breakpoints and component treatment are D5/D6 decisions. Do not add competing navigation if the selected design can expose the same destinations in one accessible control. Desktop frames are illustrative 1280-class layouts, mobile panels illustrative 320-class proportions. Neither is an implementation pixel requirement.
 
@@ -21,7 +21,7 @@ All boards live in [studio-wireframes](../visuals/studio-wireframes/README.md). 
 | Board | Surface and mapped flows | Layout intent |
 |---|---|---|
 | [W01 Explore](../visuals/studio-wireframes/w01-explore.svg) | N2 / F02 | Core tools first, grouped by intent; specialized tools after; optional recent work P1 |
-| [W02 Studio](../visuals/studio-wireframes/w02-studio.svg) | N3/N4 / F03–F09 | App switcher and controls, Generate, media/result, activity and conditional batch strip |
+| [W02 Studio](../visuals/studio-wireframes/w02-studio.svg) | N3/N4 / F03–F09 | Contextual app title and controls, Generate, media/result, activity and conditional batch strip |
 | [W03 Library](../visuals/studio-wireframes/w03-library.svg) | N6 / F14/F20 | Verified media, parent groups, honest legacy labels; P1 search/filter |
 | [W04 Run detail](../visuals/studio-wireframes/w04-run-detail.svg) | N7 / F15–F19 | Viewer, originals/settings, verified download, guarded deletion and contextual reuse |
 | [W05 Batch detail](../visuals/studio-wireframes/w05-batch-detail.svg) | N8 / F09/F15–F19 | Parent state, child selection/status, shared originals, verified output and parent-only deletion |
@@ -110,3 +110,5 @@ All 17 actual boards regenerated, XML parsed, rectangle bounds and text bounds c
 
 
 **Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.
+
+**R6 navigation override:** D4 structural boards are historical for rail/app-switcher geometry. [Current R6 Stitch designs](../visuals/studio-stitch/navigation-r6/README.md) remove Studio destination and in-form app selector. Library stays independent. Remaining responsive and interaction designs must use the new navigation.

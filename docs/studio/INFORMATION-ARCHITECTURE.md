@@ -6,13 +6,13 @@
 
 **Current:** [D1–D6 status](CURRENT-STATUS.md) — D5 approved, D6 in progress, R4 anchors approved; three new core drafts await review. Earlier stage-specific decisions and metrics below are historical unless explicitly current.
 
-![Studio information architecture](../visuals/studio-information-architecture.svg)
+![Historical D2 information architecture (R6 supersedes navigation)](../visuals/studio-information-architecture.svg)
 
-![Application structure — original chat hierarchy](../visuals/studio-chat-d2-application-structure.svg)
+![Historical original chat hierarchy (R6 supersedes navigation)](../visuals/studio-chat-d2-application-structure.svg)
 
 ## 1. Architecture decisions
 
-Three primary destinations: **Explore, Studio, Library**. Each answers a distinct question: what can I do, what am I working on, and what have I made? Explore is the authenticated landing page. Studio is one reusable app-driven workspace, not eight separate frontends. Library is the authoritative user-facing collection of archived work. Generation activity and account/settings are persistent utilities, not more creative sections. No separate Dashboard, Home gallery, Models page, or admin/infrastructure navigation in MVP. RenderLab branding links back to Explore. No dead Video/Audio or pricing tabs.
+Two persistent primary destinations: **Explore and Library**. Under a separate Creative Tools group, Image and Apps are expandable flyouts inspired by the owner-provided Higgsfield menu. Library is never nested under media or app categories. Explore is the landing page; Library is the authoritative private archive. Studio is only the shared workspace implementation concept, not a navigation destination. Activity and Account remain persistent header utilities. No dead Video/Audio/3D or pricing tabs. [R6 current navigation designs](../visuals/studio-stitch/navigation-r6/README.md).
 
 Organize apps by user intent, not model family: four core tools grouped as Create / Edit / Enhance in Explore, with Remove Background in Edit; four specialized apps in Specialized Tools. Categories are presentation labels only, not new catalog IDs. Each app appears once in the directory. A template may be experimental/withheld after visual quality review; show its true release state, no clickable unavailable generation action. The current catalog is not the final release eligibility list.
 
@@ -25,8 +25,8 @@ Proposed logical routes (not API endpoints or framework commitments). All studio
 | N0 P0 | Entry | / | Resolve session; signed-in -> Explore, signed-out -> sign-in. No separate marketing homepage. |
 | N1 P0 | Sign in | /sign-in | Brand, authentication, access/error feedback. No signup/billing/community. |
 | N2 P0 | Explore | /explore | Purpose heading; essential app cards grouped by intent; specialized tools; optional recent work preview (P1 only, links to Library). |
-| N3 P0 | Studio entry | /studio | Open last eligible app in session; otherwise Create Image. Never automatically execute. |
-| N4 P0 | App workspace | /studio/[appId] | App switcher/title; task inputs; output settings and Generate; preview/result; task activity. Eight catalog IDs share this route pattern. |
+| N3 P0 | Creative tool navigation | Global Image / Apps flyouts | Create/Edit featured tiles, Image Features and Models, specialized app categories. No automatic execution. |
+| N4 P0 | App workspace | /image/[appId] or /apps/[appId] | Contextual tool title; task inputs; output settings and Generate; preview/result; task activity. One shared renderer and existing eight catalog IDs. Route names proposed for D7, not implemented. |
 | N5 P0 | Mask editor | Workspace overlay or focused subview | Original reference, mask canvas, brush/erase, undo/reset, apply/cancel; only eligible one-reference edit. Returns to the same draft. |
 | N6 P0 | Library | /library | Owner's newest archived records and grouped batches; thumbnails, app/variant or legacy label, date and verified/partial status. Empty/loading/error states. Search/filter P1. |
 | N7 P0 | Run detail | /library/runs/[runId] | Verified output viewer; original(s) if available; app and run metadata; download; guarded delete. Recreate/Use In/compare P1. |
@@ -36,13 +36,13 @@ Proposed logical routes (not API endpoints or framework commitments). All studio
 | N11 P0 | Account/settings | /settings | Session/account and sign out; appearance preferences P1. No invented profile editing or account management API. |
 | N12 P0 | Not found/unavailable/access denied | Contextual screen or safe redirect | Human-readable recovery path to Explore/Library/sign-in; no existence leakage for foreign objects. |
 
-Activity is a utility and contextual surface, not a fourth primary navigation item. Active actions can exist before run metadata or archive; do not invent a Library image for a reservation. Activity detail remains valid for a recoverable action, then links to run/batch detail when verified; no duplicate archive views. Library remains available during jobs if the integration permits; audit history writer contention before promising immediate responses. No need for separate pages for each template, model, mask, viewer, or job configuration.
+Activity is a utility and contextual surface, not a fourth primary navigation item. Active actions can exist before run metadata or archive; do not invent a Library image for a reservation. Activity detail remains valid for a recoverable action, then links to run/batch detail when verified; no duplicate archive views. Library remains available during jobs if the integration permits; audit history writer contention before promising immediate responses. No separate frontend per template or model; each tool route renders one shared workspace. Mask, viewer and job configuration stay contextual.
 
 ## 3. Navigation hierarchy and rules
 
-Persistent authenticated shell: brand -> Explore; primary items Explore / Studio / Library; global Activity indicator/panel; account menu -> Settings, sign out. On desktop, use a compact primary rail (icons plus labels) as the proposed structural placement; activity and account in the same shell utility region, not inside app-specific forms. Exact rail width, colors, icon set, interaction motion, headers and chrome styling are D4–D6 decisions. Studio route family selects Studio; Library run/batch routes select Library; activity detail highlights utility, keeps return destination. Settings is a utility, not a primary item.
+Persistent authenticated shell: brand -> Explore; Explore and Library fixed above Creative Tools; Image and Apps flyouts; global Activity and Account. Image workspace routes select Image; specialized routes select Apps; Library run/batch routes select Library. Same R5 header and rail. Open Image: Create Image and Edit Image as visual cards; Features: Remove Background, Enhance & Upscale; Models: FIBO 2.0 (Create default / Edit separately), BiRefNet (Remove Background), Kandinsky ImageSR 2.0 (Enhance & Upscale). Models are contextual shortcuts; no new model pages or APIs. Apps groups: Products & Fashion, Lighting, Enhancement. Specialized release review remains required; no unavailable execution. Only supported media categories visible. Flyouts support click/toggle, Escape, outside dismissal; keyboard/focus, narrow layout and spring transitions to qualify in D6/D7. Preserve drafts and running actions when navigating.
 
-Contextual navigation: Explore card -> corresponding app workspace; Studio app switcher -> another eligible app route; Studio result -> Library detail; Library row/card -> run/batch detail; batch child selection stays inside parent view; Activity panel -> action detail or verified result. App info/help belongs in context, not a separate technical documentation page. Back/close returns to originating screen where possible, with safe fallback to Library/Explore. The browser Back button must not resubmit. Provide clear active destination and keyboard/focus navigation.
+Contextual navigation: Explore card -> corresponding app workspace; Image/Apps flyout -> another eligible app route; Studio result -> Library detail; Library row/card -> run/batch detail; batch child selection stays inside parent view; Activity panel -> action detail or verified result. App info/help belongs in context, not a separate technical documentation page. Back/close returns to originating screen where possible, with safe fallback to Library/Explore. The browser Back button must not resubmit. Provide clear active destination and keyboard/focus navigation.
 
 App switching and leaving workspace: preserve safe same-session draft when feasible; warn before discarding unsaved inputs, do not silently reuse incompatible source/controls across apps. No raw input persistence in URL or unreviewed browser storage. Session/reload draft persistence details require privacy and storage review in D3/D7. Active action identity must survive navigation/reload through trusted server/session mapping, not rely on unsaved client form. Switching does not cancel or replay jobs; deliberate new action only. Signed-out/expired sessions require reauthentication; no raw private cache shared between owners.
 
@@ -105,7 +105,7 @@ Desktop: labeled primary rail, persistent utility region, wider media viewport a
 | D1 requirement | Priority | Primary surface |
 |---|---|---|
 | App discovery | P0 | Explore, app switcher |
-| Dynamic creative workspace | P0 | Studio shared app route |
+| Dynamic creative workspace | P0 | Shared contextual tool route |
 | Image uploads and mask editing | P0 | Studio task form, mask subview |
 | Model and variant selection | P0 | Studio settings only where catalog supports choices |
 | Single and supported batch generation | P0 | Studio output settings and Generate |
@@ -140,3 +140,5 @@ D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, 
 
 
 **Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.
+
+**R6 supersession:** older D2 diagrams and D4 wireframes retain historical Studio navigation. Current reference is [Image and Apps menu-open designs](../visuals/studio-stitch/navigation-r6/README.md); no new backend contracts.

@@ -110,3 +110,5 @@ Owner accepted the existing layouts, not the color application. Requested only p
 Owner: “excellent, approved, you can continue”. The exact three visible R4 nodes, artwork, color treatment and layouts are approved anchors. Freeze them; use for remaining D6 surfaces. Approval does not cover the three new core candidates, unfinished forms, other screens, responsive variants, prototype or implementation. [Current status](../../studio/CURRENT-STATUS.md). [Remaining core workspace briefs](remaining-core/README.md).
 
 **Current R5 shared shell:** [Owner-directed correction and exact exports](shell-r5/README.md). All six existing nodes updated; older exports retained as historical evidence. Future screens use R5. Approved R4 layouts remain the baseline with these authorized changes; three core candidates still await review.
+
+**R6 current:** [owner-directed scalable navigation and eight current exports](navigation-r6/README.md). Six existing nodes updated and two open-menu states attached; R5 shell retained, earlier navigation historical. No production changes.

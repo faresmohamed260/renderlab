@@ -180,12 +180,14 @@ Existing owner-provided brand, true black only, cyan-led controls, selective opt
 
 ### D6 high-fidelity designs — Stitch in progress
 
-[![Approved R4 Explore](visuals/studio-stitch/shell-r5/explore.png)](studio/CURRENT-STATUS.md)
+[![Approved R4 Explore](visuals/studio-stitch/navigation-r6/explore.png)](studio/CURRENT-STATUS.md)
 
 [Approved design status](studio/CURRENT-STATUS.md) · [Workflow](studio/STITCH-WORKFLOW.md) · [Competitor review](studio/D6-COMPETITOR-REVIEW.md) · [Actual anchor exports](visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04). Owner approved Explore, Edit Image/Studio and Library on 2026-12-04. R1–R3 are historical.
 
-[![Core app workspace batch](visuals/studio-stitch/shell-r5/create-image.png)](visuals/studio-stitch/remaining-core/README.md)
+[![Core app workspace batch](visuals/studio-stitch/navigation-r6/create-image.png)](visuals/studio-stitch/remaining-core/README.md)
 
 Six visible Stitch screens: three approved anchors plus three new core candidates. Next four specialized forms after review. Supporting surfaces, advanced/state/responsive designs and prototype pending; D7 pending. No production implementation.
 
 [Current R5 shared shell corrections](visuals/studio-stitch/shell-r5/README.md): applied to all six existing nodes. No changes to approved brand or application contracts.
+
+**Current R6:** [eight screen/state exports](visuals/studio-stitch/navigation-r6/README.md). Six original screens plus two open flyouts; Library independent, no Studio destination. Core forms and menu states await review.

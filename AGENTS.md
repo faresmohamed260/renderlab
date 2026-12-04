@@ -48,3 +48,5 @@ Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md 
 - Documentation status is canonical in docs/studio/CURRENT-STATUS.md; update it and the dashboard/handoff when status changes, mark prior checkpoint evidence historical, and verify actual GitHub head and current document contents after pushing.
 
 - Owner-directed R5 shell update supersedes R4 header/label treatment across all six nodes. Current source, screenshots and IDs: docs/visuals/studio-stitch/shell-r5/README.md. Preserve original approved layouts and brand; all future screens use same 30px title, 44px header, matching Activity/Account utilities and no redundant private/idle labels.
+
+- R6 owner-directed IA supersedes Studio navigation: fixed Explore and Library above Image/Apps flyouts; tool-specific titles and no in-form app switcher. Use docs/visuals/studio-stitch/navigation-r6/README.md and current status; eight visible design nodes. New categories only when supported; specialized release review and backend safeguards unchanged.

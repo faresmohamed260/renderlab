@@ -6,11 +6,11 @@
 
 ## 1. Visual direction — Interference
 
-![Approved Explore with owner-directed R5 correction](../visuals/studio-stitch/shell-r5/explore.png)
+![Approved Explore with owner-directed R5 correction](../visuals/studio-stitch/navigation-r6/explore.png)
 
-![Approved Edit Image with owner-directed R5 correction](../visuals/studio-stitch/shell-r5/studio.png)
+![Approved Edit Image with owner-directed R5 correction](../visuals/studio-stitch/navigation-r6/studio.png)
 
-![Approved Library with owner-directed R5 correction](../visuals/studio-stitch/shell-r5/library.png)
+![Approved Library with owner-directed R5 correction](../visuals/studio-stitch/navigation-r6/library.png)
 
 [Research](D5-VISUAL-RESEARCH.md) · [Asset and visual library](../visuals/studio-interference/README.md) · [Motion lab](../visuals/studio-interference/motion-lab.html)
 
@@ -88,7 +88,7 @@ These are design contracts, not implemented components or selected third-party l
 
 | ID | Component / variants | Required behavior / D4 coverage |
 |---|---|---|
-| C01 | App shell / rail / compact nav | Explore, Studio, Library; selected label and indicator; brand, Activity and account utilities; W01–W08, W15–W16 |
+| C01 | App shell / rail / compact nav | Explore and Library; Image/Apps flyouts, contextual selection and indicator; brand, Activity and account utilities; W01–W08, W15–W16 |
 | C02 | Button: primary, secondary, tertiary, destructive, icon | Default/hover/pressed/focus/disabled/busy; explicit action only, busy prevents duplicate submit; W02/W04/W14 |
 | C03 | Text input / textarea | Label, optional/required, hint, invalid, disabled, focus; preserve draft and associate error text; W02/W10 |
 | C04 | Select / segmented control | Catalog options, selected/focus/disabled, keyboard selection; no invented options; W02/W10/W11 |
@@ -164,3 +164,11 @@ Review all D4 screens/D3 states at 1440/1280/1024/768/390/320, zoom/reflow, keyb
 ## 9. Shared shell — owner-directed R5 correction
 
 All six existing Stitch screens use the same 44px header row and 30px/36px semibold page title, aligned to the main content origin (16px shell padding, 184px rail, 16px gap, 4px header inset). Activity and Account use identical 36px-high, 12px-radius neutral utility components, 13px medium labels, 18px icons and 8px gap. Remove Private Studio footer on all screens, No active job label in Studio workspaces, Private media only badge in Library. No change to security or authoritative job status. Preserve approved Interference assets and layouts. [R5 current exports and verification](../visuals/studio-stitch/shell-r5/README.md). Future screens must use this shell.
+
+## 10. R6 scalable navigation
+
+[Current design exports](../visuals/studio-stitch/navigation-r6/README.md). Keep R5 rail/header and D5 palette. Explore and Library first, then divider and Creative Tools: Image and Apps. Selected category uses existing spectral highlight. Rounded flyout adjacent to sidebar, featured Create/Edit tiles plus features/models, specialized app groups. No Studio destination or inspector switcher; contextual tool title at same R5 position. Accessible keyboard, narrow-layout and physical motion behavior remain D6/D7 requirements. No light mode.
+
+![Image menu](../visuals/studio-stitch/navigation-r6/image-menu.png)
+
+![Apps menu](../visuals/studio-stitch/navigation-r6/apps-menu.png)

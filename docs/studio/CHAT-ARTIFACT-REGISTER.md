@@ -89,3 +89,5 @@ Owner: “D5 is approved”. [Interference v0.3](DESIGN-SYSTEM.md) is now the ap
 [Current design status](CURRENT-STATUS.md) is authoritative; all earlier figures and approvals apply to their recorded checkpoints.
 
 **Current R5 shared shell:** [Owner-directed correction and exact exports](../visuals/studio-stitch/shell-r5/README.md). All six existing nodes updated; older exports retained as historical evidence. Future screens use R5. Approved R4 layouts remain the baseline with these authorized changes; three core candidates still await review.
+
+**R6 current:** [owner-directed scalable navigation and eight current exports](../visuals/studio-stitch/navigation-r6/README.md). Six existing nodes updated and two open-menu states attached; R5 shell retained, earlier navigation historical. No production changes.
