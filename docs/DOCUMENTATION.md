@@ -30,3 +30,7 @@ Never copy secret values, customer media, or private credentials into docs. Keep
 ## README landing pages
 
 Every project README must display at least one relevant inline figure or actual screenshot near the top, not merely link to the visual library. Use compact status/configuration tables and direct navigation. Move long engineering prose and operator procedures into linked REFERENCE.md pages in the same directory; preserve detail and historical evidence. Do not add decorative filler images. The documentation checker enforces an inline local figure in every tracked README.
+
+## Chat-to-repository completion gate
+
+Before concluding each design stage, cross-check the final response against committed specifications and visual index. Record every substantive requirement, decision, state, scope boundary, dependency and evidence claim. Preserve each generated visual in original editable format when accessible; otherwise reconstruct its actual labels, order, layout and meaningful styling, disclose approximation, and keep alternative engineering diagrams separate. Index and link each artifact in the corresponding document. Record external previews or design-tool assets that cannot be exported; never claim they are local. Do not substitute a semantically similar diagram or a screenshot for editable source. [Studio artifact register](studio/CHAT-ARTIFACT-REGISTER.md).

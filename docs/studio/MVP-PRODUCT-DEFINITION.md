@@ -26,6 +26,8 @@ RenderLab is a non-commercial personal research and technical portfolio project:
 
 ## 2. MVP creative tools — existing capability baseline
 
+![MVP creative tools — chat cards](../visuals/studio-chat-d1-app-cards.svg)
+
 Catalog owns supported inputs, implementations, variants, constraints and output kinds. Eight apps, three models and seven workflows were qualified in A1–A6; last recorded regression checkpoint 187/187. These are prior results, not new verification. Studio integration and aesthetic quality are not yet qualified.
 
 | App | Proposed MVP role | Interaction |
@@ -115,6 +117,8 @@ The temporary playground remains separate from the permanent studio.
 
 ## 5. Definition of a successful MVP — release acceptance gates (future testing)
 
+![Release acceptance checklist — chat layout](../visuals/studio-chat-d1-acceptance-checklist.svg)
+
 - [ ] Users can discover and execute the four essential creative apps.
 - [ ] The interface dynamically supports each app's input requirements.
 - [ ] Users can track, cancel and recover supported generation jobs.
@@ -169,3 +173,5 @@ Open decisions: owner-only versus invited showcase; session/auth mechanism and s
 **Original D1 next step (now completed): D2 — information architecture.** [D2 specification](INFORMATION-ARCHITECTURE.md); [D3 user flows](USER-FLOWS.md) now documented; D4 wireframes next. Original scope: map pages/navigation, feature placement, shared app-driven workspace, desktop/smaller-screen hierarchy, library detail, account/settings and job status; resolve placement of advanced controls and app switching. D3 user flows, D4 wireframes, D5 design system, D6 high-fidelity screens, D7 implementation plan follow under owner direction. No visual implementation before approval.
 
 No new regression runs, GPU inference, runtime deployment or UI files in D1. Documentation validation and Git synchronization recorded in handoff.
+
+[Chat-to-repository completeness register](CHAT-ARTIFACT-REGISTER.md) — all D1 requirements and illustrations retained.

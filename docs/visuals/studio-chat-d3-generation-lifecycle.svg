@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="195" viewBox="0 0 736 195" role="img"><title>Generation workflows — chat layout</title><rect x="1" y="1" width="734" height="193" rx="15" fill="#181818" stroke="#333"/><g font-family="Segoe UI,Arial,sans-serif" fill="#f2f2f2"><g text-anchor="middle" font-size="13" font-weight="600">
+<g fill="#141414"><rect x="13" y="13" width="175" height="33" rx="8"/><rect x="191" y="13" width="175" height="33" rx="8"/><rect x="369" y="13" width="175" height="33" rx="8"/><rect x="547" y="13" width="175" height="33" rx="8"/></g>
+<text x="100" y="34">Preparing</text><text x="278" y="34">Queued</text><text x="456" y="34">Generating</text><text x="634" y="34">Archiving</text>
+<path d="M368 57v10m-4-4 4 4 4-4" stroke="#aaa" fill="none"/>
+<g fill="none" stroke="#303030"><rect x="13" y="83" width="231" height="73" rx="8"/><rect x="253" y="83" width="231" height="73" rx="8"/><rect x="493" y="83" width="230" height="73" rx="8"/></g>
+<g stroke-width="1.7" fill="none"><circle cx="128" cy="102" r="7" stroke="#00c767"/><path d="M124 102l3 3 5-6" stroke="#00c767"/><circle cx="368" cy="102" r="7" stroke="#e89322"/><path d="M368 98v5m0 2v1" stroke="#e89322"/><circle cx="608" cy="102" r="7" stroke="#ff5050"/><path d="M605 99l6 6m0-6-6 6" stroke="#ff5050"/></g>
+<text x="128" y="140">Completed</text><text x="368" y="140">Partial</text><text x="608" y="140">Failed</text>
+</g><text x="13" y="178" font-size="12" fill="#bdbdbd">Illustrative lifecycle. Only phases actually observable from the backend will be displayed.</text></g></svg>

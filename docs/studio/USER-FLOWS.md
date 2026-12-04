@@ -4,7 +4,9 @@
 
 **Status:** D3 complete as a proposed planning baseline, 2026-12-04. D1 scope and D2 destinations unchanged. This specifies user intent, decisions, UI states, transitions and return paths, not approved wireframes, working screens or implemented endpoints. Source baseline 7f4946e. No UI implementation, deployment or GPU calls.
 
-![Primary creative journey](../visuals/studio-user-flows.svg)
+![Primary creative journey — vertical chat layout](../visuals/studio-chat-d3-primary-journey.svg)
+
+[Compact engineering journey](../visuals/studio-user-flows.svg). The proposed Activity flow lets the user leave Studio and return to the same job without restarting it; trusted adapter qualification remains required.
 
 ## 1. Shared interaction rules
 
@@ -26,7 +28,28 @@ A draft is editable; an admitted action is immutable. Snapshot app ID, catalog r
 
 For each upload, show file label/preview, validation result, remove/replace action. Check server-side type/content/size/pixel/count and aggregate request limit; browser feedback is advisory. Upload to draft does not imply inference. Empty/invalid/unavailable form has guidance and no paid action. On submit, show inline errors with summary/focus on first invalid input. Stale catalog: refresh, flag changed/default/unsupported fields, preserve compatible draft, require user review and another explicit Generate. No automatic resubmission. Return from result detail or app switch never overwrites in-progress draft silently.
 
+### Eight app journeys — D3 chat summary
+
+| Creative app | User journey |
+|---|---|
+| Create Image | Instructions or inspiration → settings → generate |
+| Edit Image | References → instructions → optional mask → generate |
+| Remove Background | Upload → process → transparent result |
+| Enhance & Upscale | Upload → scale and creativity → generate |
+| Product Photography | Upload → select studio style → generate |
+| Image Relighting | Upload → select lighting → generate |
+| Ghost Mannequin | Upload garment → generate |
+| Faithful Upscale | Upload → select scale → generate |
+
+All eight use the same dynamic Studio workspace.
+
+![Mask editing — chat flow](../visuals/studio-chat-d3-mask-editing.svg)
+
 ## 3. Generation and cancellation
+
+![Single/batch generation lifecycle — chat layout](../visuals/studio-chat-d3-generation-lifecycle.svg)
+
+Single and batch generations share the same illustrative lifecycle. Only phases actually observable from the backend will be displayed. Completed verified batch outputs remain available when other children fail or are canceled.
 
 | Flow | Entry and normal path | Branches / exit |
 |---|---|---|
@@ -38,7 +61,9 @@ Generate controls remain separate from Activity. Proposed MVP policy: one unreso
 
 ## 4. Recovery and interrupted actions
 
-![Cancel and recovery decisions](../visuals/studio-recovery-flows.svg)
+![Cancellation and recovery — chat decision tree](../visuals/studio-chat-d3-cancel-recovery.svg)
+
+[Compact engineering recovery diagram](../visuals/studio-recovery-flows.svg). Recovery never automatically starts another generation.
 
 | Flow | Entry and normal path | Branches / exit |
 |---|---|---|
@@ -61,7 +86,24 @@ The observed A4 contract has app_catalog/app_validate/app_run/app_get/app_recove
 | F20 P1 — Find work | N6 search/filter toolbar -> apply supported app/date/query filters -> select result -> Back preserves filters | No results -> clear filters; loading/error -> retry read. No promise of full-text prompt indexing or search API; audit fields and owner scoping. |
 | F21 P0/P1 — Account | Global Account -> N11 Settings -> view session; P1 system/light/dark preference if persisted -> return | Sign out confirmation if unsaved draft, clear private display/state, route N1. Active jobs continue; reauthenticate to inspect same action. No unapproved account creation or profile mutation. |
 
+### Library workflows — D3 chat summary
+
+| Action | User journey | Priority |
+|---|---|---|
+| Browse | Library → select generation or batch | Essential |
+| Inspect | Select result → preview → inspect metadata | Essential |
+| Download | Verified result → download | Essential |
+| Delete | Select → confirm → guarded deletion | Essential |
+| Recreate | Restore previous settings → review → generate | Desirable |
+| Use In | Select result → compatible app → configure draft | Desirable |
+| Compare | Select original and result → paired viewer | Desirable |
+| Search and filter | Library → apply filters → inspect results | Desirable |
+
+Recreate and Use In populate an editable draft. Neither automatically launches inference.
+
 ## 6. State and control matrix for wireframes
+
+![Required interaction states — chat grid](../visuals/studio-chat-d3-interaction-states.svg)
 
 State labels are proposed display copy, not additions to server enum. Use actual evidence from committed action, run/parent, claim/receipt, and archive. Child and parent state are distinct. A stale or unavailable observation is a connection status, never a terminal job status.
 
@@ -118,3 +160,5 @@ Outstanding implementation dependencies: authenticated web/session adapter and h
 **Next D4 — Wireframes:** map the N0–N12 surfaces and the above state matrix into low-fidelity desktop/smaller-screen layouts, especially Explore, shared Studio, mask editor, Activity, Library run/batch detail and sign-in/settings. Use existing Stitch concepts only as optional references; no selected visual styling yet. D5 design system, D6 high-fidelity designs, D7 frontend implementation plan follow under owner direction.
 
 This was a source/contract and documentation planning pass, not a new regression, security, GPU, deployment or UX qualification. Documentation validation and Git synchronization recorded in living handoff.
+
+[Chat-to-repository completeness register](CHAT-ARTIFACT-REGISTER.md) — all D3 requirements and illustrations retained, including screenshot-referenced artifacts.

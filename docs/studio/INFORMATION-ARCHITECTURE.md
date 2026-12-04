@@ -6,6 +6,8 @@
 
 ![Studio information architecture](../visuals/studio-information-architecture.svg)
 
+![Application structure — original chat hierarchy](../visuals/studio-chat-d2-application-structure.svg)
+
 ## 1. Architecture decisions
 
 Three primary destinations: **Explore, Studio, Library**. Each answers a distinct question: what can I do, what am I working on, and what have I made? Explore is the authenticated landing page. Studio is one reusable app-driven workspace, not eight separate frontends. Library is the authoritative user-facing collection of archived work. Generation activity and account/settings are persistent utilities, not more creative sections. No separate Dashboard, Home gallery, Models page, or admin/infrastructure navigation in MVP. RenderLab branding links back to Explore. No dead Video/Audio or pricing tabs.
@@ -46,6 +48,8 @@ App switching and leaving workspace: preserve safe same-session draft when feasi
 
 ### Explore
 
+![Explore — chat content hierarchy](../visuals/studio-chat-d2-explore.svg)
+
 1. Page title and short purpose; primary core tools first: Create (Create Image), Edit (Edit Image, Remove Background), Enhance (Enhance & Upscale).
 2. Specialized Tools: Product Photography, Image Relighting, Ghost Mannequin, Faithful Upscale, ordered as listed. Cards contain name, outcome, input type, eligibility and optional approved example; use neutral placeholders where needed, no fabricated outputs/timings/quality claims. Action opens workspace; not a separate detail page.
 3. Optional P1 recent work preview (few verified items, click through to Library); no separate dashboard or duplicated library management.
@@ -60,6 +64,8 @@ Input content hierarchy: app title and purpose -> required/primary input (prompt
 Media hierarchy: empty guidance -> source preview / mask entry -> actual job state (including preview if available) -> verified result; selected child and child results for batches. Result controls: fit/zoom, transparency, download verified output, view in Library; P1 compare/Recreate/Use In contextual actions only. A preview before archive verification is not a durable download. Do not replace input draft automatically after generation. Generation failure/recovery notice stays with relevant action; preserve last verified result without mistaking it for current pending output.
 
 ### Library and detail
+
+![Library — chat content hierarchy](../visuals/studio-chat-d2-library.svg)
 
 Library grid/list choice and exact card layout D4; default newest first by server-provided time, parent batches as single groups, legacy model-first records honestly labeled. Primary thumbnail, app name or legacy workflow label, time, status/count; metadata secondary. Do not display unverified output objects as finished media. P1 search and filters belong above gallery; app/date filters and search subject to integration audit; no fake favorites.
 
@@ -125,3 +131,5 @@ Open for D3/D4/D7: exact auth and studio hosting; draft persistence/privacy; act
 **Original D2 next step (now completed): D3 — user flows.** [D3 specification](USER-FLOWS.md); D4 wireframes next. Original scope: map sign-in, discovery, app switching, upload/mask/validation, single/batch submission, progress/cancel/recovery, failure/uncertain states, library/detail/download/guarded deletion and P1 recreate/Use In/compare. Specify return paths and explicit new action versus recover. D4 wireframes only after flows, D5 design system, D6 high-fidelity screens, D7 implementation plan. Historical D2 checkpoint: 2 of 7 planning stages (29%, rounded), not implementation progress. [Current D3 checkpoint](USER-FLOWS.md#8-handoff-and-next-stage): 3/7 (43%).
 
 D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, regression suite or UI code. Visual style remains unselected; existing Stitch explorations retained. Documentation checks, Git synchronization and exact next action recorded in handoff.
+
+[Chat-to-repository completeness register](CHAT-ARTIFACT-REGISTER.md) — all D2 requirements and illustrations retained.

@@ -21,7 +21,7 @@
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
-[![Primary creative journey](docs/visuals/studio-user-flows.svg)](docs/studio/USER-FLOWS.md)
+[![Primary creative journey — chat layout](docs/visuals/studio-chat-d3-primary-journey.svg)](docs/studio/USER-FLOWS.md)
 
 [Cancel and recovery decisions](docs/visuals/studio-recovery-flows.svg)
 
@@ -29,7 +29,7 @@
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** D3 user flows complete as proposed baseline at source 7f4946e. [D3 specification](docs/studio/USER-FLOWS.md) maps 21 flows, 13 state groups, all 15 D1 features and 13 D2 surfaces, including discovery, uploads/masks, single/batch, cancellation, same-action recovery, uncertain/lost guards, Library and P1 reuse. Draft separate from immutable action; no automatic replay, no provisional download or forced deletion. 3/7 planning (43%), D4 next. Editable journey/recovery diagrams and D3 roadmap indexed. Documentation validation: 36 Markdown pages, 708 links, 30 SVGs, zero errors. No UI/runtime, deployment, GPU, regression or security changes; owner approval and trusted web/session/progress/recovery integration remain open.
+**Latest turn (2026-12-04):** Owner requested reply/documentation and artifact completeness audit. Initial planning and D1–D3 reviewed against prior replies and D3 screenshots. [Chat artifact register](docs/studio/CHAT-ARTIFACT-REGISTER.md) maps text and 14 visuals (11 new editable reconstructions, three existing roadmaps); canonical engineering diagrams retained. Vertical D3 journey, mask, generation lifecycle, cancellation/recovery and state grid now saved and linked. Original renderer icons/typography approximated; exact external reference thumbnails and Stitch exports not available locally. Added mandatory completion gate in docs/DOCUMENTATION.md and AGENTS.md. Validation: 37 Markdown pages, 762 links, 41 SVGs, zero errors. No scope/implementation/runtime change; D4 remains next, 3/7 planning complete (43%).
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 

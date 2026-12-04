@@ -158,3 +158,19 @@ Editable proposed page hierarchy and 2/7 planning checkpoint. D1 roadmap remains
 [![Planning roadmap D3](studio-planning-roadmap-d3.svg)](../studio/USER-FLOWS.md#8-handoff-and-next-stage)
 
 Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 diagrams are historical snapshots. No implemented UI.
+
+## Studio chat artifact fidelity register
+
+[Full register and traceability](../studio/CHAT-ARTIFACT-REGISTER.md). Editable chat-layout reconstructions; canonical engineering diagrams retained. Original renderer source not available; icons and typography approximated.
+
+- [Initial conceptual workspace](studio-chat-initial-workspace.svg)
+- [D1 app cards](studio-chat-d1-app-cards.svg)
+- [D1 release checklist](studio-chat-d1-acceptance-checklist.svg)
+- [D2 application structure](studio-chat-d2-application-structure.svg)
+- [D2 Explore hierarchy](studio-chat-d2-explore.svg)
+- [D2 Library hierarchy](studio-chat-d2-library.svg)
+- [D3 primary journey](studio-chat-d3-primary-journey.svg)
+- [D3 mask editing](studio-chat-d3-mask-editing.svg)
+- [D3 generation lifecycle](studio-chat-d3-generation-lifecycle.svg)
+- [D3 cancellation and recovery](studio-chat-d3-cancel-recovery.svg)
+- [D3 interaction states](studio-chat-d3-interaction-states.svg)

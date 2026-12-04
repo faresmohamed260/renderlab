@@ -154,3 +154,7 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 [![Planning roadmap D3](visuals/studio-planning-roadmap-d3.svg)](studio/USER-FLOWS.md#8-handoff-and-next-stage)
 
 21 proposed user flows and 13 state groups cover all 15 D1 feature priorities and 13 D2 surfaces. D4 wireframes next; no implementation or final visual direction.
+
+### Studio chat artifact completeness audit
+
+[Chat-to-repository register](studio/CHAT-ARTIFACT-REGISTER.md): initial planning and D1–D3 text/visual coverage; 14 indexed editable visuals (11 new reconstructions, three retained roadmaps). Canonical specs remain unchanged in scope. D4 still next.
