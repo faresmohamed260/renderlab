@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A1–A6 complete; await owner direction on [ranked post-A6 gaps](architecture/FREEFIELD-COMPARISON.md). Playground remains temporary developer tooling.
+> **Next:** D2 information architecture, planning/design only. [D1 MVP product definition](studio/MVP-PRODUCT-DEFINITION.md). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -43,7 +43,8 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Final product UI and product authentication | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
+| Permanent studio MVP planning/design | 🔵 D1 documented; D2 next | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
+| Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
 
@@ -129,3 +130,7 @@ Zero open GitHub alerts after patches and fresh CodeQL analysis. [Evidence and e
 [![Template app system](visuals/template-app-system.svg)](architecture/A6-TEMPLATES.md)
 
 Eight apps, seven unchanged workflows, 187 offline tests and four real template runs qualified. Fresh CI and CodeQL passed; zero open alerts.
+
+### Studio MVP planning — D1
+
+[Product definition and release gates](studio/MVP-PRODUCT-DEFINITION.md). Existing eight apps, image-first experience, proposed release priorities and boundaries. No visual design approved or implementation started. Feature/model expansion deferred.

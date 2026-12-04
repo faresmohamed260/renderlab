@@ -5,6 +5,7 @@
 
 | Area | Status |
 |---|---|
+| Studio D1 product definition | 🔵 Documented proposed baseline; D2 next |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187; GitHub run 47277177348 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -16,11 +17,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** await owner decision on post-A6 gaps. Recommended: fresh CPU ComfyUI CI and generated consistency, then multimodal media contract and owner-selected video/audio model qualification; reviewed lab example publication and catalog enrichment follow. Permanent studio later. [Ranked comparison](docs/architecture/FREEFIELD-COMPARISON.md). Preserve guarded lost actions.
+**Exact next action:** D2 — information architecture, on owner instruction. Use the [D1 MVP product definition](docs/studio/MVP-PRODUCT-DEFINITION.md) as proposed planning baseline; finalize page inventory, navigation and feature placement. Planning/design only; no permanent studio implementation or feature/model expansion yet. Preserve guarded lost actions.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04, no-change checkpoint):** read-only Google Stitch query for the owner. `list_projects` returned zero owned and zero shared projects; `list_design_systems` returned an invalid-argument error with no arguments. No RenderLab code, runtime, Modal or GPU changes; next action unchanged.
+**Latest turn (2026-12-04):** D1 product definition documented. Owner requested UI MVP planning/design before expansion; proposed image-first desktop web, four essential base apps and four template candidates, P0/P1 priorities, owner-first access and release gates. No runtime or UI changes, no new GPU/CI tests. [Product definition](docs/studio/MVP-PRODUCT-DEFINITION.md). Prior Stitch concepts preserved; visual direction unselected.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -30,7 +31,7 @@
 | B — Gallery First | Dark, Geist and Inter, warm-white accent, masonry gallery | `097693ca801b45d2b05f15ef5b3bc523` |
 | C — Workbench | Light, Newsreader, Inter and JetBrains Mono, green accent, batch timeline and inspector | `ac44fa72b5dc4a08ba298c6394b08c1d` |
 
-Stitch sample content (names, batch titles, "Studio v2.4" model label, timings) is illustrative, not real RenderLab data. Screenshots and HTML were not downloaded or saved under `docs/visuals/`; they stay in Stitch pending owner review. Next action: owner picks or merges concepts; no implementation until then.
+Stitch sample content (names, batch titles, "Studio v2.4" model label, timings) is illustrative, not real RenderLab data. Screenshots and HTML were not downloaded or saved under `docs/visuals/`; they stay in Stitch pending owner review. Visual concept selection deferred to later design stage; no implementation authorized.
 
 **Previous turn:** post-A6 Freefield audit at RenderLab a681ee4 and upstream b9540bc (unchanged). Eight creative apps validated, seven workflows, three model families; A1–A6 closed. Remaining gaps ranked in [current comparison](docs/architecture/FREEFIELD-COMPARISON.md). Two deployed Modal apps, zero tasks/containers/ephemeral apps. Last A6 evidence 187/187 tests, CI/CodeQL passed and zero open alerts; no new full regression, security rescan, GPU or runtime changes during this audit.
 
@@ -51,7 +52,7 @@ Non-commercial personal research and technical portfolio for potential employers
 
 Explicitly removed from scope (2026-12-03): alternative hosting (RunPod/Vast.ai), local GPU inference, custom quantization, usage limits, billing and subscriptions. Retain video/audio integration, additional image models as agreed, final frontend and product authentication/access control. Existing service authentication and ownership safeguards remain mandatory.
 
-Roadmap: internal playground, then model expansion, then polished product development. Owner requested planning before implementation and explicitly added Astryx. P1–P6 complete within image scope; follow-up cleanup and bounded qualification documented in the latest section. Local loopback playground is implemented; no final product visual design approved. Later historical phase notes are retained as evidence, not current next actions.
+Roadmap superseded on 2026-12-04: internal playground complete; plan/design image MVP before further model/feature expansion. [D1 product definition](docs/studio/MVP-PRODUCT-DEFINITION.md). Owner requested planning before implementation and explicitly added Astryx. P1–P6 complete within image scope; follow-up cleanup and bounded qualification documented in the latest section. Local loopback playground is implemented; no final product visual design approved. Later historical phase notes are retained as evidence, not current next actions.
 
 ## Current state
 
