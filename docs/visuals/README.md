@@ -140,3 +140,11 @@ Latest source comparison. Earlier comparison visual and app-abstraction proposal
 [![Studio planning roadmap](studio-planning-roadmap.svg)](../studio/MVP-PRODUCT-DEFINITION.md#6-planning-and-design-progress)
 
 Editable reconstruction of the chat roadmap: 1/7 (14%), planning only. Historical D1 snapshot; not release progress.
+
+## Studio information architecture — D2 checkpoint
+
+[![Studio information architecture](studio-information-architecture.svg)](../studio/INFORMATION-ARCHITECTURE.md)
+
+[![Studio planning roadmap D2](studio-planning-roadmap-d2.svg)](../studio/INFORMATION-ARCHITECTURE.md#8-planning-dependencies-and-handoff)
+
+Editable proposed page hierarchy and 2/7 planning checkpoint. D1 roadmap remains a historical snapshot. No final visual design.

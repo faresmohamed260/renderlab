@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Studio D1 product definition | 🔵 Documented proposed baseline; D2 next |
+| Studio D1–D2 planning | 🔵 Product definition and information architecture documented; D3 next |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187; GitHub run 47277177348 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -17,11 +17,15 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** D2 — information architecture, on owner instruction. Use the [D1 MVP product definition](docs/studio/MVP-PRODUCT-DEFINITION.md) as proposed planning baseline; finalize page inventory, navigation and feature placement. Planning/design only; no permanent studio implementation or feature/model expansion yet. Preserve guarded lost actions.
+**Exact next action:** D3 — user flows, on owner instruction. Use [D1 product definition](docs/studio/MVP-PRODUCT-DEFINITION.md) and [D2 information architecture](docs/studio/INFORMATION-ARCHITECTURE.md). Map the sign-in, discovery, app switch, input/mask, single/batch, cancel/recovery and private library flows and states. Planning/design only; no implementation or expansion. Preserve guarded lost actions.
 
-[![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
+[![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
-**Latest turn (2026-12-04):** D1 completeness audit against the owner-quoted chat summary. Vision, eight apps, all 15 feature priorities, six explicit exclusions, seven future acceptance criteria, seven design stages and original closeout evidence now explicitly recorded in [MVP product definition](docs/studio/MVP-PRODUCT-DEFINITION.md). Saved an editable reconstruction of the [D1 planning roadmap](docs/visuals/studio-planning-roadmap.svg), 1/7 (14%). Documentation validation: 652 local links, 25 SVGs, zero errors. No changed product decisions or owner approvals, no code/runtime/GPU changes; D2 remains next.
+[![Studio planning roadmap D2](docs/visuals/studio-planning-roadmap-d2.svg)](docs/studio/INFORMATION-ARCHITECTURE.md#8-planning-dependencies-and-handoff)
+
+[Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
+
+**Latest turn (2026-12-04):** D2 information architecture completed as proposed baseline; 2/7 planning stages (29%). Three primary destinations Explore, Studio, Library; global Activity and account/settings utilities. 13 screen/surface entries, eight catalog-driven app layouts, all 15 D1 feature placements, navigation/content hierarchy, responsive priorities, release/privacy and recovery constraints recorded in [D2 specification](docs/studio/INFORMATION-ARCHITECTURE.md). Local catalog revision aa4d39b7f07c3a4cbf0ed8605946c49ea186b7d029c3512cdafd87b461781f5e verified; no GPU/runtime, test suite, CI or UI changes. Proposed logical routes and desktop rail are not approved styling or implementation. Editable sitemap and D2 roadmap indexed; documentation validation 35 Markdown pages, 675 links, 27 SVGs, zero errors. D3 next.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 

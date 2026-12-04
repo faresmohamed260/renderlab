@@ -142,7 +142,7 @@ Success means completion of the core journey, understandable status and repeatab
 
 [![Studio planning roadmap: one of seven stages, 14 percent](../visuals/studio-planning-roadmap.svg)](../visuals/studio-planning-roadmap.svg)
 
-1 of 7 stages complete (14%, rounded); planning progress only, not MVP implementation progress.
+Historical D1 checkpoint: 1 of 7 stages complete (14%, rounded); planning progress only, not MVP implementation progress. [Current D2 checkpoint](INFORMATION-ARCHITECTURE.md#8-planning-dependencies-and-handoff) records 2/7 (29%).
 
 | Stage | Status |
 |---|---|
@@ -166,6 +166,6 @@ Proposed D1 decisions: image-first desktop web, owner-first release/P0 auth, fou
 
 Open decisions: owner-only versus invited showcase; session/auth mechanism and studio hosting (not inference provider); template visibility after quality review; final visual direction and component system; P1 cut line and responsive scope. No new account or secret created.
 
-**Next D2 — information architecture:** map pages/navigation, feature placement, shared app-driven workspace, desktop/smaller-screen hierarchy, library detail, account/settings and job status; resolve placement of advanced controls and app switching. D3 user flows, D4 wireframes, D5 design system, D6 high-fidelity screens, D7 implementation plan follow under owner direction. No visual implementation before approval.
+**Original D1 next step (now completed): D2 — information architecture.** [D2 specification](INFORMATION-ARCHITECTURE.md); D3 user flows next. Original scope: map pages/navigation, feature placement, shared app-driven workspace, desktop/smaller-screen hierarchy, library detail, account/settings and job status; resolve placement of advanced controls and app switching. D3 user flows, D4 wireframes, D5 design system, D6 high-fidelity screens, D7 implementation plan follow under owner direction. No visual implementation before approval.
 
 No new regression runs, GPU inference, runtime deployment or UI files in D1. Documentation validation and Git synchronization recorded in handoff.
