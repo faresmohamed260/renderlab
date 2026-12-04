@@ -190,12 +190,10 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 
 [Approved D5 planning roadmap](studio-planning-roadmap-d5-approved.svg).
 
-## D6 Stitch candidates (review pending)
+## D6 Stitch designs (in progress)
 
-[![Current Explore](studio-stitch/explore-r3.png)](studio-stitch/README.md)
+[![Approved R4 Explore](studio-stitch/explore-r4.png)](../studio/CURRENT-STATUS.md)
 
-[All rounds and current exports](studio-stitch/README.md).
+[Approved R4 anchor records](studio-stitch/README.md#r4-owner-approval--2026-12-04) · [All historical rounds and exports](studio-stitch/README.md).
 
-[![R4 Explore](studio-stitch/explore-r4.png)](studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction) — current visible Stitch nodes, brand-only correction.
-
-[![New Create Image workspace](studio-stitch/remaining-core/create-image-refined.png)](studio-stitch/remaining-core/README.md) — remaining core app candidates in Stitch, review pending.
+[![New Create Image workspace](studio-stitch/remaining-core/create-image-refined.png)](studio-stitch/remaining-core/README.md) — three core workspace candidates, owner review pending. Six visible screens; three approved. [Current design status](../studio/CURRENT-STATUS.md).

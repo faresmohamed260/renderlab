@@ -54,7 +54,7 @@ Before each future design-stage completion: reconcile the visible response with 
 
 ## D5 design-system closeout
 
-[D5 specification](DESIGN-SYSTEM.md) records Quiet Precision direction, typography, 4px spacing, light/dark semantic tokens, 25 component contracts, 13 state groups, motion and responsive/accessibility rules. [Token JSON](design-system/tokens.json) · [Contrast validator](design-system/validate_tokens.py) · [76/76 pair evidence](design-system/contrast-results.json) · [Seven original editable boards and source](../visuals/studio-design-system/README.md) · [D5 roadmap (5/7, 71%)](../visuals/studio-planning-roadmap-d5.svg). All seven boards rendered and reviewed; representative specimens, not interactive components or final screens. Optional refinement did not land after WANDA shell timeouts. Historical artifacts retained. D6 next; no final owner approval or implementation.
+[Historical D5 specification](https://github.com/faresmohamed260/renderlab/blob/690851fe1065be6109ef5352984fcfa38a158ba9/docs/studio/DESIGN-SYSTEM.md) recorded Quiet Precision direction, typography, 4px spacing, light/dark semantic tokens, 25 component contracts, 13 state groups, motion and responsive/accessibility rules. [Token JSON](design-system/tokens.json) · [Contrast validator](design-system/validate_tokens.py) · [76/76 pair evidence](design-system/contrast-results.json) · [Seven original editable boards and source](../visuals/studio-design-system/README.md) · [D5 roadmap (5/7, 71%)](../visuals/studio-planning-roadmap-d5.svg). All seven boards rendered and reviewed; representative specimens, not interactive components or final screens. Optional refinement did not land after WANDA shell timeouts. Historical artifacts retained. D6 next; no final owner approval or implementation.
 
 ### D5 recovered closeout
 
@@ -64,7 +64,7 @@ The initial seven-board checkpoint above is historical. [DS08 supporting compone
 
 Quiet Precision explicitly rejected; previous D5 register entries and counts are historical at [690851f](https://github.com/faresmohamed260/renderlab/tree/690851fe1065be6109ef5352984fcfa38a158ba9). [Revised specification](DESIGN-SYSTEM.md), [research and source decisions](D5-VISUAL-RESEARCH.md), [tokens](design-system/tokens.json), [84/84 contrast evidence](design-system/contrast-results.json), [12 actual editable boards and sources](../visuals/studio-design-system/README.md), [source photo provenance](../visuals/studio-design-system/ASSETS.md), [revised roadmap](../visuals/studio-planning-roadmap-d5-r2.svg). Four new context specimens, eight regenerated reference boards; public screenshot previews are linked in research, not reproduced. Final response links actual artifacts. No D6 or UI implementation; review required.
 
-## D5 revision 3 — Interference (current)
+## D5 revision 3 — Interference (approved foundation)
 
 Both prior D5 designs rejected. [Specification](DESIGN-SYSTEM.md), [research](D5-VISUAL-RESEARCH.md), [dark-only tokens](design-system/tokens.json), [42 passing contrast pairs](design-system/contrast-results.json), [three original editable SVGs, generator and four owner artwork files with hashes](../visuals/studio-interference/README.md), [motion lab source](../visuals/studio-interference/motion-lab.html). Original logo preserved. Static raster review and numeric spring check; browser interaction not verified. Earlier entries historical, actual final reply links these artifacts. No D6, implementation or deployment.
 
@@ -85,3 +85,5 @@ Owner: “D5 is approved”. [Interference v0.3](DESIGN-SYSTEM.md) is now the ap
 ## R4 anchor approval
 
 [Owner approval and exact visible R4 screen records](../visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04). All three existing layouts and corrected brand approved. Remaining core workspace requests in [new candidate library](../visuals/studio-stitch/remaining-core/README.md). No production changes.
+
+[Current design status](CURRENT-STATUS.md) is authoritative; all earlier figures and approvals apply to their recorded checkpoints.

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** D6 high-fidelity designs using the owner-approved [Interference D5](studio/DESIGN-SYSTEM.md), on instruction. No implementation.
+> **Current:** [Studio planning status](studio/CURRENT-STATUS.md) — D6 in progress; three approved R4 anchors and three core candidates. Next: review core workspaces, then specialized tools. No production frontend.
 
 ## At a glance
 
@@ -43,7 +43,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Permanent studio MVP planning/design | 🔵 D1–D4 drafted; D5 approved (5/7 complete), D6 next | [Design system](studio/DESIGN-SYSTEM.md) · [Visual specimens](visuals/studio-interference/README.md) |
+| Permanent studio MVP planning/design | 🔵 D1–D5 complete (5/7); D6 in progress, 3 approved + 3 review | [Current design status](studio/CURRENT-STATUS.md) · [Approved design system](studio/DESIGN-SYSTEM.md) |
 | Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
@@ -174,22 +174,16 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 
 [![Interference Studio](visuals/studio-interference/studio.svg)](studio/DESIGN-SYSTEM.md)
 
-Existing owner-provided brand, true black only, cyan-led controls, selective optical surfaces and actual spring presets. [Research](studio/D5-VISUAL-RESEARCH.md) · [Three editable specimens and assets](visuals/studio-interference/README.md) · [Motion lab](visuals/studio-interference/motion-lab.html) · [42 contrast checks](studio/design-system/contrast-results.json). Both prior designs rejected. Owner approved D5 on 2026-12-04; D6 next on instruction.
+Existing owner-provided brand, true black only, cyan-led controls, selective optical surfaces and actual spring presets. [Research](studio/D5-VISUAL-RESEARCH.md) · [Three editable specimens and assets](visuals/studio-interference/README.md) · [Motion lab](visuals/studio-interference/motion-lab.html) · [42 contrast checks](studio/design-system/contrast-results.json). Both prior designs rejected. Owner approved D5 on 2026-12-04; D6 subsequently started.
 
 [Approved D5 roadmap](visuals/studio-planning-roadmap-d5-approved.svg).
 
 ### D6 high-fidelity designs — Stitch in progress
 
-[![Current Stitch Explore](visuals/studio-stitch/explore-r3.png)](visuals/studio-stitch/README.md)
+[![Approved R4 Explore](visuals/studio-stitch/explore-r4.png)](studio/CURRENT-STATUS.md)
 
-[Workflow](studio/STITCH-WORKFLOW.md) · [Competitor comparison gate](studio/D6-COMPETITOR-REVIEW.md) · [Three current anchor candidates](visuals/studio-stitch/README.md). Owner review pending; other D6 surfaces and interactive prototype pending.
-
-[![Current R4 Explore](visuals/studio-stitch/explore-r4.png)](visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction)
-
-R4 corrects branding only on exact visible Stitch nodes. Layout accepted; branding review pending. Earlier R3 checkpoint historical.
-
-**R4 anchor approval:** owner approved Explore, Studio and Library on 2026-12-04. [Remaining core workspace design batch](visuals/studio-stitch/remaining-core/README.md). D6 continues; D7 pending.
+[Approved design status](studio/CURRENT-STATUS.md) · [Workflow](studio/STITCH-WORKFLOW.md) · [Competitor review](studio/D6-COMPETITOR-REVIEW.md) · [Actual anchor exports](visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04). Owner approved Explore, Edit Image/Studio and Library on 2026-12-04. R1–R3 are historical.
 
 [![Core app workspace batch](visuals/studio-stitch/remaining-core/create-image-refined.png)](visuals/studio-stitch/remaining-core/README.md)
 
-Six visible Stitch screens: three approved anchors plus three new core candidates. Next four specialized forms after review.
+Six visible Stitch screens: three approved anchors plus three new core candidates. Next four specialized forms after review. Supporting surfaces, advanced/state/responsive designs and prototype pending; D7 pending. No production implementation.

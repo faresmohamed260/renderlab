@@ -4,6 +4,8 @@
 
 **Status:** D3 complete as a proposed planning baseline, 2026-12-04. D1 scope and D2 destinations unchanged. This specifies user intent, decisions, UI states, transitions and return paths, not approved wireframes, working screens or implemented endpoints. Source baseline 7f4946e. No UI implementation, deployment or GPU calls.
 
+**Current:** [D1–D6 status](CURRENT-STATUS.md) — D5 approved, D6 in progress, R4 anchors approved; three new core drafts await review. Earlier stage-specific decisions and metrics below are historical unless explicitly current.
+
 ![Primary creative journey — vertical chat layout](../visuals/studio-chat-d3-primary-journey.svg)
 
 [Compact engineering journey](../visuals/studio-user-flows.svg). The proposed Activity flow lets the user leave Studio and return to the same job without restarting it; trusted adapter qualification remains required.
@@ -157,15 +159,13 @@ Decisions made in D3: explicit confirmation for cancel/delete, no auto-submit fr
 
 Outstanding implementation dependencies: authenticated web/session adapter and hosting; durable action journal and owner-scoped discovery across reload; read/progress/cancel path during serialized CPU history execution; safe upload/readback and verification, session-scoped draft restoration/privacy; template release and batch qualification; exact original template reconstruction, search scope and persistent preferences. Actual physical provider outage is not qualified. No implementation authorized.
 
-**Next D4 — Wireframes:** map the N0–N12 surfaces and the above state matrix into low-fidelity desktop/smaller-screen layouts, especially Explore, shared Studio, mask editor, Activity, Library run/batch detail and sign-in/settings. Use existing Stitch concepts only as optional references; no selected visual styling yet. D5 design system, D6 high-fidelity designs, D7 frontend implementation plan follow under owner direction.
+**Historical D3 next step — D4 wireframes (completed):** map the N0–N12 surfaces and the above state matrix into low-fidelity desktop/smaller-screen layouts, especially Explore, shared Studio, mask editor, Activity, Library run/batch detail and sign-in/settings. Use only the new owner-approved Interference Stitch anchors (older concepts deleted) only as optional references; no selected visual styling yet. D5 design system, D6 high-fidelity designs, D7 frontend implementation plan follow under owner direction.
 
 This was a source/contract and documentation planning pass, not a new regression, security, GPU, deployment or UX qualification. Documentation validation and Git synchronization recorded in living handoff.
 
 [Chat-to-repository completeness register](CHAT-ARTIFACT-REGISTER.md) — all D3 requirements and illustrations retained, including screenshot-referenced artifacts.
 
-**Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).
 
 
-**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) approved by owner on 2026-12-04; 5/7 complete (71%); D6 high-fidelity designs next on instruction. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
 
 **Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.

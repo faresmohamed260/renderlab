@@ -5,7 +5,7 @@
 
 [Dashboard](../docs/README.md) · [Handoff](../HANDOFF.md) · [Visual library](../docs/visuals/README.md)
 
-**🟢 Current: managed image inference on Modal.** Private R2, durable CPU history, and the loopback playground are implemented. Generic batching is planned; no new execution engine. Older commissioning notes below are historical.
+**🟢 Current: managed image inference on Modal.** Private R2, durable CPU history, and the loopback playground are implemented. Generic batching is implemented in the existing CPU history service; A1–A6 creative app execution and template routes are qualified within representative scope. [Batch implementation](../docs/architecture/BATCH-IMPLEMENTATION.md) · [App abstraction](../docs/architecture/APP-ABSTRACTION.md). No new execution engine. Older commissioning notes below are historical.
 
 **Sections:** [Submission contract](#submission-contract) · [FIBO 2.0 integration](#fibo-20-integration) · [Shared workflow registry](#shared-workflow-registry) · [Operational adaptations](#operational-adaptations) · [Consolidated interface](#consolidated-interface) · [Managed media lifecycle](#managed-media-lifecycle) · [Durable pack tracking](#durable-pack-tracking) · [Reliability qualification commands](#reliability-qualification-commands) · [Durable output recovery and quarantine](#durable-output-recovery-and-quarantine) · [Section 2 operator qualification](#section-2-operator-qualification)
 

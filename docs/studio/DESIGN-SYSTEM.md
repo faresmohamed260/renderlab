@@ -2,17 +2,19 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [D1](MVP-PRODUCT-DEFINITION.md) · [D2](INFORMATION-ARCHITECTURE.md) · [D3](USER-FLOWS.md) · [D4](WIREFRAMES.md)
 
-**Status:** D5 revision 3 — Interference, 2026-12-04. Owner rejected Quiet Precision and Filmstock. Existing Interference logo is the identity. Owner requirements: true black, dark only, Apple-inspired hierarchy/materials, actual spring physics, Sileo-like morphing, strong accent usage inspired by Higgsfield/OpenArt. Owner explicitly approved D5 on 2026-12-04; cyan primary accent and v0.3 visual tokens are the approved design baseline. No studio implementation, D6, deployment, or inference changes.
+**Status:** D5 revision 3 — Interference, 2026-12-04. Owner rejected Quiet Precision and Filmstock. Existing Interference logo is the identity. Owner requirements: true black, dark only, Apple-inspired hierarchy/materials, actual spring physics, Sileo-like morphing, strong accent usage inspired by Higgsfield/OpenArt. Owner explicitly approved D5 on 2026-12-04; cyan primary accent and v0.3 visual tokens are the approved design baseline. D6 is in progress; no production studio implementation or deployment. See [current design status](CURRENT-STATUS.md).
 
 ## 1. Visual direction — Interference
 
-![Explore composition](../visuals/studio-interference/explore.svg)
+![Owner-approved Explore R4](../visuals/studio-stitch/explore-r4.png)
 
-![Studio composition](../visuals/studio-interference/studio.svg)
+![Owner-approved Edit Image R4](../visuals/studio-stitch/studio-r4.png)
+
+![Owner-approved Library R4](../visuals/studio-stitch/library-r4.png)
 
 [Research](D5-VISUAL-RESEARCH.md) · [Asset and visual library](../visuals/studio-interference/README.md) · [Motion lab](../visuals/studio-interference/motion-lab.html)
 
-Use the supplied mark, icon and interference background unchanged as brand sources. Background confined to Explore, not every screen. True black page and media canvas; ink shell and raised graphite controls. Clear sans typography, compact two-column core tools like the supplied OpenArt screenshot, media emphasis like Higgsfield. No sales banners, credits, video/audio or fictional features. One cyan primary action; violet/purple for identity and selective spectral highlights. No blanket glow or gradients. Neutral stage preserves image pixels. Prior public-domain photos are reference samples, not app results; logo tile is a brand asset sample, not inferred removal output. D6 requires reviewed examples or placeholders.
+Use the supplied mark, icon and interference background unchanged as brand sources. Background confined to Explore, not every screen. True black page and media canvas; ink shell and raised graphite controls. Clear sans typography, compact two-column core tools like the supplied OpenArt screenshot, media emphasis like Higgsfield. No sales banners, credits, video/audio or fictional features. One cyan primary action; visible purple/violet selective identity accents. The approved R4 navigation uses a restrained violet/purple-to-ink gradient, purple inset highlight, and cyan label; Studio selection uses spectral material. Library success is green, partial is amber. Original supplied background must be visible in Explore hero, not substituted by a generic gradient. No blanket glow or gradients. Neutral stage preserves image pixels. Prior public-domain photos are reference samples, not app results; logo tile is a brand asset sample, not inferred removal output. D6 requires reviewed examples or placeholders.
 
 Owner brand palette: Purple #A855F7, Violet #7C3AED, Cyan #22D3EE, Ink #080B10, True Black #000000. No orange, editorial serif, paper, light/system theme, theme toggle or replacement logo. Honor reduced motion/transparency and contrast accessibility; optional settings persistence is separate.
 
@@ -153,6 +155,8 @@ Use actual F=-kx-cv springs, preserve velocity on interruption, no duration-only
 
 Review all D4 screens/D3 states at 1440/1280/1024/768/390/320, zoom/reflow, keyboard, focus, readable text over media, optical fallback, interruption, motion/transparency, actual library compatibility and no false execution success. Keep all 25 component contracts, eight apps, 13 state groups and private archive/action safety. D1–D4 theme requirements superseded by dark-only. Three editable SVG boards and motion lab saved; static raster review done, browser interaction not certified. Previous systems historical at [Quiet Precision](https://github.com/faresmohamed260/renderlab/tree/690851fe1065be6109ef5352984fcfa38a158ba9) and [Filmstock](https://github.com/faresmohamed260/renderlab/tree/8890913).
 
-**Next:** D6 high-fidelity designs, on owner instruction. 5/7 planning stages complete (71%), not implementation progress.
+**Next:** review the [three remaining core workspace candidates](../visuals/studio-stitch/remaining-core/README.md), then specialized and supporting surfaces. [Current D6 status](CURRENT-STATUS.md). 5/7 planning stages complete (71%), not implementation progress.
 
 **Owner approval:** 2026-12-04 — “D5 is approved”. Interference v0.3 is locked for D6; changes to brand, palette, dark-only policy or motion/material direction require owner review. Approval covers the design baseline, not implementation or accessibility certification. Motion/Sileo integration and browser-level testing remain open for later stages.
+
+**D6 application approved:** owner accepted the R4 layouts and corrected brand balance/background on 2026-12-04. [Exact approved screen records](../visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04). Freeze them; historical D5 specimen SVGs remain in the asset library.

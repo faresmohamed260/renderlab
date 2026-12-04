@@ -5,7 +5,7 @@
 
 [Dashboard](../docs/README.md) · [Handoff](../HANDOFF.md) · [Visual library](../docs/visuals/README.md)
 
-**🟢 Current: six image workflows; both FIBO variants have representative 5/5 graph coverage.** Managed archive is live; generic batching is planned. [Batch audit](../docs/architecture/BATCH.md). Earlier staged-state notes are retained as historical evidence.
+**🟢 Current: seven image workflows across three model families; both FIBO variants have representative 5/5 graph coverage.** Managed archive and generic batching are implemented. [Batch implementation](../docs/architecture/BATCH-IMPLEMENTATION.md) · [Creative app catalog](../apps/creative/README.md). Earlier staged-state notes are retained as historical evidence.
 
 **Sections:** [Add a workflow](#add-a-workflow) · [Server-side integration](#server-side-integration) · [Operational tooling](#operational-tooling) · [Model ownership convention](#model-ownership-convention) · [Durable media storage (staged, not enabled)](#durable-media-storage-staged-not-enabled) · [Durable native CPU history](#durable-native-cpu-history) · [Operator diagnostics and CPU schema gate](#operator-diagnostics-and-cpu-schema-gate) · [Measured GPU map, variants and lab](#measured-gpu-map-variants-and-lab) · [BiRefNet background removal](#birefnet-background-removal)
 
@@ -16,7 +16,7 @@ This is a selective adoption of Freefield at `b9540bc7e65c17efa1d3a0a68fc931fd54
 
 1. Add `apps/<id>/app.json` using the upstream schema and a native `workflow.api.json` graph. Declare every dependency, controls, input bindings, output nodes and qualification status.
 2. Pin model repository revisions in `model-revisions.json`. Run `python build-packs.py` (Freefield's catalog deduplication, with revision locks appended). `python stage-pack.py <pack>` plans downloads; `--execute` explicitly stages the pack through the existing Modal CPU function. Check model licenses and custom node requirements before staging. Custom-node dependencies declared in the generated packs are installed at their pinned commits during the next explicit Modal deployment. Review every dependency before deploying.
-3. Run `npm ci` and `npm test`; qualify actual GPU output before marking a draft ready. Three- and four-reference FIBO manifests remain draft until independently exercised on GPU.
+3. Run `npm ci` and `npm test`; qualify actual GPU output before marking a draft ready. Three- and four-reference FIBO manifests have since been qualified; see [A5](../docs/architecture/A5-QUALIFICATION.md).
 
 ## Server-side integration
 
@@ -41,6 +41,8 @@ Each model has models/<id>/model.json, declaring its model ID, pack, and workflo
 Canonical GPU management routes: /models/prepare, /models/status, /models/inventory. Upstream attribution and license remain intact. No new always-on services. The CPU image shares processor dependencies and secrets; isolate a future untrusted processor rather than installing arbitrary code.
 
 ## Durable media storage (staged, not enabled)
+
+**Historical commissioning section:** private R2 archive is now implemented and verified; see [managed history](../model-infra/README.md) and [A5 qualification](../docs/architecture/A5-QUALIFICATION.md). Do not treat the staged-state text below as current.
 
 `server/history.ts` is adapted from Freefield's history lifecycle at the pinned revision above. It retains metadata, job polling, progress, restart recovery and output selection. `server/media-storage.ts` is the R2 adapter, using the standard S3 SDK and the original RenderLab configuration names. The owner must come from a trusted authenticated application server. Each run's media uses `v1/history/<run-id>/` in a private bucket. Only metadata is stored locally in this history implementation; the directory must be durable when deployed.
 

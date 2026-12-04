@@ -12,7 +12,7 @@ Freefield's pinned [Create Image](https://github.com/neuregex/freefield/blob/b95
 
 RenderLab already has seven executable manifests under workflow-registry/apps, three model families, model-owned form modes and preparation, and the shared managed runner. The current playground projects the model/mode catalog. Keep that developer capability; do not turn it into the final studio.
 
-## Proposed ownership
+## Ownership (implemented through A1–A6)
 
 | Layer | Responsibility |
 |---|---|
@@ -21,7 +21,7 @@ RenderLab already has seven executable manifests under workflow-registry/apps, t
 | Workflow | Existing executable graph, native inputs, bindings, outputs and dependencies |
 | Shared infrastructure | Trusted validation, execution, durable batch, claims, ownership, recovery, R2 and history |
 
-Proposed permanent app definitions under apps/creative/<id>/ (manifest and form/presets as needed); keep apps/playground as an explicitly temporary dev client and keep workflow-registry/apps as existing execution manifests. Do not move or rename qualified workflow IDs just for aesthetics. Exact location/schema subject to owner review. No duplicate graph, pack or model weights. Later a product frontend can consume the same app catalog. An app is a declarative tool, not a new deployable service.
+Permanent app definitions are under apps/creative/<id>/ (manifest and form/presets as needed); keep apps/playground as an explicitly temporary dev client and keep workflow-registry/apps as existing execution manifests. Do not move or rename qualified workflow IDs just for aesthetics. Current manifest and template schemas are in [apps/creative](../../apps/creative/README.md). No duplicate graph, pack or model weights. Later a product frontend can consume the same app catalog. An app is a declarative tool, not a new deployable service.
 
 | App ID (proposed) | Existing execution |
 |---|---|
@@ -62,7 +62,7 @@ No new runtime/deployment/database, no product UI redesign, no paid GPU tests or
 | Expanded CI gate | 🟢 Implemented; local and full GitHub CI passed |
 | A1 contract/schema and read-only catalog | 🟢 Implemented and locally tested |
 | A2 app registrations | 🔵 Next; zero production app manifests |
-| A3–A6 routing, submission/history, qualification and templates | 🔵 Pending |
+| A3–A6 routing, submission/history, qualification and templates | 🟢 Complete within documented qualification scope |
 
 ### Canonical contract v1
 

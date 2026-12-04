@@ -4,6 +4,8 @@
 
 **Status:** Product definition complete as a proposed planning baseline, 2026-12-04. Owner authorized planning/design of the image MVP before further feature or model expansion. Detailed product choices are proposed, not approved visual designs or implementation instructions. No code, prototypes, deployments or inference changes in D1.
 
+**Current:** [D1–D6 status](CURRENT-STATUS.md) — D5 approved, D6 in progress, R4 anchors approved; three new core drafts await review. Earlier stage-specific decisions and metrics below are historical unless explicitly current.
+
 ## 1. Product vision — purpose and audience
 
 RenderLab is a non-commercial personal research and technical portfolio project: a unified creative image workspace that exposes existing managed inference as useful tools, not a model testing console. A user discovers a capability, supplies an image or instruction, generates a result and returns to previous work without understanding ComfyUI, GPU allocation, graph IDs or storage. A potential employer should be able to understand the product and engineering through a coherent demonstration.
@@ -146,16 +148,16 @@ Success means completion of the core journey, understandable status and repeatab
 
 [![Studio planning roadmap: one of seven stages, 14 percent](../visuals/studio-planning-roadmap.svg)](../visuals/studio-planning-roadmap.svg)
 
-Historical D1 checkpoint: 1 of 7 stages complete (14%, rounded); planning progress only, not MVP implementation progress. [D2 checkpoint](INFORMATION-ARCHITECTURE.md#8-planning-dependencies-and-handoff) records 2/7 (29%); [current D3 checkpoint](USER-FLOWS.md#8-handoff-and-next-stage) records 3/7 (43%).
+Historical D1 checkpoint (roadmap image only): 1 of 7 stages complete (14%, rounded); planning progress only, not MVP implementation progress. [D2 checkpoint](INFORMATION-ARCHITECTURE.md#8-planning-dependencies-and-handoff) records 2/7 (29%); [current D3 checkpoint](USER-FLOWS.md#8-handoff-and-next-stage) records 3/7 (43%).
 
 | Stage | Status |
 |---|---|
 | D1 — Product definition | Complete as proposed baseline |
-| D2 — Information architecture | Next |
-| D3 — User flows | Pending |
-| D4 — Wireframes | Pending |
-| D5 — Design system | Pending |
-| D6 — High-fidelity designs | Pending |
+| D2 — Information architecture | Complete |
+| D3 — User flows | Complete |
+| D4 — Wireframes | Complete |
+| D5 — Design system | Owner-approved Interference v0.3 |
+| D6 — High-fidelity designs | In progress: 3 approved anchors + 3 review candidates |
 | D7 — Frontend implementation plan | Pending |
 
 ## Documentation and handoff
@@ -168,17 +170,15 @@ Owner-established: planning/design before implementation and feature/model expan
 
 Proposed D1 decisions: image-first desktop web, owner-first release/P0 auth, four base apps essential and four template candidates, P0/P1 split, Explore/workspace/library/minimal account experience, template quality gate. Product definition complete as planning baseline, not approval to implement.
 
-Open decisions: owner-only versus invited showcase; session/auth mechanism and studio hosting (not inference provider); template visibility after quality review; final visual direction and component system; P1 cut line and responsive scope. No new account or secret created.
+Open decisions: owner-only versus invited showcase; session/auth mechanism and studio hosting (not inference provider); template visibility after quality review; final visual direction (resolved by D5 Interference approval) and implementation component selection; P1 cut line and responsive scope. No new account or secret created.
 
-**Original D1 next step (now completed): D2 — information architecture.** [D2 specification](INFORMATION-ARCHITECTURE.md); [D3 user flows](USER-FLOWS.md) now documented; D4 wireframes next. Original scope: map pages/navigation, feature placement, shared app-driven workspace, desktop/smaller-screen hierarchy, library detail, account/settings and job status; resolve placement of advanced controls and app switching. D3 user flows, D4 wireframes, D5 design system, D6 high-fidelity screens, D7 implementation plan follow under owner direction. No visual implementation before approval.
+**Original D1 next step (now completed): D2 — information architecture.** [D2 specification](INFORMATION-ARCHITECTURE.md); [D3 user flows](USER-FLOWS.md) now documented; D4 wireframes subsequently completed. Original scope: map pages/navigation, feature placement, shared app-driven workspace, desktop/smaller-screen hierarchy, library detail, account/settings and job status; resolve placement of advanced controls and app switching. D3 user flows, D4 wireframes, D5 design system, D6 high-fidelity screens, D7 implementation plan follow under owner direction. No visual implementation before approval.
 
 No new regression runs, GPU inference, runtime deployment or UI files in D1. Documentation validation and Git synchronization recorded in handoff.
 
 [Chat-to-repository completeness register](CHAT-ARTIFACT-REGISTER.md) — all D1 requirements and illustrations retained.
 
-**Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).
 
 
-**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) approved by owner on 2026-12-04; 5/7 complete (71%); D6 high-fidelity designs next on instruction. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
 
 **Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.

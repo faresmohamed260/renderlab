@@ -34,3 +34,7 @@ Every project README must display at least one relevant inline figure or actual 
 ## Chat-to-repository completion gate
 
 Before concluding each design stage, cross-check the final response against committed specifications and visual index. Record every substantive requirement, decision, state, scope boundary, dependency and evidence claim. Preserve each generated visual in original editable format when accessible; otherwise reconstruct its actual labels, order, layout and meaningful styling, disclose approximation, and keep alternative engineering diagrams separate. Index and link each artifact in the corresponding document. Record external previews or design-tool assets that cannot be exported; never claim they are local. Do not substitute a semantically similar diagram or a screenshot for editable source. [Studio artifact register](studio/CHAT-ARTIFACT-REGISTER.md).
+
+## Current status and remote verification
+
+Use [canonical studio status](studio/CURRENT-STATUS.md) for active design progress. Do not label historical designs, roadmap cards or commissioning reports as current. Update linked landing pages and current reference summaries; retain dated evidence. Validate all local links, then confirm remote main equals local HEAD and read back the relevant GitHub page before claiming synchronization. A successful local commit alone is not publication.

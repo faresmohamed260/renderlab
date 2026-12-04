@@ -2,7 +2,7 @@
 
 [Dashboard](../docs/README.md) · [Handoff](../HANDOFF.md) · [Technical reference](REFERENCE.md) · [Full/Lite variants](lite/README.md)
 
-**🟢 Six registered image workflows.** Model definitions describe their own inputs, graph, weights and optional preprocessing. The generic runner executes them.
+**🟢 Seven registered image workflows across three model families.** Model definitions describe their own inputs, graph, weights and optional preprocessing. The generic runner executes them.
 
 ## How a model becomes runnable
 

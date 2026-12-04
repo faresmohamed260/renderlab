@@ -29,7 +29,7 @@ Evidence: owner screenshots of Higgsfield/OpenArt, prior source-level Freefield 
 
 Explore: acceptable tool hierarchy but generic logo dot, overly technical monochrome images and unsupported capability claims. Studio: shell/header inconsistent, source preview contains nested UI, status missing and quality label should be variant. Library: truncated names, verified status uses accent rather than success semantic role, pending child ambiguous. Round 2 submits these corrections directly to Stitch using only the fresh project and current candidates.
 
-## Round 2 and 3 findings
+## Historical round 2 and 3 findings
 
 | Gate | Result |
 |---|---|
@@ -42,10 +42,12 @@ Explore: acceptable tool hierarchy but generic logo dot, overly technical monoch
 | Library truth | Full names, grouped partial sample, skipped child without media, green verified/amber partial; records illustrative. Gallery sample variety remains an open visual refinement. |
 | Material/motion | Approved static styling; real interaction/motion not demonstrated by these exports. |
 
-R2 screenshot review completed; R3 applied exact original brand artwork and targeted markup/CSS refinements, UTF-8 correction, Chrome 1440 × 900 render and visual review. [Current exports and IDs](../visuals/studio-stitch/README.md). Stitch updated and read back all three R3 screens. Owner review before using anchors for remaining D6 surfaces. No claim of full design completion, authenticated competitor audits or runtime qualification.
+R2 screenshot review completed; R3 applied exact original brand artwork and targeted markup/CSS refinements, UTF-8 correction, Chrome 1440 × 900 render and visual review. [Current exports and IDs](../visuals/studio-stitch/README.md). Stitch updated and read back all three R3 screens. R3 superseded by owner-approved R4. No claim of full design completion, authenticated competitor audits or runtime qualification.
 
 ## R4 owner correction
 
 Layout accepted as-is; earlier color treatment and absent supplied background rejected. Patched exact visible nodes only. Original mark and background, violet/purple highlights, cyan CTA and semantic status color. [R4 evidence](../visuals/studio-stitch/README.md#current-visible-stitch-screens--r4-branding-correction). No redesign, no new generation, no additional features.
 
 **Owner approved R4:** preserve the approved layout, original brand artwork, violet/purple balance and cyan actions for every remaining screen. New candidates must pass the same app-contract and visual checks; no rework to approved anchors.
+
+[Current planning status](CURRENT-STATUS.md).

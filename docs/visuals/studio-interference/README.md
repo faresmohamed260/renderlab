@@ -32,3 +32,5 @@ Files copied from matching names in owner workstation Downloads. Isolated mark a
 [Editable reconstruction of the final chat palette](chat-palette.svg) (labels and layout preserved; native chat rendering approximated).
 
 Owner approved this design baseline on 2026-12-04. Use for D6; no production UI or live Sileo integration authorized. [Approved planning roadmap](../studio-planning-roadmap-d5-approved.svg).
+
+[Current D6 status and approved R4 application](../../studio/CURRENT-STATUS.md). D5 specimens are reference designs, not current screen exports.

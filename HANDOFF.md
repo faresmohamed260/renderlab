@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Studio D1–D5 planning | 🔵 Product definition, information architecture, flows, wireframes and D5 Interference owner-approved; D6 next (5/7 complete) |
+| Studio D1–D6 planning | 🔵 D1–D5 complete; D5 and R4 anchors owner-approved; D6 in progress, three core candidates; D7 pending |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187; GitHub run 47277177348 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** Owner review of [three remaining core app workspaces](docs/visuals/studio-stitch/remaining-core/README.md) in Stitch project 12211594650434054590, then four specialized app forms. Keep approved R4 anchors unchanged. Remaining supporting surfaces, advanced/state/dialog/responsive designs and prototype pending; D7 before implementation.
+**Exact next action:** See [canonical studio status](docs/studio/CURRENT-STATUS.md). Owner review of [three remaining core app workspaces](docs/visuals/studio-stitch/remaining-core/README.md) in Stitch project 12211594650434054590, then four specialized app forms. Keep approved R4 anchors unchanged. Remaining supporting surfaces, advanced/state/dialog/responsive designs and prototype pending; D7 before implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -33,7 +33,7 @@
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** Owner approved R4 anchors and authorized continuing D6. Three remaining core workspaces generated in Stitch, raw exports saved, corrected brand and broken sample previews, refined against actual forms and rendered 1440x900. Updated and read back screen resources; update_project appended/positioned three new visible canvas instances, get_project confirmed six visible screens; approved Explore/Studio/Library exact file identities unchanged. [Core batch evidence](docs/visuals/studio-stitch/remaining-core/README.md). New core drafts pending owner review. Advanced details, templates, supporting surfaces, responsive/state/prototype pending; no production code or deployment.
+**Latest turn (2026-12-04):** Documentation reconciliation after owner reported obsolete GitHub design system. Confirmed remote was still rejected Filmstock 8890913; corrected local active status, old R3 references, original D1–D4 checkpoints and technical reference drift. [Canonical studio status](docs/studio/CURRENT-STATUS.md) records D5 and R4 approval, six visible screens and next core review. All prior qualification records remain historical. No runtime or design changes.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -311,7 +311,7 @@ Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 
 **Revised D5 closeout:** Final 12/12 SVG boards regenerated, bounds checked and rasterized; three contact sheets reviewed after correcting label encoding. Full checker: 43 Markdown pages, 949 local links, 73 SVGs, 11 visual READMEs, zero errors. 84/84 contrast pairs pass. Owner visual review before D6.
 
 
-**D5 revision 3 current checkpoint:** [Interference](docs/studio/DESIGN-SYSTEM.md) supersedes the two rejected D5 systems; prior Filmstock and Quiet Precision closeouts above are historical. Original brand art retained; two exact uploads plus two higher-resolution workstation counterparts. D6 next on owner instruction (D5 approved).
+**Historical D5 revision 3 checkpoint:** [Interference](docs/studio/DESIGN-SYSTEM.md) supersedes the two rejected D5 systems; prior Filmstock and Quiet Precision closeouts above are historical. Original brand art retained; two exact uploads plus two higher-resolution workstation counterparts. D6 subsequently started (D5 approved).
 
 **D5 revision 3 closeout evidence:** Full documentation checker: 44 Markdown pages, 959 local links, 76 SVGs, 12 visual READMEs, zero errors. Three current SVGs raster-reviewed, updated D4 settings boards W08/W16 regenerated and inspected (grayscale structural wireframes, not light theme). 42/42 opaque contrast pairs. JS syntax and four spring simulations checked. No browser-level interactive test or live Sileo integration.
 
@@ -319,11 +319,11 @@ The [final chat palette](docs/visuals/studio-interference/chat-palette.svg) is s
 
 **Owner approval record — 2026-12-04:** “D5 is approved”. Interference v0.3 supersedes both rejected design systems. Approval is for design, not implementation. D6 next; existing local artwork commits preserved.
 
-**D6 Stitch current checkpoint:** Three R3 anchors (Explore 6306de1a0a8241dfa39325abae93a774, Studio 7729546e56b34e808ce136e7f924c780, Library 5081b47291724146a6fb62f0fa40ab91) are current in Stitch; prior D5 upload limitation historical until Git synchronization verified. Other D6 surfaces, states, responsive designs, interactive prototype and motion/browser qualification pending.
+**Historical D6 R3 checkpoint (superseded):** Three R3 anchors (Explore 6306de1a0a8241dfa39325abae93a774, Studio 7729546e56b34e808ce136e7f924c780, Library 5081b47291724146a6fb62f0fa40ab91) were the R3 candidates; superseded by approved R4. Other D6 surfaces, states, responsive designs, interactive prototype and motion/browser qualification pending.
 
 **D6 anchor closeout evidence:** 54 Markdown pages, 1043 local links, 78 SVGs, 13 visual READMEs checked; zero errors. R3 exact HTML reproduction verified. Stitch get_screen confirmed all three updated file identities. Actual previews 1440x900; Stitch metadata retains original 2560x2048 dimensions.
 
-**R4 supersedes R3 node pointers:** exact current visible nodes verified by list_screens, not historical R3 IDs. All before/after artifacts and generator saved. GitHub previously behind local; no new push verification this turn.
+**Historical R4 correction (now approved):** exact current visible nodes verified by list_screens, not historical R3 IDs. All before/after artifacts and generator saved. GitHub previously behind local; no new push verification this turn.
 
 R4 verification: 54 Markdown pages, 1068 local links, 78 SVGs, 13 visual READMEs; zero documentation errors. All three R4 HTML exports reproduced exactly.
 
@@ -332,3 +332,5 @@ R4 verification: 54 Markdown pages, 1068 local links, 78 SVGs, 13 visual READMEs
 **D6 core batch:** Create Image 07902be300be4e9b8f04f0ed7a869b4e; Remove Background 4dd3754db5174ee2a2eb1523cedcbef7; Enhance & Upscale 03a657d8f00d4bf2ba9906d34fbba2ed. Canvas membership verified via get_project; use update_project screen_instances to append newly generated resources, preserving existing instances and hidden assets. No GitHub push retry this turn.
 
 Core D6 validation: 58 Markdown pages, 1112 local links, 78 SVGs, 14 visual READMEs, zero errors. Three refined HTML exports reproduced exactly; 1440x900 Chrome previews inspected. Six visible Stitch nodes verified.
+
+**Documentation audit:** current status is centralized in docs/studio/CURRENT-STATUS.md; dated evidence and superseded designs are historical. Git synchronization retry used command-scoped HTTP/1.1 and 1 MiB postBuffer; original D5 artwork commit accepted by GitHub. Do not force push. Verify remote final head after closeout.

@@ -6,7 +6,7 @@
 
 ![Light component specimens](ds03-components-light.svg)
 
-Filmstock v0.2 replaces the owner-rejected Quiet Precision. Twelve actual editable SVG boards (eight reference boards and four contextual compositions); pending owner approval, not implemented UI. [Research](../../studio/D5-VISUAL-RESEARCH.md) · [Asset provenance](ASSETS.md). Open the boards at full size. Reproduce with [generate.py](generate.py) and [context.py](context.py) and the project's existing Python/Pillow environment; no production dependency. The motion storyboard is schematic, not a literal frame-by-frame animation. The token reference and specification govern exact durations and displacement.
+Filmstock v0.2 was a rejected historical candidate following Quiet Precision. Twelve actual editable SVG boards (eight reference boards and four contextual compositions); rejected by owner, not implemented UI. [Research](../../studio/D5-VISUAL-RESEARCH.md) · [Asset provenance](ASSETS.md). Open the boards at full size. Reproduce with [generate.py](generate.py) and [context.py](context.py) and the project's existing Python/Pillow environment; no production dependency. The motion storyboard is schematic, not a literal frame-by-frame animation. Only the pinned historical revision governs these historical specimens; linked current Interference tokens must not be used to reproduce Filmstock.
 
 | Board | Purpose |
 |---|---|

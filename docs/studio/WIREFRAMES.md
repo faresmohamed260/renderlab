@@ -2,7 +2,9 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [D1](MVP-PRODUCT-DEFINITION.md) · [D2](INFORMATION-ARCHITECTURE.md) · [D3](USER-FLOWS.md) · [Artifact register](CHAT-ARTIFACT-REGISTER.md)
 
-**Status:** D4 completed as proposed layout baseline, 2026-12-04. Source baseline bba3222. No final visual styling or owner approval. No UI implementation, runtime, deployment, model expansion or GPU jobs. The actual editable SVG boards, not an approximation of these layouts, are the D4 design artifacts. All media and history examples are explicitly illustrative placeholders. No generated product imagery or claims of aesthetic quality.
+**Status:** D4 completed as proposed layout baseline, 2026-12-04. Source baseline bba3222. At the D4 checkpoint, no final visual styling or owner approval. D5 and R4 anchor layouts were subsequently approved. No UI implementation, runtime, deployment, model expansion or GPU jobs. The actual editable SVG boards, not an approximation of these layouts, are the D4 design artifacts. All media and history examples are explicitly illustrative placeholders. No generated product imagery or claims of aesthetic quality.
+
+**Current:** [D1–D6 status](CURRENT-STATUS.md) — D5 approved, D6 in progress, R4 anchors approved; three new core drafts await review. Earlier stage-specific decisions and metrics below are historical unless explicitly current.
 
 ## 1. Layout decisions
 
@@ -10,7 +12,7 @@ Desktop: a persistent compact labeled left rail for Explore, Studio, Library; Ac
 
 Smaller web screens: compact labeled navigation, menu for utilities, vertically stacked form then result and metadata, focused mask editor, reachable batch selector. Proposed small-screen boards illustrate compact bottom primary navigation plus menu; exact pattern, sizes, breakpoints and component treatment are D5/D6 decisions. Do not add competing navigation if the selected design can expose the same destinations in one accessible control. Desktop frames are illustrative 1280-class layouts, mobile panels illustrative 320-class proportions. Neither is an implementation pixel requirement.
 
-Grayscale strokes, rectangles, media placeholders, readable labels and temporary typography show grouping, relative priority and placement only. No selected brand, theme, color palette, fonts, icon library, animations, component library, imagery or exact dimensions. D5 selects system foundations; D6 produces approved high-fidelity screens. Existing Stitch proposals remain optional historical reference, not selected design.
+Grayscale strokes, rectangles, media placeholders, readable labels and temporary typography show grouping, relative priority and placement only. No selected brand, theme, color palette, fonts, icon library, animations, component library, imagery or exact dimensions. D5 selects system foundations; D6 produces approved high-fidelity screens. Old Stitch designs were deleted; do not use them. Current R4 anchors are approved.
 
 ## 2. Actual editable wireframes
 
@@ -93,11 +95,11 @@ All 15 D1 feature priorities and 13 D2 surfaces covered by boards and D3 flows. 
 
 ## 4. Handoff, limitations, and next stage
 
-D4 layout decisions above are proposals, not owner-approved design. Exact desktop rail/utility placement, mobile navigation, proportions, form density, advanced disclosure, auth mechanism and release-eligible templates remain open. Existing trusted web/session adapter, durable action discovery, progress/cancel correlation, private media transfer, template reconstruction and batch quality dependencies unchanged. No claim of browser interaction qualification, rendering performance or release readiness.
+D4 was a proposed layout baseline; the three R4 anchor layouts are subsequently owner-approved. Desktop anchor rail/utility placement and proportions are approved in R4. Mobile navigation, advanced disclosure, auth mechanism and release-eligible templates remain open. Existing trusted web/session adapter, durable action discovery, progress/cancel correlation, private media transfer, template reconstruction and batch quality dependencies unchanged. No claim of browser interaction qualification, rendering performance or release readiness.
 
-**Next D5 — Design system:** define typography, color/theme tokens, spacing, shape, media and interaction components, focus/status semantics, motion/reduced motion and responsive rules against these boards. Do not implement the studio until D6 design review and D7 implementation plan/owner instruction.
+**Historical D4 next step — D5 design system (completed and approved):** define typography, color/theme tokens, spacing, shape, media and interaction components, focus/status semantics, motion/reduced motion and responsive rules against these boards. Do not implement the studio until D6 design review and D7 implementation plan/owner instruction.
 
-D4 is 4/7 planning stages (57%, rounded), not implementation progress. Historical D1–D3 checkpoint visuals remain unchanged. Documentation and Git evidence recorded in living handoff.
+Historical D4 checkpoint was 4/7 planning stages (57%, rounded), not implementation progress. Historical D1–D3 checkpoint visuals remain unchanged. Documentation and Git evidence recorded in living handoff.
 
 [![D4 planning roadmap](../visuals/studio-planning-roadmap-d4.svg)](../visuals/studio-planning-roadmap-d4.svg)
 
@@ -106,6 +108,5 @@ D4 is 4/7 planning stages (57%, rounded), not implementation progress. Historica
 All 17 actual boards regenerated, XML parsed, rectangle bounds and text bounds checked with font metrics. All 17 SVGs rasterized with existing Sharp, and three contact sheets visually inspected. An initial optional headless Edge preview failed to produce a screenshot; Sharp rasterization provided the visual review instead. No browser interaction or accessibility audit performed. The static boards are complete for low-fidelity planning, not interactive prototypes. No new packages or services installed.
 
 
-**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) approved by owner on 2026-12-04; 5/7 complete (71%); D6 high-fidelity designs next on instruction. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
 
 **Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.
