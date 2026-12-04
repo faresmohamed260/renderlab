@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** D5 design system, planning/design only. [D1](studio/MVP-PRODUCT-DEFINITION.md) · [D2](studio/INFORMATION-ARCHITECTURE.md) · [D3](studio/USER-FLOWS.md) · [D4 wireframes](studio/WIREFRAMES.md). Playground remains temporary developer tooling.
+> **Next:** D6 high-fidelity designs, planning/design only. [D1](studio/MVP-PRODUCT-DEFINITION.md) · [D2](studio/INFORMATION-ARCHITECTURE.md) · [D3](studio/USER-FLOWS.md) · [D4](studio/WIREFRAMES.md) · [D5 design system](studio/DESIGN-SYSTEM.md). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -43,7 +43,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Permanent studio MVP planning/design | 🔵 D1–D4 documented; D5 next (4/7) | [Wireframes](studio/WIREFRAMES.md) · [Editable boards](visuals/studio-wireframes/README.md) |
+| Permanent studio MVP planning/design | 🔵 D1–D5 documented; D6 next (5/7) | [Design system](studio/DESIGN-SYSTEM.md) · [Editable reference boards](visuals/studio-design-system/README.md) |
 | Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
@@ -159,10 +159,19 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 
 [Chat-to-repository register](studio/CHAT-ARTIFACT-REGISTER.md): initial planning and D1–D3 text/visual coverage; 14 indexed editable visuals (11 new reconstructions, three retained roadmaps). Canonical specs remain unchanged in scope. D4 was next at this historical audit; see current checkpoint below.
 
-### Studio MVP planning — D4
+### Studio MVP planning — D4 (historical checkpoint)
 
 [![Shared Studio wireframe](visuals/studio-wireframes/w02-studio.svg)](studio/WIREFRAMES.md)
 
 [![D4 planning roadmap](visuals/studio-planning-roadmap-d4.svg)](studio/WIREFRAMES.md#4-handoff-limitations-and-next-stage)
 
 17 actual editable low-fidelity wireframe boards, all D2 surfaces, eight app forms and D3 state groups, desktop/smaller-screen layouts. [Full board index](visuals/studio-wireframes/README.md). No selected visual styling or UI implementation. D5 next.
+
+
+### Studio MVP planning — D5
+
+[![Design-system color roles](visuals/studio-design-system/ds01-palette.svg)](studio/DESIGN-SYSTEM.md)
+
+[![D5 planning roadmap](visuals/studio-planning-roadmap-d5.svg)](studio/DESIGN-SYSTEM.md#9-handoff-and-next-stage)
+
+Quiet Precision proposed; 25 component contracts, light/dark semantic tokens, responsive and reduced-motion rules, seven editable reference boards and 76/76 defined contrast pairs passed. [Design system specification](studio/DESIGN-SYSTEM.md) · [Board library](visuals/studio-design-system/README.md). D6 next; no implemented UI.

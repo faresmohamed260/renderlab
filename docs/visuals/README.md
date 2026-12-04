@@ -180,3 +180,10 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 [![Shared Studio](studio-wireframes/w02-studio.svg)](../studio/WIREFRAMES.md)
 
 [All 17 wireframe boards](studio-wireframes/README.md) and [D4 roadmap](studio-planning-roadmap-d4.svg). Full-size editable SVGs, original static generator, all 13 D2 surfaces, eight app forms, 13 D3 state groups and smaller-screen alternatives. No selected visual style or implementation.
+
+
+## D5 actual editable design-system specimens
+
+[![Light components](studio-design-system/ds03-components-light.svg)](../studio/DESIGN-SYSTEM.md)
+
+[All seven reference boards](studio-design-system/README.md) · [D5 roadmap](studio-planning-roadmap-d5.svg). Proposed Quiet Precision direction, typography, semantic colors, motion, spacing and responsive behavior. Actual SVGs and static generator retained; no implemented UI.

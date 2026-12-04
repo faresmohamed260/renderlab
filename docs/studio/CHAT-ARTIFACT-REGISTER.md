@@ -50,3 +50,8 @@ Before each future design-stage completion: reconcile the visible response with 
 ## D4 wireframe closeout
 
 [D4 specification](WIREFRAMES.md) records all layout decisions, placements, state coverage, scope boundaries, review method and open dependencies. [Actual editable wireframe library](../visuals/studio-wireframes/README.md) contains all 17 original SVG boards W01–W17, not reconstructions or approximations of chat visuals. [Static generator](../visuals/studio-wireframes/generate.py) retained. [D4 roadmap (4/7, 57%)](../visuals/studio-planning-roadmap-d4.svg) is the original checkpoint artifact. All previous artifacts remain retained. D4 final reply links actual artifacts directly rather than generating different wireframes in chat. Visual review and validation recorded in D4 and living handoff; no UI implementation.
+
+
+## D5 design-system closeout
+
+[D5 specification](DESIGN-SYSTEM.md) records Quiet Precision direction, typography, 4px spacing, light/dark semantic tokens, 25 component contracts, 13 state groups, motion and responsive/accessibility rules. [Token JSON](design-system/tokens.json) · [Contrast validator](design-system/validate_tokens.py) · [76/76 pair evidence](design-system/contrast-results.json) · [Seven original editable boards and source](../visuals/studio-design-system/README.md) · [D5 roadmap (5/7, 71%)](../visuals/studio-planning-roadmap-d5.svg). All seven boards rendered and reviewed; representative specimens, not interactive components or final screens. Optional refinement did not land after WANDA shell timeouts. Historical artifacts retained. D6 next; no final owner approval or implementation.

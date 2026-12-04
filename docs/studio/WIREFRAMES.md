@@ -104,3 +104,6 @@ D4 is 4/7 planning stages (57%, rounded), not implementation progress. Historica
 ## Validation
 
 All 17 actual boards regenerated, XML parsed, rectangle bounds and text bounds checked with font metrics. All 17 SVGs rasterized with existing Sharp, and three contact sheets visually inspected. An initial optional headless Edge preview failed to produce a screenshot; Sharp rasterization provided the visual review instead. No browser interaction or accessibility audit performed. The static boards are complete for low-fidelity planning, not interactive prototypes. No new packages or services installed.
+
+
+**Current planning checkpoint:** [D5 design system](DESIGN-SYSTEM.md) completed as proposed baseline, 5/7 (71%); D6 high-fidelity designs next. [Actual editable design-system specimens](../visuals/studio-design-system/README.md). Earlier progress figures are historical.

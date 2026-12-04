@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Studio D1–D4 planning | 🔵 Product definition, information architecture, user flows and wireframes documented; D5 next (4/7) |
+| Studio D1–D5 planning | 🔵 Product definition, information architecture, flows, wireframes and design system documented; D6 next (5/7) |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187; GitHub run 47277177348 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** D5 — design system, on owner instruction. Read [D1](docs/studio/MVP-PRODUCT-DEFINITION.md), [D2](docs/studio/INFORMATION-ARCHITECTURE.md), [D3](docs/studio/USER-FLOWS.md) and [D4 wireframes](docs/studio/WIREFRAMES.md). Define tokens, components, typography, theme, interaction states, responsive/accessibility and motion rules from the actual editable boards. No studio implementation or feature expansion; D6 high-fidelity and D7 implementation plan follow. Preserve guarded lost actions.
+**Exact next action:** D6 — high-fidelity designs, on owner instruction. Read [D1](docs/studio/MVP-PRODUCT-DEFINITION.md), [D2](docs/studio/INFORMATION-ARCHITECTURE.md), [D3](docs/studio/USER-FLOWS.md), [D4](docs/studio/WIREFRAMES.md) and [D5 design system](docs/studio/DESIGN-SYSTEM.md). Style all D4 surfaces and states using the proposed Quiet Precision tokens and 25 component contracts; review themes, responsive behavior and template visibility. No studio implementation or feature expansion; D7 implementation plan follows. Preserve guarded lost actions.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -27,11 +27,13 @@
 
 [![Shared Studio wireframe](docs/visuals/studio-wireframes/w02-studio.svg)](docs/studio/WIREFRAMES.md)
 
-[![Studio planning roadmap D4](docs/visuals/studio-planning-roadmap-d4.svg)](docs/studio/WIREFRAMES.md#4-handoff-limitations-and-next-stage)
+[![Design-system component specimens](docs/visuals/studio-design-system/ds03-components-light.svg)](docs/studio/DESIGN-SYSTEM.md)
+
+[![Studio planning roadmap D5](docs/visuals/studio-planning-roadmap-d5.svg)](docs/studio/DESIGN-SYSTEM.md#9-handoff-and-next-stage)
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** D4 wireframes complete as proposed low-fidelity baseline. [Specification](docs/studio/WIREFRAMES.md) and [17 editable SVG boards](docs/visuals/studio-wireframes/README.md) cover all 13 D2 surfaces, eight app form variants, 13 D3 state groups, all 21 flows by traceability and 15 D1 priorities; desktop and smaller-screen alternatives. All 17 regenerated, XML and bounds checked, rasterized and contact sheets inspected with existing Sharp. Optional Edge preview failed; Sharp review succeeded. No chosen visual style, UI implementation, runtime/GPU/deployment changes or interaction qualification. D4 4/7 (57%); D5 next. Original SVGs and reproducible static source saved; previous artifacts retained. Documentation validation: 39 Markdown pages, 854 local links, 59 SVGs, 10 visual READMEs, zero errors.
+**Latest turn (2026-12-04):** D5 design system complete as proposed design baseline at source 90b222d. [Specification](docs/studio/DESIGN-SYSTEM.md), [tokens](docs/studio/design-system/tokens.json), [contrast evidence](docs/studio/design-system/contrast-results.json), [seven editable reference boards](docs/visuals/studio-design-system/README.md). Quiet Precision: neutral light/dark, restrained blue accent, system sans, 4px spacing scale, 25 reusable component contracts, all 13 D3 state groups, responsive and reduced-motion rules. 76/76 defined contrast pairs passed (minimum text 4.51:1, non-text 3.163:1); seven boards XML/bounds checked, rasterized and reviewed. Optional additional specimen/refinement did not land after WANDA shell timeouts; seven reviewed boards and full contracts retained. No final owner approval, interactive accessibility audit, D6 screens, UI/runtime/deployment/GPU changes or new packages. D5 5/7 (71%); D6 next.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -298,3 +300,6 @@ Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 
 ### Kandinsky managed qualification closure — 2026-12-03
 
 - Native sequence x1 (10.9 s), BiRefNet (1.9 s), x2 (3.7 s), FIBO Lite (16.2 s), FIBO Full (25.6 s) succeeded and exact synthetic archives deleted. Browser ×4 (11.9 s) also verified/deleted. [Managed evidence](docs/architecture/kandinsky-imagesr-managed-results.json). Browser controls captured in docs/visuals/playground-imagesr-controls.png; result screenshot not captured, actual preview/dimensions observed. Two harness reattachments encountered history projection gap and status timeout; corrected projection and used original identity for readback/deletion. No replay. 122/122 tests. Source cap 1MP/24 MB; RGB output. Full BF16 only; no extra GPU or execution engine. No video/audio work started.
+
+
+**D5 documentation closeout:** Checked 487 local link destinations in 12 changed/new Markdown records against the complete verified Git tree plus saved D5 files; 27 heading references into changed/new records checked, zero errors. 12 references into unchanged Markdown targets retain the earlier D4 validation; no fresh full-repository checker result because WANDA PowerShell timed out repeatedly. Publish saved D5 text sources via GitHub Git data API with unchanged 90b222d parent; local Git branch synchronization and clean status remain unverified until shell access returns. Reconcile identical D5 files with the remote commit before starting D6 without force reset or overwrite. All seven actual boards and 76 contrast pairs already verified locally.

@@ -135,3 +135,6 @@ D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, 
 [Chat-to-repository completeness register](CHAT-ARTIFACT-REGISTER.md) — all D2 requirements and illustrations retained.
 
 **Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).
+
+
+**Current planning checkpoint:** [D5 design system](DESIGN-SYSTEM.md) completed as proposed baseline, 5/7 (71%); D6 high-fidelity designs next. [Actual editable design-system specimens](../visuals/studio-design-system/README.md). Earlier progress figures are historical.
