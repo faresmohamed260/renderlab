@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="166" viewBox="0 0 736 166" role="img" aria-labelledby="title desc">
+<title id="title">RenderLab and Freefield workflow inventory, December 4 2026</title><desc id="desc">RenderLab has seven workflows across three model families; Freefield has 120 apps, 119 marked ready, including 72 template apps. Counts are not independent model counts.</desc>
+<rect x=".5" y=".5" width="735" height="165" rx="14" fill="#333" stroke="#505050"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f5f5f5">
+<g fill="#bdbdbd" font-size="14"><text x="24" y="30">RenderLab registered workflows</text><text x="390" y="30">Freefield registered apps</text></g>
+<g font-size="36" font-weight="600"><text x="24" y="76">7</text><text x="390" y="76">120</text></g>
+<g font-size="14" fill="#bdbdbd"><text x="24" y="99">3 integrated model families</text><text x="390" y="99">119 marked ready upstream</text></g>
+<path d="M24 116H712" stroke="#505050"/>
+<text x="24" y="139" font-size="13" fill="#bdbdbd">Freefield includes 72 template apps built on reusable pipelines.</text>
+<text x="24" y="155" font-size="12" fill="#bdbdbd">These are workflow/app counts, not independent model counts. Source audit checkpoint.</text>
+</g></svg>

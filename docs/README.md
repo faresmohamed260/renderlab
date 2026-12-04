@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** owner-selected model expansion or video/audio planning. [Kandinsky qualification](architecture/KANDINSKY-IMAGESR.md) completed.
+> **Next:** owner decision after [fresh Freefield comparison](architecture/FREEFIELD-COMPARISON.md). Recommended CI expansion, then video/audio media contract.
 
 ## At a glance
 
@@ -81,3 +81,9 @@ Activated, staged and live-qualified in representative scope. [Integration and g
 [Actual controls](visuals/playground-imagesr-controls.png) · [GPU evidence](architecture/kandinsky-imagesr-gpu-results.json).
 
 All three managed scales, BiRefNet and FIBO Lite/Full switching: 6/6 archive-verified and deleted. [Managed evidence](architecture/kandinsky-imagesr-managed-results.json).
+
+### Fresh Freefield comparison — 2026-12-04
+
+[![Workflow inventory](visuals/freefield-current-comparison.svg)](architecture/FREEFIELD-COMPARISON.md)
+
+[Ranked gaps, source evidence and scope](architecture/FREEFIELD-COMPARISON.md). No runtime changes.

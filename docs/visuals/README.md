@@ -78,3 +78,9 @@ Editable reconstruction of the supplied screenshot, not a live browser capture. 
 [![Live Kandinsky qualification](kandinsky-imagesr-qualification.svg)](../architecture/KANDINSKY-IMAGESR.md)
 
 [Actual playground controls](playground-imagesr-controls.png) · [Exact evidence](../architecture/kandinsky-imagesr-gpu-results.json).
+
+## Fresh Freefield comparison
+
+[![Workflow inventory comparison](freefield-current-comparison.svg)](../architecture/FREEFIELD-COMPARISON.md)
+
+Editable reconstruction of the chat comparison card; counts at December 4 audit checkpoint.

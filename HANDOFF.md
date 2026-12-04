@@ -13,11 +13,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** owner may test Kandinsky in the running playground, then choose the next model or video/audio planning. No pending synthetic managed archives from this qualification. Preserve model-agnostic nested staging and existing recovery safeguards; physical host/provider outage and exhaustive settings remain outside tested scope.
+**Exact next action:** await owner choice after [fresh Freefield audit](docs/architecture/FREEFIELD-COMPARISON.md). Recommended CI expansion, then generic video/audio contract and first representative models. Preserve scope exclusions and existing safeguards; no implementation started.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** closed two orphaned crash-looping ephemeral Kandinsky qualification apps on 2026-12-04. Verified only renderlab-inference and renderlab-history remain deployed/live, with zero running containers. Production services and weights untouched. Prior Kandinsky integration and qualification evidence remains valid. [Cleanup evidence](docs/architecture/KANDINSKY-IMAGESR.md#ephemeral-app-cleanup).
+**Latest turn:** fresh Freefield source comparison at RenderLab e3ea17d and upstream b9540bc7 (unchanged). Core image infrastructure, tooling, durable batch and archive safeguards present. Main gaps: multimodal media delivery, fuller CI, templates, lab-to-studio examples, richer catalog/history reuse and final studio. No runtime changes or new GPU tests; two production apps deployed, zero containers. [Audit](docs/architecture/FREEFIELD-COMPARISON.md).
 
 ## Navigate the handoff
 
