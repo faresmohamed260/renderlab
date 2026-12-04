@@ -13,11 +13,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** await implementation instruction for [creative app abstraction](docs/architecture/APP-ABSTRACTION.md). Owner approved direction, not exact schema/path. Start contract/catalog and compatibility tests; keep playground temporary, no studio redesign.
+**Exact next action:** ready for A1 on owner instruction: define and validate the canonical app manifest/schema and ownership/identity contract. Preserve existing execution IDs, model preparation and archives. Expand CI coverage alongside A1 as recommended; no product studio or paid GPU work needed for A1.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** owner requested adapting Freefield app abstraction and clarified playground is temporary developer testing, never permanent product UI. Reopened upstream app manifests/template generator and local model/mode registry. Proposed separate declarative creative app layer over existing seven workflows, four initial tools and trusted routing; preserve infrastructure, IDs and archives. No implementation or runtime changes; no tests rerun. [App architecture proposal](docs/architecture/APP-ABSTRACTION.md).
+**Latest turn:** A1 readiness verified at baseline 747c3c0. Fresh 122/122 local regression tests, seven workflow manifests and 14 stored node schemas valid, docs valid; clean main matching origin/main; two deployed Modal apps, zero tasks/containers, no live ephemeral apps. No blocking leftover. Broader CI coverage recommended alongside A1; external outage/exhaustive qualification boundaries nonblocking. No runtime or feature changes. [Readiness checkpoint](docs/architecture/APP-ABSTRACTION.md#a1-readiness-checkpoint--2026-12-04).
 
 ## Navigate the handoff
 

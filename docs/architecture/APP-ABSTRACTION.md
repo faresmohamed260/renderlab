@@ -41,3 +41,14 @@ Freefield normally maps one app to one workflow; routing multiple compatible wor
 5. Add Freefield-style derived template apps/presets after the core contract is stable; publish reviewed examples later. Build the permanent studio separately, after owner direction. Video/audio and additional models can then extend the same app abstraction.
 
 No new runtime/deployment/database, no product UI redesign, no paid GPU tests or code changes this discussion turn. The app-first direction is owner requested; exact file paths, routing contract, app names and sequencing are proposed decisions. Await implementation instruction. Earlier CI recommendation remains relevant as a regression gate.
+## A1 readiness checkpoint — 2026-12-04
+
+| Check | Result |
+|---|---|
+| Baseline before documentation update | 747c3c0; clean main matching origin/main |
+| Local regression suites | 122/122 passed (69 infrastructure, 32 playground, 21 registry) |
+| Registry and stored node schemas | Seven workflows, zero errors/warnings; 14 node definitions, zero graph problems |
+| Documentation validation | Zero errors |
+| Live Modal state | Two production deployments, zero tasks and zero containers; no live ephemeral apps |
+
+**Ready for A1.** No blocking leftover found. Comprehensive CI remains a recommended companion to A1: extend the automated gate to cover the new app contract, existing infrastructure and playground tests, and appropriate offline build/schema checks. Do not require paid GPU jobs in routine CI. Physical host/provider outage, live production scratch relocation, exhaustive device/parameter qualification and separate browser cancellation-click qualification remain known nonblocking boundaries. Video/audio, templates and the permanent studio are later work. No inference, deployment or implementation changes during this check. Await owner instruction to begin A1; settle canonical app definitions, identity and ownership without duplicating model forms or renaming qualified execution IDs.
