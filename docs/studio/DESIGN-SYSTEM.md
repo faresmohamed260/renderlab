@@ -78,6 +78,8 @@ Gallery min card reference 220px; use available space and collapse columns, neve
 
 ![Core component specimens, dark theme](../visuals/studio-design-system/ds04-components-dark.svg)
 
+![Supporting component patterns](../visuals/studio-design-system/ds08-supporting-components.svg)
+
 These are design contracts, not implemented components or selected third-party libraries. The same primitives and state semantics serve all eight apps. Variants are semantic, not one-off CSS. Keep app routing and validation in the existing trusted contract; no generic UI control gains authority to admit or replay a job.
 
 | ID | Component / variants | Required behavior / D4 coverage |
@@ -167,3 +169,8 @@ D5 choices are proposed for owner review: Quiet Precision direction, system font
 ## Verification
 
 76/76 defined contrast pairs passed. Seven editable design boards generated, XML parsed and element/text bounds checked with font metrics; all seven rasterized with existing Sharp and two contact sheets visually reviewed. A later optional supporting-component board/refinement did not land because the WANDA shell began timing out. It is not a required artifact; the 25 component contracts are documented and the seven reviewed boards are retained. No interactive browser testing, runtime animation, visual accessibility certification or D6 screens. No new packages installed.
+
+
+## D5 recovered closeout — 2026-12-04
+
+WANDA shell recovered. All 24 local D5 changed/new files matched the corresponding GitHub commit 71c044c blobs; the staged tree matched the remote tree exactly. A HEAD-only soft reconciliation synchronized local main without discarding any working files. The full project documentation checker passed before the follow-up additions (41 Markdown pages, 918 links, 67 SVGs, zero errors). The previously omitted supporting-component board DS08 has now been produced, and DS03–DS06 refined to clarify numeric value, status and motion specimens. All eight boards regenerated, XML/bounds checked, rasterized and visually reviewed in two contact sheets using existing Sharp. Token contrast rechecked: 76/76 passed, unchanged. The earlier seven-board checkpoint and shell limitation above are historical; no remaining D5 closeout blocker. Design decisions remain proposed; no implementation or runtime change. Final documentation validation and commit evidence are in the handoff.

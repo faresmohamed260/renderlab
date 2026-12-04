@@ -186,4 +186,4 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 
 [![Light components](studio-design-system/ds03-components-light.svg)](../studio/DESIGN-SYSTEM.md)
 
-[All seven reference boards](studio-design-system/README.md) · [D5 roadmap](studio-planning-roadmap-d5.svg). Proposed Quiet Precision direction, typography, semantic colors, motion, spacing and responsive behavior. Actual SVGs and static generator retained; no implemented UI.
+[All eight reference boards](studio-design-system/README.md) · [D5 roadmap](studio-planning-roadmap-d5.svg). Proposed Quiet Precision direction, typography, semantic colors, motion, spacing and responsive behavior. Actual SVGs and static generator retained; no implemented UI.

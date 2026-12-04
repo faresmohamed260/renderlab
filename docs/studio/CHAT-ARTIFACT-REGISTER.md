@@ -55,3 +55,7 @@ Before each future design-stage completion: reconcile the visible response with 
 ## D5 design-system closeout
 
 [D5 specification](DESIGN-SYSTEM.md) records Quiet Precision direction, typography, 4px spacing, light/dark semantic tokens, 25 component contracts, 13 state groups, motion and responsive/accessibility rules. [Token JSON](design-system/tokens.json) · [Contrast validator](design-system/validate_tokens.py) · [76/76 pair evidence](design-system/contrast-results.json) · [Seven original editable boards and source](../visuals/studio-design-system/README.md) · [D5 roadmap (5/7, 71%)](../visuals/studio-planning-roadmap-d5.svg). All seven boards rendered and reviewed; representative specimens, not interactive components or final screens. Optional refinement did not land after WANDA shell timeouts. Historical artifacts retained. D6 next; no final owner approval or implementation.
+
+### D5 recovered closeout
+
+The initial seven-board checkpoint above is historical. [DS08 supporting components](../visuals/studio-design-system/ds08-supporting-components.svg) now exists and all eight current boards were rendered/reviewed. DS03–DS06 refinements are preserved in Git. [Recovered closeout](DESIGN-SYSTEM.md#d5-recovered-closeout--2026-12-04) records exact local reconciliation and full documentation verification. No additional visual generated in the closeout reply; link the actual DS08 artifact. D5 scope unchanged.

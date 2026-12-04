@@ -90,7 +90,7 @@ def components(theme):
     b.rect(660,346,568,68);b.text(676,371,"Scale",13,500)
     for i,n in enumerate(("x1","x2","x4")):
         x=780+i*140;b.rect(x,358,128,40,"selected" if i==1 else "surface","controlBorder");b.text(x+64,383,n,14,600,"onSelected" if i==1 else "text","middle")
-    b.rect(660,430,568,96);b.text(676,455,"Creativity",13,500);b.line(676,481,1208,481,"controlBorder",3);b.rect(888,474,14,14,"accent","accent",7);b.text(676,508,"0",12,400,"secondary");b.text(1208,508,"8",12,400,"secondary","end")
+    b.rect(660,430,568,96);b.text(676,455,"Creativity",13,500);b.text(1208,455,"3",14,600,"text","end");b.line(676,481,1208,481,"controlBorder",3);b.rect(888,474,14,14,"accent","accent",7);b.text(676,508,"0",12,400,"secondary");b.text(1208,508,"8",12,400,"secondary","end")
     b.rect(32,568,592,418);b.text(52,602,"App and library cards",20,600)
     for i,(title,d,status) in enumerate([("Edit Image","References and instruction","Open app"),("Batch group","3 of 4 verified","Open detail")]):
         x=52+i*284;b.rect(x,624,266,310,"surface","border",12);b.media(x+12,636,242,162,"Approved example / placeholder" if i==0 else "Verified media placeholder");b.text(x+12,824,title,16,600);b.text(x+12,848,d,13,400,"secondary");b.button(x+12,870,242,status,"secondary")
@@ -102,7 +102,7 @@ def components(theme):
 
 def status():
     b=Board("Execution states — both themes","Status is evidence, not decoration • no automatic replay",h=1010)
-    states=[("Empty draft","Add required inputs","neutral"),("Ready draft","Generate","neutral"),("Invalid / stale catalog","Correct or refresh","danger"),("Submitting / reserved","Check original action","info"),("Preparing / queued / running","Actual known phase","info"),("Cancel requested","Await confirmation","warning"),("Archive pending","Recover if eligible","warning"),("Verified success","Download verified media","success"),("Partial batch","Inspect verified children","warning"),("Failed / canceled / skipped","Actual outcome; no fake media","danger"),("Unknown / lost / recoverable","Retain identity; no replay","warning"),("Deleting / deleted","Reconcile confirmed state","neutral"),("Session expired / denied","Clear private data; sign in","neutral")]
+    states=[("Empty draft","Add required inputs","neutral"),("Ready draft","Generate","neutral"),("Invalid / stale catalog","Correct or refresh","danger"),("Submitting / reserved","Check original action","info"),("Preparing / queued / running","Actual known phase","info"),("Cancel requested","Await confirmation","warning"),("Archive pending","Recover if eligible","warning"),("Verified success","Download verified media","success"),("Partial batch","Inspect verified children","warning"),("Failed / canceled / skipped","Failure red; canceled and skipped neutral","neutral"),("Unknown / lost / recoverable","Retain identity; no replay","warning"),("Deleting / deleted","Reconcile confirmed state","neutral"),("Session expired / denied","Clear private data; sign in","neutral")]
     icons={"neutral":"–","danger":"×","info":"i","warning":"!","success":"✓"}
     for j,theme in enumerate(("light","dark")):
         x=32+j*620;c=T["colors"][theme];b.rect(x,90,596,870,c["surface"],c["border"],12);b.text(x+18,122,theme.title(),20,600,c["text"])
@@ -119,7 +119,7 @@ def motion():
         y=98+i*118;b.rect(32,y,1216,102)
         b.text(52,y+30,name,18,600);b.text(52,y+55,time,14,500,"accent");b.text(52,y+79,dist,12,400,"secondary")
         for k in range(3):
-            x=358+k*190;b.rect(x,y+19,154,64,"inset","border");b.rect(x+16+(0 if i==4 else (2-k)*8),y+31,100,36,"surface","controlBorder");b.text(x+77,y+54,["Start","Transition","Rest"][k] if i!=4 else "Static",12,500,"text","middle")
+            x=358+k*190;b.rect(x,y+19,154,64,"inset","border");b.rect(x+16+([0,2,0][k] if i==0 else [16,8,0][k] if i==2 else [8,4,0][k] if i==3 else 0),y+31,100,36,"surface","controlBorder");b.text(x+77,y+54,["Start","Transition","Rest"][k] if i!=4 else "Static",12,500,"text","middle")
         b.text(950,y+55,desc,12,400,"secondary")
     return b.save("ds06-motion")
 
@@ -144,8 +144,35 @@ def responsive():
     b.text(32,778,"No horizontal page scroll; zoomed layouts stack when minimum widths do not fit.",14,400,"secondary")
     return b.save("ds07-responsive")
 
+def utilities():
+    b=Board("Supporting component patterns","Utility controls, status, transparency and media interactions",h=1020)
+    for i,theme in enumerate(("light","dark")):
+        x=32+i*620;old=b.c;b.c=T["colors"][theme]
+        b.rect(x,90,596,888,"surface","border",12);b.text(x+20,123,theme.title(),20,600)
+        b.text(x+20,157,"Preferences / precise input",14,600)
+        b.rect(x+20,172,24,24,"accent","accent",6);b.text(x+32,190,"✓",15,600,"onAccent","middle");b.text(x+54,189,"Selected option",14)
+        b.rect(x+288,172,48,26,"selected","controlBorder",13);b.rect(x+313,176,18,18,"accent","none",9);b.text(x+348,190,"Enabled",14)
+        b.field(x+20,226,260,"Numeric setting","1024 px")
+        b.field(x+300,226,276,"Search / filter (P1)","App or date")
+        b.rect(x+20,291,556,42,"inset","border");b.text(x+34,317,"Advanced settings  ›",14,600)
+        b.text(x+20,365,"Viewer and reference tools",14,600)
+        for yy in range(5):
+            for xx in range(10):
+                b.rect(x+20+xx*26,382+yy*26,26,26,"checkerA" if (xx+yy)%2==0 else "checkerB","none",0)
+        b.text(x+150,532,"Transparency checkerboard",12,400,"secondary","middle")
+        for k,label in enumerate(("Fit / zoom","Paint / erase","Undo / reset")):b.button(x+300,382+k*46,276,label,"secondary")
+        b.text(x+20,573,"Activity / feedback",14,600)
+        b.rect(x+20,589,556,76,"inset","border",8);b.text(x+34,613,"i  Running — actual phase",14,600,"info");b.text(x+34,636,"No reliable progress percentage",12,400,"secondary");b.button(x+415,607,146,"Cancel","secondary")
+        b.rect(x+20,676,556,68,"surface","border",8);b.rect(x+34,689,190,12,"inset","none",6);b.rect(x+34,710,330,10,"inset","none",5);b.text(x+557,730,"Loading / static",12,400,"muted","end")
+        b.pill(x+20,758,174,"× Failed","danger");b.pill(x+204,758,164,"– Canceled","neutral");b.pill(x+378,758,174,"– Skipped","neutral")
+        b.rect(x+20,808,556,64,"successTint","none",8);b.text(x+34,834,"✓ Download complete",14,600,"success");b.text(x+34,854,"Supplementary feedback; not sole status channel",12,400,"success")
+        b.rect(x+20,888,556,64,"surface","controlBorder",8);b.text(x+34,911,"Account menu / Sign out",14,600);b.text(x+34,934,"Focus and safe return; never resubmit",12,400,"secondary")
+        b.c=old
+    b.text(32,1000,"Static specimens: control semantics, focus order and gesture alternatives require implementation testing.",13,400,"secondary")
+    return b.save("ds08-supporting-components")
+
 if __name__=="__main__":
-    names=[palette(),foundations(),components("light"),components("dark"),status(),motion(),responsive()]
+    names=[palette(),foundations(),components("light"),components("dark"),status(),motion(),responsive(),utilities()]
     from PIL import ImageFont
     ns={"s":"http://www.w3.org/2000/svg"};fonts={};fail=[]
     for name in names:

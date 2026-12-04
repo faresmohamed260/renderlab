@@ -174,4 +174,6 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 
 [![D5 planning roadmap](visuals/studio-planning-roadmap-d5.svg)](studio/DESIGN-SYSTEM.md#9-handoff-and-next-stage)
 
-Quiet Precision proposed; 25 component contracts, light/dark semantic tokens, responsive and reduced-motion rules, seven editable reference boards and 76/76 defined contrast pairs passed. [Design system specification](studio/DESIGN-SYSTEM.md) · [Board library](visuals/studio-design-system/README.md). D6 next; no implemented UI.
+Quiet Precision proposed; 25 component contracts, light/dark semantic tokens, responsive and reduced-motion rules, eight editable reference boards and 76/76 defined contrast pairs passed. [Design system specification](studio/DESIGN-SYSTEM.md) · [Board library](visuals/studio-design-system/README.md). D6 next; no implemented UI.
+
+D5 closeout recovered: local Git synchronized without losing work, full documentation check passed, eighth supporting board added. [Recovery evidence](studio/DESIGN-SYSTEM.md#d5-recovered-closeout--2026-12-04).
