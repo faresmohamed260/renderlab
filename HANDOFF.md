@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** See [canonical studio status](docs/studio/CURRENT-STATUS.md). Owner review of [three remaining core app workspaces](docs/visuals/studio-stitch/remaining-core/README.md) in Stitch project 12211594650434054590, then four specialized app forms. Keep approved R4 anchors unchanged. Remaining supporting surfaces, advanced/state/dialog/responsive designs and prototype pending; D7 before implementation.
+**Exact next action:** Review the [current six R5 screens](docs/visuals/studio-stitch/shell-r5/README.md), particularly the three new core candidates, then four specialized app forms. Use R5 shared shell and approved Interference brand. Supporting surfaces, responsive/state variants and prototype pending; D7 before implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -33,7 +33,7 @@
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** Documentation reconciliation after owner reported obsolete GitHub design system. Confirmed remote was still rejected Filmstock 8890913; corrected local active status, old R3 references, original D1–D4 checkpoints and technical reference drift. [Canonical studio status](docs/studio/CURRENT-STATUS.md) records D5 and R4 approval, six visible screens and next core review. All prior qualification records remain historical. No runtime or design changes.
+**Latest turn (2026-12-04):** Owner requested shared header consistency and redundant label removal. R5 updated six existing Stitch screens in place, matching title and Activity/Account styles, removing Private Studio, Studio idle line and Library privacy badge. Original branding/layouts otherwise preserved. All six actual previews visually inspected and screen updates read back. [R5 current exports](docs/visuals/studio-stitch/shell-r5/README.md). Three anchors retain approval with these owner-directed changes; three core candidates await review. No runtime changes. GitHub previously synchronized at b5d459f; verify R5 push.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -334,3 +334,5 @@ R4 verification: 54 Markdown pages, 1068 local links, 78 SVGs, 13 visual READMEs
 Core D6 validation: 58 Markdown pages, 1112 local links, 78 SVGs, 14 visual READMEs, zero errors. Three refined HTML exports reproduced exactly; 1440x900 Chrome previews inspected. Six visible Stitch nodes verified.
 
 **Documentation audit:** current status is centralized in docs/studio/CURRENT-STATUS.md; dated evidence and superseded designs are historical. Git synchronization retry used command-scoped HTTP/1.1 and 1 MiB postBuffer; original D5 artwork commit accepted by GitHub. Do not force push. Verify remote final head after closeout.
+
+R5 validation: 60 Markdown pages, 1171 links, 78 SVGs, 15 visual READMEs, zero errors; exact HTML reproduction and six Stitch readbacks verified.

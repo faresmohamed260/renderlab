@@ -6,11 +6,11 @@
 
 ## 1. Visual direction — Interference
 
-![Owner-approved Explore R4](../visuals/studio-stitch/explore-r4.png)
+![Approved Explore with owner-directed R5 correction](../visuals/studio-stitch/shell-r5/explore.png)
 
-![Owner-approved Edit Image R4](../visuals/studio-stitch/studio-r4.png)
+![Approved Edit Image with owner-directed R5 correction](../visuals/studio-stitch/shell-r5/studio.png)
 
-![Owner-approved Library R4](../visuals/studio-stitch/library-r4.png)
+![Approved Library with owner-directed R5 correction](../visuals/studio-stitch/shell-r5/library.png)
 
 [Research](D5-VISUAL-RESEARCH.md) · [Asset and visual library](../visuals/studio-interference/README.md) · [Motion lab](../visuals/studio-interference/motion-lab.html)
 
@@ -160,3 +160,7 @@ Review all D4 screens/D3 states at 1440/1280/1024/768/390/320, zoom/reflow, keyb
 **Owner approval:** 2026-12-04 — “D5 is approved”. Interference v0.3 is locked for D6; changes to brand, palette, dark-only policy or motion/material direction require owner review. Approval covers the design baseline, not implementation or accessibility certification. Motion/Sileo integration and browser-level testing remain open for later stages.
 
 **D6 application approved:** owner accepted the R4 layouts and corrected brand balance/background on 2026-12-04. [Exact approved screen records](../visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04). Freeze them; historical D5 specimen SVGs remain in the asset library.
+
+## 9. Shared shell — owner-directed R5 correction
+
+All six existing Stitch screens use the same 44px header row and 30px/36px semibold page title, aligned to the main content origin (16px shell padding, 184px rail, 16px gap, 4px header inset). Activity and Account use identical 36px-high, 12px-radius neutral utility components, 13px medium labels, 18px icons and 8px gap. Remove Private Studio footer on all screens, No active job label in Studio workspaces, Private media only badge in Library. No change to security or authoritative job status. Preserve approved Interference assets and layouts. [R5 current exports and verification](../visuals/studio-stitch/shell-r5/README.md). Future screens must use this shell.

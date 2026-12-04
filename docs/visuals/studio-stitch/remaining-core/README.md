@@ -45,3 +45,5 @@ Three actual Stitch-generated candidates downloaded, refined and visually review
 | remove-background-refined.png | e059bcf08d042cea81ec8bc5a16ebd8b3849a0f97dfe3c0c691f38ed79b4a8f0 |
 | enhance-upscale-refined.html | 97786ca24db15a66dc47f138fa76b4f02664a0f4200fea77bb930cd2722243af |
 | enhance-upscale-refined.png | bb9e9449b4817e6aa9c0f98c6b3d4b1adb030f8a8263b314e769939e3a9b371f |
+
+**Current R5 shared shell:** [Owner-directed correction and exact exports](../shell-r5/README.md). All six existing nodes updated; older exports retained as historical evidence. Future screens use R5. Approved R4 layouts remain the baseline with these authorized changes; three core candidates still await review.

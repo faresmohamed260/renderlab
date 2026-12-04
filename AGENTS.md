@@ -46,3 +46,5 @@ Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md 
 - New Stitch screen resources may not yet be canvas instances. Preserve existing instances and hidden assets; append via update_project screen_instances, verify get_project/get_screen. Core batch pending owner review at docs/visuals/studio-stitch/remaining-core/README.md.
 
 - Documentation status is canonical in docs/studio/CURRENT-STATUS.md; update it and the dashboard/handoff when status changes, mark prior checkpoint evidence historical, and verify actual GitHub head and current document contents after pushing.
+
+- Owner-directed R5 shell update supersedes R4 header/label treatment across all six nodes. Current source, screenshots and IDs: docs/visuals/studio-stitch/shell-r5/README.md. Preserve original approved layouts and brand; all future screens use same 30px title, 44px header, matching Activity/Account utilities and no redundant private/idle labels.

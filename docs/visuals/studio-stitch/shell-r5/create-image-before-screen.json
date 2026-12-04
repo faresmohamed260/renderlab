@@ -1,0 +1,18 @@
+{
+  "name": "projects/12211594650434054590/screens/07902be300be4e9b8f04f0ed7a869b4e",
+  "title": "RenderLab - Create Image",
+  "screenshot": {
+    "name": "projects/12211594650434054590/files/7126412518520126019",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/7126412518520126019:download",
+    "mimeType": "image/png"
+  },
+  "htmlCode": {
+    "name": "projects/12211594650434054590/files/7126412518520127125",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/7126412518520127125:download",
+    "mimeType": "text/html"
+  },
+  "width": "2560",
+  "height": "2048",
+  "deviceType": "DESKTOP",
+  "screenType": "DESIGN"
+}
