@@ -66,3 +66,5 @@ This playground is a temporary developer testing and qualification environment, 
 The temporary client's existing catalog now shares canonical form and variant validation with the [A1 creative app contract](../creative/README.md). No app-first navigation or app dispatch is introduced yet.
 
 A2/A3 shares the authoritative [offline form validation](../../model-infra/form_validation.py) with the [creative app resolver](../../model-infra/creative_routing.py). Existing playground model-first request and validation response shapes are unchanged; the permanent app layer does not depend on this client.
+
+A4 adds optional app/implementation/model/mode identifiers to history projections while preserving existing model-first requests. The native app API lives in the shared history service, not this temporary client. [A4 contract](../../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04).

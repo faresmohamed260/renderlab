@@ -4,7 +4,7 @@
 
 ![Creative app routing](../../docs/visuals/creative-app-routing.svg)
 
-**A1–A3 implemented.** This directory is the permanent declarative app namespace, not a frontend or deployable service.
+**A1–A4 implemented.** This directory is the permanent declarative app namespace, not a frontend or deployable service.
 
 | Component | Source |
 |---|---|
@@ -34,4 +34,8 @@ Catalog entries are deterministic and include a content revision of the projecte
 | [Remove Background](remove-background/app.json) | BiRefNet | Full |
 | [Enhance & Upscale](enhance-upscale/app.json) | Kandinsky ImageSR | Full |
 
-[Offline resolver](../../model-infra/creative_routing.py) · [Shared validation](../../model-infra/form_validation.py) · [Routing tests](tests/test_routing.py). Run the resolver from the repository root with a JSON request on stdin. It prints non-media route facts only. The Python function returns the validated legacy model request separately for future trusted A4 integration. No actual submission, archive, history or GPU action occurs.
+[Offline resolver](../../model-infra/creative_routing.py) · [Shared validation](../../model-infra/form_validation.py) · [Routing tests](tests/test_routing.py). Run the resolver from the repository root with a JSON request on stdin. It prints non-media route facts only. The Python function returns the validated legacy model request separately for future trusted A4 integration. The offline resolver itself performs no submission. The trusted native A4 history service now admits resolved requests through the existing single/batch runner.
+
+![Trusted app execution](../../docs/visuals/creative-app-execution.svg)
+
+[Native A4 API and execution contract](../../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04): app_catalog/app_validate/app_run/app_get/app_recover. Use native Modal from a trusted server; no browser-supplied owner or native plan. A5 live render qualification remains pending.

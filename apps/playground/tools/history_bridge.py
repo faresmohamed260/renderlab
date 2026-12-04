@@ -77,6 +77,11 @@ def project(e,h,c,keys,detail=False):
     if isinstance(key,tuple):key,batch,index=key
     verified=terminal_verified(e,h,c,key) if detail else False
     v={"id":e["id"],"workflow":e["app"],"status":e["status"],"variant":e.get("variant") or "full","created":e.get("created"),"seconds":e.get("seconds"),"total":e.get("total"),"actionId":batch or key,"batchId":batch,"batchIndex":index,"jobId":e.get("job"),"outputCount":len(e.get("outputs",[]))}
+    creative=e.get("creative")
+    if isinstance(creative,dict) and creative.get("workflowId")==e.get("app") and creative.get("variant")==v["variant"]:
+        fields=("appId","implementationId","modelId","modeId")
+        if all(isinstance(creative.get(k),str) and re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)*",creative[k]) and len(creative[k])<=64 for k in fields):
+            v.update({k:creative[k] for k in fields})
     if detail:
         # Raw values can contain internal data. Project only bounded model parameters.
         params=bounded_parameters(e)

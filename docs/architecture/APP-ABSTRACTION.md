@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Freefield audit](FREEFIELD-COMPARISON.md) · [Visual library](../visuals/README.md)
 
-**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1–A3 are implemented below; the original architecture proposal remains historical context. A4–A6 are pending.
+**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1–A4 are implemented below; the original architecture proposal remains historical context. A5–A6 are pending.
 
 ![Proposed creative app architecture](../visuals/renderlab-app-architecture.svg)
 
@@ -144,3 +144,41 @@ Owner asked what A4 includes. A4 is the trusted app-based submission and history
 - Add offline regression coverage for route mismatch, stale catalog, owner isolation, duplicate/recovery semantics, batch propagation and legacy compatibility. Minimal developer-client changes only as required to exercise the contract; broader managed/live compatibility qualification is A5. Exact API envelope and storage changes require implementation-time audit.
 
 A4 is not started. No new tests, runtime changes, deployments or GPU calls during this scope discussion. A5 remains qualification, A6 templates; no permanent studio, video/audio expansion or extra backend in A4.
+
+## A4 implementation — 2026-12-04
+
+![Trusted creative app execution](../visuals/creative-app-execution.svg)
+
+[Trusted app actions](../../model-infra/creative_execution.py) · [Native service](../../model-infra/history_app.py) · [Actual preparation guard](../../workflow-registry/server/creative-route.ts) · [Lifecycle tests](../../model-infra/test_creative_execution.py) · [CPU smoke harness](../../model-infra/qualify_a4_cpu.py).
+
+### Native operator/server API
+
+Use the existing authenticated Modal history_action function. No additional public HTTP service, no frontend authentication change. The trusted caller supplies owner and stable key; the untrusted form request contains only A3 fields, never a prepared graph or owner override.
+
+| Action | Additional fields | Result |
+|---|---|---|
+| app_catalog | owner | Current app definitions and catalog revision |
+| app_validate | owner, request | Validated route facts without native input bytes; no reservation or GPU |
+| app_run | owner, key, request | Committed route, status and single run or batch parent metadata; use spawn for long actions |
+| app_get | owner, key | Existing committed app action view or null |
+| app_recover | owner, key | Recover only original existing run/batch, never re-resolve or render again |
+
+The request body is the A3 envelope: appId, values, files, optional implementationId, variant, batchCount, catalogRevision. Strict top-level fields; reject caller creative/prepared/model/workflow overrides. This is a trusted native operator interface, not a browser-facing authentication contract. For example, from a trusted Python environment:
+
+`python
+import modal
+service = modal.Function.from_name('renderlab-history', 'history_action', environment_name='main')
+request = {'appId': 'create-image', 'values': {'instruction': 'A blue cube'}, 'files': {}}
+# Read-only; does not render.
+route = service.remote({'action': 'app_validate', 'owner': 'trusted-owner', 'request': request})
+# A5 will qualify valid submissions via app_run using a unique, durable key.
+``n
+### Durable admission and history
+
+The same single CPU writer commits /history/app-actions/<owner-key-hash>.json before actual remote preparation or GPU admission. It stores only owner/key, resolved route, canonical request SHA-256, and reserved batch child keys; no raw form payload or original media. Identical retries return the original record even if the catalog changed; any changed canonical request with the same key is rejected. An interrupted reservation without a committed run or parent returns reserved and is not replayed. Existing legacy run/batch keys, child reservations and accepted/refused claim records block app reuse, while legacy submissions cannot claim reserved app keys/children. Recovery remains owner scoped. The native response preserves the existing run ID and batch parent/key. Existing get/list/file/delete and batch_get/batch_recover/batch_delete/cancel still work with the original keys/IDs.
+
+Real prepared model ID, exact predicted workflow ID and variant must match the trusted route at the Node history service and runner before admission. Shared batch preparation has an additional check before child invocation. Persist creative metadata on existing run records, batch parent and child slots; preserve legacy app field as executable workflow ID. Metadata includes contractVersion, catalogRevision, appId, implementationId, modelId, modeId, workflowId, variant, batchCount and requestHash. Legacy records omit it and are not rewritten. Existing owner hash, idempotency claim, R2 key, archive, cancellation, recovery and tombstone rules remain unchanged. New app single-run status with a job requires exact accepted claim, ack identity and output manifest; if proof is missing, app_get reports archive_pending without outputs and app_recover uses the original recovery path. Batch parent success relies on the existing per-child archive acknowledgment and new route identity checks. App reservation tombstones are retained to prevent replay even after media deletion. Temporary history bridge adds only validated app/model/implementation/mode identifiers, never request hash; no product UI redesign.
+
+### Verification and scope
+
+174/174 offline regressions (83 infrastructure, 33 playground, 23 creative, 5 lab, 8 model preparation, 22 registry); includes 14 new lifecycle tests, Node actual-prepared mismatch before admission and archive recovery, and playground history identity projection. Seven registered workflows and fourteen stored node schemas remain valid. CPU history deployment only; existing inference deployment untouched. Initial native CPU smoke passed all 7 routes, 4-app catalog, unknown action/recovery, legacy owner-isolated empty list, invalid app and forged route rejection. Final redeployment adds the terminal acknowledgment guard; final native inspection passed 7/7 routes and all rejection/read-only checks. [Native CPU evidence](a4-cpu-results.json). CI closeout recorded separately. No valid app_run invoked on Modal, no new paid GPU tests or live R2 writes; A5 must qualify actual app-based single/batch renders, cancellation, interruption, history and archive readback, including legacy production smoke. No A6 templates or permanent studio work.

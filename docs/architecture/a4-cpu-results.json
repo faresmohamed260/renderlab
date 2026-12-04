@@ -1,0 +1,72 @@
+{
+  "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+  "apps": 4,
+  "routes": [
+    {
+      "appId": "create-image",
+      "workflowId": "fibo-generate",
+      "variant": "lite",
+      "valid": true
+    },
+    {
+      "appId": "edit-image",
+      "workflowId": "fibo-edit-1",
+      "variant": "full",
+      "valid": true
+    },
+    {
+      "appId": "edit-image",
+      "workflowId": "fibo-edit-2",
+      "variant": "full",
+      "valid": true
+    },
+    {
+      "appId": "edit-image",
+      "workflowId": "fibo-edit-3",
+      "variant": "full",
+      "valid": true
+    },
+    {
+      "appId": "edit-image",
+      "workflowId": "fibo-edit-4",
+      "variant": "full",
+      "valid": true
+    },
+    {
+      "appId": "remove-background",
+      "workflowId": "birefnet-remove-background",
+      "variant": "full",
+      "valid": true
+    },
+    {
+      "appId": "enhance-upscale",
+      "workflowId": "kandinsky-imagesr-upscale",
+      "variant": "full",
+      "valid": true
+    }
+  ],
+  "readOnly": true,
+  "unknownGet": true,
+  "unknownRecover": true,
+  "legacyList": true,
+  "invalidRunRejected": true,
+  "forgedIdentityRejected": true,
+  "liveApps": [
+    {
+      "id": "ap-8bVTbCvrqB6LOT288ZrGDF",
+      "state": "deployed",
+      "name": "renderlab-inference",
+      "tasks": "0"
+    },
+    {
+      "id": "ap-kfrFkxuGZlQdljQUDadbK1",
+      "state": "deployed",
+      "name": "renderlab-history",
+      "tasks": "0"
+    }
+  ],
+  "runningContainers": 0,
+  "gpuRuns": 0,
+  "historyDeployment": "renderlab-history",
+  "inferenceDeploymentChanged": false
+}

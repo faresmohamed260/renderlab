@@ -22,6 +22,7 @@ image = (
     .add_local_file(root / "package.json", "/registry/package.json", copy=True)
     .add_local_file(root / "package-lock.json", "/registry/package-lock.json", copy=True)
     .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
+    .pip_install("Pillow==12.2.0","jsonschema==4.26.0")
     .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
     .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
     .add_local_file(Path(__file__).resolve().parent / "managed_batch.py", "/root/managed_batch.py")
@@ -30,8 +31,16 @@ image = (
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
-for form in sorted((root / "models").glob("*/form.json")):
-    image = image.add_local_file(form, "/registry/models/" + form.parent.name + "/form.json")
+for name in ("creative_execution.py","creative_routing.py","creative_apps.py","form_validation.py","model_forms.py","preparation_contract.py"):
+    image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
+for name in ("model.json","form.json","preparation.py"):
+    for source in sorted((root/"models").glob("*/"+name)):
+        image=image.add_local_file(source,"/registry/models/"+source.parent.name+"/"+name)
+image=image.add_local_dir(root/"packs","/registry/packs")
+creative_root=root.parent/"apps"/"creative"
+image=image.add_local_file(creative_root/"schema/app.schema.json","/apps/creative/schema/app.schema.json")
+for manifest in sorted(creative_root.glob("*/app.json")):
+    image=image.add_local_file(manifest,"/apps/creative/"+manifest.parent.name+"/app.json")
 secrets = [
     modal.Secret.from_name("renderlab-r2", environment_name="main",
         required_keys=["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"]),
@@ -151,19 +160,39 @@ def acknowledge_archive(request, result, directory=Path("/history/acks"), commit
     return True
 
 
+def app_terminal_verified(owner,key,entry):
+    """Require existing accepted claim and exact committed ack; no GPU wake."""
+    from creative_execution import verified_terminal
+    job=entry.get("job")
+    if not isinstance(job,str) or not re.fullmatch(r"[0-9a-fA-F-]{36}",job):return False
+    try:
+        name,claim=read_claim(owner,key)
+        ack=json.loads((Path("/history/acks")/(job+".json")).read_text(encoding="utf-8"))
+        return verified_terminal(entry,name,claim,ack)
+    except (OSError,ValueError,TypeError,KeyError):return False
+
+
 @app.function(image=image, cpu=1, memory=2048, timeout=8*3600,
     min_containers=0, max_containers=1, scaledown_window=15,
     volumes={"/history":state}, secrets=secrets)
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
-    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect"} or "batch_parent" in request:
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_catalog","app_validate"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
+    from creative_execution import AppActions
+    state.reload()
+    actions=AppActions("/history",state.commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified)
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
-        if isinstance(request,dict) and request.get("action") in {"batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect"}:
-            return _batch_action(request,directory)
-        return _history_action(request,directory)
-
-
+        def invoke(payload):
+            return _batch_action(payload,directory) if payload["action"].startswith("batch_") else _history_action(payload,directory)
+        if request["action"].startswith("app_"):return actions.handle(request,invoke)
+        if request["action"] in ("run","batch_run"):
+            owner,key=request.get("owner"),request.get("key")
+            actions.assert_legacy_available(owner,key)
+            if request["action"]=="batch_run" and type(request.get("batch_count"))==int and 2<=request["batch_count"]<=4:
+                from managed_batch import child_key
+                for i in range(request["batch_count"]):actions.assert_legacy_available(owner,child_key(owner,key,i))
+        return invoke(request)
 
 
 def batch_canceled(owner,key):
@@ -211,6 +240,7 @@ def _batch_action(request, recovery_directory):
         meta=json.loads((Path("/history/runs")/rid/"meta.json").read_text(encoding="utf-8"))
         if meta.get("id")!=rid or meta.get("owner")!=owner or meta.get("actionHash")!=gateway_key(owner,gateway_key(owner,child["key"])):
             return False
+        if child.get("creative")!=meta.get("creative"):return False
         if meta.get("deleted") and not meta.get("outputs") and not meta.get("inputs"):return "deleted"
         if meta.get("status") not in {child["status"],"deleting"} or meta.get("job")!=child["jobId"]:return False
         name,claim=read_claim(owner,child["key"])

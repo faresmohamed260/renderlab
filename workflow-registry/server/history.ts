@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { extname, join } from "node:path";
 import { randomBytes, createHash } from "node:crypto";
 import type { MediaStore } from "./media-storage.ts";
+import {assertCreativeRoute,type CreativeRoute} from "./creative-route.ts";
 import type { ComfyEvent } from "@comfyorg/sdk";
 import { isFileInput, type App } from "./registry.ts";
 import type { FileValue, Frame, Values } from "./runner.ts";
@@ -40,6 +41,7 @@ export type Entry = {
   owner: string;
   actionHash?: string;
   sharedBatch?: string;
+  creative?: CreativeRoute;
   deleted?: boolean;
   /** "lite" when it ran the lite version (lite/README.md); absent for the full one */
   variant?: "lite";
@@ -66,7 +68,7 @@ export type JobLike = {
 export type AppInfo = { outputs: string[]; nodes: number; classOf: (id: string) => string | null };
 
 export type OriginalMedia = FileValue & {id:string; kind:"image"|"video"|"audio"};
-export type StartOptions = { actionKey?: string; originals?: readonly OriginalMedia[]; sharedBatch?: string };
+export type StartOptions = { actionKey?: string; originals?: readonly OriginalMedia[]; sharedBatch?: string; creative?: CreativeRoute };
 
 export type HistoryOptions = {
   checkpoint?: () => void;
@@ -243,6 +245,7 @@ export class History {
   /** Record a run before it is submitted. `values` are the resolved values (defaults filled, seed picked). */
   async start(app: App, values: Values, preset: string | undefined, owner: string, variant: "full" | "lite" = "full", options: StartOptions = {}): Promise<Entry> {
     if (typeof owner !== "string" || !owner.trim()) throw new Error("Authenticated owner required");
+    if(options.creative)assertCreativeRoute(options.creative,options.creative.modelId,app.id,variant);
     const actionHash = options.actionKey === undefined ? undefined : this.actionHash(owner, options.actionKey);
     if (actionHash && this.entries().some(e=>e.owner===owner && e.actionHash===actionHash)) throw new Error("Action already recorded; recover existing run");
     const id = newId();
@@ -277,7 +280,7 @@ export class History {
     const entry: Entry = {
       id, app: app.id, status: "starting", job: null, created: new Date().toISOString(), started: null, finished: null,
       seconds: null, total: null, values: shown, preset: preset ?? null, inputs, outputs: [], error: null,
-      owner, ...(actionHash ? {actionHash} : {}), ...(options.sharedBatch ? {sharedBatch:options.sharedBatch} : {}), ...(variant === "lite" ? { variant } : {}),
+      owner, ...(actionHash ? {actionHash} : {}), ...(options.sharedBatch ? {sharedBatch:options.sharedBatch} : {}), ...(options.creative ? {creative:structuredClone(options.creative)} : {}), ...(variant === "lite" ? { variant } : {}),
     };
     this.save(entry);
     this.live.set(id, { progress: null, queue: null, preview: null });

@@ -60,3 +60,9 @@ Based on Freefield MIT; [license](THIRD_PARTY_LICENSE).
 [![Kandinsky qualification](../docs/visuals/kandinsky-imagesr-qualification.svg)](../docs/architecture/KANDINSKY-IMAGESR.md)
 
 The pinned pack installer supports nested Diffusers bundles in addition to flat ComfyUI checkpoints. [Bundle staging, node runtime and GPU qualification](../docs/architecture/KANDINSKY-IMAGESR.md).
+
+## Creative app execution (A4)
+
+[![Trusted app execution](../docs/visuals/creative-app-execution.svg)](../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04)
+
+Existing CPU history service owns app admission, committed identity, exact prepared workflow guard and recovery. [Native actions and evidence](../docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). No additional service; A5 live qualification pending.

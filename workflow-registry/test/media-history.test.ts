@@ -337,3 +337,35 @@ test("batch originals share exact scoped R2 objects, retain per-child checksums 
     assert.deepEqual((await h.file(other.id,"input-image_1.png","bob"))?.bytes,image);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+test("creative prepared route guard precedes metadata and GPU admission; recovery retains route",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-creative-"));const store=new MemoryMedia();
+  try{
+    const history=new History(dir,store);
+    const runner=new RenderLabRunner("https://gpu.example.test","https://prep.example.test",{token:"t",modalKey:"k",modalSecret:"s"});
+    let submitted=0;
+    runner.submit=async()=>{submitted++;return job() as any};
+    const route={contractVersion:1 as const,catalogRevision:"a".repeat(64),requestHash:"b".repeat(64),
+      appId:"edit-image",implementationId:"fibo-2",modelId:"fibo-2",modeId:"edit",workflowId:"fibo-edit-1",variant:"full" as const,batchCount:1};
+    const prep:Prepared={model_id:"fibo-2",workflow_id:"fibo-edit-1",values:{vgl:"test"},uploads:[{input_id:"image_1",file_path:"ref.png",content_type:"image/png",data_base64:Buffer.from(image).toString("base64")}],metadata:{}};
+    const originals=[{id:"image-1",kind:"image" as const,name:"ref.png",type:"image/png",bytes:image}];
+    for(const mismatch of [{...prep,workflow_id:"fibo-edit-2"},{...prep,model_id:"other-model"}])
+      await assert.rejects(runner.runPreparedArchived(history,mismatch,"alice","key",originals,"full",undefined,route),/Creative route mismatch/);
+    await assert.rejects(runner.runPreparedArchived(history,prep,"alice","key",originals,"lite",undefined,route),/Creative route mismatch/);
+    assert.equal(submitted,0);assert.equal(readdirSync(dir).length,0);
+    store.failOutput=true;
+    const entry=await runner.runPreparedArchived(history,prep,"alice","key",originals,"full",undefined,route);
+    assert.equal(entry?.status,"archive_pending");assert.equal(submitted,1);
+    assert.deepEqual(entry?.creative,route);
+    const reloaded=new History(dir,store);
+    assert.equal(reloaded.get(entry!.id,"bob"),null);
+    assert.deepEqual(reloaded.get(entry!.id,"alice")?.creative,route);
+    await assert.rejects(runner.runPreparedArchived(reloaded,prep,"alice","key",originals,"full",undefined,{...route,requestHash:"c".repeat(64)}),/identity mismatch/);
+    assert.equal(submitted,1);
+    store.failOutput=false;
+    const recovered=await reloaded.recover(entry!.id,"alice",job());
+    assert.equal(recovered?.status,"succeeded");assert.deepEqual(recovered?.creative,route);
+    assert.equal(submitted,1);assert.equal(await reloaded.remove(entry!.id,"alice"),true);
+    const tomb=JSON.parse(readFileSync(join(dir,entry!.id,"meta.json"),"utf8"));
+    assert.equal(tomb.deleted,true);assert.deepEqual(tomb.creative,route);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

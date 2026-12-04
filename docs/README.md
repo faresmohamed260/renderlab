@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A4 — trusted app submission/history on owner instruction. [A2/A3 contract and routes](architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04). Playground remains temporary developer tooling.
+> **Next:** A5 — live app-based compatibility qualification after A4 CI closeout. [A4 native execution](architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -105,3 +105,9 @@ Owner requested direction; no new app contract or runtime code implemented yet.
 [![Creative apps and routes](visuals/creative-app-routing.svg)](architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04)
 
 Four ready manifests, seven existing workflow routes, 158/158 local tests; offline plan only. GitHub CI passed both jobs. [Run evidence](architecture/a2-a3-ci-results.json). No live app dispatch yet.
+
+### Creative app execution — A4
+
+[![Trusted app execution](visuals/creative-app-execution.svg)](architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04)
+
+174/174 offline tests. Existing CPU history service deployed; 4-app catalog and 7/7 native read-only routes verified. [CPU evidence](architecture/a4-cpu-results.json). A5 actual app-run live qualification pending; GitHub CI pending at implementation checkpoint.

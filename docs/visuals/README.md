@@ -104,3 +104,9 @@ New editable source diagram of implemented A1 contract. The earlier proposed ful
 [![A2/A3 routing](creative-app-routing.svg)](../architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04)
 
 Editable source diagram of four registered tools, seven workflow routes and the A4 boundary. Earlier A1 and full proposed studio diagrams are historical.
+
+## Creative app execution — A4
+
+[![Trusted app execution](creative-app-execution.svg)](../architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04)
+
+Editable architecture of implemented trusted native app execution; actual GPU compatibility qualification is A5.

@@ -1,0 +1,156 @@
+"""Trusted, single-writer A4 admission and recovery. No client-supplied native plan."""
+import json
+import os
+import uuid
+from pathlib import Path
+import re
+from managed_batch import owner_key, child_key, digest, BatchStore, RUN
+from creative_routing import resolve
+from creative_apps import catalog
+
+ROUTE_FIELDS=("contractVersion","catalogRevision","appId","implementationId","modelId","modeId","workflowId","variant","batchCount")
+
+def check(ok,message):
+    if not ok:raise ValueError(message)
+
+def verified_terminal(entry,name,claim,ack):
+    """Compare committed receipt/claim/ack identity and checksum manifest."""
+    job=entry.get("job")
+    if not isinstance(job,str) or not re.fullmatch(r"[0-9a-fA-F-]{36}",job):return False
+    if not isinstance(claim,dict) or not isinstance(ack,dict):return False
+    if claim.get("phase")!="accepted" or claim.get("job_id")!=job:return False
+    if (ack.get("job_id")!=job or ack.get("claim")!=name or ack.get("epoch")!=claim.get("scratch_epoch")
+            or ack.get("run_id")!=entry.get("id") or ack.get("status")!=entry.get("status")):return False
+    fields=("file","type","name","node","size_bytes","sha256")
+    def manifest(outputs):
+        if not isinstance(outputs,list) or any(not isinstance(o,dict) for o in outputs):raise ValueError("Invalid manifest")
+        return [{k:o.get(k) for k in fields} for o in outputs]
+    try:
+        outputs=manifest(entry.get("outputs"))
+        return manifest(ack.get("outputs"))==outputs and (entry["status"]!="succeeded" or bool(outputs) and all(
+            type(o["size_bytes"])==int and o["size_bytes"]>0 and isinstance(o["sha256"],str)
+            and re.fullmatch(r"[0-9a-f]{64}",o["sha256"]) for o in outputs))
+    except (ValueError,TypeError,KeyError):return False
+
+class AppActions:
+    def __init__(self, directory, commit, registry, app_root, claim_exists=lambda *_:False, terminal_verified=lambda *_:False):
+        self.root=Path(directory)
+        self.commit=commit
+        self.registry=Path(registry)
+        self.app_root=Path(app_root)
+        self.claim_exists=claim_exists
+        self.terminal_verified=terminal_verified
+
+    def _read(self,path):
+        try:return json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:return None
+
+    def record(self,owner,key):
+        value=self._read(self.root/"app-actions"/(owner_key(owner,key)+".json"))
+        if value is not None:
+            check(value["owner"]==owner and value["key"]==key,"App action identity mismatch")
+        return value
+
+    def _run(self,owner,key):
+        # Existing history uses an owner-scoped gateway key and hashes it again.
+        target=owner_key(owner,owner_key(owner,key))
+        matches=[]
+        for path in (self.root/"runs").glob("*/meta.json"):
+            if not RUN.fullmatch(path.parent.name):continue
+            entry=self._read(path)
+            if entry and entry.get("owner")==owner and entry.get("actionHash")==target:
+                check(entry.get("id")==path.parent.name,"Run identity mismatch")
+                matches.append(entry)
+        check(len(matches)<=1,"Ambiguous run identity")
+        return matches[0] if matches else None
+
+    def _batch(self,owner,key):
+        return BatchStore(self.root/"batches",self.commit).get(owner,key)
+
+    def _reserved_child(self,owner,key):
+        # Also detect legacy batch child reservations before any app dispatch.
+        for path in (self.root/"batches").glob("*.json"):
+            value=self._read(path)
+            if value and value.get("owner")==owner and any(c.get("key")==key for c in value["children"]):return True
+        for path in (self.root/"app-actions").glob("*.json"):
+            value=self._read(path)
+            if value and value.get("owner")==owner and key in value.get("childKeys",[]):return True
+        return False
+
+    def assert_legacy_available(self,owner,key):
+        check(not self.record(owner,key),"Key reserved for creative app action")
+        # Do not let a direct native caller claim an app child before admission.
+        for path in (self.root/"app-actions").glob("*.json"):
+            value=self._read(path)
+            check(not (value and value.get("owner")==owner and key in value.get("childKeys",[])),"Key reserved for creative app batch child")
+
+    def _available(self,owner,key):
+        check(not self.record(owner,key) and not self._run(owner,key) and not self._batch(owner,key)
+              and not self._reserved_child(owner,key) and not self.claim_exists(owner,key),"Action key already reserved")
+
+    def _save(self,record):
+        folder=self.root/"app-actions";folder.mkdir(parents=True,exist_ok=True)
+        path=folder/(owner_key(record["owner"],record["key"])+".json")
+        check(not path.exists(),"Action already reserved")
+        tmp=path.with_suffix("."+uuid.uuid4().hex+".tmp")
+        try:
+            with tmp.open("x",encoding="utf-8") as f:
+                json.dump(record,f,separators=(",",":"),allow_nan=False);f.flush();os.fsync(f.fileno())
+            tmp.replace(path)
+            self.commit()
+        finally:tmp.unlink(missing_ok=True)
+
+    def _result(self,record):
+        owner,key=record["owner"],record["key"]
+        route=record["route"]
+        result=self._batch(owner,key) if route["batchCount"]>1 else self._run(owner,key)
+        if result is not None:
+            check(result.get("creative")==route,"Stored creative route mismatch")
+            status="deleted" if result.get("deleted") else result["status"]
+            if route["batchCount"]==1 and status in ("succeeded","failed","canceled"):
+                if (result.get("job") or status=="succeeded") and not self.terminal_verified(owner,key,result):
+                    status="archive_pending"
+                    result={**result,"status":status,"outputs":[]}
+            # The native operator response does not need owner or action hash.
+            result={k:v for k,v in result.items() if k not in ("owner","actionHash")}
+        else:status="reserved"
+        return {"route":route,"status":status,"result":result}
+
+    def handle(self,request,invoke):
+        check(isinstance(request,dict),"Invalid app action")
+        action=request.get("action")
+        if action in ("app_catalog","app_validate"):
+            expected={"action","owner","request"} if action=="app_validate" else {"action","owner"}
+            check(set(request)==expected,"Invalid app inspection envelope")
+            owner_key(request["owner"],"inspection")
+            if action=="app_catalog":return catalog(self.app_root,self.registry)
+            resolved=resolve(request["request"],app_root=self.app_root,registry=self.registry)
+            return {k:v for k,v in resolved.items() if k!="modelRequest"}
+        expected={"action","owner","key","request"} if action=="app_run" else {"action","owner","key"}
+        check(action in ("app_run","app_get","app_recover") and set(request)==expected,"Invalid app action envelope")
+        owner,key=request["owner"],request["key"];owner_key(owner,key)
+        old=self.record(owner,key)
+        if action=="app_get":return self._result(old) if old else None
+        if action=="app_recover":
+            if not old:return None
+            view=self._result(old)
+            if view["result"] is not None and view["status"] not in ("succeeded","failed","canceled","deleted","deleting"):
+                invoke({"action":"batch_recover" if old["route"]["batchCount"]>1 else "recover","owner":owner,"key":key})
+            return self._result(old)
+        # Compare the original exact canonical request before consulting current
+        # catalog. Catalog changes cannot rewrite the identity of a committed action.
+        fingerprint=digest(request["request"])
+        if old:
+            check(old["route"]["requestHash"]==fingerprint,"App action key already used with different inputs")
+            return self._result(old)
+        resolved=resolve(request["request"],app_root=self.app_root,registry=self.registry)
+        route={k:resolved[k] for k in ROUTE_FIELDS}
+        route["requestHash"]=fingerprint
+        children=[child_key(owner,key,i) for i in range(route["batchCount"])] if route["batchCount"]>1 else []
+        for reserved in [key,*children]:self._available(owner,reserved)
+        record={"version":1,"owner":owner,"key":key,"route":route,"childKeys":children}
+        # Commit before any actual preparation. No media or native payload persisted here.
+        self._save(record)
+        native=resolved["modelRequest"]
+        invoke({"action":"batch_run" if children else "run","owner":owner,"key":key,**native,"creative":route})
+        return self._result(record)

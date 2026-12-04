@@ -82,12 +82,12 @@ def plan(request, registry):
         if type(base)!=int or not seed["min"]<=base<=seed["max"]:
             raise ValueError("Invalid base seed")
     allowed=("model_id","mode_id","variant","batch_count","inputs","originals","bindings")
-    fingerprint=digest({k:request.get(k) for k in allowed})
+    fingerprint=digest({k:request.get(k) for k in allowed}|({"creative":request["creative"]} if "creative" in request else {}))
     children=[]
     for i in range(count):
         value=seed["min"]+(base-seed["min"]+i)%(seed["max"]-seed["min"]+1) if seed else None
-        children.append({"index":i,"key":child_key(owner,key,i),"seed":value,"status":"planned","runId":None,"jobId":None})
-    return {"version":1,"id":parent,"owner":owner,"key":key,"fingerprint":fingerprint,
+        children.append({**({"creative":copy.deepcopy(request["creative"])} if "creative" in request else {}),"index":i,"key":child_key(owner,key,i),"seed":value,"status":"planned","runId":None,"jobId":None})
+    return {**({"creative":copy.deepcopy(request["creative"])} if "creative" in request else {}),"version":1,"id":parent,"owner":owner,"key":key,"fingerprint":fingerprint,
         "modelId":request["model_id"],"modeId":mode["id"],"variant":request.get("variant"),
         "createdAt":datetime.now(timezone.utc).isoformat(),"status":"running","children":children,"sharedOriginals":True,"preparationCalls":0},seed
 
@@ -133,6 +133,7 @@ def settle(child, result):
     if not isinstance(result,dict) or not RUN.fullmatch(result.get("id","")):
         child["status"]="uncertain"
         return
+    if child.get("creative")!=result.get("creative"):raise ValueError("Child creative route mismatch")
     if child["runId"] and child["runId"]!=result["id"]:
         raise ValueError("Child run identity mismatch")
     if child["jobId"] and result.get("job")!=child["jobId"]:
@@ -158,7 +159,8 @@ def run_batch(request, registry, store, invoke, prepare=None, canceled=lambda *_
         # Persist intent, not raw private media. A preparation interruption is never replayed.
         parent["preparationCalls"]=1;store.save(parent)
         try:
-            prepared=prepare({k:request[k] for k in ("model_id","inputs","originals","bindings","variant") if k in request})
+            prepared=prepare({k:request[k] for k in ("model_id","inputs","originals","bindings","variant","creative") if k in request})
+            if request.get("creative") and (prepared.get("workflow_id")!=request["creative"]["workflowId"] or prepared.get("model_id")!=request["creative"]["modelId"]):raise ValueError("Creative preparation mismatch")
             if prepared.get("workflow_id") not in mode["workflowIds"] or shared["seedValue"] not in prepared.get("values",{}):raise ValueError("Shared preparation mismatch")
         except Exception:
             for child in parent["children"]:child["status"]="skipped"
@@ -174,7 +176,7 @@ def run_batch(request, registry, store, invoke, prepare=None, canceled=lambda *_
             for later in parent["children"][child["index"]:]:later["status"]="skipped"
             parent["cancelRequested"]=True;parent["status"]="partial" if child["index"] else "canceled"
             store.save(parent);return parent
-        payload={k:request[k] for k in ("model_id","variant","inputs","originals","bindings") if k in request}
+        payload={k:request[k] for k in ("model_id","variant","inputs","originals","bindings","creative") if k in request}
         payload=copy.deepcopy(payload)
         if seed:
             target=payload["inputs"] if "mode" in payload["inputs"] else payload["inputs"]["values"]

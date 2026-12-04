@@ -82,4 +82,13 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(h.get_run(self.h,self.c,self.id)["parameters"],{"scale":"x4","creativity":4})
         self.e["values"].update(scale="x3",creativity=4.5)
         self.assertEqual(h.get_run(self.h,self.c,self.id)["parameters"],{})
+    def test_creative_identity_projection_and_legacy(self):
+        self.assertNotIn("appId",h.get_run(self.h,self.c,self.id))
+        self.e["creative"]={"appId":"create-image","implementationId":"fibo-2","modelId":"fibo-2","modeId":"generate","workflowId":self.e["app"],"variant":self.e.get("variant") or "full","requestHash":"private"}
+        r=h.get_run(self.h,self.c,self.id)
+        self.assertEqual(r["appId"],"create-image")
+        self.assertEqual(r["modelId"],"fibo-2")
+        self.assertNotIn("requestHash",r)
+        self.e["creative"]["workflowId"]="wrong"
+        self.assertNotIn("appId",h.get_run(self.h,self.c,self.id))
 if __name__=="__main__":unittest.main()
