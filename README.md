@@ -16,6 +16,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Creative app abstraction | 🟢 A1–A6 implemented; template execution qualified | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** Owner review of [Interference D5](docs/studio/DESIGN-SYSTEM.md) and [actual specimens](docs/visuals/studio-interference/README.md); D6 after approval. Dark only; planning/design only.
+**Next:** D6 high-fidelity designs using the owner-approved [Interference D5](docs/studio/DESIGN-SYSTEM.md) and [actual specimens](docs/visuals/studio-interference/README.md). Planning/design only; start on owner instruction.
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.

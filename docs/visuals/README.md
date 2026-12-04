@@ -182,8 +182,10 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 [All 17 wireframe boards](studio-wireframes/README.md) and [D4 roadmap](studio-planning-roadmap-d4.svg). Full-size editable SVGs, original static generator, all 13 D2 surfaces, eight app forms, 13 D3 state groups and smaller-screen alternatives. No selected visual style or implementation.
 
 
-## D5 Interference (current)
+## D5 Interference (owner-approved)
 
 [![Foundations](studio-interference/foundations.svg)](../studio/DESIGN-SYSTEM.md)
 
 [Three actual editable boards and brand assets](studio-interference/README.md) · [Motion laboratory](studio-interference/motion-lab.html). True black only, cyan-led accent and owner logo. [Filmstock historical boards](studio-design-system/README.md) are rejected, not active.
+
+[Approved D5 planning roadmap](studio-planning-roadmap-d5-approved.svg).

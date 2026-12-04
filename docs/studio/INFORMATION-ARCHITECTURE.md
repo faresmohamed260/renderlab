@@ -137,6 +137,6 @@ D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, 
 **Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).
 
 
-**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) revised using owner-provided brand and dark-only direction; 5/7 drafted (71%); owner review before D6. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
+**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) approved by owner on 2026-12-04; 5/7 complete (71%); D6 high-fidelity designs next on instruction. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
 
 **Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.

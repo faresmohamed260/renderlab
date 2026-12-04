@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** Owner review of [Interference D5](studio/DESIGN-SYSTEM.md) and [visual specimens](visuals/studio-interference/README.md); D6 on approval. No implementation.
+> **Next:** D6 high-fidelity designs using the owner-approved [Interference D5](studio/DESIGN-SYSTEM.md), on instruction. No implementation.
 
 ## At a glance
 
@@ -43,7 +43,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Permanent studio MVP planning/design | 🔵 D1–D4 drafted; D5 revision 3 (5/7 drafted), owner review before D6 | [Design system](studio/DESIGN-SYSTEM.md) · [Visual specimens](visuals/studio-interference/README.md) |
+| Permanent studio MVP planning/design | 🔵 D1–D4 drafted; D5 approved (5/7 complete), D6 next | [Design system](studio/DESIGN-SYSTEM.md) · [Visual specimens](visuals/studio-interference/README.md) |
 | Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
@@ -174,4 +174,6 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 
 [![Interference Studio](visuals/studio-interference/studio.svg)](studio/DESIGN-SYSTEM.md)
 
-Existing owner-provided brand, true black only, cyan-led controls, selective optical surfaces and actual spring presets. [Research](studio/D5-VISUAL-RESEARCH.md) · [Three editable specimens and assets](visuals/studio-interference/README.md) · [Motion lab](visuals/studio-interference/motion-lab.html) · [42 contrast checks](studio/design-system/contrast-results.json). Both prior designs rejected. Owner review before D6.
+Existing owner-provided brand, true black only, cyan-led controls, selective optical surfaces and actual spring presets. [Research](studio/D5-VISUAL-RESEARCH.md) · [Three editable specimens and assets](visuals/studio-interference/README.md) · [Motion lab](visuals/studio-interference/motion-lab.html) · [42 contrast checks](studio/design-system/contrast-results.json). Both prior designs rejected. Owner approved D5 on 2026-12-04; D6 next on instruction.
+
+[Approved D5 roadmap](visuals/studio-planning-roadmap-d5-approved.svg).

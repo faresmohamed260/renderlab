@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [D1](MVP-PRODUCT-DEFINITION.md) · [D2](INFORMATION-ARCHITECTURE.md) · [D3](USER-FLOWS.md) · [D4](WIREFRAMES.md)
 
-**Status:** D5 revision 3 — Interference, 2026-12-04. Owner rejected Quiet Precision and Filmstock. Existing Interference logo is the identity. Owner requirements: true black, dark only, Apple-inspired hierarchy/materials, actual spring physics, Sileo-like morphing, strong accent usage inspired by Higgsfield/OpenArt. Cyan primary accent and detailed tokens are proposed, pending owner visual review. No studio implementation, D6, deployment, or inference changes.
+**Status:** D5 revision 3 — Interference, 2026-12-04. Owner rejected Quiet Precision and Filmstock. Existing Interference logo is the identity. Owner requirements: true black, dark only, Apple-inspired hierarchy/materials, actual spring physics, Sileo-like morphing, strong accent usage inspired by Higgsfield/OpenArt. Owner explicitly approved D5 on 2026-12-04; cyan primary accent and v0.3 visual tokens are the approved design baseline. No studio implementation, D6, deployment, or inference changes.
 
 ## 1. Visual direction — Interference
 
@@ -153,4 +153,6 @@ Use actual F=-kx-cv springs, preserve velocity on interruption, no duration-only
 
 Review all D4 screens/D3 states at 1440/1280/1024/768/390/320, zoom/reflow, keyboard, focus, readable text over media, optical fallback, interruption, motion/transparency, actual library compatibility and no false execution success. Keep all 25 component contracts, eight apps, 13 state groups and private archive/action safety. D1–D4 theme requirements superseded by dark-only. Three editable SVG boards and motion lab saved; static raster review done, browser interaction not certified. Previous systems historical at [Quiet Precision](https://github.com/faresmohamed260/renderlab/tree/690851fe1065be6109ef5352984fcfa38a158ba9) and [Filmstock](https://github.com/faresmohamed260/renderlab/tree/8890913).
 
-**Next:** owner review of revised D5; D6 only on instruction. 5/7 drafted (71%), not implementation progress.
+**Next:** D6 high-fidelity designs, on owner instruction. 5/7 planning stages complete (71%), not implementation progress.
+
+**Owner approval:** 2026-12-04 — “D5 is approved”. Interference v0.3 is locked for D6; changes to brand, palette, dark-only policy or motion/material direction require owner review. Approval covers the design baseline, not implementation or accessibility certification. Motion/Sileo integration and browser-level testing remain open for later stages.

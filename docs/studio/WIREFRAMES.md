@@ -106,6 +106,6 @@ D4 is 4/7 planning stages (57%, rounded), not implementation progress. Historica
 All 17 actual boards regenerated, XML parsed, rectangle bounds and text bounds checked with font metrics. All 17 SVGs rasterized with existing Sharp, and three contact sheets visually inspected. An initial optional headless Edge preview failed to produce a screenshot; Sharp rasterization provided the visual review instead. No browser interaction or accessibility audit performed. The static boards are complete for low-fidelity planning, not interactive prototypes. No new packages or services installed.
 
 
-**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) revised using owner-provided brand and dark-only direction; 5/7 drafted (71%); owner review before D6. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
+**Current planning checkpoint:** [Interference D5 v0.3](DESIGN-SYSTEM.md) approved by owner on 2026-12-04; 5/7 complete (71%); D6 high-fidelity designs next on instruction. [Actual editable specimens](../visuals/studio-interference/README.md). Earlier checkpoints are historical.
 
 **Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.

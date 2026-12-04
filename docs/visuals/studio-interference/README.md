@@ -1,4 +1,4 @@
-# RenderLab Interference — D5 revision 3
+# RenderLab Interference — D5 revision 3 (owner-approved)
 
 [Active design system](../../studio/DESIGN-SYSTEM.md) · [Research](../../studio/D5-VISUAL-RESEARCH.md) · [Visual library](../README.md)
 
@@ -30,3 +30,5 @@ Files copied from matching names in owner workstation Downloads. Isolated mark a
 | [mark.png](assets/mark.png) | 591,935 | d9ac46369abbfa22f1b14ffccc6325493b2d7cf22fcc0af5c08292630191b69c |
 
 [Editable reconstruction of the final chat palette](chat-palette.svg) (labels and layout preserved; native chat rendering approximated).
+
+Owner approved this design baseline on 2026-12-04. Use for D6; no production UI or live Sileo integration authorized. [Approved planning roadmap](../studio-planning-roadmap-d5-approved.svg).

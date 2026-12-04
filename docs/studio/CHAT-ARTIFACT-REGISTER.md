@@ -69,3 +69,7 @@ Quiet Precision explicitly rejected; previous D5 register entries and counts are
 Both prior D5 designs rejected. [Specification](DESIGN-SYSTEM.md), [research](D5-VISUAL-RESEARCH.md), [dark-only tokens](design-system/tokens.json), [42 passing contrast pairs](design-system/contrast-results.json), [three original editable SVGs, generator and four owner artwork files with hashes](../visuals/studio-interference/README.md), [motion lab source](../visuals/studio-interference/motion-lab.html). Original logo preserved. Static raster review and numeric spring check; browser interaction not verified. Earlier entries historical, actual final reply links these artifacts. No D6, implementation or deployment.
 
 The [final chat palette](../visuals/studio-interference/chat-palette.svg) is saved as an editable reconstruction of the summary card.
+
+## D5 owner approval — 2026-12-04
+
+Owner: “D5 is approved”. [Interference v0.3](DESIGN-SYSTEM.md) is now the approved baseline. [Approved roadmap](../visuals/studio-planning-roadmap-d5-approved.svg) preserves the current checkpoint; earlier artwork and rejected designs retained. D6 next on instruction, no implementation or runtime changes.
