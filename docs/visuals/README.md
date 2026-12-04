@@ -110,3 +110,9 @@ Editable source diagram of four registered tools, seven workflow routes and the 
 [![Trusted app execution](creative-app-execution.svg)](../architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04)
 
 Editable architecture of implemented trusted native app execution; actual GPU compatibility qualification is A5.
+
+## Security remediation
+
+[![Security remediation](security-remediation.svg)](../architecture/SECURITY-REMEDIATION.md)
+
+Editable security and verification snapshot; counts are GitHub scanner results, not an absolute security guarantee.

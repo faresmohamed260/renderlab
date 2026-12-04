@@ -6,7 +6,8 @@
 | Area | Status |
 |---|---|
 | Creative app abstraction A1–A4 | 🟢 Trusted native app execution and identity; A5 live qualification pending |
-| Automated CI | 🟢 A4 174/174 local; GitHub run 47248586741 passed |
+| Automated CI | 🟢 Security pass 176/176; GitHub run 47250904839 passed |
+| Security alerts | 🟢 74 to 0 open; deployed versions verified |
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
 | Kandinsky ImageSR 2.0 | 🟢 Activated; 10/10 isolated A10G, all 3 managed scales and switching verified |
@@ -15,11 +16,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** finish security deployment/version checks, CI, current-main CodeQL and Dependabot alert verification before A5.
+**Exact next action:** await owner instruction for A5 live app-based compatibility qualification. Security remediation passed within scanner and representative runtime scope. Use patched Python 3.12 venv on WANDA and preserve native app identity, claims and archive safeguards.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** security remediation in progress. CI and production image sources pin Pillow 13.0.0 and aiohttp 3.14.5, FIBO preparation uses patched Pillow, Python 3.12 project venv on B: avoids the older shared interpreter. 174/174 local tests passed; Modal CLI compatibility pinned Typer/Click after initial fresh-env CLI error. Restored prior CodeQL workflow (same analysis category). History deployment succeeded, inference build and GitHub scan pending. No valid GPU app_run or A5 work. Do not dismiss alerts without evidence.
+**Latest turn:** security remediation completed. Pillow 13.0.0 and aiohttp 3.14.5 verified in deployed history, inference and preparation; patched aiohttp in pack management (Pillow absent). Dedicated local Python 3.12 venv and rebuilt playground. 176/176 tests including two new random-seed tests, 12/12 graph configurations, 7/7 native routes, 5/5 legacy live renders verified/deleted. GitHub CI 47250904839 passed, CodeQL 47250904845 zero findings; #8 and #9 fixed automatically. Initial 74 open alerts reduced to zero. No A5 app_run qualification. [Evidence](docs/architecture/SECURITY-REMEDIATION.md).
 
 ## Navigate the handoff
 

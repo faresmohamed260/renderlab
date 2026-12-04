@@ -111,3 +111,9 @@ Four ready manifests, seven existing workflow routes, 158/158 local tests; offli
 [![Trusted app execution](visuals/creative-app-execution.svg)](architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04)
 
 174/174 offline tests. Existing CPU history service deployed; 4-app catalog and 7/7 native read-only routes verified. [CPU evidence](architecture/a4-cpu-results.json). A5 actual app-run live qualification pending; GitHub CI passed both jobs. [CI evidence](architecture/a4-ci-results.json).
+
+### Security remediation
+
+[![Security remediation](visuals/security-remediation.svg)](architecture/SECURITY-REMEDIATION.md)
+
+Zero open GitHub alerts after patches and fresh CodeQL analysis. [Evidence and environment pins](architecture/SECURITY-REMEDIATION.md). Five live managed regression renders verified and deleted; A5 remains pending.

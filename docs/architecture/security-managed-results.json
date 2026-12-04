@@ -1,0 +1,98 @@
+{
+  "owner": "qualification-imagesr-debbbc59649d441faf9e6d23bfd2ddfc",
+  "rows": [
+    {
+      "key": "9c138f2a-2972-4129-82ec-6983c96db2e9",
+      "case": "x1",
+      "workflow": "kandinsky-imagesr-upscale",
+      "variant": "full",
+      "phase": "succeeded",
+      "runId": "20261204-022155769-3dcf",
+      "jobId": "a0032c05-7bdf-4d4f-b1c9-b1104733de1f",
+      "gpuSeconds": 7.2,
+      "output": [
+        257,
+        193
+      ],
+      "mode": "RGB",
+      "outputSha256": "62611e6572e680fc40a29ae53ff1982c41ff59eff0de09661d29e291ea054c8b",
+      "originalSha256": "3d1e45a8457f5d981b8d67a2506233ddba626ef560aea522cd2967f4aee698ef",
+      "archiveVerified": true,
+      "deleted": true
+    },
+    {
+      "key": "7f0109d4-281f-4bf0-b238-1338bafca144",
+      "case": "birefnet",
+      "workflow": "birefnet-remove-background",
+      "variant": "full",
+      "phase": "succeeded",
+      "runId": "20261204-022247336-ed2f",
+      "jobId": "d2049191-c3b0-457a-9dc6-1bf1e6a2e687",
+      "gpuSeconds": 1.2,
+      "output": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "outputSha256": "1d0787396c338dc379964d3bda3db365ec9f307f5dd559f49f02ae6c328d0f76",
+      "originalSha256": "0acc50bcdcdb4edbce99827eae2d12812d9d1c274468065ca2af9a46609762b6",
+      "archiveVerified": true,
+      "deleted": true
+    },
+    {
+      "key": "ffb61323-d431-4540-81d9-c1ad9a0b5eb8",
+      "case": "x2",
+      "workflow": "kandinsky-imagesr-upscale",
+      "variant": "full",
+      "phase": "succeeded",
+      "runId": "20261204-022311358-af15",
+      "jobId": "12859bcd-d115-411d-a1a9-b456fa48de5c",
+      "gpuSeconds": 3.5,
+      "output": [
+        514,
+        386
+      ],
+      "mode": "RGB",
+      "outputSha256": "2ecddda2176af7edc081305a39130dbfa7c1ddd55beba66f1d7bdec231722ef5",
+      "originalSha256": "3d1e45a8457f5d981b8d67a2506233ddba626ef560aea522cd2967f4aee698ef",
+      "archiveVerified": true,
+      "deleted": true
+    },
+    {
+      "key": "2988ad60-4b3e-426d-ad09-68cd27751521",
+      "case": "fibo-2",
+      "workflow": "fibo-generate",
+      "variant": "lite",
+      "phase": "succeeded",
+      "runId": "20261204-022337531-3d10",
+      "jobId": "b61d3930-d87b-493b-9d72-c86f50cb72c5",
+      "gpuSeconds": 12.2,
+      "output": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "outputSha256": "0601bfcae37d8006cce68c87c76210fed77c19da5f6c43e051ea8e7235cd6268",
+      "archiveVerified": true,
+      "deleted": true
+    },
+    {
+      "key": "93e21b95-b793-4b93-b36a-b8516679f387",
+      "case": "fibo-2",
+      "workflow": "fibo-generate",
+      "variant": "full",
+      "phase": "succeeded",
+      "runId": "20261204-022410509-c838",
+      "jobId": "03303509-0b66-4b19-bece-261ad88390a4",
+      "gpuSeconds": 18.5,
+      "output": [
+        512,
+        512
+      ],
+      "mode": "RGB",
+      "outputSha256": "07a05b5fc1d46ae2a0d0392dcbed76c4001d4f33d2decd1812ffbd9a4d3d376b",
+      "archiveVerified": true,
+      "deleted": true
+    }
+  ]
+}

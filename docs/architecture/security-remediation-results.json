@@ -1,0 +1,123 @@
+{
+  "implementationCommit": "7233939cbe9c238774dcbcc94ffc5a55b4fe3db1",
+  "before": {
+    "high": 45,
+    "secrets": 0,
+    "medium": 23,
+    "codeScanning": 1,
+    "low": 1,
+    "critical": 5,
+    "dependabot": 73,
+    "total": 74
+  },
+  "after": {
+    "total": 0,
+    "codeScanning": 0,
+    "secrets": 0,
+    "dependabot": 0
+  },
+  "codeql": {
+    "runId": 47250904845,
+    "originalAlert": 8,
+    "bothFixed": true,
+    "newAlert": 9,
+    "analysisResults": 0
+  },
+  "ci": {
+    "runId": 47250904839,
+    "newSeedTests": 2,
+    "nativeRoutes": 7,
+    "conclusion": "success",
+    "total": 176,
+    "graphConfigurations": 12,
+    "localExistingTests": 174
+  },
+  "runtimeVersions": {
+    "history": {
+      "python": "3.12.1",
+      "Pillow": "13.0.0",
+      "aiohttp": "3.14.5"
+    },
+    "inference": {
+      "python": "3.12.6",
+      "Pillow": "13.0.0",
+      "aiohttp": "3.14.5"
+    },
+    "preparation": {
+      "python": "3.12.6",
+      "Pillow": "13.0.0",
+      "aiohttp": "3.14.5"
+    },
+    "pack": {
+      "python": "3.12.6",
+      "aiohttp": "3.14.5",
+      "Pillow": null
+    }
+  },
+  "nativeCpu": {
+    "catalogRevision": "0ede05ff0fd047084e5c7b7ce16c753fb73e89caac2cc40aa8447c1a83dd8855",
+    "apps": 4,
+    "routes": [
+      {
+        "appId": "create-image",
+        "workflowId": "fibo-generate",
+        "variant": "lite",
+        "valid": true
+      },
+      {
+        "appId": "edit-image",
+        "workflowId": "fibo-edit-1",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "edit-image",
+        "workflowId": "fibo-edit-2",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "edit-image",
+        "workflowId": "fibo-edit-3",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "edit-image",
+        "workflowId": "fibo-edit-4",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "remove-background",
+        "workflowId": "birefnet-remove-background",
+        "variant": "full",
+        "valid": true
+      },
+      {
+        "appId": "enhance-upscale",
+        "workflowId": "kandinsky-imagesr-upscale",
+        "variant": "full",
+        "valid": true
+      }
+    ],
+    "readOnly": true,
+    "unknownGet": true,
+    "unknownRecover": true,
+    "legacyList": true,
+    "invalidRunRejected": true,
+    "forgedIdentityRejected": true
+  },
+  "localPython": "3.12.10",
+  "localPillow": "13.0.0",
+  "localAiohttp": "3.14.5",
+  "status": "complete",
+  "managedSmoke": {
+    "deleted": 5,
+    "total": 5,
+    "passed": 5,
+    "source": "security-managed-results.json",
+    "archivesVerified": 5
+  },
+  "localBuildWarning": "Turbopack dynamic filesystem tracing warning in form-bridge.ts; build and typecheck passed."
+}

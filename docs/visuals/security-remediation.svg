@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="244" viewBox="0 0 736 244" role="img" aria-labelledby="title desc">
+<title id="title">RenderLab security remediation</title><desc id="desc">74 initial open alerts, zero after dependency graph refresh and two CodeQL analyses. 174 prior regression tests plus two new seed tests, 12 deployed graph configurations and seven native routes passed.</desc>
+<rect x=".5" y=".5" width="735" height="243" rx="14" fill="#252525" stroke="#505050"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f5f5f5">
+<g font-size="14" fill="#bdbdbd"><text x="24" y="28">Open alerts before</text><text x="712" y="28" text-anchor="end">Open alerts after</text></g>
+<text x="24" y="67" font-size="36" font-weight="600" fill="#e55c58">74</text><text x="368" y="67" font-size="30" text-anchor="middle">→</text><text x="712" y="67" font-size="36" font-weight="600" text-anchor="end" fill="#43ca8a">0</text>
+<path d="M24 84H712 M24 160H712" stroke="#505050"/>
+<g font-size="13" fill="#bdbdbd"><text x="24" y="107">Regression tests</text><text x="368" y="107" text-anchor="middle">Cloud workflows</text><text x="712" y="107" text-anchor="end">Native routes</text></g>
+<g font-size="27" font-weight="600" fill="#43ca8a"><text x="24" y="140">176/176</text><text x="368" y="140" text-anchor="middle">12/12</text><text x="712" y="140" text-anchor="end">7/7</text></g>
+<text x="24" y="185" font-size="14">Pillow 13.0.0 · aiohttp 3.14.5 · Python 3.12</text>
+<text x="24" y="208" font-size="13" fill="#bdbdbd">CodeQL findings #8 and #9 fixed by fresh analyses; no manual dismissal.</text>
+<text x="24" y="229" font-size="12" fill="#bdbdbd">Snapshot of GitHub scanners, not a guarantee of absence of vulnerabilities.</text>
+</g></svg>
