@@ -92,3 +92,9 @@ Editable reconstruction of the conceptual chat diagram, not a literal directory 
 [![Proposed RenderLab app architecture](renderlab-app-architecture.svg)](../architecture/APP-ABSTRACTION.md)
 
 Editable reconstruction of the chat diagram; proposed app layer, not live architecture.
+
+## Creative app contract — A1
+
+[![A1 implemented contract](creative-app-contract.svg)](../architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04)
+
+New editable source diagram of implemented A1 contract. The earlier proposed full studio diagram remains historical; A2–A6 not implemented.

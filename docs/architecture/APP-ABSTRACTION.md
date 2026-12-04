@@ -1,8 +1,8 @@
-# Creative app abstraction — proposed migration
+# Creative app abstraction — migration
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Freefield audit](FREEFIELD-COMPARISON.md) · [Visual library](../visuals/README.md)
 
-**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. The detailed migration below is a proposal, not an implemented or approved file/schema contract.
+**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1 contract/schema is implemented below; the original architecture proposal remains historical context. A2–A6 are pending.
 
 ![Proposed creative app architecture](../visuals/renderlab-app-architecture.svg)
 
@@ -52,3 +52,45 @@ No new runtime/deployment/database, no product UI redesign, no paid GPU tests or
 | Live Modal state | Two production deployments, zero tasks and zero containers; no live ephemeral apps |
 
 **Ready for A1.** No blocking leftover found. Comprehensive CI remains a recommended companion to A1: extend the automated gate to cover the new app contract, existing infrastructure and playground tests, and appropriate offline build/schema checks. Do not require paid GPU jobs in routine CI. Physical host/provider outage, live production scratch relocation, exhaustive device/parameter qualification and separate browser cancellation-click qualification remain known nonblocking boundaries. Video/audio, templates and the permanent studio are later work. No inference, deployment or implementation changes during this check. Await owner instruction to begin A1; settle canonical app definitions, identity and ownership without duplicating model forms or renaming qualified execution IDs.
+
+## A1 implementation — 2026-12-04
+
+![Implemented A1 contract](../visuals/creative-app-contract.svg)
+
+| Phase | Status |
+|---|---|
+| Expanded CI gate | 🟢 Implemented; local regression checks passed, clean GitHub execution to verify |
+| A1 contract/schema and read-only catalog | 🟢 Implemented and locally tested |
+| A2 app registrations | 🔵 Next; zero production app manifests |
+| A3–A6 routing, submission/history, qualification and templates | 🔵 Pending |
+
+### Canonical contract v1
+
+[Schema](../../apps/creative/schema/app.schema.json) · [Catalog validator](../../model-infra/creative_apps.py) · [Shared forms](../../model-infra/model_forms.py) · [Tests](../../apps/creative/tests/test_contract.py) · [App namespace](../../apps/creative/README.md).
+
+| Field | Ownership |
+|---|---|
+| version, id, name, description, category, status | Creative app; stable slug convention, directory must match ID |
+| defaultImplementation | Selects one declared implementation |
+| implementations[].id | Stable ID within the app, independent from model ID |
+| modelId, modeId, workflowIds | Existing model ownership; complete exact mode graph set, not arbitrary paths |
+| form | model-mode (inherits canonical fields, defaults, constraints and batch capability) |
+| variants, defaultVariant | Allowed subset of existing declared variants; default must be allowed |
+
+Selected category is an output media kind; every implementation must support it. Each implementation has its own inherited form, not a universal parameter mapping. Existing model forms (or graph-derived fallback for BiRefNet) are authoritative. No duplicated form or graph JSON, arbitrary endpoints or secrets, or user-supplied owner field. App IDs and implementation IDs are separate from existing model/mode/workflow IDs; run ownership and request identity remain unchanged in A1. Explicit app-level field overrides and templates are deferred. Ready denotes registered workflow status, not GPU availability. The catalog computes a deterministic SHA-256 revision of projected app/form data, not weights or live deployments. No submission API yet. All four intended capabilities tested as synthetic fixtures; production catalog intentionally empty.
+
+### CI regression gate
+
+[Workflow](../../.github/workflows/registry.yml) · [Python runner](../../tools/check_regressions.py) · [Pinned test dependencies](../../tools/requirements-ci.txt). Push, pull request and manual execution; no path filters. Two independent Linux jobs: contract/regression validation and fresh playground npm install/build/typecheck. Python 3.12 and Node 22 in CI. Routine checks use mock/local tests and stored object_info, no secrets, paid GPU runs, live Modal calls or real cloud ComfyUI prompt validation.
+
+| Local suite | Passed |
+|---|---:|
+| Infrastructure | 69 |
+| Playground Python | 32 |
+| A1 synthetic contracts | 10 |
+| Lab | 5 |
+| FIBO model-owned preparation | 8 |
+| Node registry | 21 |
+| Total | 145/145 |
+
+Seven workflow manifests and fourteen stored node schemas validated without errors; no live inference or runtime deployment changes. Local Windows Python 3.10.6 and Node 25.2.1 used for regression run; GitHub clean build/job evidence recorded at closeout. No A2 registrations or frontend redesign. Next: A2 on owner instruction.

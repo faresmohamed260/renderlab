@@ -62,3 +62,5 @@ Activated and browser tested. Real managed ×4 output and archive verified. Read
 ## Scope clarification
 
 This playground is a temporary developer testing and qualification environment, not the permanent RenderLab studio. Keep it focused on testing infrastructure and app contracts. See [proposed creative app abstraction](../../docs/architecture/APP-ABSTRACTION.md).
+
+The temporary client's existing catalog now shares canonical form and variant validation with the [A1 creative app contract](../creative/README.md). No app-first navigation or app dispatch is introduced yet.

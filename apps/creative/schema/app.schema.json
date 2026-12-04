@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RenderLab creative app manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "name", "description", "category", "status", "defaultImplementation", "implementations"],
+  "properties": {
+    "version": {"const": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S"},
+    "description": {"type": "string", "minLength": 1, "maxLength": 1000, "pattern": "\\S"},
+    "category": {"enum": ["image", "video", "audio"]},
+    "status": {"enum": ["draft", "ready"]},
+    "defaultImplementation": {"$ref": "#/$defs/id"},
+    "implementations": {
+      "type": "array", "minItems": 1, "maxItems": 32,
+      "items": {"$ref": "#/$defs/implementation"}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "variant": {"enum": ["full", "lite"]},
+    "implementation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "modelId", "modeId", "workflowIds", "form", "variants", "defaultVariant"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "modelId": {"$ref": "#/$defs/id"},
+        "modeId": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$"},
+        "workflowIds": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "form": {"const": "model-mode"},
+        "variants": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true, "items": {"$ref": "#/$defs/variant"}},
+        "defaultVariant": {"$ref": "#/$defs/variant"}
+      }
+    }
+  }
+}

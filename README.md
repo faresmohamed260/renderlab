@@ -13,8 +13,9 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Internal playground | 🟢 Implemented | [Local access](apps/playground/README.md) |
 | Generic batch generation | 🟢 Implemented; representative Full/Lite renders and hardening verified | [Implementation](docs/architecture/BATCH-IMPLEMENTATION.md) · [Hardening](docs/architecture/BATCH-HARDENING.md) |
 | Kandinsky ImageSR 2.0 | 🟢 Activated; 10/10 isolated A10G tests | [Integration](docs/architecture/KANDINSKY-IMAGESR.md) |
+| Creative app abstraction | 🟢 A1 contract complete; A2 next | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** owner-selected model expansion or video/audio planning. [Kandinsky qualification](docs/architecture/KANDINSKY-IMAGESR.md) complete within representative scope.
+**Next:** A2 — register initial creative apps after A1/CI closeout. [Creative app abstraction](docs/architecture/APP-ABSTRACTION.md).
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.

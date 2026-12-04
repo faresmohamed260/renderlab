@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** adapt Freefield-style creative app abstraction; [migration proposal](architecture/APP-ABSTRACTION.md). Playground remains temporary developer tooling.
+> **Next:** A2 — register the initial creative apps after A1/CI closeout. [A1 contract](architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -93,3 +93,9 @@ All three managed scales, BiRefNet and FIBO Lite/Full switching: 6/6 archive-ver
 [![Proposed app architecture](visuals/renderlab-app-architecture.svg)](architecture/APP-ABSTRACTION.md)
 
 Owner requested direction; no new app contract or runtime code implemented yet.
+
+### Creative app contract — A1
+
+[![A1 contract](visuals/creative-app-contract.svg)](architecture/APP-ABSTRACTION.md#a1-implementation--2026-12-04)
+
+145/145 local regression tests. Contract/schema and read-only catalog implemented; four app registrations belong to A2. CI expanded; remote evidence pending at this checkpoint.
