@@ -20,7 +20,9 @@
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** post-A6 Freefield audit at RenderLab a681ee4 and upstream b9540bc (unchanged). Eight creative apps validated, seven workflows, three model families; A1–A6 closed. Remaining gaps ranked in [current comparison](docs/architecture/FREEFIELD-COMPARISON.md). Two deployed Modal apps, zero tasks/containers/ephemeral apps. Last A6 evidence 187/187 tests, CI/CodeQL passed and zero open alerts; no new full regression, security rescan, GPU or runtime changes during this audit.
+**Latest turn (2026-12-04, no-change checkpoint):** read-only Google Stitch query for the owner. `list_projects` returned zero owned and zero shared projects; `list_design_systems` returned an invalid-argument error with no arguments. No RenderLab code, runtime, Modal or GPU changes; next action unchanged.
+
+**Previous turn:** post-A6 Freefield audit at RenderLab a681ee4 and upstream b9540bc (unchanged). Eight creative apps validated, seven workflows, three model families; A1–A6 closed. Remaining gaps ranked in [current comparison](docs/architecture/FREEFIELD-COMPARISON.md). Two deployed Modal apps, zero tasks/containers/ephemeral apps. Last A6 evidence 187/187 tests, CI/CodeQL passed and zero open alerts; no new full regression, security rescan, GPU or runtime changes during this audit.
 
 ## Navigate the handoff
 
