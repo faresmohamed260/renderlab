@@ -6,7 +6,7 @@
 | Area | Status |
 |---|---|
 | Creative app abstraction A1–A3 | 🟢 Four apps, seven workflow routes, 23 contract/routing tests |
-| Automated CI | 🟠 A1 CI passed; A2/A3 local 158/158, remote pending |
+| Automated CI | 🟢 A2/A3 158/158 local; GitHub run 47246407978 passed |
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
 | Kandinsky ImageSR 2.0 | 🟢 Activated; 10/10 isolated A10G, all 3 managed scales and switching verified |
@@ -15,11 +15,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** verify A2/A3 CI, then await owner instruction for A4 (trusted app-based submission and history identity). Enforce actual prepared workflow against resolved allowed route before GPU admission; preserve existing claims, batch, idempotency, archives and legacy request shapes.
+**Exact next action:** await owner instruction for A4 (trusted app-based submission and history identity). Enforce actual prepared workflow against resolved allowed route before GPU admission; preserve existing claims, batch, idempotency, archives and legacy request shapes.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** A2 registered four creative apps covering all seven workflows; A3 implemented offline app/model/variant selection and validated native request planning using shared canonical form validation. 158/158 local tests, 23 creative contract/routing tests, seven workflow manifests and fourteen node definitions valid. No runtime dispatch, history change, deployment, GPU or A4 work. [A2/A3 evidence](docs/architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04). Remote CI pending at this checkpoint.
+**Latest turn:** A2 registered four creative apps covering all seven workflows; A3 implemented offline app/model/variant selection and validated native request planning using shared canonical form validation. 158/158 local tests, 23 creative contract/routing tests, seven workflow manifests and fourteen node definitions valid. No runtime dispatch, history change, deployment, GPU or A4 work. [A2/A3 evidence](docs/architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04). GitHub run 47246407978 at 6769cc9 passed both jobs. [CI evidence](docs/architecture/a2-a3-ci-results.json).
 
 ## Navigate the handoff
 

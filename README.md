@@ -16,6 +16,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Creative app abstraction | 🟢 A1–A3 complete; four apps and seven routes | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** A4 — app-based inference and history on owner instruction, after A2/A3 CI closeout. [Creative app abstraction](docs/architecture/APP-ABSTRACTION.md).
+**Next:** A4 — app-based inference and history on owner instruction. A2/A3 CI passed. [Creative app abstraction](docs/architecture/APP-ABSTRACTION.md).
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A4 — trusted app submission/history on owner instruction after A2/A3 CI closeout. [A2/A3 contract and routes](architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04). Playground remains temporary developer tooling.
+> **Next:** A4 — trusted app submission/history on owner instruction. [A2/A3 contract and routes](architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -104,4 +104,4 @@ Owner requested direction; no new app contract or runtime code implemented yet.
 
 [![Creative apps and routes](visuals/creative-app-routing.svg)](architecture/APP-ABSTRACTION.md#a2-and-a3-implementation--2026-12-04)
 
-Four ready manifests, seven existing workflow routes, 158/158 local tests; offline plan only. Remote CI pending. No live app dispatch yet.
+Four ready manifests, seven existing workflow routes, 158/158 local tests; offline plan only. GitHub CI passed both jobs. [Run evidence](architecture/a2-a3-ci-results.json). No live app dispatch yet.

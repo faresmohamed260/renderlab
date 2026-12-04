@@ -1,0 +1,36 @@
+{
+  "runId": 47246407978,
+  "headSha": "6769cc947e888c6e1766b5e7292c087d1673447b",
+  "status": "completed",
+  "conclusion": "success",
+  "url": "https://github.com/faresmohamed260/renderlab/actions/runs/47246407978",
+  "jobs": [
+    {
+      "status": "completed",
+      "name": "Temporary playground production build",
+      "conclusion": "success",
+      "id": 144750677056
+    },
+    {
+      "status": "completed",
+      "name": "Offline contracts and regression suites",
+      "conclusion": "success",
+      "id": 144750677521
+    }
+  ],
+  "localTests": {
+    "lab": 5,
+    "playground": 32,
+    "creative": 23,
+    "infrastructure": 69,
+    "modelOwned": 8,
+    "registry": 21,
+    "passed": 158,
+    "total": 158
+  },
+  "creativeApps": 4,
+  "workflows": 7,
+  "storedNodes": 14,
+  "runtimeChanges": false,
+  "note": "Push-triggered full CI passed; no cloud inference or paid GPU tests. Initial PowerShell pipe CLI smoke failed on UTF-8 BOM and was corrected and retested."
+}
