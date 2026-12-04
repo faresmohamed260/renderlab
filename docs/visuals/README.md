@@ -148,3 +148,13 @@ Editable reconstruction of the chat roadmap: 1/7 (14%), planning only. Historica
 [![Studio planning roadmap D2](studio-planning-roadmap-d2.svg)](../studio/INFORMATION-ARCHITECTURE.md#8-planning-dependencies-and-handoff)
 
 Editable proposed page hierarchy and 2/7 planning checkpoint. D1 roadmap remains a historical snapshot. No final visual design.
+
+## Studio user flows — D3 checkpoint
+
+[![Primary creative journey](studio-user-flows.svg)](../studio/USER-FLOWS.md)
+
+[![Cancel and recovery decisions](studio-recovery-flows.svg)](../studio/USER-FLOWS.md#4-recovery-and-interrupted-actions)
+
+[![Planning roadmap D3](studio-planning-roadmap-d3.svg)](../studio/USER-FLOWS.md#8-handoff-and-next-stage)
+
+Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 diagrams are historical snapshots. No implemented UI.

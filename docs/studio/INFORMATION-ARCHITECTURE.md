@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Living handoff](../../HANDOFF.md) · [D1 product definition](MVP-PRODUCT-DEFINITION.md) · [App contract](../architecture/APP-ABSTRACTION.md)
 
-**Status:** D2 complete as a proposed planning baseline, 2026-12-04. D1 scope unchanged. Proposed routes, names, navigation and content placements are design decisions for owner review, not implemented routes, approved visual styling or authorization to build. D3 user flows next.
+**Status:** D2 complete as a proposed planning baseline, 2026-12-04. D1 scope unchanged. Proposed routes, names, navigation and content placements are design decisions for owner review, not implemented routes, approved visual styling or authorization to build. D3 user flows subsequently documented; [current D3 specification](USER-FLOWS.md), D4 wireframes next.
 
 ![Studio information architecture](../visuals/studio-information-architecture.svg)
 
@@ -122,6 +122,6 @@ D2 decisions: three primary destinations; default Explore after sign-in; shared 
 
 Open for D3/D4/D7: exact auth and studio hosting; draft persistence/privacy; active-action discovery and progress/cancel correlation with serialized history writer; safe server route mapping for stable opaque action IDs and private media; availability gates for templates and batch; recreate from canonical versus template-original inputs; exact small-screen navigation pattern, layout, typography and component system. No promise that native history already exposes a browser-friendly global activity list, search endpoint or persisted template draft. D7 must audit contracts and propose only necessary safe adapter work. No feature expansion or backend implementation now.
 
-**Next D3 — user flows:** map sign-in, discovery, app switching, upload/mask/validation, single/batch submission, progress/cancel/recovery, failure/uncertain states, library/detail/download/guarded deletion and P1 recreate/Use In/compare. Specify return paths and explicit new action versus recover. D4 wireframes only after flows, D5 design system, D6 high-fidelity screens, D7 implementation plan. D2 completes 2 of 7 planning stages (29%, rounded), not implementation progress.
+**Original D2 next step (now completed): D3 — user flows.** [D3 specification](USER-FLOWS.md); D4 wireframes next. Original scope: map sign-in, discovery, app switching, upload/mask/validation, single/batch submission, progress/cancel/recovery, failure/uncertain states, library/detail/download/guarded deletion and P1 recreate/Use In/compare. Specify return paths and explicit new action versus recover. D4 wireframes only after flows, D5 design system, D6 high-fidelity screens, D7 implementation plan. Historical D2 checkpoint: 2 of 7 planning stages (29%, rounded), not implementation progress. [Current D3 checkpoint](USER-FLOWS.md#8-handoff-and-next-stage): 3/7 (43%).
 
 D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, regression suite or UI code. Visual style remains unselected; existing Stitch explorations retained. Documentation checks, Git synchronization and exact next action recorded in handoff.

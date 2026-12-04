@@ -16,6 +16,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Creative app abstraction | 🟢 A1–A6 implemented; template execution qualified | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Next:** D3 user flows, planning/design only. [MVP product definition](docs/studio/MVP-PRODUCT-DEFINITION.md) · [Information architecture](docs/studio/INFORMATION-ARCHITECTURE.md).
+**Next:** D4 wireframes, planning/design only. [MVP product definition](docs/studio/MVP-PRODUCT-DEFINITION.md) · [Information architecture](docs/studio/INFORMATION-ARCHITECTURE.md) · [User flows](docs/studio/USER-FLOWS.md).
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.

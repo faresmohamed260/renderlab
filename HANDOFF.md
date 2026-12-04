@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Studio D1–D2 planning | 🔵 Product definition and information architecture documented; D3 next |
+| Studio D1–D3 planning | 🔵 Product definition, information architecture and user flows documented; D4 next (3/7) |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187; GitHub run 47277177348 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -17,15 +17,19 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** D3 — user flows, on owner instruction. Use [D1 product definition](docs/studio/MVP-PRODUCT-DEFINITION.md) and [D2 information architecture](docs/studio/INFORMATION-ARCHITECTURE.md). Map the sign-in, discovery, app switch, input/mask, single/batch, cancel/recovery and private library flows and states. Planning/design only; no implementation or expansion. Preserve guarded lost actions.
+**Exact next action:** D4 — wireframes, on owner instruction. Read [D1 product definition](docs/studio/MVP-PRODUCT-DEFINITION.md), [D2 information architecture](docs/studio/INFORMATION-ARCHITECTURE.md) and [D3 user flows](docs/studio/USER-FLOWS.md). Design low-fidelity N0–N12 surfaces and interaction states, especially shared Studio, mask, Activity, run/batch detail, sign-in and settings. No final visual styling, implementation or feature expansion. Preserve guarded lost actions.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
-[![Studio planning roadmap D2](docs/visuals/studio-planning-roadmap-d2.svg)](docs/studio/INFORMATION-ARCHITECTURE.md#8-planning-dependencies-and-handoff)
+[![Primary creative journey](docs/visuals/studio-user-flows.svg)](docs/studio/USER-FLOWS.md)
+
+[Cancel and recovery decisions](docs/visuals/studio-recovery-flows.svg)
+
+[![Studio planning roadmap D3](docs/visuals/studio-planning-roadmap-d3.svg)](docs/studio/USER-FLOWS.md#8-handoff-and-next-stage)
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** D2 information architecture completed as proposed baseline; 2/7 planning stages (29%). Three primary destinations Explore, Studio, Library; global Activity and account/settings utilities. 13 screen/surface entries, eight catalog-driven app layouts, all 15 D1 feature placements, navigation/content hierarchy, responsive priorities, release/privacy and recovery constraints recorded in [D2 specification](docs/studio/INFORMATION-ARCHITECTURE.md). Local catalog revision aa4d39b7f07c3a4cbf0ed8605946c49ea186b7d029c3512cdafd87b461781f5e verified; no GPU/runtime, test suite, CI or UI changes. Proposed logical routes and desktop rail are not approved styling or implementation. Editable sitemap and D2 roadmap indexed; documentation validation 35 Markdown pages, 675 links, 27 SVGs, zero errors. D3 next.
+**Latest turn (2026-12-04):** D3 user flows complete as proposed baseline at source 7f4946e. [D3 specification](docs/studio/USER-FLOWS.md) maps 21 flows, 13 state groups, all 15 D1 features and 13 D2 surfaces, including discovery, uploads/masks, single/batch, cancellation, same-action recovery, uncertain/lost guards, Library and P1 reuse. Draft separate from immutable action; no automatic replay, no provisional download or forced deletion. 3/7 planning (43%), D4 next. Editable journey/recovery diagrams and D3 roadmap indexed. Documentation validation: 36 Markdown pages, 708 links, 30 SVGs, zero errors. No UI/runtime, deployment, GPU, regression or security changes; owner approval and trusted web/session/progress/recovery integration remain open.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 

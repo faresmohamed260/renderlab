@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** D3 user flows, planning/design only. [D1 product definition](studio/MVP-PRODUCT-DEFINITION.md) · [D2 information architecture](studio/INFORMATION-ARCHITECTURE.md). Playground remains temporary developer tooling.
+> **Next:** D4 wireframes, planning/design only. [D1 product definition](studio/MVP-PRODUCT-DEFINITION.md) · [D2 information architecture](studio/INFORMATION-ARCHITECTURE.md) · [D3 user flows](studio/USER-FLOWS.md). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -43,7 +43,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Permanent studio MVP planning/design | 🔵 D1–D2 documented; D3 next (2/7) | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) · [Information architecture](studio/INFORMATION-ARCHITECTURE.md) |
+| Permanent studio MVP planning/design | 🔵 D1–D3 documented; D4 next (3/7) | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) · [Information architecture](studio/INFORMATION-ARCHITECTURE.md) · [User flows](studio/USER-FLOWS.md) |
 | Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
@@ -137,10 +137,20 @@ Eight apps, seven unchanged workflows, 187 offline tests and four real template 
 
 [Product definition and release gates](studio/MVP-PRODUCT-DEFINITION.md). Existing eight apps, image-first experience, proposed release priorities and boundaries. No visual design approved or implementation started. Feature/model expansion deferred.
 
-### Studio MVP planning — D2
+### Studio MVP planning — D2 (historical checkpoint)
 
 [![Studio information architecture](visuals/studio-information-architecture.svg)](studio/INFORMATION-ARCHITECTURE.md)
 
 [![Planning roadmap D2](visuals/studio-planning-roadmap-d2.svg)](studio/INFORMATION-ARCHITECTURE.md#8-planning-dependencies-and-handoff)
 
 Proposed three primary destinations, 13 page/surface entries, shared workspace, eight app placements, all 15 D1 feature priorities mapped. D3 user flows next; no UI implementation or selected visual style.
+
+### Studio MVP planning — D3
+
+[![Primary creative journey](visuals/studio-user-flows.svg)](studio/USER-FLOWS.md)
+
+[![Cancel and recovery decisions](visuals/studio-recovery-flows.svg)](studio/USER-FLOWS.md#4-recovery-and-interrupted-actions)
+
+[![Planning roadmap D3](visuals/studio-planning-roadmap-d3.svg)](studio/USER-FLOWS.md#8-handoff-and-next-stage)
+
+21 proposed user flows and 13 state groups cover all 15 D1 feature priorities and 13 D2 surfaces. D4 wireframes next; no implementation or final visual direction.
