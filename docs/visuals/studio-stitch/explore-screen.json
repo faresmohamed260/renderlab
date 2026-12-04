@@ -1,0 +1,55 @@
+{
+  "screenshot": {
+    "name": "projects/12211594650434054590/files/ccbcbc12166f4bb9812a3baa88b6b27f",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/ccbcbc12166f4bb9812a3baa88b6b27f:download"
+  },
+  "htmlCode": {
+    "name": "projects/12211594650434054590/files/320aae706b25473598d19705d3f4951a",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/320aae706b25473598d19705d3f4951a:download",
+    "mimeType": "text/html"
+  },
+  "id": "23dd8715133b466ab69f3df5409ff41f",
+  "generatedBy": "figaro_agent",
+  "width": "2560",
+  "height": "2048",
+  "title": "RenderLab — Explore",
+  "prompt": "RenderLab — Interference v0.3 Explore screen at 1440x900 desktop. DARK ONLY. True black #000000 outer background and media canvas. Ink #080B10 184px inset left navigation rail (rounded-xl, 16px inset gap, #292C36 border) with a reserved logo image slot + \"RenderLab\" wordmark and \"Interference v0.3\" subtext at top, and 3 navigation items: Explore (selected state #102B35 background, #67E8F9 text/icon), Studio, and Library. Top utility bar with \"Activity\" and \"Account\" actions on the right.\n\nMain content area on pure black #000000:\n1. Compact brand-led hero card (#080B10 / #15171D with subtle, restrained interference-like cyan #22D3EE and violet #7C3AED / #A855F7 spectral edge light on black—no huge blank hero, no neon glow everywhere): \"RenderLab Studio\" 30px heading (#F5F5F7), concise 14px subtitle (#C4C5CD) describing the private AI image studio, and a clear primary \"Create Image\" CTA button (#22D3EE background, #001318 label, 12px radius).\n2. Core Tools section (22px heading): OpenArt-like two-column discovery list (2x2 grid, 16px gap) of the four core tools in raised graphite #15171D cards (18px media card radius, #292C36 border, #22252D hover):\n   - Create Image (with small representative illustrative media thumbnail, concise description)\n   - Edit Image (with small representative illustrative media thumbnail, concise description)\n   - Remove Background (with small representative illustrative media thumbnail, concise description)\n   - Enhance & Upscale (with small representative illustrative media thumbnail, concise description)\n3. Specialized Tools section (22px heading): A separate compact 4-column row (16px gap) of all four specialized apps, each clearly marked with a \"Release Review\" badge (#292C36 border, #989BA6 muted text):\n   - Product Photography (Release Review)\n   - Image Relighting (Release Review)\n   - Ghost Mannequin (Release Review)\n   - Faithful Upscale (Release Review)\n\nStrict exclusions: No light theme, no orange, no serif, no credit meter, no pricing, no promotional offers, no fictional metrics, no social feed, no video tools. Leave logo slot as an explicit reserved image slot with RenderLab wordmark.",
+  "name": "projects/12211594650434054590/screens/23dd8715133b466ab69f3df5409ff41f",
+  "theme": {
+    "colorMode": "DARK",
+    "roundness": "ROUND_TWELVE",
+    "customColor": "#22D3EE",
+    "headlineFont": "INTER",
+    "bodyFont": "INTER",
+    "labelFont": "INTER",
+    "overridePrimaryColor": "#22D3EE",
+    "overrideSecondaryColor": "#A855F7",
+    "overrideTertiaryColor": "#7C3AED",
+    "overrideNeutralColor": "#080B10"
+  },
+  "deviceType": "DESKTOP",
+  "screenType": "DESIGN",
+  "screenMetadata": {
+    "agentType": "PRO_AGENT",
+    "status": "COMPLETE"
+  },
+  "designSystem": {
+    "name": "assets/15774105459507312285",
+    "designSystem": {
+      "displayName": "RenderLab Interference v0.3",
+      "theme": {
+        "colorMode": "DARK",
+        "roundness": "ROUND_TWELVE",
+        "customColor": "#22D3EE",
+        "headlineFont": "INTER",
+        "bodyFont": "INTER",
+        "labelFont": "INTER",
+        "overridePrimaryColor": "#22D3EE",
+        "overrideSecondaryColor": "#A855F7",
+        "overrideTertiaryColor": "#7C3AED",
+        "overrideNeutralColor": "#080B10"
+      }
+    },
+    "version": "1"
+  }
+}

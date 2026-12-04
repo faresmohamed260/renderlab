@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** D6 high-fidelity designs on owner instruction, using [owner-approved Interference v0.3](docs/studio/DESIGN-SYSTEM.md), [actual specimens](docs/visuals/studio-interference/README.md) and D1–D4 layouts/flows. Keep true black only, existing logo, cyan primary, selective optical materials and real spring/Sileo-like morphing. Preserve archive/action safety. D7 follows; no UI implementation or runtime changes authorized.
+**Exact next action:** Review the three current [Stitch R3 anchor candidates](docs/visuals/studio-stitch/README.md) in private project 12211594650434054590. Use [competitor review gate](docs/studio/D6-COMPETITOR-REVIEW.md), [Stitch workflow](docs/studio/STITCH-WORKFLOW.md) and approved D5 Interference. On owner anchor review, complete remaining D6 screens, eight app forms, responsive/state variants and prototype; D7 before production implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -33,7 +33,7 @@
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** Owner explicitly approved D5 Interference v0.3. Design baseline locked for D6; no D6 work started. Approval recorded in specification, token metadata, D1–D4 current checkpoints, AGENTS, dashboard, artifact register and visual library. [Approved roadmap](docs/visuals/studio-planning-roadmap-d5-approved.svg). Prior design and validation evidence retained; actual browser motion testing and Sileo integration remain unverified. GitHub synchronization of prior artwork commits remains pending verification.
+**Latest turn (2026-12-04):** Owner chose Stitch and instructed deletion of old designs, competitor comparison and iteration. Old project deleted and absence verified. Fresh private project 12211594650434054590, design system assets/15774105459507312285. R1 and R2 Stitch rounds exported and inspected; R3 applied existing mark/background, common utility controls, larger image and semantic batch states. UTF-8 corrected, exact refinement reproduction verified, all three 1440x900 Chrome PNGs inspected, HTML/PNG updates read back in Stitch. [Workflow](docs/studio/STITCH-WORKFLOW.md), [comparison](docs/studio/D6-COMPETITOR-REVIEW.md), [exports](docs/visuals/studio-stitch/README.md). Three primary anchors ready for owner review, not D6 complete. No production implementation or runtime changes.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -318,3 +318,7 @@ Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 
 The [final chat palette](docs/visuals/studio-interference/chat-palette.svg) is saved. Original Interference commit caafd30 is local; two GitHub push attempts timed out during large artwork transfer, remote remained 8890913 on last verification. Local design artifacts and original assets are intact. Do not force push; resume ordinary push when connection allows.
 
 **Owner approval record — 2026-12-04:** “D5 is approved”. Interference v0.3 supersedes both rejected design systems. Approval is for design, not implementation. D6 next; existing local artwork commits preserved.
+
+**D6 Stitch current checkpoint:** Three R3 anchors (Explore 6306de1a0a8241dfa39325abae93a774, Studio 7729546e56b34e808ce136e7f924c780, Library 5081b47291724146a6fb62f0fa40ab91) are current in Stitch; prior D5 upload limitation historical until Git synchronization verified. Other D6 surfaces, states, responsive designs, interactive prototype and motion/browser qualification pending.
+
+**D6 anchor closeout evidence:** 54 Markdown pages, 1043 local links, 78 SVGs, 13 visual READMEs checked; zero errors. R3 exact HTML reproduction verified. Stitch get_screen confirmed all three updated file identities. Actual previews 1440x900; Stitch metadata retains original 2560x2048 dimensions.

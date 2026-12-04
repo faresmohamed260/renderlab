@@ -1,0 +1,24 @@
+# RenderLab D6 — Google Stitch workflow
+
+[Approved D5](DESIGN-SYSTEM.md) · [D4 wireframes](WIREFRAMES.md) · [D3 flows](USER-FLOWS.md) · [Stitch artifacts](../visuals/studio-stitch/README.md)
+
+Owner directive (2026-12-04): use Google Stitch for frontend design, then adapt the approved design into the frontend only after owner approval and D7. Old RenderLab designs must not be used. Old project projects/14776950261586675775 deleted and absence verified in owned project list. Fresh private project [RenderLab - Interference D6](https://stitch.google.com/projects/12211594650434054590), resource projects/12211594650434054590. New design system asset assets/15774105459507312285 created from owner-approved D5; no old screen used.
+
+## Tool access and execution
+
+WANDA has Stitch CLI 0.11.0; standalone CLI status reports unauthenticated. Existing authenticated WANDA MCP bridge B:/homelab/stitch-mcp/Invoke-Stitch.ps1 supports tools/list and tools/call via locally protected credential. Do not export or copy the key into Git. Read live schemas before calls. Supported tools include create/get/update/delete project, list/get screens, generate_screen_from_text, edit_screens, generate_variants, create/list/apply design system, upload_design_md, update_screen, download_file. Screens do not have an individual delete operation in the exposed catalog; owner requested deletion of old RenderLab designs so the old project was deleted, not merely hidden. Fresh private project verified. Canonical URL returned by stitch url project; CLI URL resolver did not authenticate, but MCP get/list confirmed the project.
+
+## Design review gate
+
+1. Use the approved [Stitch brief](../visuals/studio-stitch/DESIGN.md) and same design system asset in generation prompts. Record exact request, screen ID and returned screenshot/HTML. Start with Explore, Studio, Library anchors. Iterate via edit_screens/variants only on fresh candidates; never reuse deleted project.
+2. Review actual screenshot and HTML against D5: true black, cyan, ink, original logo slot, layout, visual hierarchy, no fictional features. Text generation schema accepts prompt and design system but no image attachment; reserve existing mark slot and integrate actual owner artwork unchanged in approved implementation. Do not mistake placeholder for logo approval. Review each screen explicitly before treating it as approved.
+3. After anchors approved, complete all other D4 surfaces and eight app form variations, 13 interaction groups, responsive alternatives and prototype. Static Stitch output is not a proof of spring physics, accessibility or runtime behavior. Preserve actual editable HTML/export and screenshots plus iteration metadata.
+4. D7 maps approved screens to reusable components, routes, catalog-driven controls and trusted server contracts. Stitch-generated HTML/CSS is visual source material, not safe production application code. Convert to approved frontend architecture, integrate original assets, real Motion/Sileo candidate and server-authoritative action/history/media APIs. No invented endpoints, secrets, automatic inference or mock state in production. No production frontend changes until owner approval and plan.
+
+D6 is in progress, not complete. No production source, deployment or GPU change.
+
+## Competitor-informed iteration
+
+Mandatory [comparison gate](D6-COMPETITOR-REVIEW.md) for every candidate. Round 1 exported and inspected; round 2 generated, exported and inspected; round 3 exact brand integration and markup refinement rendered and uploaded/read back in Stitch. No old project reused. D6 not complete; owner approval remains required.
+
+**Current checkpoint:** three R3 anchor designs ready for owner review. [Current screen IDs and exports](../visuals/studio-stitch/README.md). Use these nodes only for subsequent designs, not raw R1 or rejected old projects. Source-of-truth design files preserved; actual app implementation not authorized.

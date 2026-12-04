@@ -177,3 +177,9 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 Existing owner-provided brand, true black only, cyan-led controls, selective optical surfaces and actual spring presets. [Research](studio/D5-VISUAL-RESEARCH.md) · [Three editable specimens and assets](visuals/studio-interference/README.md) · [Motion lab](visuals/studio-interference/motion-lab.html) · [42 contrast checks](studio/design-system/contrast-results.json). Both prior designs rejected. Owner approved D5 on 2026-12-04; D6 next on instruction.
 
 [Approved D5 roadmap](visuals/studio-planning-roadmap-d5-approved.svg).
+
+### D6 high-fidelity designs — Stitch in progress
+
+[![Current Stitch Explore](visuals/studio-stitch/explore-r3.png)](visuals/studio-stitch/README.md)
+
+[Workflow](studio/STITCH-WORKFLOW.md) · [Competitor comparison gate](studio/D6-COMPETITOR-REVIEW.md) · [Three current anchor candidates](visuals/studio-stitch/README.md). Owner review pending; other D6 surfaces and interactive prototype pending.

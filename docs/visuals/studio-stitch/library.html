@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RenderLab — Interference v0.3 | Library</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#22D3EE",
+            "background-light": "#f6f8f8",
+            "background-dark": "#101f22",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Public Sans", sans-serif;
+      background-color: #000000;
+      color: #F5F5F7;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    /* Subtle custom scrollbar for dark studio canvas */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #000000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #292C36;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #737985;
+    }
+  </style>
+</head>
+<body class="bg-black text-[#F5F5F7] min-h-screen flex p-4 gap-4 select-none">
+<!-- Inset Left Navigation Rail (184px, #080B10 ink, 24px radius, 1px #292C36 border) -->
+<aside class="w-[184px] shrink-0 bg-[#080B10] border border-[#292C36] rounded-[24px] flex flex-col justify-between p-4 h-[calc(100vh-32px)] sticky top-4">
+<div class="flex flex-col gap-6">
+<!-- Reserved Logo Slot + Wordmark -->
+<div class="flex items-center gap-2.5 px-1 pt-1">
+<div class="w-7 h-7 rounded-lg bg-[#15171D] border border-[#292C36] flex items-center justify-center shrink-0 overflow-hidden relative" title="RenderLab Interference two-lobed purple/cyan interference-wave mark">
+<span class="w-3 h-3 rounded-full bg-[#7C3AED] opacity-80 -mr-1 blur-[0.5px]"></span>
+<span class="w-3 h-3 rounded-full bg-primary opacity-80 -ml-1 blur-[0.5px]"></span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-[15px] font-bold tracking-tight text-[#F5F5F7] leading-tight truncate">RenderLab</span>
+<span class="text-[11px] font-medium text-[#989BA6] leading-tight truncate">Interference v0.3</span>
+</div>
+</div>
+<!-- Navigation Items -->
+<nav aria-label="Primary Navigation" class="flex flex-col gap-1">
+<!-- Explore (Inactive) -->
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-[12px] text-[13px] font-medium text-[#989BA6] hover:bg-[#22252D] hover:text-[#F5F5F7] transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="explore">explore</span>
+<span>Explore</span>
+</a>
+<!-- Studio (Inactive) -->
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-[12px] text-[13px] font-medium text-[#989BA6] hover:bg-[#22252D] hover:text-[#F5F5F7] transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="auto_awesome">auto_awesome</span>
+<span>Studio</span>
+</a>
+<!-- Library (Active) -->
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-[12px] text-[13px] font-semibold bg-[#102B35] text-[#67E8F9] transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="photo_library" data-weight="fill" style="font-variation-settings: 'FILL' 1;">photo_library</span>
+<span>Library</span>
+</a>
+</nav>
+</div>
+<!-- Subtle Private Workspace Indicator -->
+<div class="px-2 py-2 rounded-[12px] bg-[#15171D]/60 border border-[#292C36]/70 flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+<span class="text-[11px] text-[#989BA6] truncate">Private Studio</span>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- Top Utility Bar (No border-b per Shell Border Ban) -->
+<header class="flex items-center justify-end gap-3 px-2 py-1.5 mb-2">
+<!-- Activity Utility -->
+<button aria-label="Activity" class="flex items-center gap-2 px-3 py-1.5 rounded-[12px] bg-[#080B10] border border-[#292C36] text-[#C4C5CD] hover:bg-[#22252D] hover:text-[#F5F5F7] transition-colors duration-150 text-[13px] font-medium" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="notifications">notifications</span>
+<span>Activity</span>
+</button>
+<!-- Account Utility -->
+<button aria-label="Account" class="flex items-center gap-2 px-3 py-1.5 rounded-[12px] bg-[#080B10] border border-[#292C36] text-[#C4C5CD] hover:bg-[#22252D] hover:text-[#F5F5F7] transition-colors duration-150 text-[13px] font-medium" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="account_circle">account_circle</span>
+<span>Account</span>
+</button>
+</header>
+<!-- Main Library Content -->
+<main class="flex-1 flex flex-col gap-6 px-2 pb-8">
+<!-- Header & Compact Filter/Search Bar -->
+<div class="flex flex-col gap-4">
+<div class="flex items-baseline justify-between gap-4">
+<h1 class="text-[30px] font-semibold tracking-tight text-[#F5F5F7] leading-tight">Library</h1>
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#080B10] border border-[#292C36] text-[12px] font-medium text-[#989BA6]">
+<span class="material-symbols-outlined text-[14px] text-[#989BA6]" data-icon="lock">lock</span>
+<span>Private media only</span>
+</div>
+</div>
+<!-- Visually Subordinate Compact Filter / Search Bar -->
+<div class="flex flex-wrap items-center gap-3">
+<!-- Search Input -->
+<div class="relative flex-1 min-w-[240px] max-w-[360px]">
+<span class="material-symbols-outlined text-[18px] text-[#989BA6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="search">search</span>
+<input class="w-full bg-[#080B10] border border-[#292C36] focus:border-[#737985] focus:ring-0 rounded-[12px] pl-9 pr-3 py-2 text-[13px] text-[#F5F5F7] placeholder-[#989BA6] transition-colors" placeholder="Search renders, prompts, or IDs..." type="text"/>
+</div>
+<!-- App Filter Dropdown -->
+<div class="relative">
+<select aria-label="Filter by App" class="appearance-none bg-[#080B10] border border-[#292C36] hover:border-[#737985] focus:border-[#737985] focus:ring-0 rounded-[12px] pl-3 pr-8 py-2 text-[13px] font-medium text-[#C4C5CD] cursor-pointer transition-colors">
+<option value="all">All Apps</option>
+<option value="create">Create Image</option>
+<option value="edit">Edit Image</option>
+<option value="remove-bg">Remove Background</option>
+<option value="enhance">Enhance &amp; Upscale</option>
+<option value="product">Product Photography</option>
+<option value="relight">Image Relighting</option>
+<option value="ghost">Ghost Mannequin</option>
+<option value="faithful">Faithful Upscale</option>
+</select>
+<span class="material-symbols-outlined text-[16px] text-[#989BA6] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+<!-- Date Filter -->
+<div class="relative">
+<select aria-label="Filter by Date" class="appearance-none bg-[#080B10] border border-[#292C36] hover:border-[#737985] focus:border-[#737985] focus:ring-0 rounded-[12px] pl-3 pr-8 py-2 text-[13px] font-medium text-[#C4C5CD] cursor-pointer transition-colors">
+<option value="all">All Dates</option>
+<option value="today">Today</option>
+<option value="7d">Last 7 days</option>
+<option value="30d">Last 30 days</option>
+</select>
+<span class="material-symbols-outlined text-[16px] text-[#989BA6] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Media-First Grid -->
+<section aria-label="Private Media Grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+<!-- 1. Grouped Batch Card (2x2 thumbnail preview, Product Photography, 3 of 4 verified) -->
+<article class="group bg-[#15171D] hover:bg-[#22252D] border border-[#292C36] rounded-[18px] p-3 flex flex-col gap-3 transition-colors duration-150 cursor-pointer">
+<div class="grid grid-cols-2 gap-1.5 aspect-[4/3] rounded-[12px] overflow-hidden bg-black">
+<img class="w-full h-full object-cover" data-alt="Minimalist matte black anodized aluminum wireless headphones resting on a dark slate studio pedestal. Dramatic softbox rim lighting highlights the brushed metal edges against a deep obsidian background. High-contrast commercial product photography aesthetic with neutral charcoal tones and crisp studio reflections." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBYk7-7TSRnSHXU33lkiJtfIzFN2vezJXFAZLAD8i--VxBR7ZYTewpZI0bn6gyScfZZkuC2PfpYXFpvzOWIXKvdxucbyUJb7CzCEUGnat1MArzjg7ncFe5VOxRwXUsL-rhq250bkot6-UAq0ZmsVBv5e62HK9fyo5OUeGDCo1l8o4s9By3wNeZSSvSpaYrd9Gql3WQ1qy_RysRbx6xorZpcLFrycTBI2olTBJ9h-K_YsRi15gzVPTsns5CFjlD5bJQ"/>
+<img class="w-full h-full object-cover" data-alt="Side profile of matte black studio headphones suspended in subtle dark fog with precision top-down key lighting. The earcup leather texture and machined aluminum hinge are sharply detailed against a pure black backdrop. Clean, restrained commercial studio photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDLMw0wO9ArRiuwGOQTH1f7CyiwfwT7NrKYmD2jFSG9epnzYPvNac6292gEaHZGs8Y9Q5L_k0LMKACrxDZa8rb4ta7IdyIOdYBMD6D170wiTs_yud7_G1K-1To9K9zKghcyjxMoAYDUsEIWNn7ho08jYhCS2IqTfAmrVpQ6yXW1sipt8H4cq1dBP5hg15xGe2jOafD2B666Ow3Buxq4YaiXKpHS1aWPdBdNYYL7OR0z3HlzyLYO_JlSkIQns820mbo"/>
+<img class="w-full h-full object-cover" data-alt="Close-up macro product shot of a dark graphite audio dial and knurled metallic volume ring on matte black headphones. Cool neutral studio lighting creates a sharp specular highlight along the chamfered edge. Deep shadows and refined industrial design aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuARvq_WV4Li04S4dFDKZ41Cj7Rs8dN6aAJN6ZpK2OGwD7n5ZqKpA0fJT3e4PgDRTwXJqSVOGTR-3bsLCmFUY_plMPabWsBanOAczLIlF6XNaecS0dAx64gsBwJZd0LWaDiRqrvn3fJfIwFv6FQFTvTStOD6C6xS81dIlLoIEqpiTJqV649AoNDaJ92JdWjjk-Ktl0MavPqJuRkyHRQD0T7VJoFuej5XpSemJwSz9xx5o9apAOZd_pCEkgwl-zxeCes"/>
+<div class="w-full h-full bg-[#080B10] flex flex-col items-center justify-center gap-1 border border-[#292C36]/50">
+<span class="material-symbols-outlined text-[18px] text-[#989BA6]" data-icon="hourglass_empty">hourglass_empty</span>
+<span class="text-[11px] font-medium text-[#989BA6]">Pending</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-2 px-0.5">
+<div class="flex flex-col min-w-0">
+<span class="text-[14px] font-medium text-[#F5F5F7] truncate">Product Photography</span>
+<span class="text-[13px] text-[#989BA6] truncate">Today, 14:22</span>
+</div>
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#102B35] text-[#67E8F9] text-[12px] font-medium">
+              3 of 4 verified
+            </span>
+</div>
+</article>
+<!-- 2. Verified Image Record: Create Image -->
+<article class="group bg-[#15171D] hover:bg-[#22252D] border border-[#292C36] rounded-[18px] p-3 flex flex-col gap-3 transition-colors duration-150 cursor-pointer">
+<div class="aspect-[4/3] rounded-[12px] overflow-hidden bg-black">
+<img class="w-full h-full object-cover" data-alt="Brutalist concrete architectural atrium bathed in a single shaft of cool overcast daylight. Sharp geometric shadows cut across raw poured concrete walls and a still dark reflecting pool. Minimalist fine-art architectural photography with neutral slate tones and deep black shadows." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDLHlfpKnFa5jBAPO13FjiMzvgvxOoyvdSek_XrgavI3gO6kWlCW_cMsmjdvw3IuoBz4OukhLOTaHKkuE1RePGUQrX1QiTeBglPMQtU4Ca-H2J8VEvf-ysul5mqYtW25oUxKkv0Al7j1U9Tkx73kibhUro_rw7QCaJGNHUDsuI8HQRgIj4CYS_TQxCyUwCgVStW2oauUMyDvN6NYVt1s_oIV177m4Snn1LYJKs2JzkJg2yMKdYyBKnKqeTCEJmrWjU"/>
+</div>
+<div class="flex items-center justify-between gap-2 px-0.5">
+<div class="flex flex-col min-w-0">
+<span class="text-[14px] font-medium text-[#F5F5F7] truncate">Create Image</span>
+<span class="text-[13px] text-[#989BA6] truncate">Today, 13:48</span>
+</div>
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#102B35] text-[#67E8F9] text-[12px] font-medium">
+<span class="material-symbols-outlined text-[13px]" data-icon="check_circle">check_circle</span>
+              Verified
+            </span>
+</div>
+</article>
+<!-- 3. Verified Image Record: Enhance & Upscale -->
+<article class="group bg-[#15171D] hover:bg-[#22252D] border border-[#292C36] rounded-[18px] p-3 flex flex-col gap-3 transition-colors duration-150 cursor-pointer">
+<div class="aspect-[4/3] rounded-[12px] overflow-hidden bg-black">
+<img class="w-full h-full object-cover" data-alt="Ultra-sharp macro photograph of a dark obsidian volcanic rock surface with fine crystalline mineral veins. Lit by directional cool studio light revealing microscopic textures and sharp ridges against a pure black void. High-resolution neutral monochrome aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAEoRrKRyLclZsPtBNJctHwM6P6LTzVQJWMm4k3ACMOsZzRLed2v5Sv_DIIZmsOzih2KJsyttNwftf__NomFznj4F5rncWl8WvHJswjnz7sROHLR5e3yMFsFvjdOhM8yP-Q2c7ZTX-HpffM52CHjgjftZp9EMv0vvWEIA_hwTMWfKQ_pXuw24VFi_66nhqWz6t7-gzr8_WJGTuf7xBRaW7ADgiJ4xcVG2oTFKEsOcutZv9wwsNfAd8EFbTmnwQx4nU"/>
+</div>
+<div class="flex items-center justify-between gap-2 px-0.5">
+<div class="flex flex-col min-w-0">
+<span class="text-[14px] font-medium text-[#F5F5F7] truncate">Enhance &amp; Upscale</span>
+<span class="text-[13px] text-[#989BA6] truncate">Today, 11:15</span>
+</div>
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#102B35] text-[#67E8F9] text-[12px] font-medium">
+<span class="material-symbols-outlined text-[13px]" data-icon="check_circle">check_circle</span>
+              Verified
+            </span>
+</div>
+</article>
+<!-- 4. Verified Image Record: Image Relighting -->
+<article class="group bg-[#15171D] hover:bg-[#22252D] border border-[#292C36] rounded-[18px] p-3 flex flex-col gap-3 transition-colors duration-150 cursor-pointer">
+<div class="aspect-[4/3] rounded-[12px] overflow-hidden bg-black">
+<img class="w-full h-full object-cover" data-alt="Sculptural frosted glass vessel illuminated from the side by a restrained cool cyan-white studio key light. Soft refractions and crisp caustics fall across a matte dark charcoal surface. Minimalist contemporary still-life photography with deep black negative space." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_94PtuU8WXTtwvG-UKnwbZireTjAAUdYcJOQV75THm0Y0ljm57kFllYaM0Xsz6TLxinmLym6stT9-Wao6BRkn08ockMMxLNom-59qOBkaR517I2lVJuDYvs8WyRoZOiX1ajFuXddNY29fS4phfE2fn_iI_UyiHg1vWS-0mj1alFA5uTqjPi5kdfkgPaEM--aF0SfZJHucaG2gm-P6lPttTzowvbm2_Owr6XCpgVK6S1oOKbMQqqowVzyY2RGx2vk"/>
+</div>
+<div class="flex items-center justify-between gap-2 px-0.5">
+<div class="flex flex-col min-w-0">
+<span class="text-[14px] font-medium text-[#F5F5F7] truncate">Image Relighting</span>
+<span class="text-[13px] text-[#989BA6] truncate">Yesterday, 19:04</span>
+</div>
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#102B35] text-[#67E8F9] text-[12px] font-medium">
+<span class="material-symbols-outlined text-[13px]" data-icon="check_circle">check_circle</span>
+              Verified
+            </span>
+</div>
+</article>
+<!-- 5. Verified Image Record: Edit Image -->
+<article class="group bg-[#15171D] hover:bg-[#22252D] border border-[#292C36] rounded-[18px] p-3 flex flex-col gap-3 transition-colors duration-150 cursor-pointer">
+<div class="aspect-[4/3] rounded-[12px] overflow-hidden bg-black">
+<img class="w-full h-full object-cover" data-alt="Sleek dark titanium mechanical wristwatch resting on a wet basalt stone surface. Crisp studio lighting highlights the brushed bezel, sapphire crystal, and subtle water droplets against a deep black background. Precision luxury horology photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_f4xGOGp235ae5LDpLdt37pY6pDZBIT0k2dlCZksHIH6uzkiodI5rq5M-2Y4webWihzwBNr8KHLOiaEM6DjmqbGpCHjHlVE_fsg3y54WrwM7T9RKp1VVg5cztNhgLGFMB0dUEN4Vg7hhRWG4fA-xqznVoO3fcckwFNo4bm-C5vtmSN8JfbFiDdwZ4fbdQMY9opLKoz7rQe_GpRoCdtxgdco3seeM0BOXwbGUlng-iupfxPV5jqjQPuxea9n-al0Q"/>
+</div>
+<div class="flex items-center justify-between gap-2 px-0.5">
+<div class="flex flex-col min-w-0">
+<span class="text-[14px] font-medium text-[#F5F5F7] truncate">Edit Image</span>
+<span class="text-[13px] text-[#989BA6] truncate">Yesterday, 16:30</span>
+</div>
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#102B35] text-[#67E8F9] text-[12px] font-medium">
+<span class="material-symbols-outlined text-[13px]" data-icon="check_circle">check_circle</span>
+              Verified
+            </span>
+</div>
+</article>
+<!-- 6. Verified Image Record: Remove Background -->
+<article class="group bg-[#15171D] hover:bg-[#22252D] border border-[#292C36] rounded-[18px] p-3 flex flex-col gap-3 transition-colors duration-150 cursor-pointer">
+<div class="aspect-[4/3] rounded-[12px] overflow-hidden bg-black">
+<img class="w-full h-full object-cover" data-alt="Isolated matte ceramic pour-over coffee dripper in deep charcoal stoneware suspended cleanly against a pure #000000 black background. Soft neutral rim lighting defines the minimalist silhouette and tactile stoneware texture." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDgw1tD-zHRtsaUBfB8sVXEuhFbQQpbf-02K5FVTg-RM0r8bhgPRqfMwURZ0XsWDw_vnQIw525ioTl7HRpw5FoHbB7CDZ3_US6BzK4mUutNji8XuNywfr4k7nHSTB594i2pcnqZk_GcIQzwkpPnS3GvxsZhZfNK_3JtVR-BVdSc-P7rGiSRcJYpovJJTXFZPQHyt2FeoUJe_WoLj1fSHL8IHbFSx-N25ylb2NW4MD-1jtjh5x_MI8mq_AFBD_QdRNA"/>
+</div>
+<div class="flex items-center justify-between gap-2 px-0.5">
+<div class="flex flex-col min-w-0">
+<span class="text-[14px] font-medium text-[#F5F5F7] truncate">Remove Background</span>
+<span class="text-[13px] text-[#989BA6] truncate">Oct 24, 10:12</span>
+</div>
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#102B35] text-[#67E8F9] text-[12px] font-medium">
+<span class="material-symbols-outlined text-[13px]" data-icon="check_circle">check_circle</span>
+              Verified
+            </span>
+</div>
+</article>
+<!-- 7. Legacy Record (Muted #989BA6 badge distinguishing it from v0.3 verified records) -->
+<article class="group bg-[#15171D] hover:bg-[#22252D] border border-[#292C36] rounded-[18px] p-3 flex flex-col gap-3 transition-colors duration-150 cursor-pointer">
+<div class="aspect-[4/3] rounded-[12px] overflow-hidden bg-black">
+<img class="w-full h-full object-cover opacity-90" data-alt="Atmospheric monochrome landscape of jagged basalt sea stacks emerging from calm dark water under a heavy overcast sky. Subtle film-like grain and muted slate tones create a quiet, timeless archival photograph." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCD0-My7WQpKWoLvfEdupzqWyAGL4RLHGBNY7osabqaUa4KkZLoaM1pc1KMr7hYIX_eFAd4T96s3LOgQzDDZTngHNNDZLI5f5zGPv_ISOGZJGmLUg0WiI-ZK5ob2Scm0nkUi8wlguVd2-LjgqxWeAXUeEv7TGfR6qM2RUSD3zV8YcUrs-T9FWU0Yz2bY1Bwt8W0rRso6_5GKRLHREPYEipXQBdNrzLPERyIoWM-4XWh3M9GwAIk9Ck9-GtuJO88oOA"/>
+</div>
+<div class="flex items-center justify-between gap-2 px-0.5">
+<div class="flex flex-col min-w-0">
+<span class="text-[14px] font-medium text-[#F5F5F7] truncate">Create Image</span>
+<span class="text-[13px] text-[#989BA6] truncate">Sep 18, 2024</span>
+</div>
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#22252D] border border-[#292C36] text-[#989BA6] text-[12px] font-medium">
+              Legacy
+            </span>
+</div>
+</article>
+<!-- 8. Verified Image Record: Create Image -->
+<article class="group bg-[#15171D] hover:bg-[#22252D] border border-[#292C36] rounded-[18px] p-3 flex flex-col gap-3 transition-colors duration-150 cursor-pointer">
+<div class="aspect-[4/3] rounded-[12px] overflow-hidden bg-black">
+<img class="w-full h-full object-cover" data-alt="Minimalist industrial design study of a brushed dark aluminum desktop speaker with subtle acoustic perforation grid. Dramatic side lighting emphasizes the clean geometric form against a pure black studio background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAg-7NZNAIhi4dwcpH8m4iq-L21eRzC5MyRBN6VY1QrcId9yu9K3n6DCG6ukD62FkYpUJ3hd-xF4Mk_oNqNskV5A1_tE1LNNxCtWx7A-_S56xmhpT6wwE2sRm2Gi-JLI2AH36Qhyq2tOV9Tk3Sdcka-oP8rcH0_MY0YfH1AOChV5EDEoxnm-XMKbeULXUL7O3T_7_7uaT-EwagILZWSC_ku9jRhkaW_qBxvKcsQs7IUaNi7AUiTE5YmZfMMFbjDunY"/>
+</div>
+<div class="flex items-center justify-between gap-2 px-0.5">
+<div class="flex flex-col min-w-0">
+<span class="text-[14px] font-medium text-[#F5F5F7] truncate">Create Image</span>
+<span class="text-[13px] text-[#989BA6] truncate">Oct 22, 18:05</span>
+</div>
+<span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#102B35] text-[#67E8F9] text-[12px] font-medium">
+<span class="material-symbols-outlined text-[13px]" data-icon="check_circle">check_circle</span>
+              Verified
+            </span>
+</div>
+</article>
+</section>
+</main>
+</div>
+</body></html>

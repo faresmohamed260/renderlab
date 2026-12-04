@@ -1,0 +1,55 @@
+{
+  "screenshot": {
+    "name": "projects/12211594650434054590/files/b2ead152071a4d8b91db44868bce716d",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/b2ead152071a4d8b91db44868bce716d:download"
+  },
+  "htmlCode": {
+    "name": "projects/12211594650434054590/files/8300ec3f878c4b64897499e71e503930",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/8300ec3f878c4b64897499e71e503930:download",
+    "mimeType": "text/html"
+  },
+  "id": "bbc8b7e760d44d7aa99b4e2e3d338450",
+  "generatedBy": "figaro_agent",
+  "width": "2560",
+  "height": "2048",
+  "title": "RenderLab Studio — Edit Image Ready Draft",
+  "prompt": "Generate a 1440x900 desktop Studio screen for RenderLab — Interference v0.3, Edit Image ready draft. DARK ONLY: pure black #000000 background and media canvas, ink #080B10 sidebar and panels, raised graphite #15171D controls, hover #22252D, text #F5F5F7, secondary #C4C5CD, muted #989BA6, border #292C36, control border #737985. Cyan #22D3EE primary action with #001318 label; selected #102B35 / #67E8F9.\n\nLayout:\n- Inset 184px left navigation rail (#080B10, 1px border #292C36) with an explicit reserved mark slot (empty/labeled placeholder box for the owner's two-lobed interference-wave mark, no substitute logo) and \"RenderLab\" wordmark (\"Interference v0.3\" subtext). Navigation items: Explore, Studio (active), Library. Footer utilities: Activity, Account.\n- Top utility bar with \"Studio\" / \"Edit Image\" context and Activity & Account utility icons.\n- 16px gap between rail, inspector, and media viewer.\n- Compact 336px inspector panel containing:\n  1. App switch: \"Edit Image\" selected (dropdown/selector).\n  2. References: \"1 of 4\" header, one sample reference image thumbnail, \"Add\" button, and eligible \"Edit mask\" button.\n  3. Instruction textarea with meaningful illustrative text: \"Replace the overcast sky with a crisp twilight gradient while preserving the architectural reflections and foreground lighting.\"\n  4. \"Lite\" / \"Full\" segmented selector (optical translucent material, selected state #102B35 / #67E8F9).\n  5. Batch count \"1\".\n  6. \"Advanced\" disclosure row (collapsed).\n  7. Explicit cyan \"Generate\" button (#22D3EE background, #001318 text).\n- Larger true black (#000000) media viewer:\n  - Displays a clean sample source image preserving its natural aspect ratio, clearly labeled \"Source Preview\" (not output, no active job).\n  - Floating fit/zoom toolbar at bottom-center using optical translucent material (e.g., Fit, 100%, zoom -/+).\n\nStrict rules: NO invented credits, counters, model controls, progress bars, light theme, orange, serif fonts, neon glow, pricing, social feed, or video tools.",
+  "name": "projects/12211594650434054590/screens/bbc8b7e760d44d7aa99b4e2e3d338450",
+  "theme": {
+    "colorMode": "DARK",
+    "roundness": "ROUND_TWELVE",
+    "customColor": "#22D3EE",
+    "headlineFont": "INTER",
+    "bodyFont": "INTER",
+    "labelFont": "INTER",
+    "overridePrimaryColor": "#22D3EE",
+    "overrideSecondaryColor": "#A855F7",
+    "overrideTertiaryColor": "#7C3AED",
+    "overrideNeutralColor": "#080B10"
+  },
+  "deviceType": "DESKTOP",
+  "screenType": "DESIGN",
+  "screenMetadata": {
+    "agentType": "PRO_AGENT",
+    "status": "COMPLETE"
+  },
+  "designSystem": {
+    "name": "assets/15774105459507312285",
+    "designSystem": {
+      "displayName": "RenderLab Interference v0.3",
+      "theme": {
+        "colorMode": "DARK",
+        "roundness": "ROUND_TWELVE",
+        "customColor": "#22D3EE",
+        "headlineFont": "INTER",
+        "bodyFont": "INTER",
+        "labelFont": "INTER",
+        "overridePrimaryColor": "#22D3EE",
+        "overrideSecondaryColor": "#A855F7",
+        "overrideTertiaryColor": "#7C3AED",
+        "overrideNeutralColor": "#080B10"
+      }
+    },
+    "version": "1"
+  }
+}

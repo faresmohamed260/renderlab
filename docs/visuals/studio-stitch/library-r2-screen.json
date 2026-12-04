@@ -1,0 +1,55 @@
+{
+  "screenshot": {
+    "name": "projects/12211594650434054590/files/4bd727d8322f4e7888236cea6ab3eb7f",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/4bd727d8322f4e7888236cea6ab3eb7f:download"
+  },
+  "htmlCode": {
+    "name": "projects/12211594650434054590/files/9e131ce33ce048b680dd23fc4b73454f",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/9e131ce33ce048b680dd23fc4b73454f:download",
+    "mimeType": "text/html"
+  },
+  "id": "5081b47291724146a6fb62f0fa40ab91",
+  "generatedBy": "HatterAgent",
+  "width": "2560",
+  "height": "2048",
+  "title": "RenderLab — Library (Revised)",
+  "prompt": "Revise the Library screen to match the exact RenderLab common shell and Library specifications:\n1. Common Shell:\n   - Left inset rail (184px wide, #080B10): RenderLab wordmark with an explicit empty reserved mark slot (no invented logo, no 'Interference v0.3' version subtitle). Navigation items: Explore, Studio, Library (Library active). Keep 'Private Studio' footer.\n   - Single top utility row inside main content: 'Library' page title on the left, 'Activity' and 'Account' utility buttons on the right. No duplicated headers or full-width top bar.\n2. Filter & Search Bar (subordinate):\n   - Change search placeholder from 'Search renders, prompts, or IDs...' to 'Search renders or prompts...' (no IDs search). Keep 'All Apps' and 'All Dates' dropdowns.\n   - Add a subtle muted label 'Illustrative sample records · Private media only' near the header/filter area.\n3. Media Grid (4 image-forward columns, 18px card radius, #15171D card background, #292C36 border):\n   - Ensure FULL readable app names with NO text truncation (e.g., 'Product Photography', 'Remove Background', 'Create Image', 'Enhance & Upscale', 'Image Relighting', 'Edit Image').\n   - Change all 'Verified' status badges to use a green semantic status color (e.g., emerald/green text and subtle green border/tint) with a checkmark icon.\n   - In the first card ('Product Photography', '3 of 4 verified'), change the 4th grid slot from 'Pending' to 'Failed / Skipped' without an image.\n   - Keep the 'Legacy' badge on the legacy 'Create Image' card.\n   - Keep varied, high-quality illustrative photography across the cards without any embedded UI screenshots.",
+  "name": "projects/12211594650434054590/screens/5081b47291724146a6fb62f0fa40ab91",
+  "theme": {
+    "colorMode": "DARK",
+    "roundness": "ROUND_TWELVE",
+    "customColor": "#22D3EE",
+    "headlineFont": "INTER",
+    "bodyFont": "INTER",
+    "labelFont": "INTER",
+    "overridePrimaryColor": "#22D3EE",
+    "overrideSecondaryColor": "#A855F7",
+    "overrideTertiaryColor": "#7C3AED",
+    "overrideNeutralColor": "#080B10"
+  },
+  "deviceType": "DESKTOP",
+  "screenType": "DESIGN",
+  "screenMetadata": {
+    "agentType": "PRO_AGENT",
+    "status": "COMPLETE"
+  },
+  "designSystem": {
+    "name": "assets/15774105459507312285",
+    "designSystem": {
+      "displayName": "RenderLab Interference v0.3",
+      "theme": {
+        "colorMode": "DARK",
+        "roundness": "ROUND_TWELVE",
+        "customColor": "#22D3EE",
+        "headlineFont": "INTER",
+        "bodyFont": "INTER",
+        "labelFont": "INTER",
+        "overridePrimaryColor": "#22D3EE",
+        "overrideSecondaryColor": "#A855F7",
+        "overrideTertiaryColor": "#7C3AED",
+        "overrideNeutralColor": "#080B10"
+      }
+    },
+    "version": "1"
+  }
+}

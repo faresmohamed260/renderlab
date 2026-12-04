@@ -189,3 +189,9 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 [Three actual editable boards and brand assets](studio-interference/README.md) · [Motion laboratory](studio-interference/motion-lab.html). True black only, cyan-led accent and owner logo. [Filmstock historical boards](studio-design-system/README.md) are rejected, not active.
 
 [Approved D5 planning roadmap](studio-planning-roadmap-d5-approved.svg).
+
+## D6 Stitch candidates (review pending)
+
+[![Current Explore](studio-stitch/explore-r3.png)](studio-stitch/README.md)
+
+[All rounds and current exports](studio-stitch/README.md).

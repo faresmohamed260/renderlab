@@ -1,0 +1,55 @@
+{
+  "screenshot": {
+    "name": "projects/12211594650434054590/files/891d1a1ca2e94f42a4d4fe32864c1f07",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/891d1a1ca2e94f42a4d4fe32864c1f07:download"
+  },
+  "htmlCode": {
+    "name": "projects/12211594650434054590/files/ca564afe132f425288359abeb74cb093",
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/12211594650434054590/files/ca564afe132f425288359abeb74cb093:download",
+    "mimeType": "text/html"
+  },
+  "id": "7729546e56b34e808ce136e7f924c780",
+  "generatedBy": "HatterAgent",
+  "width": "2560",
+  "height": "2048",
+  "title": "RenderLab — Studio",
+  "prompt": "Revise the Studio screen to match the exact common shell and spacing as Explore (1440x900 desktop proportions):\n\n1. EXACT Common Shell (no full-width top bar, no duplicate header or utility actions):\n- Inset 184px left rail (ink #080B10, 24px shell radius, 1px #292C36 border) with:\n  * RenderLab wordmark with a reserved empty mark slot (no invented logo, no version subtitle)\n  * Navigation: Explore, Studio (active selected state #102B35 / #67E8F9), Library\n  * Footer: \"Private Studio\" status indicator\n- Main content area (pure black #000000 background, 16px gap):\n  * Single top utility row INSIDE main content with \"Studio\" page title (30px heading) on the left and Activity / Account utility buttons on the right.\n\n2. Studio Workspace (16px gap between inspector and viewer):\n- Left 336px inspector panel (ink #080B10 / raised graphite #15171D, 1px #292C36 border, 12px control radius):\n  * App switcher dropdown set to \"Edit Image\"\n  * References section: one ordered reference thumbnail using {{DATA:IMAGE:IMAGE_8}}, \"+ Add\" button, and eligible \"Edit mask\" button\n  * Instruction textarea: \"Replace the overcast sky with a crisp twilight gradient while preserving the architectural reflections and foreground lighting.\"\n  * Variant segmented control: \"Lite\" and \"Full\" with \"Lite\" selected by default\n  * Batch count stepper: 1–4 (set to 1)\n  * \"Advanced\" expandable row\n  * Explicit cyan (#22D3EE) \"Generate\" CTA button with #001318 label at the bottom\n- Right main black media viewer (pure black #000000, occupying most available width):\n  * Top-left \"Source Preview\" label pill\n  * Large plain photograph of the modern house {{DATA:IMAGE:IMAGE_8}} occupying most of the available viewer width (only the clean photograph, absolutely no screenshot or UI embedded inside the image)\n  * Bottom floating fit/zoom bar (Fit, 100%, -, +) with optical translucent material\n  * \"No active job\" status text at the bottom\n\nNo invented model parameters, no fake progress percentages, no credits or billing. Keep pure black canvas, cyan CTA, restrained #292C36 borders, and clean native sans typography.",
+  "name": "projects/12211594650434054590/screens/7729546e56b34e808ce136e7f924c780",
+  "theme": {
+    "colorMode": "DARK",
+    "roundness": "ROUND_TWELVE",
+    "customColor": "#22D3EE",
+    "headlineFont": "INTER",
+    "bodyFont": "INTER",
+    "labelFont": "INTER",
+    "overridePrimaryColor": "#22D3EE",
+    "overrideSecondaryColor": "#A855F7",
+    "overrideTertiaryColor": "#7C3AED",
+    "overrideNeutralColor": "#080B10"
+  },
+  "deviceType": "DESKTOP",
+  "screenType": "DESIGN",
+  "screenMetadata": {
+    "agentType": "PRO_AGENT",
+    "status": "COMPLETE"
+  },
+  "designSystem": {
+    "name": "assets/15774105459507312285",
+    "designSystem": {
+      "displayName": "RenderLab Interference v0.3",
+      "theme": {
+        "colorMode": "DARK",
+        "roundness": "ROUND_TWELVE",
+        "customColor": "#22D3EE",
+        "headlineFont": "INTER",
+        "bodyFont": "INTER",
+        "labelFont": "INTER",
+        "overridePrimaryColor": "#22D3EE",
+        "overrideSecondaryColor": "#A855F7",
+        "overrideTertiaryColor": "#7C3AED",
+        "overrideNeutralColor": "#080B10"
+      }
+    },
+    "version": "1"
+  }
+}

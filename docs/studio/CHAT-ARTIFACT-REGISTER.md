@@ -73,3 +73,7 @@ The [final chat palette](../visuals/studio-interference/chat-palette.svg) is sav
 ## D5 owner approval — 2026-12-04
 
 Owner: “D5 is approved”. [Interference v0.3](DESIGN-SYSTEM.md) is now the approved baseline. [Approved roadmap](../visuals/studio-planning-roadmap-d5-approved.svg) preserves the current checkpoint; earlier artwork and rejected designs retained. D6 next on instruction, no implementation or runtime changes.
+
+## D6 Stitch anchor iteration — in progress
+
+[Actual Stitch artifacts and IDs](../visuals/studio-stitch/README.md) preserve R1/R2 raw exports, R3 exact HTML and Chrome PNGs, prompts, requests, metadata and reproducible refinement. [Workflow](STITCH-WORKFLOW.md), [comparison and review issues](D6-COMPETITOR-REVIEW.md). Old project deleted. No new visual mockups authored in the reply, links to actual saved design outputs. R3 uploaded/read back, pending owner review. No D6 completion or implementation claim.
