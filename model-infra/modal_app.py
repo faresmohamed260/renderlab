@@ -370,7 +370,8 @@ def prepare_workflow():
 hf_secrets = [modal.Secret.from_name("renderlab-huggingface", environment_name="main", required_keys=["HF_TOKEN"])]
 pack_image = (
     modal.Image.debian_slim(python_version="3.12")
-    .pip_install("huggingface_hub[hf-xet]")
+    .pip_install("huggingface_hub[hf-xet]", "aiohttp==3.14.5")
+    .run_commands("pip check")
     .add_local_file(str(root / "pack_runtime.py"), "/opt/renderlab/pack_runtime.py")
     .add_local_file(str(root / "download_tracking.py"), "/opt/renderlab/download_tracking.py")
     .add_local_file(str(root / "huggingface_access.py"), "/opt/renderlab/huggingface_access.py")
@@ -439,3 +440,10 @@ def inference_security_versions():
 @app.function(image=preparation_image,cpu=0.5,memory=1024,timeout=120,scaledown_window=5)
 def preparation_security_versions():
     return _security_versions()
+
+@app.function(image=pack_image,cpu=0.25,memory=512,timeout=120,scaledown_window=5)
+def pack_security_versions():
+    import importlib.metadata as metadata
+    import sys
+    return {"python":sys.version.split()[0],"aiohttp":metadata.version("aiohttp"),
+            "Pillow":next((d.version for d in metadata.distributions() if d.metadata["Name"].lower()=="pillow"),None)}

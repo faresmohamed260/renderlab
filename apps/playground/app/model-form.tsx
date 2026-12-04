@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {randomSeed} from "../lib/random-seed";
 import {MaskPainter} from "./mask-painter";
 import {Button} from "@astryxdesign/core/Button";
 import {TextInput} from "@astryxdesign/core/TextInput";
@@ -16,7 +17,7 @@ function FieldControl({field:f,value,files,change,setFiles,required}:{field:Fiel
  case "text":return <TextInput {...shared} value={String(value??"")} onChange={change}/>;
  case "textarea":case "json":return <TextArea {...shared} value={String(value??"")} rows={f.type==="json"?5:4} maxLength={f.maxLength} onChange={change}/>;
  case "slider":return <div><Slider {...shared} min={f.min} max={f.max} step={f.step} value={Number(value??f.min??0)} valueDisplay="text" onChange={change}/>{f.scaleLabels&&<div className="scale-labels">{f.scaleLabels.map((label,i)=><span key={i}>{label}</span>)}</div>}</div>;
- case "number":case "seed":return <div><NumberInput {...shared} min={f.min} max={f.max} step={f.step} isIntegerOnly={f.step===1||Number.isInteger(f.step)} value={typeof value==="number"?value:null} onChange={change} hasClear/>{f.type==="seed"&&<div className="mt-2"><Button label="Randomize seed" variant="secondary" size="sm" clickAction={()=>{const low=f.min??1,high=f.max??2147483647;change(low+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*(high-low+1)))}}/></div>}</div>;
+ case "number":case "seed":return <div><NumberInput {...shared} min={f.min} max={f.max} step={f.step} isIntegerOnly={f.step===1||Number.isInteger(f.step)} value={typeof value==="number"?value:null} onChange={change} hasClear/>{f.type==="seed"&&<div className="mt-2"><Button label="Randomize seed" variant="secondary" size="sm" clickAction={()=>{const low=f.min??1,high=f.max??2147483647;change(randomSeed(low,high))}}/></div>}</div>;
  case "select":if(f.presentation==="tiles")return <fieldset className="choice-field"><legend>{f.label}<span className="choice-value">{f.options?.find(o=>o.value===value)?.label}</span></legend><div className="choice-tiles" style={{gridTemplateColumns:"repeat("+Math.min(f.options?.length??1,4)+",minmax(0,1fr))"}}>{f.options?.map((o,i)=><label className="choice-tile" data-selected={o.value===value} key={i}><input type="radio" name={f.id} checked={o.value===value} onChange={()=>change(o.value)}/><strong>{o.label}</strong>{o.description&&<small>{o.description}</small>}</label>)}</div>{f.help&&<p className="muted">{f.help}</p>}</fieldset>;return <Selector {...shared} options={(f.options??[]).map((o,i)=>({label:o.label,value:String(i)}))} value={String((f.options??[]).findIndex(o=>o.value===value))} onChange={i=>change(f.options?.[Number(i)]?.value)}/>;
  case "toggle":return <CheckboxInput label={f.label} value={value===true} onChange={change}/>;
  case "image":case "video":case "audio":{
