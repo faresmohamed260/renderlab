@@ -4,7 +4,7 @@
 
 ![Light component specimens](ds03-components-light.svg)
 
-Eight actual editable static SVG boards. Quiet Precision is a proposed visual direction, not a selected final brand or implemented UI. Open the boards at full size. Reproduce with [generate.py](generate.py) and the project's existing Python/Pillow environment; no production dependency. The motion storyboard is schematic, not a literal frame-by-frame animation. The token reference and specification govern exact durations and displacement.
+Filmstock v0.2 replaces the owner-rejected Quiet Precision. Twelve actual editable SVG boards (eight reference boards and four contextual compositions); pending owner approval, not implemented UI. [Research](../../studio/D5-VISUAL-RESEARCH.md) · [Asset provenance](ASSETS.md). Open the boards at full size. Reproduce with [generate.py](generate.py) and [context.py](context.py) and the project's existing Python/Pillow environment; no production dependency. The motion storyboard is schematic, not a literal frame-by-frame animation. The token reference and specification govern exact durations and displacement.
 
 | Board | Purpose |
 |---|---|
@@ -16,11 +16,20 @@ Eight actual editable static SVG boards. Quiet Precision is a proposed visual di
 | [DS06](ds06-motion.svg) | Motion timing storyboard and reduced motion |
 | [DS07](ds07-responsive.svg) | Responsive layout behavior |
 | [DS08](ds08-supporting-components.svg) | Supporting controls, transparency, activity and feedback |
+| [DS09 dark](ds09-explore-dark.svg) · [paper](ds09-explore-light.svg) | Explore visual language in context |
+| [DS10 dark](ds10-studio-dark.svg) · [paper](ds10-studio-light.svg) | Studio inspector and neutral image stage |
 
 ![Dark component specimens](ds04-components-dark.svg)
 
 ![Motion storyboard](ds06-motion.svg)
 
-All eight SVGs generated, XML and element/text bounds checked, rasterized and contact sheets reviewed with existing Sharp. These are representative visual specimens; the full 25 component contracts are in the specification. Actual interactive behavior, accessibility and responsive browser testing remain future work.
+All twelve SVGs generated, XML and element/text bounds checked, rasterized and contact sheets reviewed with existing Sharp. These are representative visual specimens; the full 25 component contracts are in the specification. Actual interactive behavior, accessibility and responsive browser testing remain future work.
 
 ![Supporting component specimens](ds08-supporting-components.svg)
+
+
+![Explore darkroom](ds09-explore-dark.svg)
+
+![Studio paper](ds10-studio-light.svg)
+
+Prior visual version: [rejected D5 at 690851f](https://github.com/faresmohamed260/renderlab/tree/690851fe1065be6109ef5352984fcfa38a158ba9/docs/visuals/studio-design-system).

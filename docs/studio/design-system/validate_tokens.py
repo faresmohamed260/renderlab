@@ -18,6 +18,7 @@ def verify(t):
         for s in ("success","warning","danger","info"):
             pairs += [(s,s+"Tint",4.5),(s,"surface",4.5),(s,"canvas",4.5)]
         pairs += [(s,b,3) for s,b in product(("focus","controlBorder"),("canvas","surface","inset","hover"))]
+        pairs += [(a,b,4.5) for a,b in product(("stageText","stageSecondary"),("media","stagePanel"))]
         for fg,bg,minimum in pairs:
             ratio=contrast(c[fg],c[bg])
             rows.append({"theme":theme,"foreground":fg,"background":bg,"ratio":round(ratio,3),"minimum":minimum,"pass":ratio>=minimum})

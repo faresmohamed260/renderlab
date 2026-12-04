@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Studio D1–D5 planning | 🔵 Product definition, information architecture, flows, wireframes and design system documented; D6 next (5/7) |
+| Studio D1–D5 planning | 🔵 Product definition, information architecture, flows, wireframes and D5 revised for review; D6 on approval (5/7 drafted) |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187; GitHub run 47277177348 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** D6 — high-fidelity designs, on owner instruction. Read [D1](docs/studio/MVP-PRODUCT-DEFINITION.md), [D2](docs/studio/INFORMATION-ARCHITECTURE.md), [D3](docs/studio/USER-FLOWS.md), [D4](docs/studio/WIREFRAMES.md) and [D5 design system](docs/studio/DESIGN-SYSTEM.md). Style all D4 surfaces and states using the proposed Quiet Precision tokens and 25 component contracts; review themes, responsive behavior and template visibility. No studio implementation or feature expansion; D7 implementation plan follows. Preserve guarded lost actions.
+**Exact next action:** Owner visual review of [Filmstock D5 v0.2](docs/studio/DESIGN-SYSTEM.md). Inspect [research](docs/studio/D5-VISUAL-RESEARCH.md) and [Explore dark/paper](docs/visuals/studio-design-system/ds09-explore-dark.svg), [Studio dark/paper](docs/visuals/studio-design-system/ds10-studio-light.svg). Quiet Precision was explicitly rejected and must not be reused. On approval, D6 high-fidelity designs from D1–D4, revised tokens and 25 component contracts; D7 implementation plan follows. Planning/design only, no studio code, deployment or feature expansion. Preserve guarded lost actions.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -27,13 +27,13 @@
 
 [![Shared Studio wireframe](docs/visuals/studio-wireframes/w02-studio.svg)](docs/studio/WIREFRAMES.md)
 
-[![Design-system component specimens](docs/visuals/studio-design-system/ds03-components-light.svg)](docs/studio/DESIGN-SYSTEM.md)
+[![Filmstock Explore](docs/visuals/studio-design-system/ds09-explore-dark.svg)](docs/studio/DESIGN-SYSTEM.md)
 
-[![Studio planning roadmap D5](docs/visuals/studio-planning-roadmap-d5.svg)](docs/studio/DESIGN-SYSTEM.md#9-handoff-and-next-stage)
+[![Studio planning roadmap D5](docs/visuals/studio-planning-roadmap-d5-r2.svg)](docs/studio/DESIGN-SYSTEM.md#9-handoff-and-next-stage)
 
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn (2026-12-04):** D5 closeout recovered. WANDA shell works again; all 24 D5 local files matched 71c044c remote blobs, staged tree matched remote, HEAD-only soft reconciliation preserved files and verified clean main. Full documentation checker passed (41 pages, 918 links, 67 SVGs, zero errors before final additions). Previously omitted [DS08 supporting components](docs/visuals/studio-design-system/ds08-supporting-components.svg) added; DS03–DS06 refined. Eight boards regenerated, XML/bounds checked, rasterized and two contact sheets visually reviewed. 76/76 contrast pairs passed again. [D5 recovered closeout](docs/studio/DESIGN-SYSTEM.md#d5-recovered-closeout--2026-12-04). No UI/runtime changes or new packages. D6 remains next; proposed design baseline, not owner-approved implementation.
+**Latest turn (2026-12-04):** Owner rejected Quiet Precision. Research-led D5 revision Filmstock (warm ink/paper, ember action, editorial discovery, Inter + Georgia, neutral dark stage). Public OpenArt, Higgsfield, Krea, Firefly UI screenshots and Spectrum/Framer references reviewed; Mobbin failed and live authenticated access not verified. [Research](docs/studio/D5-VISUAL-RESEARCH.md) includes source decisions and limits. 84/84 contrast pairs passed (min text 4.987:1, non-text 3.75:1); 12 editable SVG boards, including four contextual Explore/Studio specimens in both themes, and two public-domain source photos with provenance. Rejected D5 preserved at 690851f. No new app code, packages, GPU or runtime changes. Owner review before D6.
 
 **Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
@@ -305,4 +305,7 @@ Three parents, 12 children, all outputs/inputs verified. GPU totals 25.1 / 65.1 
 **Historical initial D5 documentation closeout (superseded by recovered closeout above):** Checked 487 local link destinations in 12 changed/new Markdown records against the complete verified Git tree plus saved D5 files; 27 heading references into changed/new records checked, zero errors. 12 references into unchanged Markdown targets retain the earlier D4 validation; no fresh full-repository checker result because WANDA PowerShell timed out repeatedly. Publish saved D5 text sources via GitHub Git data API with unchanged 90b222d parent; local Git branch synchronization and clean status remain unverified until shell access returns. Reconcile identical D5 files with the remote commit before starting D6 without force reset or overwrite. All seven actual boards and 76 contrast pairs already verified locally.
 
 
-**Recovered D5 documentation closeout:** 41 Markdown pages, 922 links, 68 SVGs and 11 visual READMEs checked, zero errors; full checker and local Git reconciliation succeeded; the earlier shell blocker is resolved. D6 next on owner instruction.
+**Historical rejected D5 documentation closeout:** 41 Markdown pages, 922 links, 68 SVGs and 11 visual READMEs checked, zero errors; full checker and local Git reconciliation succeeded; the earlier shell blocker was resolved. This checkpoint is superseded by Filmstock v0.2.
+
+
+**Revised D5 closeout:** Final 12/12 SVG boards regenerated, bounds checked and rasterized; three contact sheets reviewed after correcting label encoding. Full checker: 43 Markdown pages, 949 local links, 73 SVGs, 11 visual READMEs, zero errors. 84/84 contrast pairs pass. Owner visual review before D6.

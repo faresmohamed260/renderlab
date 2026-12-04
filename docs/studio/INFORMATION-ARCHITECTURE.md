@@ -137,4 +137,4 @@ D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, 
 **Current planning checkpoint:** [D4 wireframes](WIREFRAMES.md) completed as proposed layouts, 4/7 (57%); D5 design system next. Earlier progress figures above are historical. [Actual editable boards](../visuals/studio-wireframes/README.md).
 
 
-**Current planning checkpoint:** [D5 design system](DESIGN-SYSTEM.md) completed as proposed baseline, 5/7 (71%); D6 high-fidelity designs next. [Actual editable design-system specimens](../visuals/studio-design-system/README.md). Earlier progress figures are historical.
+**Current planning checkpoint:** [D5 design system](DESIGN-SYSTEM.md) revised as Filmstock after owner rejection of Quiet Precision, 5/7 drafted (71%); owner review before D6 high-fidelity designs. [Actual editable design-system specimens](../visuals/studio-design-system/README.md). Earlier progress figures are historical.

@@ -182,8 +182,8 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 [All 17 wireframe boards](studio-wireframes/README.md) and [D4 roadmap](studio-planning-roadmap-d4.svg). Full-size editable SVGs, original static generator, all 13 D2 surfaces, eight app forms, 13 D3 state groups and smaller-screen alternatives. No selected visual style or implementation.
 
 
-## D5 actual editable design-system specimens
+## D5 revised editable design-system specimens
 
-[![Light components](studio-design-system/ds03-components-light.svg)](../studio/DESIGN-SYSTEM.md)
+[![Filmstock Explore darkroom](studio-design-system/ds09-explore-dark.svg)](../studio/DESIGN-SYSTEM.md)
 
-[All eight reference boards](studio-design-system/README.md) · [D5 roadmap](studio-planning-roadmap-d5.svg). Proposed Quiet Precision direction, typography, semantic colors, motion, spacing and responsive behavior. Actual SVGs and static generator retained; no implemented UI.
+[All twelve reference/context boards](studio-design-system/README.md) · [Revised D5 roadmap](studio-planning-roadmap-d5-r2.svg) · [Research](../studio/D5-VISUAL-RESEARCH.md). Filmstock v0.2 replaces rejected Quiet Precision; old original assets preserved in 690851f. Contextual boards are static specimens, not D6 final screens or implemented UI.

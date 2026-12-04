@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** D6 high-fidelity designs, planning/design only. [D1](studio/MVP-PRODUCT-DEFINITION.md) · [D2](studio/INFORMATION-ARCHITECTURE.md) · [D3](studio/USER-FLOWS.md) · [D4](studio/WIREFRAMES.md) · [D5 design system](studio/DESIGN-SYSTEM.md). Playground remains temporary developer tooling.
+> **Next:** Owner review of [Filmstock D5](studio/DESIGN-SYSTEM.md) and [visual research](studio/D5-VISUAL-RESEARCH.md); D6 high-fidelity design after approval. D1–D4 scope unchanged; no implementation.
 
 ## At a glance
 
@@ -43,7 +43,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Permanent studio MVP planning/design | 🔵 D1–D5 documented; D6 next (5/7) | [Design system](studio/DESIGN-SYSTEM.md) · [Editable reference boards](visuals/studio-design-system/README.md) |
+| Permanent studio MVP planning/design | 🔵 D1–D4 drafted; D5 revised (5/7 drafted), review before D6 | [Design system](studio/DESIGN-SYSTEM.md) · [Editable boards](visuals/studio-design-system/README.md) |
 | Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
@@ -168,12 +168,11 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 17 actual editable low-fidelity wireframe boards, all D2 surfaces, eight app forms and D3 state groups, desktop/smaller-screen layouts. [Full board index](visuals/studio-wireframes/README.md). No selected visual styling or UI implementation. D5 next.
 
 
-### Studio MVP planning — D5
+### Studio MVP planning — revised D5
+[![Filmstock Explore](visuals/studio-design-system/ds09-explore-dark.svg)](studio/DESIGN-SYSTEM.md)
 
-[![Design-system color roles](visuals/studio-design-system/ds01-palette.svg)](studio/DESIGN-SYSTEM.md)
+[![Filmstock Studio paper](visuals/studio-design-system/ds10-studio-light.svg)](studio/DESIGN-SYSTEM.md)
 
-[![D5 planning roadmap](visuals/studio-planning-roadmap-d5.svg)](studio/DESIGN-SYSTEM.md#9-handoff-and-next-stage)
+[![D5 revised roadmap](visuals/studio-planning-roadmap-d5-r2.svg)](studio/DESIGN-SYSTEM.md)
 
-Quiet Precision proposed; 25 component contracts, light/dark semantic tokens, responsive and reduced-motion rules, eight editable reference boards and 76/76 defined contrast pairs passed. [Design system specification](studio/DESIGN-SYSTEM.md) · [Board library](visuals/studio-design-system/README.md). D6 next; no implemented UI.
-
-D5 closeout recovered: local Git synchronized without losing work, full documentation check passed, eighth supporting board added. [Recovery evidence](studio/DESIGN-SYSTEM.md#d5-recovered-closeout--2026-12-04).
+Quiet Precision rejected by owner; superseded by research-led Filmstock v0.2. [Research and source decisions](studio/D5-VISUAL-RESEARCH.md), [12 editable boards](visuals/studio-design-system/README.md), [84/84 contrast checks](studio/design-system/contrast-results.json). Four contextual specimens test Explore/Studio in both themes with public-domain sample photos, not generated output. D6 after owner visual approval; no implementation.
