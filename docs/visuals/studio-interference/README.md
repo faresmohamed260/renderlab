@@ -28,3 +28,5 @@ Files copied from matching names in owner workstation Downloads. Isolated mark a
 | [background.png](assets/background.png) | 12,924,990 | 3f6da3f688b149c0ca064562da23d1be2c983dd5f843bf44251c8cf0feaf5513 |
 | [brand-sheet.jpeg](assets/brand-sheet.jpeg) | 100,260 | aa4586f9a1152b1e9d48b54b2d73b8e0a962af274735b409686f9169c70c54b9 |
 | [mark.png](assets/mark.png) | 591,935 | d9ac46369abbfa22f1b14ffccc6325493b2d7cf22fcc0af5c08292630191b69c |
+
+[Editable reconstruction of the final chat palette](chat-palette.svg) (labels and layout preserved; native chat rendering approximated).
