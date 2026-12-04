@@ -5,8 +5,8 @@
 
 | Area | Status |
 |---|---|
-| Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified, CI pending |
-| Automated CI | 🟢 A5 176/176; GitHub run 47256020936 passed |
+| Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
+| Automated CI | 🟢 A6 187/187; GitHub run 47277177348 passed |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
@@ -16,11 +16,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** finish A6 CI; await owner direction for the next project phase. Preserve the guarded lost action. No permanent studio work authorized.
+**Exact next action:** await owner direction for the next project phase. Preserve the guarded lost action. No permanent studio work authorized.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** A6 template compiler and four derived apps implemented. CPU history deployed, 187/187 offline tests, seven preset routes and 4/4 live template runs verified and deleted; duplicate and override safeguards verified. Seven base CPU routes passed. Eight apps, seven unchanged workflows. [A6 implementation/evidence](docs/architecture/A6-TEMPLATES.md). Fresh CI pending. No product UI or visual-quality claims.
+**Latest turn:** A6 template compiler and four derived apps implemented. CPU history deployed, 187/187 offline tests, seven preset routes and 4/4 live template runs verified and deleted; duplicate and override safeguards verified. Seven base CPU routes passed. Eight apps, seven unchanged workflows. [A6 implementation/evidence](docs/architecture/A6-TEMPLATES.md). GitHub regression 47277177348 and CodeQL 47277177343 passed; zero open alerts. No product UI or visual-quality claims.
 
 ## Navigate the handoff
 

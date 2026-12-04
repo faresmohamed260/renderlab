@@ -210,5 +210,29 @@
     "invalidRunRejected": true,
     "forgedIdentityRejected": true
   },
-  "ci": "pending"
+  "ci": {
+    "codeqlRun": 47277177343,
+    "conclusion": "success",
+    "commit": "0f449c17a5a18f9a7d0d82f81d3dc3609eb8bbd7",
+    "regressionRun": 47277177348,
+    "openAlerts": {
+      "dependabot": 0,
+      "secret-scanning": 0,
+      "code-scanning": 0
+    }
+  },
+  "status": "complete",
+  "liveApps": [
+    {
+      "state": "deployed",
+      "tasks": "0",
+      "name": "renderlab-inference"
+    },
+    {
+      "state": "deployed",
+      "tasks": "0",
+      "name": "renderlab-history"
+    }
+  ],
+  "runningContainers": 0
 }

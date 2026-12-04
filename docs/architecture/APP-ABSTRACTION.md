@@ -191,6 +191,6 @@ Real prepared model ID, exact predicted workflow ID and variant must match the t
 
 ## A6 — Template system implementation
 
-[Full implementation and qualification](A6-TEMPLATES.md) · [Evidence](a6-qualification-results.json). Four canonical apps plus four derived templates; deterministic generation, fixed presets and bindings, canonical form and A4 trusted execution reused. 187/187 offline tests; seven native preset validations and four real template runs passed and archived media deleted. Fresh base CPU smoke passed seven routes. CPU history updated; no GPU infrastructure or permanent UI changes. Fresh CI pending at this checkpoint.
+[Full implementation and qualification](A6-TEMPLATES.md) · [Evidence](a6-qualification-results.json). Four canonical apps plus four derived templates; deterministic generation, fixed presets and bindings, canonical form and A4 trusted execution reused. 187/187 offline tests; seven native preset validations and four real template runs passed and archived media deleted. Fresh base CPU smoke passed seven routes. CPU history updated; no GPU infrastructure or permanent UI changes. Fresh CI and CodeQL passed; migration complete.
 
 ![Template app system](../visuals/template-app-system.svg)

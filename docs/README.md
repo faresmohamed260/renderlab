@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Next:** A6 CI closeout, then owner direction. [Template app system](architecture/A6-TEMPLATES.md). Playground remains temporary developer tooling.
+> **Next:** A1–A6 complete; await owner direction. [Template app system](architecture/A6-TEMPLATES.md). Playground remains temporary developer tooling.
 
 ## At a glance
 
@@ -128,4 +128,4 @@ Zero open GitHub alerts after patches and fresh CodeQL analysis. [Evidence and e
 
 [![Template app system](visuals/template-app-system.svg)](architecture/A6-TEMPLATES.md)
 
-Eight apps, seven unchanged workflows, 187 offline tests and four real template runs qualified. Fresh CI pending.
+Eight apps, seven unchanged workflows, 187 offline tests and four real template runs qualified. Fresh CI and CodeQL passed; zero open alerts.
