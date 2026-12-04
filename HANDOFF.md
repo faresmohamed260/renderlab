@@ -15,11 +15,11 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** await owner instruction for A5 — qualify real app_run single and batch execution, route/identity, verified archives and original recovery, legacy compatibility and cleanup. Do not replay reserved/uncertain actions; no permanent studio or templates yet.
+**Exact next action:** recommend security dependency remediation and CodeQL finding verification before A5 live qualification; await owner direction. Preserve A4 admission/recovery safeguards and do not dismiss alerts without evidence.
 
 [![Managed batch architecture](docs/visuals/batch-architecture.svg)](docs/architecture/BATCH-IMPLEMENTATION.md)
 
-**Latest turn:** A4 implemented and deployed only to the existing CPU history service. Native app_catalog/app_validate/app_run/app_get/app_recover, owner-key durable route reservation, actual preparation guard, app identity in single/batch history and guarded archive status. 174/174 offline tests; deployed read-only 4-app catalog, 7/7 routes, invalid/forged request rejection and legacy list verified. No valid live app_run, GPU or R2 writes this turn; A5 qualifies those. [A4 scope and results](docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04). [CPU evidence](docs/architecture/a4-cpu-results.json). GitHub CI run 47248586741 at 77e7fc7 passed both jobs; [CI evidence](docs/architecture/a4-ci-results.json).
+**Latest turn:** read-only GitHub security audit: 74 open alerts, 73 Dependabot (56 Pillow 12.2.0 and 17 aiohttp 3.14.3 in tools/requirements-ci.txt; 5 critical, 45 high, 22 medium, 1 low), 1 medium CodeQL #8 in scripts/dev-fixtures.mjs (absent from current tracked tree; stale finding suspected, not dismissed), 0 open secret alerts. GitHub advisories report fixes Pillow 13.0.0 and aiohttp 3.14.4; availability and compatibility unverified. CPU history image also pins Pillow 12.2.0, so assess all runtime environments, not just CI. No fixes, alerts dismissed, or deployments changed. A4 remains implemented, 174/174 local and CI 47248586741 passed. [A4 evidence](docs/architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04).
 
 ## Navigate the handoff
 
