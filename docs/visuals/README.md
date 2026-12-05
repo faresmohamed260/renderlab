@@ -149,6 +149,12 @@ The three roadmap cards below are dated historical snapshots, not current status
 
 Formerly Explore. [Superseded Explore version](../studio/stitch/explore/README.md).
 
+## Library wireframe — draft 1 (awaiting review)
+
+[![Library wireframe draft 1](../studio/wireframes/library-draft-1.svg)](../studio/WIREFRAMES.md#in-review-library-draft-1)
+
+Wireframe, not a visual design. Gallery only; detail pages and states pending.
+
 ## Explore wireframe — draft 2 (approved 2026-12-05)
 
 [![Explore wireframe draft 2](../studio/wireframes/explore-draft-2.svg)](../studio/WIREFRAMES.md)

@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** draw the Create Image wireframe (D4, one screen) for owner review. After its approval, take it to Stitch using the brand-asset workflow in [STITCH-WORKFLOW](docs/studio/STITCH-WORKFLOW.md). No production implementation.
+**Exact next action:** owner reviews the [Library wireframe draft 1](docs/studio/WIREFRAMES.md#in-review-library-draft-1) (owner chose Library before Create Image). After approval: Library in Stitch using the brand-asset workflow, then Create Image wireframe. No production implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -31,6 +31,8 @@
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
 **Latest turn (2026-12-05):** Owner rejected dashboard-like layouts and ordered scrapping current designs from repository and Stitch. Deleted verified private RenderLab project 12211594650434054590; absent from owned project list. Removed old layout artifacts; preserve original Interference brand, tokens, requirements and backend. [Current status](docs/studio/CURRENT-STATUS.md).
+
+**Checkpoint (2026-12-05, Library wireframe draft 1):** owner said "library first". Drew the Library gallery wireframe (editable SVG) from IA N6 and flows F14/F16/F20: type chips, P1 search/filters, day groups, batch/partial/legacy labels, unverified items without preview, hover Open/Download, Load more. Awaiting review; detail pages and states not drawn.
 
 **Checkpoint (2026-12-05, Home approved):** owner approved the Home Stitch design (3 states, commit b597165). Card media remain illustrative placeholders. Next: Create Image wireframe.
 

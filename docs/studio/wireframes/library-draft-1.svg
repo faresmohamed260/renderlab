@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1150" viewBox="0 0 1300 1150" role="img" aria-labelledby="title desc">
+<title id="title">Library wireframe, draft 1</title><desc id="desc">Low-fidelity Library wireframe: shared top bar with Library active, type chips with P1 search and filters, newest-first gallery grouped by day, batch tiles stacked with counts, partial and legacy labels, an unverified item shown without a preview, hover Open and Download, and Load more. Awaiting owner review.</desc>
+<rect width="1300" height="1150" fill="#141414"/><g font-family="Segoe UI,Arial,sans-serif" fill="#eee">
+<text x="20" y="34" font-size="22" fill="#fff" font-weight="600" text-anchor="start">Library — wireframe draft 1</text>
+<text x="20" y="56" font-size="13" fill="#aaa" font-weight="400" text-anchor="start">Low fidelity. Grey boxes are placeholders, copy is indicative. Not approved. Not a visual design.</text>
+<rect x="20" y="72" width="980" height="1050" rx="14" fill="#1d1d1d" stroke="#666" stroke-width="2"/>
+<line x1="20" y1="132" x2="1000" y2="132" stroke="#444"/>
+<circle cx="52" cy="102" r="14" fill="#383838" stroke="#666"/>
+<text x="76" y="107" font-size="16" fill="#fff" font-weight="600" text-anchor="start">RenderLab</text>
+<text x="230" y="107" font-size="15" fill="#ccc" font-weight="400" text-anchor="start">Home</text>
+<text x="298" y="107" font-size="15" fill="#fff" font-weight="600" text-anchor="start">Library</text>
+<line x1="298" y1="116" x2="352" y2="116" stroke="#22D3EE" stroke-width="2"/>
+<text x="376" y="107" font-size="15" fill="#ccc" font-weight="400" text-anchor="start">Image ▾</text>
+<text x="456" y="107" font-size="15" fill="#ccc" font-weight="400" text-anchor="start">Apps ▾</text>
+<text x="840" y="107" font-size="14" fill="#ccc" font-weight="400" text-anchor="start">Activity</text>
+<circle cx="948" cy="102" r="14" fill="#383838" stroke="#666"/>
+<text x="978" y="107" font-size="12" fill="#aaa" font-weight="400" text-anchor="start">▾</text>
+<circle cx="1008" cy="100" r="12" fill="#22D3EE"/>
+<text x="1008" y="105" font-size="13" fill="#000" font-weight="700" text-anchor="middle">1</text>
+<text x="52" y="176" font-size="24" fill="#fff" font-weight="600" text-anchor="start">Library</text>
+<text x="150" y="176" font-size="13" fill="#999" font-weight="400" text-anchor="start">128 items</text>
+<rect x="52" y="196" width="35.6" height="24" rx="12" fill="#102B35" stroke="#22D3EE" stroke-width="1"/>
+<text x="69.8" y="212" font-size="12" fill="#67E8F9" font-weight="500" text-anchor="middle">All</text>
+<rect x="95.6" y="196" width="107.60000000000001" height="24" rx="12" fill="#2a2a2a" stroke="#666" stroke-width="1"/>
+<text x="149.4" y="212" font-size="12" fill="#ddd" font-weight="500" text-anchor="middle">Single images</text>
+<rect x="211.2" y="196" width="64.4" height="24" rx="12" fill="#2a2a2a" stroke="#666" stroke-width="1"/>
+<text x="243.39999999999998" y="212" font-size="12" fill="#ddd" font-weight="500" text-anchor="middle">Batches</text>
+<rect x="560" y="192" width="250" height="32" rx="16" fill="#262626" stroke="#777" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="578" y="213" font-size="13" fill="#999" font-weight="400" text-anchor="start">⌕  Search  (P1)</text>
+<rect x="820" y="192" width="80" height="32" rx="16" fill="#262626" stroke="#777" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="860" y="213" font-size="13" fill="#999" font-weight="400" text-anchor="middle">App ▾</text>
+<rect x="908" y="192" width="80" height="32" rx="16" fill="#262626" stroke="#777" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="948" y="213" font-size="13" fill="#999" font-weight="400" text-anchor="middle">Date ▾</text>
+<circle cx="1008" cy="208" r="12" fill="#22D3EE"/>
+<text x="1008" y="213" font-size="13" fill="#000" font-weight="700" text-anchor="middle">2</text>
+<text x="52" y="262" font-size="12" fill="#22D3EE" font-weight="600" text-anchor="start">TODAY</text>
+<circle cx="1008" cy="258" r="12" fill="#22D3EE"/>
+<text x="1008" y="263" font-size="13" fill="#000" font-weight="700" text-anchor="middle">3</text>
+<rect x="52" y="276" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="60" y="284" width="206" height="134" rx="6" fill="#383838"/><path d="M60 284L266 418M266 284L60 418" stroke="#4a4a4a"/>
+<text x="64" y="450" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Create Image</text>
+<text x="64" y="470" font-size="12" fill="#999" font-weight="400" text-anchor="start">10:42</text>
+<rect x="184.0" y="456" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="224.0" y="471" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<rect x="298" y="268" width="206" height="150" rx="8" fill="#2a2a2a" stroke="#555" stroke-width="1"/>
+<rect x="294" y="272" width="214" height="150" rx="8" fill="#303030" stroke="#5a5a5a" stroke-width="1"/>
+<rect x="290" y="276" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="298" y="284" width="206" height="134" rx="6" fill="#383838"/><path d="M298 284L504 418M504 284L298 418" stroke="#4a4a4a"/>
+<rect x="426" y="292" width="70" height="22" rx="11" fill="#1d1d1d" stroke="#888" stroke-width="1"/>
+<text x="461" y="307" font-size="11" fill="#ddd" font-weight="600" text-anchor="middle">Batch · 4</text>
+<text x="302" y="450" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Product Photography</text>
+<text x="302" y="470" font-size="12" fill="#999" font-weight="400" text-anchor="start">10:15</text>
+<rect x="422.0" y="456" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="462.0" y="471" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<rect x="528" y="276" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="536" y="284" width="206" height="134" rx="6" fill="#383838"/><path d="M536 284L742 418M742 284L536 418" stroke="#4a4a4a"/>
+<text x="540" y="450" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Edit Image</text>
+<text x="540" y="470" font-size="12" fill="#999" font-weight="400" text-anchor="start">09:58</text>
+<rect x="660.0" y="456" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="700.0" y="471" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<rect x="766" y="276" width="222" height="206" rx="10" fill="#232323" stroke="#777" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="877.0" y="346" font-size="13" fill="#bbb" font-weight="500" text-anchor="middle">Saving to archive…</text>
+<text x="877.0" y="366" font-size="12" fill="#888" font-weight="400" text-anchor="middle">No preview until verified</text>
+<text x="778" y="450" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Enhance &amp; Upscale</text>
+<text x="778" y="470" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">Open in Activity →</text>
+<circle cx="1008" cy="376" r="12" fill="#22D3EE"/>
+<text x="1008" y="381" font-size="13" fill="#000" font-weight="700" text-anchor="middle">4</text>
+<text x="52" y="522" font-size="12" fill="#22D3EE" font-weight="600" text-anchor="start">YESTERDAY</text>
+<rect x="52" y="536" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="60" y="544" width="206" height="134" rx="6" fill="#383838"/><path d="M60 544L266 678M266 544L60 678" stroke="#4a4a4a"/>
+<text x="64" y="710" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Remove Background</text>
+<text x="64" y="730" font-size="12" fill="#999" font-weight="400" text-anchor="start">18:20</text>
+<rect x="184.0" y="716" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="224.0" y="731" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<rect x="290" y="536" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="298" y="544" width="206" height="134" rx="6" fill="#383838"/><path d="M298 544L504 678M504 544L298 678" stroke="#4a4a4a"/>
+<text x="302" y="710" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Image Relighting</text>
+<text x="302" y="730" font-size="12" fill="#999" font-weight="400" text-anchor="start">17:02</text>
+<rect x="375.8" y="716" width="126.19999999999999" height="22" rx="11" fill="#2a2410" stroke="#FFD079" stroke-width="1"/>
+<text x="438.9" y="731" font-size="11" fill="#FFD079" font-weight="600" text-anchor="middle">◐ 3 of 4 verified</text>
+<rect x="536" y="528" width="206" height="150" rx="8" fill="#2a2a2a" stroke="#555" stroke-width="1"/>
+<rect x="532" y="532" width="214" height="150" rx="8" fill="#303030" stroke="#5a5a5a" stroke-width="1"/>
+<rect x="528" y="536" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="536" y="544" width="206" height="134" rx="6" fill="#383838"/><path d="M536 544L742 678M742 544L536 678" stroke="#4a4a4a"/>
+<rect x="664" y="552" width="70" height="22" rx="11" fill="#1d1d1d" stroke="#888" stroke-width="1"/>
+<text x="699" y="567" font-size="11" fill="#ddd" font-weight="600" text-anchor="middle">Batch · 8</text>
+<text x="540" y="710" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Create Image</text>
+<text x="540" y="730" font-size="12" fill="#999" font-weight="400" text-anchor="start">16:45</text>
+<rect x="660.0" y="716" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="700.0" y="731" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<rect x="766" y="536" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="774" y="544" width="206" height="134" rx="6" fill="#383838"/><path d="M774 544L980 678M980 544L774 678" stroke="#4a4a4a"/>
+<text x="778" y="710" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Legacy · FIBO workflow</text>
+<text x="778" y="730" font-size="12" fill="#999" font-weight="400" text-anchor="start">14:10</text>
+<rect x="898.0" y="716" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="938.0" y="731" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<circle cx="1008" cy="636" r="12" fill="#22D3EE"/>
+<text x="1008" y="641" font-size="13" fill="#000" font-weight="700" text-anchor="middle">5</text>
+<text x="52" y="782" font-size="12" fill="#22D3EE" font-weight="600" text-anchor="start">EARLIER</text>
+<rect x="52" y="796" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="60" y="804" width="206" height="134" rx="6" fill="#383838"/><path d="M60 804L266 938M266 804L60 938" stroke="#4a4a4a"/>
+<text x="64" y="970" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Ghost Mannequin</text>
+<text x="64" y="990" font-size="12" fill="#999" font-weight="400" text-anchor="start">Dec 2</text>
+<rect x="184.0" y="976" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="224.0" y="991" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<rect x="290" y="796" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="298" y="804" width="206" height="134" rx="6" fill="#383838"/><path d="M298 804L504 938M504 804L298 938" stroke="#4a4a4a"/>
+<text x="302" y="970" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Faithful Upscale</text>
+<text x="302" y="990" font-size="12" fill="#999" font-weight="400" text-anchor="start">Dec 1</text>
+<rect x="422.0" y="976" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="462.0" y="991" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<rect x="528" y="796" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="536" y="804" width="206" height="134" rx="6" fill="#383838"/><path d="M536 804L742 938M742 804L536 938" stroke="#4a4a4a"/>
+<text x="540" y="970" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Create Image</text>
+<text x="540" y="990" font-size="12" fill="#999" font-weight="400" text-anchor="start">Nov 30</text>
+<rect x="660.0" y="976" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="700.0" y="991" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<rect x="766" y="796" width="222" height="206" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="774" y="804" width="206" height="134" rx="6" fill="#383838"/><path d="M774 804L980 938M980 804L774 938" stroke="#4a4a4a"/>
+<text x="778" y="970" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Edit Image</text>
+<text x="778" y="990" font-size="12" fill="#999" font-weight="400" text-anchor="start">Nov 29</text>
+<rect x="898.0" y="976" width="80.0" height="22" rx="11" fill="#142A1C" stroke="#77E29B" stroke-width="1"/>
+<text x="938.0" y="991" font-size="11" fill="#77E29B" font-weight="600" text-anchor="middle">✓ Verified</text>
+<rect x="60" y="284" width="206" height="134" rx="6" fill="#000" fill-opacity="0.45" stroke="#22D3EE" stroke-width="1.5"/>
+<rect x="72" y="296" width="64" height="26" rx="13" fill="#1d1d1d" stroke="#aaa" stroke-width="1"/>
+<text x="104" y="313" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">Open</text>
+<rect x="144" y="296" width="86" height="26" rx="13" fill="#1d1d1d" stroke="#aaa" stroke-width="1"/>
+<text x="187" y="313" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">Download</text>
+<circle cx="260" cy="296" r="12" fill="#22D3EE"/>
+<text x="260" y="301" font-size="13" fill="#000" font-weight="700" text-anchor="middle">6</text>
+<rect x="410" y="1038" width="200" height="36" rx="18" fill="#262626" stroke="#777" stroke-width="1.2"/>
+<text x="510" y="1061" font-size="13" fill="#ddd" font-weight="500" text-anchor="middle">Load more</text>
+<circle cx="630" cy="1056" r="12" fill="#22D3EE"/>
+<text x="630" y="1061" font-size="13" fill="#000" font-weight="700" text-anchor="middle">7</text>
+<text x="1030" y="96" font-size="16" fill="#fff" font-weight="600" text-anchor="start">Notes</text>
+<circle cx="1042" cy="130" r="12" fill="#22D3EE"/>
+<text x="1042" y="135" font-size="13" fill="#000" font-weight="700" text-anchor="middle">1</text>
+<text x="1062" y="134" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Same top bar as Home. Library</text>
+<text x="1062" y="151" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">is always one click away.</text>
+<circle cx="1042" cy="184" r="12" fill="#22D3EE"/>
+<text x="1042" y="189" font-size="13" fill="#000" font-weight="700" text-anchor="middle">2</text>
+<text x="1062" y="188" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Type chips now. Search, App and</text>
+<text x="1062" y="205" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Date filters are P1 (dashed).</text>
+<circle cx="1042" cy="238" r="12" fill="#22D3EE"/>
+<text x="1042" y="243" font-size="13" fill="#000" font-weight="700" text-anchor="middle">3</text>
+<text x="1062" y="242" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Newest first, grouped by day</text>
+<text x="1062" y="259" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">using server time.</text>
+<circle cx="1042" cy="292" r="12" fill="#22D3EE"/>
+<text x="1042" y="297" font-size="13" fill="#000" font-weight="700" text-anchor="middle">4</text>
+<text x="1062" y="296" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Not verified yet = no picture.</text>
+<text x="1062" y="313" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Links to Activity instead.</text>
+<circle cx="1042" cy="346" r="12" fill="#22D3EE"/>
+<text x="1042" y="351" font-size="13" fill="#000" font-weight="700" text-anchor="middle">5</text>
+<text x="1062" y="350" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Batches are one stacked tile.</text>
+<text x="1062" y="367" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Partial batches say how many.</text>
+<text x="1062" y="384" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Old records labeled honestly.</text>
+<circle cx="1042" cy="417" r="12" fill="#22D3EE"/>
+<text x="1042" y="422" font-size="13" fill="#000" font-weight="700" text-anchor="middle">6</text>
+<text x="1062" y="421" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Hover: Open, Download (verified</text>
+<text x="1062" y="438" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">only). Delete lives in detail.</text>
+<circle cx="1042" cy="471" r="12" fill="#22D3EE"/>
+<text x="1042" y="476" font-size="13" fill="#000" font-weight="700" text-anchor="middle">7</text>
+<text x="1062" y="475" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Load more at the end; no</text>
+<text x="1062" y="492" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">infinite surprise scrolling.</text>
+<line x1="1030" y1="529" x2="1280" y2="529" stroke="#444"/>
+<text x="1030" y="553" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Left out on purpose</text>
+<text x="1030" y="575" font-size="12" fill="#bbb" font-weight="400" text-anchor="start">• No favorites (not stored yet)</text>
+<text x="1030" y="595" font-size="12" fill="#bbb" font-weight="400" text-anchor="start">• No folders or sharing</text>
+<text x="1030" y="615" font-size="12" fill="#bbb" font-weight="400" text-anchor="start">• No fake counts or quality scores</text>
+<text x="1030" y="649" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Questions for you</text>
+<text x="1030" y="673" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">Grid only, or a list view too?</text>
+<text x="1030" y="692" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">Group by day, or one flat grid?</text>
+<text x="1030" y="711" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">Tiles: same size (shown) or</text>
+<text x="1030" y="730" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">masonry by image shape?</text>
+<text x="1030" y="749" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">Anything missing?</text>
+<text x="1030" y="782" font-size="12" fill="#999" font-weight="400" text-anchor="start">Not drawn yet: empty, loading,</text>
+<text x="1030" y="799" font-size="12" fill="#999" font-weight="400" text-anchor="start">error, small viewport, and the</text>
+<text x="1030" y="816" font-size="12" fill="#999" font-weight="400" text-anchor="start">run / batch detail pages.</text>
+</g></svg>

@@ -12,6 +12,12 @@
 4. Move to the next screen only after approval. Establish shared navigation while reviewing Explore, not by assuming the discarded sidebar.
 5. Owner decision 2026-12-05: right after each wireframe is approved, use Stitch to produce high-fidelity designs from approved wireframes and Interference D5. Do not reuse deleted designs.
 
+## In review: Library, draft 1
+
+[![Library wireframe draft 1](wireframes/library-draft-1.svg)](wireframes/library-draft-1.svg)
+
+Editable source: [library-draft-1.svg](wireframes/library-draft-1.svg). Status: **🔵 awaiting owner review.** Owner decision 2026-12-05: "library first", ahead of Create Image. Draws the gallery (N6): shared top bar with Library active; type chips (All, Single images, Batches) with Search, App and Date filters marked P1; newest first, grouped by day on server time; batches as one stacked tile with a count, partial batches showing how many are verified; legacy records labeled honestly; an unverified item has no preview and links to Activity; hover shows Open and Download (verified only), Delete stays in the detail page; Load more at the end. Open questions: list view, day grouping, uniform tiles versus masonry. Not drawn: empty, loading, error, small viewport, run/batch detail (N7/N8).
+
 ## Approved: Explore, draft 2
 
 [![Explore wireframe draft 2](wireframes/explore-draft-2.svg)](wireframes/explore-draft-2.svg)
@@ -25,12 +31,13 @@ Superseded: [draft 1](wireframes/explore-draft-1.svg) (flyouts drawn as static b
 | Screen or surface | Review |
 |---|---|
 | Explore / global navigation | 🟢 Approved 2026-12-05 (draft 2); state variants pending |
-| Create Image | 🔵 Next; not started |
+| Library gallery | 🔵 Draft 1 in review (owner: library first) |
+| Create Image | Next after Library |
 | Edit Image and mask editor | Pending |
 | Remove Background | Pending |
 | Enhance & Upscale | Pending |
 | Four specialized apps | Pending |
-| Library and individual/batch detail | Pending |
+| Library run / batch detail | Pending |
 | Activity, Account, sign-in, settings, safe errors | Pending |
 | Responsive layouts, state and dialog variants | Pending |
 
