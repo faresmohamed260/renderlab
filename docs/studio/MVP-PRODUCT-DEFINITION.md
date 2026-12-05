@@ -155,7 +155,7 @@ Historical D1 checkpoint (roadmap image only): 1 of 7 stages complete (14%, roun
 | D1 — Product definition | Complete as proposed baseline |
 | D2 — Information architecture | Complete |
 | D3 — User flows | Complete |
-| D4 — Wireframes | Restarted; zero approved |
+| D4 — Wireframes | Restarted; 1 approved (Explore) |
 | D5 — Design system | Owner-approved Interference v0.3 |
 | D6 — High-fidelity designs | Reset; blocked until new wireframes approved |
 | D7 — Frontend implementation plan | Pending |

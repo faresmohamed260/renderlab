@@ -2,7 +2,7 @@
 
 [Current status](CURRENT-STATUS.md) | [Product requirements](MVP-PRODUCT-DEFINITION.md) | [Information architecture](INFORMATION-ARCHITECTURE.md) | [User flows](USER-FLOWS.md)
 
-**Status: restarted on 2026-12-05.** Owner rejected the dashboard-like designs and requested individual wireframes before Stitch. The old 17 boards and all prior screen compositions are withdrawn. Zero approved wireframes.
+**Status: restarted on 2026-12-05.** Owner rejected the dashboard-like designs and requested individual wireframes before Stitch. The old 17 boards and all prior screen compositions are withdrawn. **One approved wireframe: Explore (draft 2).**
 
 ## Review process
 
@@ -12,11 +12,11 @@
 4. Move to the next screen only after approval. Establish shared navigation while reviewing Explore, not by assuming the discarded sidebar.
 5. After the wireframe set is approved, use Stitch to produce high-fidelity designs from approved wireframes and Interference D5. Do not reuse deleted designs.
 
-## Current review: Explore, draft 2
+## Approved: Explore, draft 2
 
 [![Explore wireframe draft 2](wireframes/explore-draft-2.svg)](wireframes/explore-draft-2.svg)
 
-Editable source: [explore-draft-2.svg](wireframes/explore-draft-2.svg). Status: **draft for owner review, not approved.** Owner direction (2026-12-05): navigation like Higgsfield, expanding on hover. Draft 2 keeps the top bar; Image and Apps expand on hover or keyboard focus into a panel with large visual cards, a Features list and a Models list (Apps shows the four specialized tools as cards). Page behind dims while open. No dead Video/Audio/MCP tabs, no promos, no invented badges. Loading, empty, error and small-viewport states are not drawn yet. Owner feedback and approval will be recorded here.
+Editable source: [explore-draft-2.svg](wireframes/explore-draft-2.svg). Status: **approved by owner 2026-12-05** ("Approve Explore"), as drawn: top bar, hover-expanding Image/Apps panels, intent-grouped tiles, Specialized row, optional Recent work. Owner direction (2026-12-05): navigation like Higgsfield, expanding on hover. Draft 2 keeps the top bar; Image and Apps expand on hover or keyboard focus into a panel with large visual cards, a Features list and a Models list (Apps shows the four specialized tools as cards). Page behind dims while open. No dead Video/Audio/MCP tabs, no promos, no invented badges. Loading, empty, error and small-viewport states are not drawn yet. Open items carried forward, not decided by this approval: whether clicking Image/Apps itself navigates (default until decided: panel only), touch behavior (proposed tap-to-open), and the undrawn loading/empty/error/small-viewport variants, which belong to the state and responsive review.
 
 Superseded: [draft 1](wireframes/explore-draft-1.svg) (flyouts drawn as static boxes). Kept for history only.
 
@@ -24,8 +24,8 @@ Superseded: [draft 1](wireframes/explore-draft-1.svg) (flyouts drawn as static b
 
 | Screen or surface | Review |
 |---|---|
-| Explore / global navigation | 🔵 Draft 2 awaiting owner review; not approved |
-| Create Image | Pending |
+| Explore / global navigation | 🟢 Approved 2026-12-05 (draft 2); state variants pending |
+| Create Image | 🔵 Next; not started |
 | Edit Image and mask editor | Pending |
 | Remove Background | Pending |
 | Enhance & Upscale | Pending |

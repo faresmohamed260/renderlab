@@ -11,4 +11,4 @@ For each future screen, record the exact editable wireframe, preview, purpose, o
 
 | Screen | Editable source | Status | Owner feedback |
 |---|---|---|---|
-| Explore | [explore-draft-2.svg](wireframes/explore-draft-2.svg) | 🔵 Draft 2 for review, 2026-12-05; not approved | Draft 1 rejected as too static: owner supplied a Higgsfield navigation screenshot (hover-expanding panel with visual cards, Features and Models lists). Draft 1 retained as [superseded source](wireframes/explore-draft-1.svg). Screenshot is third-party reference, not saved in repo |
+| Explore | [explore-draft-2.svg](wireframes/explore-draft-2.svg) | 🟢 Draft 2 approved 2026-12-05 | Draft 1 rejected as too static: owner supplied a Higgsfield navigation screenshot (hover-expanding panel with visual cards, Features and Models lists). Draft 1 retained as [superseded source](wireframes/explore-draft-1.svg). Screenshot is third-party reference, not saved in repo. Owner reply "Approve Explore" approves it as drawn; click/touch behavior and state variants remain open |
