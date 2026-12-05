@@ -84,7 +84,8 @@ P0 is essential for end-to-end MVP release, P1 desirable if it does not delay th
 | Recreate | Desirable (P1) |
 | Use In | Desirable (P1) |
 | Before/after comparison | Desirable (P1) |
-| Library search and filters | Desirable (P1) |
+| Library search and filters | Required (P0, owner revision 2026-12-05) |
+| Library folders, move, rename; Outputs vs Inputs | Required (owner revision 2026-12-05); needs new backend support |
 | Display/accessibility preferences | Desirable (P1) |
 
 Search and filters are both intended P1 refinements, not a promise of an existing search endpoint. Model and variant selection is conditional on catalog support; do not invent alternative implementations.

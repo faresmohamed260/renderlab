@@ -11,7 +11,8 @@ For each future screen, record the exact editable wireframe, preview, purpose, o
 
 | Screen | Editable source | Status | Owner feedback |
 |---|---|---|---|
-| Library wireframe draft 3 (D4) | [SVG](wireframes/library-draft-3.svg) | 🔵 Awaiting review, 2026-12-05 | Owner chose masonry gallery with Pinterest-style hover details after a layout options discussion |
+| Library wireframe draft 4 (D4) | [SVG](wireframes/library-draft-4.svg) | 🔵 Awaiting review, 2026-12-05 | Owner: inputs/outputs, folders with move/rename/delete, no colored tags, search and filters, load on scroll, Pinterest-style viewer |
+| Library wireframe draft 3 (D4) | [SVG](wireframes/library-draft-3.svg) | ⚪ Superseded | Owner chose masonry gallery with Pinterest-style hover details after a layout options discussion |
 | Library wireframe draft 2 (D4) | [SVG](wireframes/library-draft-2.svg) | ⚪ Superseded (discuss options first) | Owner: "more natural like Pinterest", with grid options |
 | Library wireframe draft 1 (D4) | [SVG](wireframes/library-draft-1.svg) | ⚪ Superseded (card design rejected) | Owner: "library first" |
 | Home (Stitch D6, v3) | [README](stitch/home/README.md), renders + HTML, raw Stitch exports | 🟢 Approved, 2026-12-05 (final b597165: media cards, brand assets kept by Stitch) | Owner: rename Explore to Home, transparent header, no headline, use supplied background, logo and wordmark (assets matched repo originals) |

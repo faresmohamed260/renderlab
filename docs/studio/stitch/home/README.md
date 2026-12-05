@@ -14,6 +14,10 @@
 | Image menu open (hover) | [![Image menu](home-image-menu-preview.png)](home-image-menu.png) | [render](home-image-menu.png) · [HTML](home-image-menu.html) |
 | Apps menu open (hover) | [![Apps menu](home-apps-menu-preview.png)](home-apps-menu.png) | [render](home-apps-menu.png) · [HTML](home-apps-menu.html) |
 
+## Revision 2026-12-05 (owner: no colored tags on any screen)
+
+Ready, Experimental and the Recent work check badges changed from green/lavender to neutral grey chips (icon + words) in all three screens; uploaded to Stitch with every image embedded and verified (no green or lavender left). Stitch design system rules updated to forbid colored tags. Layout otherwise unchanged from the approved version.
+
 ## Revision 2026-12-05 (owner: media tool cards; Stitch must keep the chosen background)
 
 | Change | Result |

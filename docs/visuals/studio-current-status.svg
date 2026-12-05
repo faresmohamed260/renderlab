@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="736" height="330" viewBox="0 0 736 330" role="img" aria-labelledby="title desc">
-<title id="title">Studio design status, 2026-12-05</title><desc id="desc">Seven design stages. D1 to D3 requirements retained, D4 wireframes restarted with one approved (Explore), D5 brand approved, D6 Home approved, D7 pending. Next action: review Library wireframe draft 3.</desc>
+<title id="title">Studio design status, 2026-12-05</title><desc id="desc">Seven design stages. D1 to D3 requirements retained, D4 wireframes restarted with one approved (Explore), D5 brand approved, D6 Home approved, D7 pending. Next action: review Library wireframe draft 4.</desc>
 <rect x=".5" y=".5" width="735" height="329" rx="12" fill="#252525" stroke="#505050"/>
 <g font-family="Segoe UI,Arial,sans-serif" fill="#f5f5f5">
 <text x="24" y="33" font-size="19" font-weight="600">Studio design status</text><text x="712" y="33" text-anchor="end" font-size="13" fill="#aaa">2026-12-05, after design reset</text>
@@ -14,7 +14,7 @@
 </g>
 <g stroke="#8ab7e7" stroke-width="1.5" fill="none"><path d="M376 160v22"/><path d="M370 176l6 6 6-6"/></g>
 <rect x="24" y="190" width="688" height="52" rx="8" fill="#1f3350" stroke="#8ab7e7"/>
-<text x="42" y="212" font-size="14" font-weight="600">Next action</text><text x="42" y="232" font-size="13">Home approved. Review Library wireframe draft 3; then its Stitch design.</text>
+<text x="42" y="212" font-size="14" font-weight="600">Next action</text><text x="42" y="232" font-size="13">Home approved. Review Library wireframe draft 4; then its Stitch design.</text>
 <g font-size="12" fill="#ccc"><text x="24" y="270">Rules</text>
 <text x="24" y="290">Stitch only after a screen's wireframe is approved.  No production UI.  Backend and apps unchanged.</text>
 <text x="24" y="310">Legend: green = retained or approved, blue = active, amber = blocked, gray = pending.</text></g>

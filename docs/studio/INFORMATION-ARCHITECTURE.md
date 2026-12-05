@@ -30,7 +30,7 @@ Proposed logical routes (not API endpoints or framework commitments). All studio
 | N3 P0 | Creative tool navigation | Global Image / Apps flyouts | Create/Edit featured tiles, Image Features and Models, specialized app categories. No automatic execution. |
 | N4 P0 | App workspace | /image/[appId] or /apps/[appId] | Contextual tool title; task inputs; output settings and Generate; preview/result; task activity. One shared renderer and existing eight catalog IDs. Route names proposed for D7, not implemented. |
 | N5 P0 | Mask editor | Workspace overlay or focused subview | Original reference, mask canvas, brush/erase, undo/reset, apply/cancel; only eligible one-reference edit. Returns to the same draft. |
-| N6 P0 | Library | /library | Owner's newest archived records and grouped batches; thumbnails, app/variant or legacy label, date and verified/partial status. Empty/loading/error states. Search/filter P1. |
+| N6 P0 | Library | /library | Owner's newest archived records and grouped batches; thumbnails, app/variant or legacy label, date and verified/partial status. Empty/loading/error states. **Owner revision 2026-12-05:** separate Outputs and Inputs; user folders with breadcrumb, move, rename (display name only) and guarded delete, single and multi-select; search, filters and sort now P0; continuous loading on scroll (no Load more); Pinterest-style media viewer. Folders, rename and move need new backend support (not implemented). |
 | N7 P0 | Run detail | /library/runs/[runId] | Verified output viewer; original(s) if available; app and run metadata; download; guarded delete. Recreate/Use In/compare P1. |
 | N8 P0 | Batch detail | /library/batches/[batchId] | Parent status, output strip/grid and child status; selected result; shared originals/settings; verified downloads and guarded parent delete. No direct child delete. |
 | N9 P0 | Activity panel | Global utility in authenticated shell | Current/pending/recoverable actions; actual status, progress if supported, cancel or recover where allowed, link to detail. |
@@ -67,6 +67,8 @@ Input content hierarchy: app title and purpose -> required/primary input (prompt
 Media hierarchy: empty guidance -> source preview / mask entry -> actual job state (including preview if available) -> verified result; selected child and child results for batches. Result controls: fit/zoom, transparency, download verified output, view in Library; P1 compare/Recreate/Use In contextual actions only. A preview before archive verification is not a durable download. Do not replace input draft automatically after generation. Generation failure/recovery notice stays with relevant action; preserve last verified result without mistaking it for current pending output.
 
 ### Library and detail
+
+**Owner revision 2026-12-05:** see N6. The media viewer (overlay with details, inputs used, batch members, more from the folder) replaces separate page navigation for browsing; N7/N8 remain the detail and deletion contracts behind it. [Wireframe draft 4](WIREFRAMES.md#in-review-library-draft-4).
 
 
 Library grid/list choice and exact card layout D4; default newest first by server-provided time, parent batches as single groups, legacy model-first records honestly labeled. Primary thumbnail, app name or legacy workflow label, time, status/count; metadata secondary. Do not display unverified output objects as finished media. P1 search and filters belong above gallery; app/date filters and search subject to integration audit; no fake favorites.

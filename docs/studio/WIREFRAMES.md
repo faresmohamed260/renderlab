@@ -12,11 +12,25 @@
 4. Move to the next screen only after approval. Establish shared navigation while reviewing Explore, not by assuming the discarded sidebar.
 5. Owner decision 2026-12-05: right after each wireframe is approved, use Stitch to produce high-fidelity designs from approved wireframes and Interference D5. Do not reuse deleted designs.
 
-## In review: Library, draft 3
+## In review: Library, draft 4
 
-[![Library wireframe draft 3](wireframes/library-draft-3.svg)](wireframes/library-draft-3.svg)
+[![Library wireframe draft 4](wireframes/library-draft-4.svg)](wireframes/library-draft-4.svg)
 
-Editable source: [library-draft-3.svg](wireframes/library-draft-3.svg). Status: **🔵 awaiting owner review.** Owner decisions 2026-12-05 after discussing layout options (justified rows, uniform grid, run rows, feature + grid): **masonry gallery**, with **details as a Pinterest-style hover overlay**. Draws one borderless masonry wall, newest first. Hover or keyboard focus dims the image and shows Download (top right), status (top left), app name, time and size (bottom), Open detail (↗) and More (⋯: copy prompt, delete…). Columns S / M / L, remembered per device. Problems stay visible without hover: partial batch counts, dashed placeholder for unverified items, Legacy label. Batches are one stacked image with a count. Type chips; Search is P1. Load more at the end. Open questions: an even-grid switch, day labels in the flow. Not drawn: empty, loading, error, small viewport, run/batch detail (N7/N8).
+Editable source: [library-draft-4.svg](wireframes/library-draft-4.svg). Status: **🔵 awaiting owner review.** Owner direction 2026-12-05: separate inputs and outputs; organize media in folders like a file manager with move, rename, delete and similar; no colored tags on any screen; search and filter controls; no Load more, load on scroll like Pinterest; media opens in a Pinterest-style viewer.
+
+| Area | Drawn |
+|---|---|
+| Spaces | Outputs / Inputs switch; upload into Inputs |
+| Folders | Breadcrumb, folder tiles first, New folder, drag onto a folder to move |
+| Actions | Multi-select bar (Move to…, Rename, Download, Delete) and per-item ⋯ menu (Open, Rename, Move to…, Download, Copy prompt, Delete…) |
+| Find | Search, Filters (app, date, type, folder), sort, removable filter chips, columns S/M/L |
+| Wall | Masonry, hover details, neutral grey states (partial, saving, legacy), batch stacks |
+| Loading | Next images load automatically on scroll |
+| Viewer | Overlay with image, ‹ ›, Download, Open in app, name and rename, app/model/time/size, prompt with copy, inputs used, folder and Move, same batch, more from this folder |
+
+Rules kept: rename changes the display name only; delete uses the guarded delete with confirmation; moving never copies media. Folders, rename and move need new backend support. Open questions: folder tiles or a folder tree; whether a folder can mix inputs and outputs. Not drawn: empty, loading, error, small viewport, delete confirmation, upload flow.
+
+Superseded: [draft 3](wireframes/library-draft-3.svg) (no folders, inputs/outputs or viewer; colored tags). Kept for history only.
 
 Superseded: [draft 2](wireframes/library-draft-2.svg) (Masonry/Grid layout switch; owner asked to discuss options first). Kept for history only.
 
@@ -35,7 +49,7 @@ Superseded: [draft 1](wireframes/explore-draft-1.svg) (flyouts drawn as static b
 | Screen or surface | Review |
 |---|---|
 | Explore / global navigation | 🟢 Approved 2026-12-05 (draft 2); state variants pending |
-| Library gallery | 🔵 Draft 3 in review (masonry, Pinterest-style hover; owner: library first) |
+| Library gallery and media viewer | 🔵 Draft 4 in review (folders, inputs/outputs, viewer; owner: library first) |
 | Create Image | Next after Library |
 | Edit Image and mask editor | Pending |
 | Remove Background | Pending |
