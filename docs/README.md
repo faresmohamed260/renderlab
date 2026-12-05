@@ -4,6 +4,10 @@
 
 > **Current:** [Design reset](studio/CURRENT-STATUS.md) — D4 restarted, zero approved wireframes. D5 brand retained, D6 blocked.
 
+[![Studio design status](visuals/studio-current-status.svg)](studio/CURRENT-STATUS.md)
+
+[![Documentation audit 2026-12-05](visuals/docs-audit-2026-12-05.svg)](DOCS-AUDIT-2026-12-05.md)
+
 ## At a glance
 
 | Area | Status | Open |
@@ -89,11 +93,11 @@ All three managed scales, BiRefNet and FIBO Lite/Full switching: 6/6 archive-ver
 
 [Ranked gaps, source evidence and scope](architecture/FREEFIELD-COMPARISON.md). App abstraction and templates complete; remaining CPU CI, multimodal, example publication and later studio work. No runtime changes.
 
-### Creative app abstraction — proposed
+### Creative app abstraction — original proposal (historical)
 
 [![Proposed app architecture](visuals/renderlab-app-architecture.svg)](architecture/APP-ABSTRACTION.md)
 
-Owner requested direction; no new app contract or runtime code implemented yet.
+Historical 2026-12-04 proposal, superseded: A1–A6 are implemented and qualified (see the sections below and the [A6 template system](architecture/A6-TEMPLATES.md)).
 
 ### Creative app contract — A1
 
@@ -111,13 +115,13 @@ Four ready manifests, seven existing workflow routes, 158/158 local tests; offli
 
 [![Trusted app execution](visuals/creative-app-execution.svg)](architecture/APP-ABSTRACTION.md#a4-implementation--2026-12-04)
 
-174/174 offline tests. Existing CPU history service deployed; 4-app catalog and 7/7 native read-only routes verified. [CPU evidence](architecture/a4-cpu-results.json). A5 actual app-run live qualification pending; GitHub CI passed both jobs. [CI evidence](architecture/a4-ci-results.json).
+174/174 offline tests. Existing CPU history service deployed; 4-app catalog and 7/7 native read-only routes verified. [CPU evidence](architecture/a4-cpu-results.json). Historical A4 checkpoint; A5 live qualification has since completed (see A5 below). GitHub CI passed both jobs. [CI evidence](architecture/a4-ci-results.json).
 
 ### Security remediation
 
 [![Security remediation](visuals/security-remediation.svg)](architecture/SECURITY-REMEDIATION.md)
 
-Zero open GitHub alerts after patches and fresh CodeQL analysis. [Evidence and environment pins](architecture/SECURITY-REMEDIATION.md). Five live managed regression renders verified and deleted; A5 remains pending.
+Zero open GitHub alerts after patches and fresh CodeQL analysis. [Evidence and environment pins](architecture/SECURITY-REMEDIATION.md). Five live managed regression renders verified and deleted. Historical checkpoint; A5 has since completed (see A5 below).
 
 ### A5 — compatibility qualification
 

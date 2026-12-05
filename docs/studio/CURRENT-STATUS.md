@@ -4,6 +4,8 @@
 
 **2026-12-05 — owner-directed design reset.** The owner rejected the dashboard-like layouts and requires wireframe-by-wireframe approval before Stitch. All previous screen layouts, including R4–R6, are superseded. The dedicated private Stitch project (12211594650434054590) was deleted and verified absent from the owned-project list. No active Stitch project or approved wireframes remain.
 
+[![Studio design status](../visuals/studio-current-status.svg)](../visuals/studio-current-status.svg)
+
 | Stage | Status |
 |---|---|
 | D1 product definition | Requirements retained |

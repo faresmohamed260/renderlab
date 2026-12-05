@@ -30,7 +30,7 @@ RenderLab is a non-commercial personal research and technical portfolio project:
 
 ![MVP creative tools — chat cards](../visuals/studio-chat-d1-app-cards.svg)
 
-Catalog owns supported inputs, implementations, variants, constraints and output kinds. Eight apps, three models and seven workflows were qualified in A1–A6; last recorded regression checkpoint 187/187. These are prior results, not new verification. Studio integration and aesthetic quality are not yet qualified.
+Catalog owns supported inputs, implementations, variants, constraints and output kinds. Eight apps, three models and seven workflows were qualified in A1–A6; last recorded GitHub regression checkpoint 187/187 (a 2026-12-05 local rerun reproduced 185: 163 Python + 22 Node, see [audit](../DOCS-AUDIT-2026-12-05.md)). These are prior results, not new verification. Studio integration and aesthetic quality are not yet qualified.
 
 | App | Proposed MVP role | Interaction |
 |---|---|---|

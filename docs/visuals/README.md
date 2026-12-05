@@ -135,13 +135,21 @@ Editable template inheritance and execution architecture.
 
 Latest source comparison. Earlier comparison visual and app-abstraction proposal are historical snapshots.
 
-## Studio planning roadmap — D1 checkpoint
+## Studio current status — 2026-12-05
+
+[![Studio design status](studio-current-status.svg)](../studio/CURRENT-STATUS.md)
+
+The three roadmap cards below are dated historical snapshots, not current status.
+
+[![Documentation audit](docs-audit-2026-12-05.svg)](../DOCS-AUDIT-2026-12-05.md)
+
+## Studio planning roadmap — D1 checkpoint (historical)
 
 [![Studio planning roadmap](studio-planning-roadmap.svg)](../studio/MVP-PRODUCT-DEFINITION.md#6-planning-and-design-progress)
 
 Editable reconstruction of the chat roadmap: 1/7 (14%), planning only. Historical D1 snapshot; not release progress.
 
-## Studio information architecture — D2 checkpoint
+## Studio information architecture — D2 checkpoint (historical)
 
 [![Studio information architecture](studio-information-architecture.svg)](../studio/INFORMATION-ARCHITECTURE.md)
 
@@ -149,7 +157,7 @@ Editable reconstruction of the chat roadmap: 1/7 (14%), planning only. Historica
 
 Editable proposed page hierarchy and 2/7 planning checkpoint. D1 roadmap remains a historical snapshot. No final visual design.
 
-## Studio user flows — D3 checkpoint
+## Studio user flows — D3 checkpoint (historical)
 
 [![Primary creative journey](studio-user-flows.svg)](../studio/USER-FLOWS.md)
 
@@ -163,6 +171,7 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 
 [Full register and traceability](../studio/CHAT-ARTIFACT-REGISTER.md). Editable chat-layout reconstructions; canonical engineering diagrams retained. Original renderer source not available; icons and typography approximated.
 
+- [Interference palette (final chat)](studio-interference/chat-palette.svg)
 - [D1 app cards](studio-chat-d1-app-cards.svg)
 - [D1 release checklist](studio-chat-d1-acceptance-checklist.svg)
 - [D2 application structure](studio-chat-d2-application-structure.svg)
