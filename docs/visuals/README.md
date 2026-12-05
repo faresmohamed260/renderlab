@@ -149,11 +149,11 @@ The three roadmap cards below are dated historical snapshots, not current status
 
 Formerly Explore. [Superseded Explore version](../studio/stitch/explore/README.md).
 
-## Library wireframe — draft 2 (awaiting review)
+## Library wireframe — draft 3 (awaiting review)
 
-[![Library wireframe draft 2](../studio/wireframes/library-draft-2.svg)](../studio/WIREFRAMES.md#in-review-library-draft-2)
+[![Library wireframe draft 3](../studio/wireframes/library-draft-3.svg)](../studio/WIREFRAMES.md#in-review-library-draft-3)
 
-Pinterest-style wall with Masonry/Grid and S/M/L options. Wireframe, not a visual design. [Draft 1](../studio/wireframes/library-draft-1.svg) superseded.
+Masonry wall with Pinterest-style hover details and S/M/L columns. Wireframe, not a visual design. Superseded: [draft 1](../studio/wireframes/library-draft-1.svg), [draft 2](../studio/wireframes/library-draft-2.svg).
 
 ## Explore wireframe — draft 2 (approved 2026-12-05)
 
