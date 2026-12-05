@@ -19,7 +19,7 @@
 | Change | Result |
 |---|---|
 | Brand assets in Stitch | 🟢 The three Stitch screens now carry the real background and mark, embedded in the screen HTML, with matching screenshots. Readback verified: 1 JPEG + 1 PNG embedded per screen, 0 Stitch substitute images |
-| Empty space | 🟢 Empty band above the cards cut from about 400 px to 180 px. The background now sits behind the page top and the beams meet at the first cards |
+| Empty space | 🟢 Cards start directly under the header (88 px from the top: 64 px header + 24 px gap). The background stays behind the page top and shows around the first cards. Owner follow-up: first cut (180 px band) still left a gap |
 | Old Explore designs | 🟢 All six Explore screens removed from the Stitch canvas; project renamed "RenderLab — Home (D6)". Repo copies kept as history in [explore/](../explore/README.md) |
 
 Renders are now 1280 px wide, matching the Stitch frame. The upload was made through `update_screen` (HTML + screenshot), not by Stitch generation.
@@ -50,7 +50,7 @@ Owner confirmed 2026-12-05: the three Home screens are visible on the Stitch can
 |---|---|
 | Nav says Home, active underline | 🟢 |
 | Header transparent over the hero | 🟢 Default state. With a menu open, the header keeps a dark band behind it |
-| No large empty area | 🟢 180 px of background before the first cards |
+| No large empty area | 🟢 Cards start right under the header |
 | No headline | 🟢 |
 | Original background visible | 🟢 Crossing beams fill the hero, fade to black |
 | Mark + typographic wordmark | 🟢 Mark image + "RenderLab" in Inter 600 |
