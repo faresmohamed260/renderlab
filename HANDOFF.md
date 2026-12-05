@@ -32,7 +32,9 @@
 
 **Latest turn (2026-12-05):** Owner rejected dashboard-like layouts and ordered scrapping current designs from repository and Stitch. Deleted verified private RenderLab project 12211594650434054590; absent from owned project list. Removed old layout artifacts; preserve original Interference brand, tokens, requirements and backend. [Current status](docs/studio/CURRENT-STATUS.md).
 
-**Design exploration (2026-12-04, proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
+**Checkpoint (2026-12-05, read-only repo review, no design or code changes):** local main equals origin/main at fd8eb5f, clean. Live Stitch check: `list_projects` returns none and `get_project` on `projects/14776950261586675775` returns not-found, so the 2026-12-04 concept project below no longer exists; its IDs are historical and not a design source. Awaiting owner instruction; next action unchanged: Explore wireframe.
+
+**Design exploration (2026-12-04, superseded and deleted; proposals only, no source changes):** private Google Stitch project **RenderLab** (`projects/14776950261586675775`) holds three desktop dashboard concepts for the future permanent studio, based on the A1–A6 app catalog (Create Image, Edit Image, Enhance & Upscale, Remove Background) and the verified-archive and batch lifecycle. They are not implemented and do not change the temporary playground.
 
 | Concept | Direction | Stitch screen ID |
 |---|---|---|
