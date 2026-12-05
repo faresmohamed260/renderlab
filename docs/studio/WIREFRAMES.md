@@ -12,17 +12,19 @@
 4. Move to the next screen only after approval. Establish shared navigation while reviewing Explore, not by assuming the discarded sidebar.
 5. After the wireframe set is approved, use Stitch to produce high-fidelity designs from approved wireframes and Interference D5. Do not reuse deleted designs.
 
-## Current review: Explore, draft 1
+## Current review: Explore, draft 2
 
-[![Explore wireframe draft 1](wireframes/explore-draft-1.svg)](wireframes/explore-draft-1.svg)
+[![Explore wireframe draft 2](wireframes/explore-draft-2.svg)](wireframes/explore-draft-2.svg)
 
-Editable source: [explore-draft-1.svg](wireframes/explore-draft-1.svg). Status: **draft for owner review, not approved.** Proposes a top bar (no sidebar) with Image and Apps flyouts, intent-grouped tiles of different sizes (Create, Edit, Enhance), a Specialized Tools row and an optional Recent work strip. Loading, empty, error and small-viewport states are not drawn yet. Owner feedback and approval will be recorded here.
+Editable source: [explore-draft-2.svg](wireframes/explore-draft-2.svg). Status: **draft for owner review, not approved.** Owner direction (2026-12-05): navigation like Higgsfield, expanding on hover. Draft 2 keeps the top bar; Image and Apps expand on hover or keyboard focus into a panel with large visual cards, a Features list and a Models list (Apps shows the four specialized tools as cards). Page behind dims while open. No dead Video/Audio/MCP tabs, no promos, no invented badges. Loading, empty, error and small-viewport states are not drawn yet. Owner feedback and approval will be recorded here.
+
+Superseded: [draft 1](wireframes/explore-draft-1.svg) (flyouts drawn as static boxes). Kept for history only.
 
 ## Proposed review queue
 
 | Screen or surface | Review |
 |---|---|
-| Explore / global navigation | 🔵 Draft 1 awaiting owner review; not approved |
+| Explore / global navigation | 🔵 Draft 2 awaiting owner review; not approved |
 | Create Image | Pending |
 | Edit Image and mask editor | Pending |
 | Remove Background | Pending |
