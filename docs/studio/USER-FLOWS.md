@@ -4,7 +4,7 @@
 
 **Status:** D3 complete as a proposed planning baseline, 2026-12-04. D1 scope and D2 destinations unchanged. This specifies user intent, decisions, UI states, transitions and return paths, not approved wireframes, working screens or implemented endpoints. Source baseline 7f4946e. No UI implementation, deployment or GPU calls.
 
-**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 blocked until new wireframes approved. All earlier layout approvals and placement diagrams superseded.
+**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 per screen after wireframe approval (Explore in Stitch review). All earlier layout approvals and placement diagrams superseded.
 
 ![Primary creative journey — vertical chat layout](../visuals/studio-chat-d3-primary-journey.svg)
 

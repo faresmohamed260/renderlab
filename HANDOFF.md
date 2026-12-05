@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Studio design | D4 restarted; 1 approved wireframe (Explore). D1–D3 requirements and D5 brand retained; D6 blocked; D7 pending |
+| Studio design | D4 restarted; 1 approved wireframe (Explore). D1–D3 requirements and D5 brand retained; D6 per screen, Explore in Stitch review; D7 pending |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187 recorded (GitHub run 47277177348); = 185 offline job (163 Python + 22 Node, reproduced locally) + 2 playground build-job tests |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** draw the Create Image wireframe (one screen, using the approved Explore navigation) and obtain explicit owner approval before the next. No Stitch until wireframes approved. No production implementation.
+**Exact next action:** owner reviews the [Explore Stitch design](docs/studio/stitch/explore/README.md) (3 screens). After approval: Create Image wireframe, then its Stitch design. No production implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -31,6 +31,8 @@
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
 **Latest turn (2026-12-05):** Owner rejected dashboard-like layouts and ordered scrapping current designs from repository and Stitch. Deleted verified private RenderLab project 12211594650434054590; absent from owned project list. Removed old layout artifacts; preserve original Interference brand, tokens, requirements and backend. [Current status](docs/studio/CURRENT-STATUS.md).
+
+**Checkpoint (2026-12-05, Explore in Stitch, design only):** owner directed finishing Explore in Stitch before the next wireframe (supersedes "no Stitch until the wireframe set is approved"). Private project 11302625025765802401, design system Interference v0.3; default, Image-menu and Apps-menu screens v2 exported (PNG + HTML) to [docs/studio/stitch/explore](docs/studio/stitch/explore/README.md). Gaps: brand mark/background are placeholders, list_screens shows only v1, no motion/a11y check. Not approved.
 
 **Checkpoint (2026-12-05, Explore approved, docs only):** owner replied "Approve Explore"; draft 2 recorded as approved as drawn. Carried forward: click-vs-hover behavior, touch, state/responsive variants. D4 status updated everywhere to one approved wireframe. No Stitch, no code.
 

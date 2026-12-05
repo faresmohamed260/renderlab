@@ -13,7 +13,7 @@
 | D3 user flows | Requirements retained |
 | D4 wireframes | Restarted; 1 approved (Explore) |
 | D5 design system | Approved Interference brand/tokens retained; page composition not approved |
-| D6 high fidelity | Reset; blocked until new wireframes approved |
+| D6 high fidelity | Per screen after wireframe approval; Explore generated in Stitch, awaiting review |
 | D7 implementation plan | Pending |
 
 ## Keep
@@ -24,6 +24,6 @@
 
 ## Next
 
-Explore wireframe [draft 2](wireframes/explore-draft-2.svg) approved by the owner 2026-12-05; shared hover navigation is established. Next: Create Image wireframe. Proposed sequence: Explore and shared navigation, Create Image, Edit Image, remaining core and specialized tools, Library and result details, supporting surfaces and responsive/state variants. Review each individually; record exact approved source. No Stitch generation before wireframe approval; no frontend implementation before D6/D7 approval. Draft 1 (superseded) and draft 2 were created after cleanup, 2026-12-05.
+Explore wireframe [draft 2](wireframes/explore-draft-2.svg) approved by the owner 2026-12-05; shared hover navigation is established. Explore high-fidelity design is in Stitch ([record](stitch/explore/README.md)), awaiting owner review. Then: Create Image wireframe. Proposed sequence: Explore and shared navigation, Create Image, Edit Image, remaining core and specialized tools, Library and result details, supporting surfaces and responsive/state variants. Review each individually; record exact approved source. No Stitch generation for a screen before its wireframe is approved; no frontend implementation before D6/D7 approval. Draft 1 (superseded) and draft 2 were created after cleanup, 2026-12-05.
 
 All old dashboard-like screen designs and wireframe exports removed from the active branch. Prior Git commits remain historical, not a design source. Existing backend and playground unchanged.

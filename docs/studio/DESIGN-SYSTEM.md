@@ -149,7 +149,7 @@ Use actual F=-kx-cv springs, preserve velocity on interruption, no duration-only
 
 Review all D4 screens/D3 states at 1440/1280/1024/768/390/320, zoom/reflow, keyboard, focus, readable text over media, optical fallback, interruption, motion/transparency, actual library compatibility and no false execution success. Keep all 25 component contracts, eight apps, 13 state groups and private archive/action safety. D1–D4 theme requirements superseded by dark-only. Three editable SVG boards and motion lab saved; static raster review done, browser interaction not certified. Previous systems historical at [Quiet Precision](https://github.com/faresmohamed260/renderlab/tree/690851fe1065be6109ef5352984fcfa38a158ba9) and [Filmstock](https://github.com/faresmohamed260/renderlab/tree/8890913).
 
-**Next:** [D4 wireframe restart](WIREFRAMES.md). Approved brand/tokens retained independently of page layout; no Stitch until new wireframes approved.
+**Next:** [D4 wireframe restart](WIREFRAMES.md). Approved brand/tokens retained independently of page layout; Stitch per screen after its wireframe is approved (owner decision 2026-12-05).
 
 **Owner approval:** 2026-12-04 — “D5 is approved”. Interference v0.3 is locked for D6; changes to brand, palette, dark-only policy or motion/material direction require owner review. Approval covers the design baseline, not implementation or accessibility certification. Motion/Sileo integration and browser-level testing remain open for later stages.
 

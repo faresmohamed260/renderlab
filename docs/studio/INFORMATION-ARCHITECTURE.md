@@ -4,7 +4,7 @@
 
 **Status:** D2 complete as a proposed planning baseline, 2026-12-04. D1 scope unchanged. Proposed routes, names, navigation and content placements are design decisions for owner review, not implemented routes, approved visual styling or authorization to build. D3 user flows subsequently documented; [current D3 specification](USER-FLOWS.md), D4 wireframes were subsequently completed, then withdrawn on 2026-12-05.
 
-**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 blocked until new wireframes approved. All earlier layout approvals and placement diagrams superseded.
+**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 per screen after wireframe approval (Explore in Stitch review). All earlier layout approvals and placement diagrams superseded.
 
 ![Historical D2 information architecture (historical navigation)](../visuals/studio-information-architecture.svg)
 

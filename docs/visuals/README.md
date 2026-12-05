@@ -143,6 +143,10 @@ The three roadmap cards below are dated historical snapshots, not current status
 
 [![Documentation audit](docs-audit-2026-12-05.svg)](../DOCS-AUDIT-2026-12-05.md)
 
+## Explore — Stitch design (awaiting review)
+
+[![Explore in Stitch](../studio/stitch/explore/explore-preview.png)](../studio/stitch/explore/README.md)
+
 ## Explore wireframe — draft 2 (approved 2026-12-05)
 
 [![Explore wireframe draft 2](../studio/wireframes/explore-draft-2.svg)](../studio/WIREFRAMES.md)
