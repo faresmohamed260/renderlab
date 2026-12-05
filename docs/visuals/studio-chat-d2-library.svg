@@ -1,6 +1,0 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='736' height='236' viewBox='0 0 736 236' role='img'><title>Library — chat content hierarchy</title><g font-family='Segoe UI,Arial,sans-serif' fill='#f2f2f2'><rect x="1" y="1" width="734" height="234" rx="15" fill="#181818" stroke="#333"/>
-<g font-size="15"><text x="39" y="28" font-weight="600">Library</text><text x="39" y="67" font-weight="600">Individual generations</text><text x="39" y="125" font-weight="600">Batch generations</text><text x="39" y="183" font-weight="600">Contextual reuse</text></g>
-<g font-size="13" fill="#bdbdbd"><text x="39" y="86">Result, original inputs, settings, metadata and download.</text><text x="39" y="144">Grouped results, shared inputs, individual child statuses and guarded deletion.</text><text x="39" y="202">Recreate, Use In and before/after comparison — desirable MVP features.</text></g>
-<g fill="none" stroke="#aaa" stroke-width="1.5"><rect x="15" y="16" width="15" height="13" rx="2"/><path d="M12 26V13h15"/><rect x="15" y="54" width="15" height="15" rx="2"/><path d="M16 66l5-6 4 4 4-3M15 115l8-4 8 4-8 4zM15 120l8 4 8-4M15 125l8 4 8-4M16 181a7 7 0 1 1 12 1m0-6v6h-6"/></g>
-<path d="M13 41H723M13 100H723M13 158H723" stroke="#333"/>
-</g></svg>

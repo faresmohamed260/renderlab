@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Current:** [Studio planning status](studio/CURRENT-STATUS.md) — D6 in progress; three approved R4 anchors and three core candidates. Next: review core workspaces, then specialized tools. No production frontend.
+> **Current:** [Design reset](studio/CURRENT-STATUS.md) — D4 restarted, zero approved wireframes. D5 brand retained, D6 blocked.
 
 ## At a glance
 
@@ -43,7 +43,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Permanent studio MVP planning/design | 🔵 D1–D5 complete (5/7); D6 in progress, 3 approved + 3 review | [Current design status](studio/CURRENT-STATUS.md) · [Approved design system](studio/DESIGN-SYSTEM.md) |
+| Permanent studio MVP planning/design | D4 restarted; D5 brand approved; D6 blocked | [Current status](studio/CURRENT-STATUS.md) |
 | Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
@@ -159,35 +159,8 @@ Proposed three primary destinations, 13 page/surface entries, shared workspace, 
 
 [Chat-to-repository register](studio/CHAT-ARTIFACT-REGISTER.md): initial planning and D1–D3 text/visual coverage; 14 indexed editable visuals (11 new reconstructions, three retained roadmaps). Canonical specs remain unchanged in scope. D4 was next at this historical audit; see current checkpoint below.
 
-### Studio MVP planning — D4 (historical checkpoint)
+### Studio design reset — 2026-12-05
 
-[![Shared Studio wireframe](visuals/studio-wireframes/w02-studio.svg)](studio/WIREFRAMES.md)
+[![Interference foundations](visuals/studio-interference/foundations.svg)](studio/DESIGN-SYSTEM.md)
 
-[![D4 planning roadmap](visuals/studio-planning-roadmap-d4.svg)](studio/WIREFRAMES.md#4-handoff-limitations-and-next-stage)
-
-17 actual editable low-fidelity wireframe boards, all D2 surfaces, eight app forms and D3 state groups, desktop/smaller-screen layouts. [Full board index](visuals/studio-wireframes/README.md). No selected visual styling or UI implementation. D5 next.
-
-
-### Studio MVP planning — D5 revision 3
-
-[![Interference Explore](visuals/studio-interference/explore.svg)](studio/DESIGN-SYSTEM.md)
-
-[![Interference Studio](visuals/studio-interference/studio.svg)](studio/DESIGN-SYSTEM.md)
-
-Existing owner-provided brand, true black only, cyan-led controls, selective optical surfaces and actual spring presets. [Research](studio/D5-VISUAL-RESEARCH.md) · [Three editable specimens and assets](visuals/studio-interference/README.md) · [Motion lab](visuals/studio-interference/motion-lab.html) · [42 contrast checks](studio/design-system/contrast-results.json). Both prior designs rejected. Owner approved D5 on 2026-12-04; D6 subsequently started.
-
-[Approved D5 roadmap](visuals/studio-planning-roadmap-d5-approved.svg).
-
-### D6 high-fidelity designs — Stitch in progress
-
-[![Approved R4 Explore](visuals/studio-stitch/navigation-r6/explore.png)](studio/CURRENT-STATUS.md)
-
-[Approved design status](studio/CURRENT-STATUS.md) · [Workflow](studio/STITCH-WORKFLOW.md) · [Competitor review](studio/D6-COMPETITOR-REVIEW.md) · [Actual anchor exports](visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04). Owner approved Explore, Edit Image/Studio and Library on 2026-12-04. R1–R3 are historical.
-
-[![Core app workspace batch](visuals/studio-stitch/navigation-r6/create-image.png)](visuals/studio-stitch/remaining-core/README.md)
-
-Six visible Stitch screens: three approved anchors plus three new core candidates. Next four specialized forms after review. Supporting surfaces, advanced/state/responsive designs and prototype pending; D7 pending. No production implementation.
-
-[Current R5 shared shell corrections](visuals/studio-stitch/shell-r5/README.md): applied to all six existing nodes. No changes to approved brand or application contracts.
-
-**Current R6:** [eight screen/state exports](visuals/studio-stitch/navigation-r6/README.md). Six original screens plus two open flyouts; Library independent, no Studio destination. Core forms and menu states await review.
+[Current status](studio/CURRENT-STATUS.md) | [New D4 process](studio/WIREFRAMES.md). Discarded wireframes and Stitch designs removed. Start Explore, review one screen at a time. No new Stitch project or production UI.

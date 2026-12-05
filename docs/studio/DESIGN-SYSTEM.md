@@ -2,19 +2,13 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [D1](MVP-PRODUCT-DEFINITION.md) · [D2](INFORMATION-ARCHITECTURE.md) · [D3](USER-FLOWS.md) · [D4](WIREFRAMES.md)
 
-**Status:** D5 revision 3 — Interference, 2026-12-04. Owner rejected Quiet Precision and Filmstock. Existing Interference logo is the identity. Owner requirements: true black, dark only, Apple-inspired hierarchy/materials, actual spring physics, Sileo-like morphing, strong accent usage inspired by Higgsfield/OpenArt. Owner explicitly approved D5 on 2026-12-04; cyan primary accent and v0.3 visual tokens are the approved design baseline. D6 is in progress; no production studio implementation or deployment. See [current design status](CURRENT-STATUS.md).
+**Status:** D5 revision 3 — Interference, 2026-12-04. Owner rejected Quiet Precision and Filmstock. Existing Interference logo is the identity. Owner requirements: true black, dark only, Apple-inspired hierarchy/materials, actual spring physics, Sileo-like morphing, strong accent usage inspired by Higgsfield/OpenArt. Owner explicitly approved D5 on 2026-12-04; cyan primary accent and v0.3 visual tokens are the approved design baseline. D4 has restarted; D6 is blocked pending new wireframe approval. No production studio implementation or deployment. See [current design status](CURRENT-STATUS.md).
 
 ## 1. Visual direction — Interference
 
-![Approved Explore with owner-directed R5 correction](../visuals/studio-stitch/navigation-r6/explore.png)
-
-![Approved Edit Image with owner-directed R5 correction](../visuals/studio-stitch/navigation-r6/studio.png)
-
-![Approved Library with owner-directed R5 correction](../visuals/studio-stitch/navigation-r6/library.png)
-
 [Research](D5-VISUAL-RESEARCH.md) · [Asset and visual library](../visuals/studio-interference/README.md) · [Motion lab](../visuals/studio-interference/motion-lab.html)
 
-Use the supplied mark, icon and interference background unchanged as brand sources. Background confined to Explore, not every screen. True black page and media canvas; ink shell and raised graphite controls. Clear sans typography, compact two-column core tools like the supplied OpenArt screenshot, media emphasis like Higgsfield. No sales banners, credits, video/audio or fictional features. One cyan primary action; visible purple/violet selective identity accents. The approved R4 navigation uses a restrained violet/purple-to-ink gradient, purple inset highlight, and cyan label; Studio selection uses spectral material. Library success is green, partial is amber. Original supplied background must be visible in Explore hero, not substituted by a generic gradient. No blanket glow or gradients. Neutral stage preserves image pixels. Prior public-domain photos are reference samples, not app results; logo tile is a brand asset sample, not inferred removal output. D6 requires reviewed examples or placeholders.
+Use the supplied mark, icon and interference background unchanged as brand sources. Background confined to Explore, not every screen. True black page and media canvas; ink shell and raised graphite controls. Clear sans typography and media emphasis like Higgsfield; screen geometry will be redesigned. No sales banners, credits, video/audio or fictional features. One cyan primary action; visible purple/violet selective identity accents. Restrained violet/purple-to-ink selection treatment remains a component foundation, not a required page layout. Library success is green, partial is amber. Original supplied background must be visible in Explore hero, not substituted by a generic gradient. No blanket glow or gradients. Neutral stage preserves image pixels. Prior public-domain photos are reference samples, not app results; logo tile is a brand asset sample, not inferred removal output. D6 requires reviewed examples or placeholders.
 
 Owner brand palette: Purple #A855F7, Violet #7C3AED, Cyan #22D3EE, Ink #080B10, True Black #000000. No orange, editorial serif, paper, light/system theme, theme toggle or replacement logo. Honor reduced motion/transparency and contrast accessibility; optional settings persistence is separate.
 
@@ -77,7 +71,7 @@ Native Apple system sans where available, Inter elsewhere, Segoe UI fallback. No
 
 ## 4. Spacing and responsive geometry
 
-4px scale (0,4,8,12,16,20,24,32,40,48,64). Radii: 8 small, 12 control, 18 card, 24 dialog/shell, capsule for floating controls/segments/status. 1px boundaries; 2px focus + 2 offset. Standard 40px, dense desktop 32px, touch 44px minimum. Sidebar 184px reference; inspector 336px preferred, range 300–400; gap 16, desktop padding 24, small 16, gallery minimum 240. Compact nav below 768, stack until split fits from 1024, wide from 1280. D4 layout remains proposed; reflow/zoom and focus need testing.
+4px scale (0,4,8,12,16,20,24,32,40,48,64). Radii: 8 small, 12 control, 18 card, 24 dialog/shell, capsule for floating controls/segments/status. 1px boundaries; 2px focus + 2 offset. Standard 40px, dense desktop 32px, touch 44px minimum. Page geometry, navigation placement, inspector width and breakpoints are open for the new D4 wireframes. Reflow/zoom and focus need testing.
 
 ## 5. Reusable component inventory
 
@@ -114,7 +108,7 @@ These are design contracts, not implemented components or selected third-party l
 | C24 | Comparison viewer | P1 paired original/verified result, select reference, zoom/fit, close; no inference or accuracy claim; W17 |
 | C25 | Account / appearance | P0 session/sign-out; P1 display/accessibility preferences if persisted; no theme switch, safe reauth, no private cache leak; W08/W16 |
 
-Component placement remains D4; the component boards show reusable specimens, not D6 screen designs. States apply across the dark-only interface, mouse, keyboard and touch. Interactive controls provide visible focus; disabled is not a substitute for explaining blocked actions. Required fields label explicitly; errors associate with controls, not just placeholder or color. Use standard HTML semantics in future implementation: button/link distinction, label associations, fieldset/legend, accessible name for icon-only control, radio/selection semantics, appropriate dialog focus trap and restoration. No nested interactive cards with conflicting actions. Provide an accessible non-drag alternative for upload order and sliders; mask editing must have keyboard-operable controls, with canvas interaction accessibility to be qualified in D7. Screen-reader status updates use polite live regions for meaningful transitions, urgent errors only when justified. Do not announce every progress poll.
+Component placement is open for the restarted D4; retained foundations show reusable specimens, not approved page layouts. States apply across the dark-only interface, mouse, keyboard and touch. Interactive controls provide visible focus; disabled is not a substitute for explaining blocked actions. Required fields label explicitly; errors associate with controls, not just placeholder or color. Use standard HTML semantics in future implementation: button/link distinction, label associations, fieldset/legend, accessible name for icon-only control, radio/selection semantics, appropriate dialog focus trap and restoration. No nested interactive cards with conflicting actions. Provide an accessible non-drag alternative for upload order and sliders; mask editing must have keyboard-operable controls, with canvas interaction accessibility to be qualified in D7. Screen-reader status updates use polite live regions for meaningful transitions, urgent errors only when justified. Do not announce every progress poll.
 
 ## 6. State system and safety
 
@@ -155,20 +149,10 @@ Use actual F=-kx-cv springs, preserve velocity on interruption, no duration-only
 
 Review all D4 screens/D3 states at 1440/1280/1024/768/390/320, zoom/reflow, keyboard, focus, readable text over media, optical fallback, interruption, motion/transparency, actual library compatibility and no false execution success. Keep all 25 component contracts, eight apps, 13 state groups and private archive/action safety. D1–D4 theme requirements superseded by dark-only. Three editable SVG boards and motion lab saved; static raster review done, browser interaction not certified. Previous systems historical at [Quiet Precision](https://github.com/faresmohamed260/renderlab/tree/690851fe1065be6109ef5352984fcfa38a158ba9) and [Filmstock](https://github.com/faresmohamed260/renderlab/tree/8890913).
 
-**Next:** review the [three remaining core workspace candidates](../visuals/studio-stitch/remaining-core/README.md), then specialized and supporting surfaces. [Current D6 status](CURRENT-STATUS.md). 5/7 planning stages complete (71%), not implementation progress.
+**Next:** [D4 wireframe restart](WIREFRAMES.md). Approved brand/tokens retained independently of page layout; no Stitch until new wireframes approved.
 
 **Owner approval:** 2026-12-04 — “D5 is approved”. Interference v0.3 is locked for D6; changes to brand, palette, dark-only policy or motion/material direction require owner review. Approval covers the design baseline, not implementation or accessibility certification. Motion/Sileo integration and browser-level testing remain open for later stages.
 
-**D6 application approved:** owner accepted the R4 layouts and corrected brand balance/background on 2026-12-04. [Exact approved screen records](../visuals/studio-stitch/README.md#r4-owner-approval--2026-12-04). Freeze them; historical D5 specimen SVGs remain in the asset library.
+**Reset 2026-12-05:** All prior D4 and D6 layout compositions, R4/R5/R6 included, are withdrawn. Component contracts are retained as requirements; W-number references refer to the retired wireframe inventory and must be remapped after new D4 approval. Typography, palette, original brand assets, dark-only policy and motion principles remain approved; shell geometry is not locked.
 
-## 9. Shared shell — owner-directed R5 correction
-
-All six existing Stitch screens use the same 44px header row and 30px/36px semibold page title, aligned to the main content origin (16px shell padding, 184px rail, 16px gap, 4px header inset). Activity and Account use identical 36px-high, 12px-radius neutral utility components, 13px medium labels, 18px icons and 8px gap. Remove Private Studio footer on all screens, No active job label in Studio workspaces, Private media only badge in Library. No change to security or authoritative job status. Preserve approved Interference assets and layouts. [R5 current exports and verification](../visuals/studio-stitch/shell-r5/README.md). Future screens must use this shell.
-
-## 10. R6 scalable navigation
-
-[Current design exports](../visuals/studio-stitch/navigation-r6/README.md). Keep R5 rail/header and D5 palette. Explore and Library first, then divider and Creative Tools: Image and Apps. Selected category uses existing spectral highlight. Rounded flyout adjacent to sidebar, featured Create/Edit tiles plus features/models, specialized app groups. No Studio destination or inspector switcher; contextual tool title at same R5 position. Accessible keyboard, narrow-layout and physical motion behavior remain D6/D7 requirements. No light mode.
-
-![Image menu](../visuals/studio-stitch/navigation-r6/image-menu.png)
-
-![Apps menu](../visuals/studio-stitch/navigation-r6/apps-menu.png)
+![Interference foundations](../visuals/studio-interference/foundations.svg)

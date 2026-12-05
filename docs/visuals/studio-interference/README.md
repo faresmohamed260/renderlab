@@ -1,22 +1,10 @@
-# RenderLab Interference — D5 revision 3 (owner-approved)
+# RenderLab Interference — approved brand foundations
 
-[Active design system](../../studio/DESIGN-SYSTEM.md) · [Research](../../studio/D5-VISUAL-RESEARCH.md) · [Visual library](../README.md)
-
-![Explore](explore.svg)
-
-![Studio](studio.svg)
+[Design system](../../studio/DESIGN-SYSTEM.md) | [Current status](../../studio/CURRENT-STATUS.md)
 
 ![Foundations](foundations.svg)
 
-| Artifact | Purpose |
-|---|---|
-| [Explore](explore.svg) | Brand hero, compact image-led tools, signature cyan |
-| [Studio](studio.svg) | True-black stage, ink inspector, floating viewer toolbar |
-| [Foundations](foundations.svg) | Palette, hierarchy, material, shape and morph states |
-| [Motion lab](motion-lab.html) | Standalone spring and SVG morphing demonstration; open locally with assets |
-| [Generator](generate.py) | Editable SVG sources; resized copies of actual brand artwork embedded |
-
-All three SVGs rendered and inspected with existing Sharp. JS syntax and four spring settlements checked numerically; browser interaction not verified. No production UI, inference, packages or D6 screens. SVG media copies resized/cropped for placement only. Prior public-domain reference photos documented in [sample asset manifest](../studio-design-system/ASSETS.md). Not RenderLab outputs.
+[Palette](chat-palette.svg) | [Motion demonstration](motion-lab.html). Retain these component/brand specimens and original brand artwork, not the former page compositions. Explore/Studio layout specimens and their generator removed with the 2026-12-05 design reset. The SVG foundations remain editable.
 
 ## Brand asset provenance
 
@@ -31,6 +19,4 @@ Files copied from matching names in owner workstation Downloads. Isolated mark a
 
 [Editable reconstruction of the final chat palette](chat-palette.svg) (labels and layout preserved; native chat rendering approximated).
 
-Owner approved this design baseline on 2026-12-04. Use for D6; no production UI or live Sileo integration authorized. [Approved planning roadmap](../studio-planning-roadmap-d5-approved.svg).
-
-[Current D6 status and approved R4 application](../../studio/CURRENT-STATUS.md). D5 specimens are reference designs, not current screen exports.
+Owner approved Interference v0.3 on 2026-12-04; the 2026-12-05 reset withdraws page layouts, not original brand assets. No production UI.

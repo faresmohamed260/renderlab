@@ -4,7 +4,7 @@
 
 **Status:** Product definition complete as a proposed planning baseline, 2026-12-04. Owner authorized planning/design of the image MVP before further feature or model expansion. Detailed product choices are proposed, not approved visual designs or implementation instructions. No code, prototypes, deployments or inference changes in D1.
 
-**Current:** [D1–D6 status](CURRENT-STATUS.md) — D5 approved, D6 in progress, R4 anchors approved; three new core drafts await review. Earlier stage-specific decisions and metrics below are historical unless explicitly current.
+**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 blocked until new wireframes approved. All earlier layout approvals and placement diagrams superseded.
 
 ## 1. Product vision — purpose and audience
 
@@ -155,9 +155,9 @@ Historical D1 checkpoint (roadmap image only): 1 of 7 stages complete (14%, roun
 | D1 — Product definition | Complete as proposed baseline |
 | D2 — Information architecture | Complete |
 | D3 — User flows | Complete |
-| D4 — Wireframes | Complete |
+| D4 — Wireframes | Restarted; zero approved |
 | D5 — Design system | Owner-approved Interference v0.3 |
-| D6 — High-fidelity designs | In progress: 3 approved anchors + 3 review candidates |
+| D6 — High-fidelity designs | Reset; blocked until new wireframes approved |
 | D7 — Frontend implementation plan | Pending |
 
 ## Documentation and handoff
@@ -172,7 +172,7 @@ Proposed D1 decisions: image-first desktop web, owner-first release/P0 auth, fou
 
 Open decisions: owner-only versus invited showcase; session/auth mechanism and studio hosting (not inference provider); template visibility after quality review; final visual direction (resolved by D5 Interference approval) and implementation component selection; P1 cut line and responsive scope. No new account or secret created.
 
-**Original D1 next step (now completed): D2 — information architecture.** [D2 specification](INFORMATION-ARCHITECTURE.md); [D3 user flows](USER-FLOWS.md) now documented; D4 wireframes subsequently completed. Original scope: map pages/navigation, feature placement, shared app-driven workspace, desktop/smaller-screen hierarchy, library detail, account/settings and job status; resolve placement of advanced controls and app switching. D3 user flows, D4 wireframes, D5 design system, D6 high-fidelity screens, D7 implementation plan follow under owner direction. No visual implementation before approval.
+**Original D1 next step (now completed): D2 — information architecture.** [D2 specification](INFORMATION-ARCHITECTURE.md); [D3 user flows](USER-FLOWS.md) now documented; D4 wireframes were subsequently completed, then withdrawn on 2026-12-05. Original scope: map pages/navigation, feature placement, shared app-driven workspace, desktop/smaller-screen hierarchy, library detail, account/settings and job status; resolve placement of advanced controls and app switching. D3 user flows, D4 wireframes, D5 design system, D6 high-fidelity screens, D7 implementation plan follow under owner direction. No visual implementation before approval.
 
 No new regression runs, GPU inference, runtime deployment or UI files in D1. Documentation validation and Git synchronization recorded in handoff.
 

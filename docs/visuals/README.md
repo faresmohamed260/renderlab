@@ -163,41 +163,17 @@ Editable proposed flow diagrams and 3/7 planning checkpoint; previous D1 and D2 
 
 [Full register and traceability](../studio/CHAT-ARTIFACT-REGISTER.md). Editable chat-layout reconstructions; canonical engineering diagrams retained. Original renderer source not available; icons and typography approximated.
 
-- [Initial conceptual workspace](studio-chat-initial-workspace.svg)
 - [D1 app cards](studio-chat-d1-app-cards.svg)
 - [D1 release checklist](studio-chat-d1-acceptance-checklist.svg)
 - [D2 application structure](studio-chat-d2-application-structure.svg)
-- [D2 Explore hierarchy](studio-chat-d2-explore.svg)
-- [D2 Library hierarchy](studio-chat-d2-library.svg)
 - [D3 primary journey](studio-chat-d3-primary-journey.svg)
 - [D3 mask editing](studio-chat-d3-mask-editing.svg)
 - [D3 generation lifecycle](studio-chat-d3-generation-lifecycle.svg)
 - [D3 cancellation and recovery](studio-chat-d3-cancel-recovery.svg)
 - [D3 interaction states](studio-chat-d3-interaction-states.svg)
 
-## D4 actual editable wireframes
-
-[![Shared Studio](studio-wireframes/w02-studio.svg)](../studio/WIREFRAMES.md)
-
-[All 17 wireframe boards](studio-wireframes/README.md) and [D4 roadmap](studio-planning-roadmap-d4.svg). Full-size editable SVGs, original static generator, all 13 D2 surfaces, eight app forms, 13 D3 state groups and smaller-screen alternatives. No selected visual style or implementation.
-
-
-## D5 Interference (owner-approved)
+## Approved brand foundations — design reset
 
 [![Foundations](studio-interference/foundations.svg)](../studio/DESIGN-SYSTEM.md)
 
-[Three actual editable boards and brand assets](studio-interference/README.md) · [Motion laboratory](studio-interference/motion-lab.html). True black only, cyan-led accent and owner logo. [Filmstock historical boards](studio-design-system/README.md) are rejected, not active.
-
-[Approved D5 planning roadmap](studio-planning-roadmap-d5-approved.svg).
-
-## D6 Stitch designs (in progress)
-
-[![Approved R4 Explore](studio-stitch/navigation-r6/explore.png)](../studio/CURRENT-STATUS.md)
-
-[Approved R4 anchor records](studio-stitch/README.md#r4-owner-approval--2026-12-04) · [All historical rounds and exports](studio-stitch/README.md).
-
-[![New Create Image workspace](studio-stitch/navigation-r6/create-image.png)](studio-stitch/remaining-core/README.md) — three core workspace candidates, owner review pending. Six visible screens; three approved. [Current design status](../studio/CURRENT-STATUS.md).
-
-[Current six R5 screen exports](studio-stitch/shell-r5/README.md).
-
-**Current R6:** [eight screen/state exports](studio-stitch/navigation-r6/README.md). Six original screens plus two open flyouts; Library independent, no Studio destination. Core forms and menu states await review.
+[Original brand assets](studio-interference/README.md) | [D4 restart](../studio/WIREFRAMES.md). No approved page layouts. Prior wireframes and all Stitch exports removed; D1–D3 conceptual diagrams retained for requirements only.

@@ -2,17 +2,17 @@
 
 [Dashboard](../README.md) · [Living handoff](../../HANDOFF.md) · [D1 product definition](MVP-PRODUCT-DEFINITION.md) · [App contract](../architecture/APP-ABSTRACTION.md)
 
-**Status:** D2 complete as a proposed planning baseline, 2026-12-04. D1 scope unchanged. Proposed routes, names, navigation and content placements are design decisions for owner review, not implemented routes, approved visual styling or authorization to build. D3 user flows subsequently documented; [current D3 specification](USER-FLOWS.md), D4 wireframes subsequently completed.
+**Status:** D2 complete as a proposed planning baseline, 2026-12-04. D1 scope unchanged. Proposed routes, names, navigation and content placements are design decisions for owner review, not implemented routes, approved visual styling or authorization to build. D3 user flows subsequently documented; [current D3 specification](USER-FLOWS.md), D4 wireframes were subsequently completed, then withdrawn on 2026-12-05.
 
-**Current:** [D1–D6 status](CURRENT-STATUS.md) — D5 approved, D6 in progress, R4 anchors approved; three new core drafts await review. Earlier stage-specific decisions and metrics below are historical unless explicitly current.
+**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 blocked until new wireframes approved. All earlier layout approvals and placement diagrams superseded.
 
-![Historical D2 information architecture (R6 supersedes navigation)](../visuals/studio-information-architecture.svg)
+![Historical D2 information architecture (historical navigation)](../visuals/studio-information-architecture.svg)
 
-![Historical original chat hierarchy (R6 supersedes navigation)](../visuals/studio-chat-d2-application-structure.svg)
+![Historical original chat hierarchy (historical navigation)](../visuals/studio-chat-d2-application-structure.svg)
 
 ## 1. Architecture decisions
 
-Two persistent primary destinations: **Explore and Library**. Under a separate Creative Tools group, Image and Apps are expandable flyouts inspired by the owner-provided Higgsfield menu. Library is never nested under media or app categories. Explore is the landing page; Library is the authoritative private archive. Studio is only the shared workspace implementation concept, not a navigation destination. Activity and Account remain persistent header utilities. No dead Video/Audio/3D or pricing tabs. [R6 current navigation designs](../visuals/studio-stitch/navigation-r6/README.md).
+Functional requirements: **Explore and Library** remain independent. Image and specialized Apps must be discoverable through scalable categories; the actual navigation presentation is open for wireframe review. Library is never nested under media or app categories. Explore is the landing page; Library is the authoritative private archive. Studio is only the shared workspace implementation concept, not a navigation destination. Activity and Account remain persistent header utilities. No dead Video/Audio/3D or pricing tabs.
 
 Organize apps by user intent, not model family: four core tools grouped as Create / Edit / Enhance in Explore, with Remove Background in Edit; four specialized apps in Specialized Tools. Categories are presentation labels only, not new catalog IDs. Each app appears once in the directory. A template may be experimental/withheld after visual quality review; show its true release state, no clickable unavailable generation action. The current catalog is not the final release eligibility list.
 
@@ -40,7 +40,7 @@ Activity is a utility and contextual surface, not a fourth primary navigation it
 
 ## 3. Navigation hierarchy and rules
 
-Persistent authenticated shell: brand -> Explore; Explore and Library fixed above Creative Tools; Image and Apps flyouts; global Activity and Account. Image workspace routes select Image; specialized routes select Apps; Library run/batch routes select Library. Same R5 header and rail. Open Image: Create Image and Edit Image as visual cards; Features: Remove Background, Enhance & Upscale; Models: FIBO 2.0 (Create default / Edit separately), BiRefNet (Remove Background), Kandinsky ImageSR 2.0 (Enhance & Upscale). Models are contextual shortcuts; no new model pages or APIs. Apps groups: Products & Fashion, Lighting, Enhancement. Specialized release review remains required; no unavailable execution. Only supported media categories visible. Flyouts support click/toggle, Escape, outside dismissal; keyboard/focus, narrow layout and spring transitions to qualify in D6/D7. Preserve drafts and running actions when navigating.
+Persistent authenticated shell: brand -> Explore; Explore and Library fixed above Creative Tools; Image and Apps flyouts; global Activity and Account. Image workspace routes select Image; specialized routes select Apps; Library run/batch routes select Library. Header and navigation placement to be decided in the new D4. Open Image: Create Image and Edit Image as visual cards; Features: Remove Background, Enhance & Upscale; Models: FIBO 2.0 (Create default / Edit separately), BiRefNet (Remove Background), Kandinsky ImageSR 2.0 (Enhance & Upscale). Models are contextual shortcuts; no new model pages or APIs. Apps groups: Products & Fashion, Lighting, Enhancement. Specialized release review remains required; no unavailable execution. Only supported media categories visible. Flyouts support click/toggle, Escape, outside dismissal; keyboard/focus, narrow layout and spring transitions to qualify in D6/D7. Preserve drafts and running actions when navigating.
 
 Contextual navigation: Explore card -> corresponding app workspace; Image/Apps flyout -> another eligible app route; Studio result -> Library detail; Library row/card -> run/batch detail; batch child selection stays inside parent view; Activity panel -> action detail or verified result. App info/help belongs in context, not a separate technical documentation page. Back/close returns to originating screen where possible, with safe fallback to Library/Explore. The browser Back button must not resubmit. Provide clear active destination and keyboard/focus navigation.
 
@@ -50,7 +50,6 @@ App switching and leaving workspace: preserve safe same-session draft when feasi
 
 ### Explore
 
-![Explore — chat content hierarchy](../visuals/studio-chat-d2-explore.svg)
 
 1. Page title and short purpose; primary core tools first: Create (Create Image), Edit (Edit Image, Remove Background), Enhance (Enhance & Upscale).
 2. Specialized Tools: Product Photography, Image Relighting, Ghost Mannequin, Faithful Upscale, ordered as listed. Cards contain name, outcome, input type, eligibility and optional approved example; use neutral placeholders where needed, no fabricated outputs/timings/quality claims. Action opens workspace; not a separate detail page.
@@ -67,7 +66,6 @@ Media hierarchy: empty guidance -> source preview / mask entry -> actual job sta
 
 ### Library and detail
 
-![Library — chat content hierarchy](../visuals/studio-chat-d2-library.svg)
 
 Library grid/list choice and exact card layout D4; default newest first by server-provided time, parent batches as single groups, legacy model-first records honestly labeled. Primary thumbnail, app name or legacy workflow label, time, status/count; metadata secondary. Do not display unverified output objects as finished media. P1 search and filters belong above gallery; app/date filters and search subject to integration audit; no fake favorites.
 
@@ -130,7 +128,7 @@ D2 decisions: three primary destinations; default Explore after sign-in; shared 
 
 Open for D3/D4/D7: exact auth and studio hosting; draft persistence/privacy; active-action discovery and progress/cancel correlation with serialized history writer; safe server route mapping for stable opaque action IDs and private media; availability gates for templates and batch; recreate from canonical versus template-original inputs; exact small-screen navigation pattern, layout, typography and component system. No promise that native history already exposes a browser-friendly global activity list, search endpoint or persisted template draft. D7 must audit contracts and propose only necessary safe adapter work. No feature expansion or backend implementation now.
 
-**Original D2 next step (now completed): D3 — user flows.** [D3 specification](USER-FLOWS.md); D4 wireframes subsequently completed. Original scope: map sign-in, discovery, app switching, upload/mask/validation, single/batch submission, progress/cancel/recovery, failure/uncertain states, library/detail/download/guarded deletion and P1 recreate/Use In/compare. Specify return paths and explicit new action versus recover. D4 wireframes only after flows, D5 design system, D6 high-fidelity screens, D7 implementation plan. Historical D2 checkpoint: 2 of 7 planning stages (29%, rounded), not implementation progress. [Current D3 checkpoint](USER-FLOWS.md#8-handoff-and-next-stage): 3/7 (43%).
+**Original D2 next step (now completed): D3 — user flows.** [D3 specification](USER-FLOWS.md); D4 wireframes were subsequently completed, then withdrawn on 2026-12-05. Original scope: map sign-in, discovery, app switching, upload/mask/validation, single/batch submission, progress/cancel/recovery, failure/uncertain states, library/detail/download/guarded deletion and P1 recreate/Use In/compare. Specify return paths and explicit new action versus recover. D4 wireframes only after flows, D5 design system, D6 high-fidelity screens, D7 implementation plan. Historical D2 checkpoint: 2 of 7 planning stages (29%, rounded), not implementation progress. [Current design checkpoint](CURRENT-STATUS.md).
 
 D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, regression suite or UI code. Visual style remains unselected; existing Stitch explorations retained. Documentation checks, Git synchronization and exact next action recorded in handoff.
 
@@ -141,4 +139,4 @@ D2 source/catalog inspection only; no new GPU jobs, deployments, security scan, 
 
 **Owner constraint (D5 revision 3):** true black/dark only; no theme switch, light/system appearance or replacement logo. Honor reduced motion and transparency. This supersedes earlier appearance variants; functional scope unchanged.
 
-**R6 supersession:** older D2 diagrams and D4 wireframes retain historical Studio navigation. Current reference is [Image and Apps menu-open designs](../visuals/studio-stitch/navigation-r6/README.md); no new backend contracts.
+**Layout reset:** Prior navigation design is withdrawn; retain independent Library, scalable creative categories and global utilities as functional requirements. Presentation to be reviewed with each new wireframe.
