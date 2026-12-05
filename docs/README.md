@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Current:** [Design reset](studio/CURRENT-STATUS.md) — D4 restarted, one approved wireframe (Explore). D5 brand retained, D6 Home (formerly Explore) approved; Library wireframe draft 4 in review.
+> **Current:** [Design reset](studio/CURRENT-STATUS.md) — D4 restarted, one approved wireframe (Explore). D5 brand retained, D6 Home (formerly Explore) approved; Library requirements ready for Stitch.
 
 [![Studio design status](visuals/studio-current-status.svg)](studio/CURRENT-STATUS.md)
 

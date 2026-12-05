@@ -12,29 +12,39 @@
 4. Move to the next screen only after approval. Establish shared navigation while reviewing Explore, not by assuming the discarded sidebar.
 5. Owner decision 2026-12-05: right after each wireframe is approved, use Stitch to produce high-fidelity designs from approved wireframes and Interference D5. Do not reuse deleted designs.
 
-## In review: Library, draft 4
+## Process change (owner, 2026-12-05)
 
-[![Library wireframe draft 4](wireframes/library-draft-4.svg)](wireframes/library-draft-4.svg)
+**No more layout wireframes.** The owner rejected Library draft 4 as ugly and said a wireframe must not dictate what the app looks like. New process per screen:
 
-Editable source: [library-draft-4.svg](wireframes/library-draft-4.svg). Status: **🔵 awaiting owner review.** Owner direction 2026-12-05: separate inputs and outputs; organize media in folders like a file manager with move, rename, delete and similar; no colored tags on any screen; search and filter controls; no Load more, load on scroll like Pinterest; media opens in a Pinterest-style viewer.
+| Step | Who | Output |
+|---|---|---|
+| 1. Requirements | Claude | A checklist of what must be on the screen: content, actions, states, rules. No layout |
+| 2. Design | Stitch | Full creative freedom for layout and visual design, within the brand rules |
+| 3. Review | Claude | Check only consistency (other screens, brand rules) and missing components; targeted Stitch edits |
+| 4. Approval | Owner | Approves the Stitch design |
 
-| Area | Drawn |
+## Library — requirements checklist (for Stitch)
+
+Status: **🔵 ready for Stitch.** Built from owner directions on 2026-12-05 and IA N6–N8. Layout is Stitch's choice.
+
+| Area | Must have |
 |---|---|
-| Spaces | Outputs / Inputs switch; upload into Inputs |
-| Folders | Breadcrumb, folder tiles first, New folder, drag onto a folder to move |
-| Actions | Multi-select bar (Move to…, Rename, Download, Delete) and per-item ⋯ menu (Open, Rename, Move to…, Download, Copy prompt, Delete…) |
-| Find | Search, Filters (app, date, type, folder), sort, removable filter chips, columns S/M/L |
-| Wall | Masonry, hover details, neutral grey states (partial, saving, legacy), batch stacks |
-| Loading | Next images load automatically on scroll |
-| Viewer | Overlay with image, ‹ ›, Download, Open in app, name and rename, app/model/time/size, prompt with copy, inputs used, folder and Move, same batch, more from this folder |
+| Spaces | Outputs and Inputs kept separate; upload images into Inputs |
+| Folders | Create, open and navigate folders like a file manager (current path visible); move items between folders; rename folders and items (display name only); delete with confirmation |
+| Actions | Multi-select with bulk Move, Download, Delete; per-item menu: Open, Rename, Move, Download, Copy prompt, Delete |
+| Find | Search (names, prompts, apps); filters for app, date, type (single or batch) and folder; sort; active filters removable |
+| Gallery | Pinterest-like masonry gallery (owner choice); adjustable image size; details overlay on hover or focus like Pinterest (name, app, time, Download, menu) |
+| Loading | More media loads automatically on scroll; no Load more button |
+| Batches | Shown as one item with a count; partial batches show how many are saved |
+| Honesty | Items not yet saved show no preview; old records labeled Legacy; status in neutral grey icon + words; no colored tags |
+| Viewer | Media opens in a Pinterest-like viewer: large image, previous/next, Download, Open in app, name and rename, app, model, time, size, prompt with copy, inputs used (and outputs made from an input), folder with Move, batch members, more from the same folder; closing returns to the same scroll position |
+| States | Empty library (link to Home), empty folder, loading, error with retry, no search results, deleting / not yet confirmed |
+| Shared | Same top navigation as Home; Interference dark brand; embedded logo |
+| Never | Favorites, sharing, like counts, fake quality scores, invented "similar" recommendations, colored tags |
 
-Rules kept: rename changes the display name only; delete uses the guarded delete with confirmation; moving never copies media. Folders, rename and move need new backend support. Open questions: folder tiles or a folder tree; whether a folder can mix inputs and outputs. Not drawn: empty, loading, error, small viewport, delete confirmation, upload flow.
+Backend gap: folders, move and rename need new backend support; not implemented. Rename never changes stored object ids; delete always uses the guarded delete.
 
-Superseded: [draft 3](wireframes/library-draft-3.svg) (no folders, inputs/outputs or viewer; colored tags). Kept for history only.
-
-Superseded: [draft 2](wireframes/library-draft-2.svg) (Masonry/Grid layout switch; owner asked to discuss options first). Kept for history only.
-
-Superseded: [draft 1](wireframes/library-draft-1.svg) (boxed cards grouped by day; owner rejected the card design). Kept for history only.
+Superseded layout drafts (history only, not design input): [draft 1](wireframes/library-draft-1.svg), [draft 2](wireframes/library-draft-2.svg), [draft 3](wireframes/library-draft-3.svg), [draft 4](wireframes/library-draft-4.svg).
 
 ## Approved: Explore, draft 2
 
@@ -49,7 +59,7 @@ Superseded: [draft 1](wireframes/explore-draft-1.svg) (flyouts drawn as static b
 | Screen or surface | Review |
 |---|---|
 | Explore / global navigation | 🟢 Approved 2026-12-05 (draft 2); state variants pending |
-| Library gallery and media viewer | 🔵 Draft 4 in review (folders, inputs/outputs, viewer; owner: library first) |
+| Library gallery and media viewer | 🔵 Requirements checklist ready for Stitch (layout drafts withdrawn) |
 | Create Image | Next after Library |
 | Edit Image and mask editor | Pending |
 | Remove Background | Pending |

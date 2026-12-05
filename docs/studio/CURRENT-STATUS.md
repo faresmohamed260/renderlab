@@ -13,7 +13,7 @@
 | D3 user flows | Requirements retained |
 | D4 wireframes | Restarted; 1 approved (Explore) |
 | D5 design system | Approved Interference brand/tokens retained; page composition not approved |
-| D6 high fidelity | Per screen after wireframe approval; 🟢 Home (formerly Explore) approved 2026-12-05 ([record](stitch/home/README.md)); next: Library wireframe draft 4 in review ([D4](WIREFRAMES.md#in-review-library-draft-4)); owner rule 2026-12-05: no colored tags on any screen (Home updated in Stitch), owner chose Library before Create Image |
+| D6 high fidelity | Per screen after wireframe approval; 🟢 Home (formerly Explore) approved 2026-12-05 ([record](stitch/home/README.md)); next: Library requirements checklist ready for Stitch ([D4](WIREFRAMES.md#library--requirements-checklist-for-stitch)); owner process 2026-12-05: no layout wireframes, Stitch has creative freedom; owner rule 2026-12-05: no colored tags on any screen (Home updated in Stitch), owner chose Library before Create Image |
 | D7 implementation plan | Pending |
 
 ## Keep

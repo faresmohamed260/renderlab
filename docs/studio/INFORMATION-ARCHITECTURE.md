@@ -68,7 +68,7 @@ Media hierarchy: empty guidance -> source preview / mask entry -> actual job sta
 
 ### Library and detail
 
-**Owner revision 2026-12-05:** see N6. The media viewer (overlay with details, inputs used, batch members, more from the folder) replaces separate page navigation for browsing; N7/N8 remain the detail and deletion contracts behind it. [Wireframe draft 4](WIREFRAMES.md#in-review-library-draft-4).
+**Owner revision 2026-12-05:** see N6. The media viewer (overlay with details, inputs used, batch members, more from the folder) replaces separate page navigation for browsing; N7/N8 remain the detail and deletion contracts behind it. [Requirements checklist](WIREFRAMES.md#library--requirements-checklist-for-stitch).
 
 
 Library grid/list choice and exact card layout D4; default newest first by server-provided time, parent batches as single groups, legacy model-first records honestly labeled. Primary thumbnail, app name or legacy workflow label, time, status/count; metadata secondary. Do not display unverified output objects as finished media. P1 search and filters belong above gallery; app/date filters and search subject to integration audit; no fake favorites.

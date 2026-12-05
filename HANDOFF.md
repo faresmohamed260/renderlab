@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** owner reviews the [Library wireframe draft 4](docs/studio/WIREFRAMES.md#in-review-library-draft-4) (owner chose Library before Create Image). After approval: Library in Stitch using the brand-asset workflow, then Create Image wireframe. No production implementation.
+**Exact next action:** take Library to Stitch from the [requirements checklist](docs/studio/WIREFRAMES.md#library--requirements-checklist-for-stitch) with full creative freedom (seed with embedded brand assets, edit_screens), then review only consistency and missing components. No production implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -31,6 +31,8 @@
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
 **Latest turn (2026-12-05):** Owner rejected dashboard-like layouts and ordered scrapping current designs from repository and Stitch. Deleted verified private RenderLab project 12211594650434054590; absent from owned project list. Removed old layout artifacts; preserve original Interference brand, tokens, requirements and backend. [Current status](docs/studio/CURRENT-STATUS.md).
+
+**Checkpoint (2026-12-05, design process change):** owner rejected Library draft 4 as ugly: wireframes must not dictate the look. New process recorded (AGENTS, WIREFRAMES, STITCH-WORKFLOW): requirements checklist per screen, Stitch designs freely, Claude reviews only consistency and missing components. Library drafts 1–4 withdrawn; Library checklist ready for Stitch.
 
 **Checkpoint (2026-12-05, Library draft 4 + no colored tags):** owner added Library requirements: separate inputs and outputs, folders like a file manager (move, rename, delete), search and filters, load on scroll (no Load more), Pinterest-style media viewer; and no colored tags on Library, Home or any screen. Drew draft 4 (Library + viewer). Recorded requirements in IA N6, MVP and D5; folders/rename/move need new backend support (not implemented). Home chips made neutral in repo and Stitch (verified readback); Stitch design system rules updated. Awaiting review.
 

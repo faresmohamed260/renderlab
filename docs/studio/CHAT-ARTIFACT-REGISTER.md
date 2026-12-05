@@ -11,7 +11,8 @@ For each future screen, record the exact editable wireframe, preview, purpose, o
 
 | Screen | Editable source | Status | Owner feedback |
 |---|---|---|---|
-| Library wireframe draft 4 (D4) | [SVG](wireframes/library-draft-4.svg) | 🔵 Awaiting review, 2026-12-05 | Owner: inputs/outputs, folders with move/rename/delete, no colored tags, search and filters, load on scroll, Pinterest-style viewer |
+| Library requirements checklist (D4) | [WIREFRAMES](WIREFRAMES.md#library--requirements-checklist-for-stitch) | 🔵 Ready for Stitch, 2026-12-05 | Owner: wireframes must not dictate the look; Stitch has creative freedom |
+| Library wireframe draft 4 (D4) | [SVG](wireframes/library-draft-4.svg) | ⚪ Withdrawn (owner: ugly; process changed) | Owner: inputs/outputs, folders with move/rename/delete, no colored tags, search and filters, load on scroll, Pinterest-style viewer |
 | Library wireframe draft 3 (D4) | [SVG](wireframes/library-draft-3.svg) | ⚪ Superseded | Owner chose masonry gallery with Pinterest-style hover details after a layout options discussion |
 | Library wireframe draft 2 (D4) | [SVG](wireframes/library-draft-2.svg) | ⚪ Superseded (discuss options first) | Owner: "more natural like Pinterest", with grid options |
 | Library wireframe draft 1 (D4) | [SVG](wireframes/library-draft-1.svg) | ⚪ Superseded (card design rejected) | Owner: "library first" |
