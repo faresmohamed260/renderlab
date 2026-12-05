@@ -12,11 +12,17 @@
 4. Move to the next screen only after approval. Establish shared navigation while reviewing Explore, not by assuming the discarded sidebar.
 5. After the wireframe set is approved, use Stitch to produce high-fidelity designs from approved wireframes and Interference D5. Do not reuse deleted designs.
 
+## Current review: Explore, draft 1
+
+[![Explore wireframe draft 1](wireframes/explore-draft-1.svg)](wireframes/explore-draft-1.svg)
+
+Editable source: [explore-draft-1.svg](wireframes/explore-draft-1.svg). Status: **draft for owner review, not approved.** Proposes a top bar (no sidebar) with Image and Apps flyouts, intent-grouped tiles of different sizes (Create, Edit, Enhance), a Specialized Tools row and an optional Recent work strip. Loading, empty, error and small-viewport states are not drawn yet. Owner feedback and approval will be recorded here.
+
 ## Proposed review queue
 
 | Screen or surface | Review |
 |---|---|
-| Explore / global navigation | First; not started |
+| Explore / global navigation | 🔵 Draft 1 awaiting owner review; not approved |
 | Create Image | Pending |
 | Edit Image and mask editor | Pending |
 | Remove Background | Pending |

@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** [D4 wireframe restart](docs/studio/WIREFRAMES.md). Design Explore first and review individually; no Stitch until wireframes approved. No production implementation.
+**Exact next action:** owner reviews [Explore wireframe draft 1](docs/studio/WIREFRAMES.md#current-review-explore-draft-1) and answers its four questions; revise until explicitly approved, then Create Image. No Stitch until wireframes approved. No production implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -31,6 +31,8 @@
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
 **Latest turn (2026-12-05):** Owner rejected dashboard-like layouts and ordered scrapping current designs from repository and Stitch. Deleted verified private RenderLab project 12211594650434054590; absent from owned project list. Removed old layout artifacts; preserve original Interference brand, tokens, requirements and backend. [Current status](docs/studio/CURRENT-STATUS.md).
+
+**Checkpoint (2026-12-05, Explore wireframe draft 1, docs only):** drew [explore-draft-1.svg](docs/studio/wireframes/explore-draft-1.svg), a low-fidelity top-bar layout with Image/Apps flyouts, intent-grouped tiles, specialized row and optional recent strip. Text-fit check passed in Chromium (0 overflows). Not approved; loading/empty/error/small-viewport states not drawn. No Stitch, no code.
 
 **Checkpoint (2026-12-05, readiness question, no changes):** no blockers for the Explore wireframe. Open, non-blocking: owner has not approved the proposed screen order or the navigation pattern; DESIGN-SYSTEM still cites retired W-numbers; HANDOFF.md body not fully re-read in the audit; no approved app thumbnails (placeholders). Next action unchanged.
 

@@ -143,6 +143,12 @@ The three roadmap cards below are dated historical snapshots, not current status
 
 [![Documentation audit](docs-audit-2026-12-05.svg)](../DOCS-AUDIT-2026-12-05.md)
 
+## Explore wireframe — draft 1 (awaiting review)
+
+[![Explore wireframe draft 1](../studio/wireframes/explore-draft-1.svg)](../studio/WIREFRAMES.md)
+
+Proposal only, not approved, not a visual design. Source lives with the studio docs.
+
 ## Studio planning roadmap — D1 checkpoint (historical)
 
 [![Studio planning roadmap](studio-planning-roadmap.svg)](../studio/MVP-PRODUCT-DEFINITION.md#6-planning-and-design-progress)

@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1440" viewBox="0 0 1300 1440" role="img" aria-labelledby="title desc">
+<title id="title">Explore wireframe, draft 1</title><desc id="desc">Low-fidelity wireframe of the Explore screen: top navigation, intent-grouped tool tiles for Create, Edit and Enhance, four specialized tools, an optional recent work strip, and the Image and Apps flyout states. Awaiting owner review.</desc>
+<rect width="1300" height="1440" fill="#141414"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#eee">
+<text x="20" y="34" font-size="22" fill="#fff" font-weight="600" text-anchor="start">Explore — wireframe draft 1</text>
+<text x="20" y="56" font-size="13" fill="#aaa" font-weight="400" text-anchor="start">Low fidelity. Grey boxes are placeholders, copy is indicative. Not approved. Not a visual design.</text>
+<rect x="20" y="72" width="980" height="1010" rx="14" fill="#1d1d1d" stroke="#666" stroke-width="2"/>
+<line x1="20" y1="132" x2="1000" y2="132" stroke="#444"/>
+<circle cx="52" cy="102" r="14" fill="#383838" stroke="#666"/>
+<text x="76" y="107" font-size="16" fill="#fff" font-weight="600" text-anchor="start">RenderLab</text>
+<text x="230" y="107" font-size="15" fill="#fff" font-weight="600" text-anchor="start">Explore</text>
+<line x1="230" y1="116" x2="286" y2="116" stroke="#22D3EE" stroke-width="3"/>
+<text x="322" y="107" font-size="15" fill="#ccc" font-weight="400" text-anchor="start">Library</text>
+<text x="402" y="107" font-size="15" fill="#ccc" font-weight="400" text-anchor="start">Image ▾</text>
+<text x="486" y="107" font-size="15" fill="#ccc" font-weight="400" text-anchor="start">Apps ▾</text>
+<text x="840" y="107" font-size="14" fill="#ccc" font-weight="400" text-anchor="start">Activity</text>
+<circle cx="948" cy="102" r="14" fill="#383838" stroke="#666"/>
+<text x="978" y="107" font-size="12" fill="#aaa" font-weight="400" text-anchor="start">▾</text>
+<circle cx="10" cy="102" r="12" fill="#22D3EE"/>
+<text x="10" y="107" font-size="13" fill="#000" font-weight="700" text-anchor="middle">1</text>
+<text x="52" y="186" font-size="34" fill="#fff" font-weight="600" text-anchor="start">Explore</text>
+<text x="52" y="214" font-size="15" fill="#aaa" font-weight="400" text-anchor="start">Choose what to make, fix or improve.</text>
+<text x="52" y="256" font-size="12" fill="#22D3EE" font-weight="600" text-anchor="start">CREATE</text>
+<text x="542" y="256" font-size="12" fill="#22D3EE" font-weight="600" text-anchor="start">EDIT</text>
+<rect x="52" y="266" width="470" height="300" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="64" y="278" width="446" height="190" rx="8" fill="#383838"/>
+<path d="M64 278L510 468M510 278L64 468" stroke="#555" stroke-width="1"/>
+<text x="287.0" y="377.0" font-size="12" fill="#999" font-weight="400" text-anchor="middle">approved example or placeholder</text>
+<text x="72" y="500" font-size="20" fill="#fff" font-weight="600" text-anchor="start">Create Image</text>
+<text x="72" y="522" font-size="13" fill="#aaa" font-weight="400" text-anchor="start">Describe it, optionally add an inspiration image.</text>
+<rect x="72" y="534" width="150" height="22" rx="11" fill="#2a3a46" stroke="#4b7a99"/>
+<text x="147.0" y="549" font-size="11" fill="#9cc7e4" font-weight="400" text-anchor="middle">Text + optional image</text>
+<rect x="232" y="534" width="56" height="22" rx="11" fill="#1d3b30" stroke="#26976b"/>
+<text x="260.0" y="549" font-size="11" fill="#7fe0b4" font-weight="400" text-anchor="middle">Ready</text>
+<rect x="542" y="266" width="430" height="140" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="554" y="278" width="150" height="116" rx="8" fill="#383838"/>
+<path d="M554 278L704 394M704 278L554 394" stroke="#555" stroke-width="1"/>
+<text x="629.0" y="340.0" font-size="12" fill="#999" font-weight="400" text-anchor="middle">placeholder</text>
+<text x="722" y="308" font-size="18" fill="#fff" font-weight="600" text-anchor="start">Edit Image</text>
+<text x="722" y="332" font-size="12" fill="#aaa" font-weight="400" text-anchor="start">Change an image with words, option</text>
+<text x="722" y="348" font-size="12" fill="#aaa" font-weight="400" text-anchor="start">al mask.</text>
+<rect x="722" y="364" width="92" height="22" rx="11" fill="#2a3a46" stroke="#4b7a99"/>
+<text x="768.0" y="379" font-size="11" fill="#9cc7e4" font-weight="400" text-anchor="middle">1–4 images</text>
+<rect x="824" y="364" width="56" height="22" rx="11" fill="#1d3b30" stroke="#26976b"/>
+<text x="852.0" y="379" font-size="11" fill="#7fe0b4" font-weight="400" text-anchor="middle">Ready</text>
+<rect x="542" y="426" width="430" height="140" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="554" y="438" width="150" height="116" rx="8" fill="#383838"/>
+<path d="M554 438L704 554M704 438L554 554" stroke="#555" stroke-width="1"/>
+<text x="629.0" y="500.0" font-size="12" fill="#999" font-weight="400" text-anchor="middle">placeholder</text>
+<text x="722" y="468" font-size="18" fill="#fff" font-weight="600" text-anchor="start">Remove Background</text>
+<text x="722" y="492" font-size="12" fill="#aaa" font-weight="400" text-anchor="start">Cut out the subject, transparent r</text>
+<text x="722" y="508" font-size="12" fill="#aaa" font-weight="400" text-anchor="start">esult.</text>
+<rect x="722" y="524" width="92" height="22" rx="11" fill="#2a3a46" stroke="#4b7a99"/>
+<text x="768.0" y="539" font-size="11" fill="#9cc7e4" font-weight="400" text-anchor="middle">1 image</text>
+<rect x="824" y="524" width="56" height="22" rx="11" fill="#1d3b30" stroke="#26976b"/>
+<text x="852.0" y="539" font-size="11" fill="#7fe0b4" font-weight="400" text-anchor="middle">Ready</text>
+<text x="52" y="606" font-size="12" fill="#22D3EE" font-weight="600" text-anchor="start">ENHANCE</text>
+<rect x="52" y="616" width="920" height="120" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="64" y="628" width="200" height="96" rx="8" fill="#383838"/>
+<path d="M64 628L264 724M264 628L64 724" stroke="#555" stroke-width="1"/>
+<text x="164.0" y="680.0" font-size="12" fill="#999" font-weight="400" text-anchor="middle">before | after</text>
+<line x1="164" y1="628" x2="164" y2="724" stroke="#22D3EE" stroke-width="2"/>
+<text x="288" y="666" font-size="20" fill="#fff" font-weight="600" text-anchor="start">Enhance &amp; Upscale</text>
+<text x="288" y="690" font-size="13" fill="#aaa" font-weight="400" text-anchor="start">Sharpen and enlarge x1, x2 or x4.</text>
+<rect x="288" y="702" width="70" height="22" rx="11" fill="#2a3a46" stroke="#4b7a99"/>
+<text x="323.0" y="717" font-size="11" fill="#9cc7e4" font-weight="400" text-anchor="middle">1 image</text>
+<rect x="368" y="702" width="56" height="22" rx="11" fill="#1d3b30" stroke="#26976b"/>
+<text x="396.0" y="717" font-size="11" fill="#7fe0b4" font-weight="400" text-anchor="middle">Ready</text>
+<text x="52" y="776" font-size="12" fill="#22D3EE" font-weight="600" text-anchor="start">SPECIALIZED TOOLS</text>
+<rect x="52" y="786" width="216" height="230" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="62" y="796" width="196" height="100" rx="8" fill="#383838"/>
+<path d="M62 796L258 896M258 796L62 896" stroke="#555" stroke-width="1"/>
+<text x="160.0" y="850.0" font-size="12" fill="#999" font-weight="400" text-anchor="middle">placeholder</text>
+<text x="66" y="924" font-size="15" fill="#fff" font-weight="600" text-anchor="start">Product Photography</text>
+<text x="66" y="944" font-size="11" fill="#aaa" font-weight="400" text-anchor="start">Clean or editorial product s</text>
+<text x="66" y="958" font-size="11" fill="#aaa" font-weight="400" text-anchor="start">hots</text>
+<rect x="66" y="974" width="66" height="22" rx="11" fill="#2a3a46" stroke="#4b7a99"/>
+<text x="99.0" y="989" font-size="11" fill="#9cc7e4" font-weight="400" text-anchor="middle">1 source</text>
+<rect x="140" y="974" width="58" height="22" rx="11" fill="#2e2e2e" stroke="#777"/>
+<text x="169.0" y="989" font-size="11" fill="#bbb" font-weight="400" text-anchor="middle">Status</text>
+<rect x="284" y="786" width="216" height="230" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="294" y="796" width="196" height="100" rx="8" fill="#383838"/>
+<path d="M294 796L490 896M490 796L294 896" stroke="#555" stroke-width="1"/>
+<text x="392.0" y="850.0" font-size="12" fill="#999" font-weight="400" text-anchor="middle">placeholder</text>
+<text x="298" y="924" font-size="15" fill="#fff" font-weight="600" text-anchor="start">Image Relighting</text>
+<text x="298" y="944" font-size="11" fill="#aaa" font-weight="400" text-anchor="start">Soft or dramatic light</text>
+<text x="298" y="958" font-size="11" fill="#aaa" font-weight="400" text-anchor="start"></text>
+<rect x="298" y="974" width="66" height="22" rx="11" fill="#2a3a46" stroke="#4b7a99"/>
+<text x="331.0" y="989" font-size="11" fill="#9cc7e4" font-weight="400" text-anchor="middle">1 source</text>
+<rect x="372" y="974" width="58" height="22" rx="11" fill="#2e2e2e" stroke="#777"/>
+<text x="401.0" y="989" font-size="11" fill="#bbb" font-weight="400" text-anchor="middle">Status</text>
+<rect x="516" y="786" width="216" height="230" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="526" y="796" width="196" height="100" rx="8" fill="#383838"/>
+<path d="M526 796L722 896M722 796L526 896" stroke="#555" stroke-width="1"/>
+<text x="624.0" y="850.0" font-size="12" fill="#999" font-weight="400" text-anchor="middle">placeholder</text>
+<text x="530" y="924" font-size="15" fill="#fff" font-weight="600" text-anchor="start">Ghost Mannequin</text>
+<text x="530" y="944" font-size="11" fill="#aaa" font-weight="400" text-anchor="start">Remove the mannequin from a </text>
+<text x="530" y="958" font-size="11" fill="#aaa" font-weight="400" text-anchor="start">garment</text>
+<rect x="530" y="974" width="66" height="22" rx="11" fill="#2a3a46" stroke="#4b7a99"/>
+<text x="563.0" y="989" font-size="11" fill="#9cc7e4" font-weight="400" text-anchor="middle">1 garment</text>
+<rect x="604" y="974" width="58" height="22" rx="11" fill="#2e2e2e" stroke="#777"/>
+<text x="633.0" y="989" font-size="11" fill="#bbb" font-weight="400" text-anchor="middle">Status</text>
+<rect x="748" y="786" width="216" height="230" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="758" y="796" width="196" height="100" rx="8" fill="#383838"/>
+<path d="M758 796L954 896M954 796L758 896" stroke="#555" stroke-width="1"/>
+<text x="856.0" y="850.0" font-size="12" fill="#999" font-weight="400" text-anchor="middle">placeholder</text>
+<text x="762" y="924" font-size="15" fill="#fff" font-weight="600" text-anchor="start">Faithful Upscale</text>
+<text x="762" y="944" font-size="11" fill="#aaa" font-weight="400" text-anchor="start">Double or quadruple, no rein</text>
+<text x="762" y="958" font-size="11" fill="#aaa" font-weight="400" text-anchor="start">terpretation</text>
+<rect x="762" y="974" width="66" height="22" rx="11" fill="#2a3a46" stroke="#4b7a99"/>
+<text x="795.0" y="989" font-size="11" fill="#9cc7e4" font-weight="400" text-anchor="middle">1 source</text>
+<rect x="836" y="974" width="58" height="22" rx="11" fill="#2e2e2e" stroke="#777"/>
+<text x="865.0" y="989" font-size="11" fill="#bbb" font-weight="400" text-anchor="middle">Status</text>
+<text x="52" y="1038" font-size="12" fill="#999" font-weight="600" text-anchor="start">RECENT WORK  (optional, P1)</text>
+<rect x="52" y="1046" width="920" height="28" rx="8" fill="#1d1d1d" stroke="#666" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="64" y="1065" font-size="12" fill="#999" font-weight="400" text-anchor="start">Few verified results, newest first   |   Open Library →</text>
+<circle cx="10" cy="266" r="12" fill="#22D3EE"/>
+<text x="10" y="271" font-size="13" fill="#000" font-weight="700" text-anchor="middle">2</text>
+<circle cx="10" cy="616" r="12" fill="#22D3EE"/>
+<text x="10" y="621" font-size="13" fill="#000" font-weight="700" text-anchor="middle">3</text>
+<circle cx="10" cy="786" r="12" fill="#22D3EE"/>
+<text x="10" y="791" font-size="13" fill="#000" font-weight="700" text-anchor="middle">4</text>
+<circle cx="10" cy="1060" r="12" fill="#22D3EE"/>
+<text x="10" y="1065" font-size="13" fill="#000" font-weight="700" text-anchor="middle">5</text>
+<text x="20" y="1118" font-size="16" fill="#fff" font-weight="600" text-anchor="start">State B — navigation flyouts (shown open, not part of the page)</text>
+<rect x="20" y="1132" width="470" height="280" rx="12" fill="#1d1d1d" stroke="#666" stroke-width="2"/>
+<text x="36" y="1158" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Image ▾</text>
+<rect x="36" y="1170" width="200" height="92" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="44" y="1178" width="70" height="76" rx="8" fill="#383838"/>
+<path d="M44 1178L114 1254M114 1178L44 1254" stroke="#555" stroke-width="1"/>
+<text x="124" y="1210" font-size="13" fill="#fff" font-weight="600" text-anchor="start">Create Image</text>
+<text x="124" y="1228" font-size="11" fill="#aaa" font-weight="400" text-anchor="start">text → image</text>
+<rect x="248" y="1170" width="200" height="92" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width="1.5"/>
+<rect x="256" y="1178" width="70" height="76" rx="8" fill="#383838"/>
+<path d="M256 1178L326 1254M326 1178L256 1254" stroke="#555" stroke-width="1"/>
+<text x="336" y="1210" font-size="13" fill="#fff" font-weight="600" text-anchor="start">Edit Image</text>
+<text x="336" y="1228" font-size="11" fill="#aaa" font-weight="400" text-anchor="start">image → image</text>
+<text x="36" y="1288" font-size="11" fill="#22D3EE" font-weight="600" text-anchor="start">FEATURES</text>
+<text x="36" y="1308" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Remove Background</text>
+<text x="36" y="1330" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Enhance &amp; Upscale</text>
+<text x="250" y="1288" font-size="11" fill="#22D3EE" font-weight="600" text-anchor="start">MODELS</text>
+<text x="250" y="1308" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">FIBO 2.0</text>
+<text x="250" y="1330" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">BiRefNet</text>
+<text x="250" y="1352" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Kandinsky ImageSR 2.0</text>
+<text x="36" y="1392" font-size="11" fill="#999" font-weight="400" text-anchor="start">Models are shortcuts into the same tools, never new tools.</text>
+<rect x="510" y="1132" width="490" height="280" rx="12" fill="#1d1d1d" stroke="#666" stroke-width="2"/>
+<text x="526" y="1158" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Apps ▾</text>
+<text x="526" y="1186" font-size="11" fill="#22D3EE" font-weight="600" text-anchor="start">SPECIALIZED TOOLS</text>
+<rect x="526" y="1198" width="458" height="30" rx="8" fill="#2e2e2e" stroke="#555" stroke-width="1.5"/>
+<text x="540" y="1218" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Product Photography</text>
+<rect x="526" y="1236" width="458" height="30" rx="8" fill="#2e2e2e" stroke="#555" stroke-width="1.5"/>
+<text x="540" y="1256" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Image Relighting</text>
+<rect x="526" y="1274" width="458" height="30" rx="8" fill="#2e2e2e" stroke="#555" stroke-width="1.5"/>
+<text x="540" y="1294" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Ghost Mannequin</text>
+<rect x="526" y="1312" width="458" height="30" rx="8" fill="#2e2e2e" stroke="#555" stroke-width="1.5"/>
+<text x="540" y="1332" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Faithful Upscale</text>
+<text x="526" y="1372" font-size="11" fill="#999" font-weight="400" text-anchor="start">Same four tools as the page. Nothing is a duplicate catalog entry.</text>
+<circle cx="10" cy="1160" r="12" fill="#22D3EE"/>
+<text x="10" y="1165" font-size="13" fill="#000" font-weight="700" text-anchor="middle">6</text>
+<text x="1030" y="100" font-size="18" fill="#fff" font-weight="600" text-anchor="start">Notes</text>
+<circle cx="1042" cy="130" r="12" fill="#22D3EE"/>
+<text x="1042" y="135" font-size="13" fill="#000" font-weight="700" text-anchor="middle">1</text>
+<text x="1062" y="135" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Top bar, not a sidebar. Explore</text>
+<text x="1062" y="152" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">and Library are fixed and equal.</text>
+<text x="1062" y="169" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Image and Apps open flyouts.</text>
+<text x="1062" y="186" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Activity and Account are always</text>
+<text x="1062" y="203" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">there.</text>
+<circle cx="1042" cy="241" r="12" fill="#22D3EE"/>
+<text x="1042" y="246" font-size="13" fill="#000" font-weight="700" text-anchor="middle">2</text>
+<text x="1062" y="246" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Intent first: Create, Edit,</text>
+<text x="1062" y="263" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Enhance. Tile sizes follow</text>
+<text x="1062" y="280" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">importance, not a uniform card</text>
+<text x="1062" y="297" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">grid.</text>
+<circle cx="1042" cy="335" r="12" fill="#22D3EE"/>
+<text x="1042" y="340" font-size="13" fill="#000" font-weight="700" text-anchor="middle">3</text>
+<text x="1062" y="340" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Enhance gets a wide band:</text>
+<text x="1062" y="357" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">before/after suits it.</text>
+<circle cx="1042" cy="395" r="12" fill="#22D3EE"/>
+<text x="1042" y="400" font-size="13" fill="#000" font-weight="700" text-anchor="middle">4</text>
+<text x="1062" y="400" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Specialized tools stay a separate</text>
+<text x="1062" y="417" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">row. Each tile shows its true</text>
+<text x="1062" y="434" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">release state. Withheld tool = no</text>
+<text x="1062" y="451" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">active action.</text>
+<circle cx="1042" cy="489" r="12" fill="#22D3EE"/>
+<text x="1042" y="494" font-size="13" fill="#000" font-weight="700" text-anchor="middle">5</text>
+<text x="1062" y="494" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Recent work is optional. Verified</text>
+<text x="1062" y="511" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">results only, no duplicate</text>
+<text x="1062" y="528" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">library.</text>
+<circle cx="1042" cy="566" r="12" fill="#22D3EE"/>
+<text x="1042" y="571" font-size="13" fill="#000" font-weight="700" text-anchor="middle">6</text>
+<text x="1062" y="571" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">Flyouts mirror the page. Models</text>
+<text x="1062" y="588" font-size="13" fill="#ddd" font-weight="400" text-anchor="start">are shortcuts.</text>
+<line x1="1030" y1="620" x2="1280" y2="620" stroke="#444"/>
+<text x="1030" y="642" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Rules kept</text>
+<text x="1030" y="664" font-size="12" fill="#bbb" font-weight="400" text-anchor="start">• Opening a tile never starts a generation</text>
+<text x="1030" y="684" font-size="12" fill="#bbb" font-weight="400" text-anchor="start">• No video, audio, 3D or pricing tabs</text>
+<text x="1030" y="704" font-size="12" fill="#bbb" font-weight="400" text-anchor="start">• No fabricated outputs or timings</text>
+<text x="1030" y="724" font-size="12" fill="#bbb" font-weight="400" text-anchor="start">• Dark only, Interference brand later</text>
+<text x="1030" y="758" font-size="14" fill="#fff" font-weight="600" text-anchor="start">Questions for you</text>
+<text x="1030" y="782" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">Top bar with flyouts OK, or another</text>
+<text x="1030" y="801" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">pattern?</text>
+<text x="1030" y="820" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">Is the Enhance band right, or a tile?</text>
+<text x="1030" y="839" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">Keep Recent work on Explore?</text>
+<text x="1030" y="858" font-size="12" fill="#9cc7e4" font-weight="400" text-anchor="start">Anything missing or in the wrong place?</text>
+<text x="1030" y="891" font-size="12" fill="#999" font-weight="400" text-anchor="start">Not drawn yet: loading, empty,</text>
+<text x="1030" y="908" font-size="12" fill="#999" font-weight="400" text-anchor="start">catalog error, small viewport.</text>
+</g></svg>

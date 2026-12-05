@@ -5,3 +5,10 @@
 2026-12-05: owner withdrew previous dashboard-like compositions and required individual wireframe review. Old D4 boards, rejected design-system boards and all Stitch screen exports removed from active branch. Previous approvals and artifact records are superseded for page layout; earlier commits remain historical only. Original Interference assets, tokens, component foundations and motion demonstration retained at [brand foundations](../visuals/studio-interference/README.md). D1–D3 requirements and conceptual flow diagrams retained. No new wireframes or approved screens.
 
 For each future screen, record the exact editable wireframe, preview, purpose, owner feedback and approval. Only approved new wireframes can become Stitch design inputs. Save all new design outputs and record limitations; do not restore discarded designs.
+
+
+## D4 screen register
+
+| Screen | Editable source | Status | Owner feedback |
+|---|---|---|---|
+| Explore | [explore-draft-1.svg](wireframes/explore-draft-1.svg) | 🔵 Draft 1 for review, 2026-12-05; not approved | Pending |

@@ -24,6 +24,6 @@
 
 ## Next
 
-Start one new Explore wireframe for owner review. Proposed sequence: Explore and shared navigation, Create Image, Edit Image, remaining core and specialized tools, Library and result details, supporting surfaces and responsive/state variants. Review each individually; record exact approved source. No Stitch generation before wireframe approval; no frontend implementation before D6/D7 approval. No new wireframe created during cleanup.
+Explore wireframe [draft 1](wireframes/explore-draft-1.svg) is ready for owner review (not approved). Proposed sequence: Explore and shared navigation, Create Image, Edit Image, remaining core and specialized tools, Library and result details, supporting surfaces and responsive/state variants. Review each individually; record exact approved source. No Stitch generation before wireframe approval; no frontend implementation before D6/D7 approval. Draft 1 was created after cleanup, 2026-12-05.
 
 All old dashboard-like screen designs and wireframe exports removed from the active branch. Prior Git commits remain historical, not a design source. Existing backend and playground unchanged.
