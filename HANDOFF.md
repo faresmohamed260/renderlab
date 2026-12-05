@@ -3,6 +3,8 @@
 
 ## Resume here — latest checkpoint
 
+**Checkpoint (2026-12-05, Stitch desktop proportions audit; no design or runtime change):** Owner reported the migrated Stitch preview remained visually narrow and directed API-only access through WANDA. Authenticated `list_screens` for project `11783223975389654191` returned Home `2493 × 1315`, Create Image `1280 × 1108`, Edit Image `1280 × 1045`, Library `1280 × 1188`; none is the claimed `1920 × 1080` baseline. A fixed 1440px cap is only 57.8% of the Home canvas. Earlier repository Home HTML uses `max-w-7xl` (1280px), which is historical evidence rather than a readback of the migrated screen. Current `get_screen` provided the HTML resource name; `download_file` timed out then returned service unavailable. Exact current CSS remains unverified. Next action: obtain current HTML with the WANDA Stitch bridge and inspect actual ancestor widths; adopt a responsive desktop layout measured against the real viewport instead of relying on a fixed 1920px reference. Do not change any screen until diagnosis is reviewed; no production implementation.
+
 | Area | Status |
 |---|---|
 | Studio design | D4 restarted; 1 approved wireframe (Explore). D1–D3 requirements and D5 brand retained; D6 per screen, Home (formerly Explore) approved 2026-12-05; D7 pending |
