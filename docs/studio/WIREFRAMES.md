@@ -12,11 +12,13 @@
 4. Move to the next screen only after approval. Establish shared navigation while reviewing Explore, not by assuming the discarded sidebar.
 5. Owner decision 2026-12-05: right after each wireframe is approved, use Stitch to produce high-fidelity designs from approved wireframes and Interference D5. Do not reuse deleted designs.
 
-## In review: Library, draft 1
+## In review: Library, draft 2
 
-[![Library wireframe draft 1](wireframes/library-draft-1.svg)](wireframes/library-draft-1.svg)
+[![Library wireframe draft 2](wireframes/library-draft-2.svg)](wireframes/library-draft-2.svg)
 
-Editable source: [library-draft-1.svg](wireframes/library-draft-1.svg). Status: **🔵 awaiting owner review.** Owner decision 2026-12-05: "library first", ahead of Create Image. Draws the gallery (N6): shared top bar with Library active; type chips (All, Single images, Batches) with Search, App and Date filters marked P1; newest first, grouped by day on server time; batches as one stacked tile with a count, partial batches showing how many are verified; legacy records labeled honestly; an unverified item has no preview and links to Activity; hover shows Open and Download (verified only), Delete stays in the detail page; Load more at the end. Open questions: list view, day grouping, uniform tiles versus masonry. Not drawn: empty, loading, error, small viewport, run/batch detail (N7/N8).
+Editable source: [library-draft-2.svg](wireframes/library-draft-2.svg). Status: **🔵 awaiting owner review.** Owner direction 2026-12-05: drop the card design of draft 1, make it "feel more natural like Pinterest", with grid options. Draws one flowing image wall (newest first) with no card boxes; name, time, status and Download appear on hover or focus. Grid options: Masonry or even Grid, and S / M / L size, remembered per device. Problems stay visible without hover: partial batches show a count, unverified items are a dashed placeholder with no preview, old records carry a Legacy label. Batches are one stacked image with a count. Type chips (All, Single images, Batches); Search is P1. Load more at the end. Open questions: default layout, and whether to keep small day labels in the flow. Not drawn: empty, loading, error, small viewport, run/batch detail (N7/N8).
+
+Superseded: [draft 1](wireframes/library-draft-1.svg) (boxed cards grouped by day; owner rejected the card design). Kept for history only.
 
 ## Approved: Explore, draft 2
 
@@ -31,7 +33,7 @@ Superseded: [draft 1](wireframes/explore-draft-1.svg) (flyouts drawn as static b
 | Screen or surface | Review |
 |---|---|
 | Explore / global navigation | 🟢 Approved 2026-12-05 (draft 2); state variants pending |
-| Library gallery | 🔵 Draft 1 in review (owner: library first) |
+| Library gallery | 🔵 Draft 2 in review (Pinterest-style, grid options; owner: library first) |
 | Create Image | Next after Library |
 | Edit Image and mask editor | Pending |
 | Remove Background | Pending |
