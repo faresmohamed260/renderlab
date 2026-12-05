@@ -14,6 +14,20 @@
 | Image menu open (hover) | [![Image menu](home-image-menu-preview.png)](home-image-menu.png) | [render](home-image-menu.png) · [HTML](home-image-menu.html) |
 | Apps menu open (hover) | [![Apps menu](home-apps-menu-preview.png)](home-apps-menu.png) | [render](home-apps-menu.png) · [HTML](home-apps-menu.html) |
 
+## Revision 2026-12-05 (owner: media tool cards; Stitch must keep the chosen background)
+
+| Change | Result |
+|---|---|
+| Tool cards | 🟢 Redesigned **by Stitch** (`edit_screens`): every card leads with landscape media (16:9 / 16:10, never square), glass overlays show what each tool does (prompt pill, edit pill, transparency split, before/after slider, x4 chip). Recent work uses 4:3 landscape tiles |
+| Media | 🟢 15 Stitch-generated photos saved in [media/](media/). Sneaker replaced with an unbranded mug because the first image showed a real trademark |
+| Background and logo kept by Stitch | 🟢 Solved: Stitch keeps brand images when the screen it edits already embeds them as data URIs. Both Stitch edits returned the repo background and mark byte-identical. [tools/stitch_localize.py](../../../../tools/stitch_localize.py) checks this on every export and saves Stitch media locally |
+| Menu screens | 🟢 Same cards copied into the two menu-open screens; menu tiles now show the matching photos (local edit, uploaded) |
+| Stitch canvas | 🟢 Design system + 3 Home screens only. All three screens embed every image (no expiring Stitch links) |
+
+**Disclosure:** the photos are illustrative design media made by Stitch, not RenderLab outputs. The approved D5 rule says "no fabricated output images"; the owner asked for media on 2026-12-05, so treat them as placeholders that must be replaced by real RenderLab examples before release.
+
+Default screen is now Stitch screen `296e70ae18d741399da5fd3ff43fa7c6` (replaces `146ee229…`). Raw Stitch export: [home.stitch-raw.html](home.stitch-raw.html) (brand data URIs shortened to asset paths; media still remote Stitch links).
+
 ## Revision 2026-12-05 (owner: upload brand assets, fix empty space, remove Explore)
 
 | Change | Result |
@@ -40,7 +54,7 @@ Owner confirmed 2026-12-05: the three Home screens are visible on the Stitch can
 
 | Screen | ID (project `11302625025765802401`) |
 |---|---|
-| Home | `146ee229318644a1bc01b96ed92893ed` |
+| Home | `296e70ae18d741399da5fd3ff43fa7c6` (earlier `146ee229318644a1bc01b96ed92893ed`, removed from canvas) |
 | Home, Image menu | `4ea10e1d5bb541d0bedcb8e248113433` |
 | Home, Apps menu | `4582892804374bc2bb83bec02095bdfd` |
 
