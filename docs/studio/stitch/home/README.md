@@ -14,7 +14,17 @@
 | Image menu open (hover) | [![Image menu](home-image-menu-preview.png)](home-image-menu.png) | [render](home-image-menu.png) · [HTML](home-image-menu.html) |
 | Apps menu open (hover) | [![Apps menu](home-apps-menu-preview.png)](home-apps-menu.png) | [render](home-apps-menu.png) · [HTML](home-apps-menu.html) |
 
-## How these files were made (disclosure)
+## Revision 2026-12-05 (owner: upload brand assets, fix empty space, remove Explore)
+
+| Change | Result |
+|---|---|
+| Brand assets in Stitch | 🟢 The three Stitch screens now carry the real background and mark, embedded in the screen HTML, with matching screenshots. Readback verified: 1 JPEG + 1 PNG embedded per screen, 0 Stitch substitute images |
+| Empty space | 🟢 Empty band above the cards cut from about 400 px to 180 px. The background now sits behind the page top and the beams meet at the first cards |
+| Old Explore designs | 🟢 All six Explore screens removed from the Stitch canvas; project renamed "RenderLab — Home (D6)". Repo copies kept as history in [explore/](../explore/README.md) |
+
+Renders are now 1280 px wide, matching the Stitch frame. The upload was made through `update_screen` (HTML + screenshot), not by Stitch generation.
+
+## How the first v3 files were made (disclosure)
 
 | Step | What |
 |---|---|
@@ -40,9 +50,10 @@ Owner confirmed 2026-12-05: the three Home screens are visible on the Stitch can
 |---|---|
 | Nav says Home, active underline | 🟢 |
 | Header transparent over the hero | 🟢 Default state. With a menu open, the header keeps a dark band behind it |
+| No large empty area | 🟢 180 px of background before the first cards |
 | No headline | 🟢 |
 | Original background visible | 🟢 Crossing beams fill the hero, fade to black |
 | Mark + typographic wordmark | 🟢 Mark image + "RenderLab" in Inter 600 |
 | Status colors, no fake badges or promos | 🟢 Ready green, Experimental lavender |
 
-**Open:** the hero is decorative only (no headline, no call to action) — say if you want something on it. Motion, glass blur, accessibility and smaller screens are not checked.
+**Open:** Motion, glass blur, accessibility and smaller screens are not checked.
