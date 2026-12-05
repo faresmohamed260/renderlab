@@ -32,6 +32,8 @@
 
 **Latest turn (2026-12-05):** Owner rejected dashboard-like layouts and ordered scrapping current designs from repository and Stitch. Deleted verified private RenderLab project 12211594650434054590; absent from owned project list. Removed old layout artifacts; preserve original Interference brand, tokens, requirements and backend. [Current status](docs/studio/CURRENT-STATUS.md).
 
+**Checkpoint (2026-12-05, readiness question, no changes):** no blockers for the Explore wireframe. Open, non-blocking: owner has not approved the proposed screen order or the navigation pattern; DESIGN-SYSTEM still cites retired W-numbers; HANDOFF.md body not fully re-read in the audit; no approved app thumbnails (placeholders). Next action unchanged.
+
 **Checkpoint (2026-12-05, documentation audit, docs only, no code or runtime changes):** reviewed all 44 pages and 40 SVGs against the repo. Fixed 6 contradictions/gaps (stale A1–A6/A5 statuses in docs/README, test-count record, visual index, missing current studio visual). Evidence and remaining gaps: [audit](docs/DOCS-AUDIT-2026-12-05.md). Follow-up: the 187-vs-185 test gap is explained from the CI log and all 42 SVGs passed a rendered text-overflow check. Next action unchanged: Explore wireframe.
 
 **Checkpoint (2026-12-05, read-only repo review, no design or code changes):** local main equals origin/main at fd8eb5f, clean. Live Stitch check: `list_projects` returns none and `get_project` on `projects/14776950261586675775` returns not-found, so the 2026-12-04 concept project below no longer exists; its IDs are historical and not a design source. Awaiting owner instruction; next action unchanged: Explore wireframe.
