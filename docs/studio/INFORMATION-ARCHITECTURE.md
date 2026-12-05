@@ -6,7 +6,7 @@
 
 **Owner decision 2026-12-05:** the Explore destination is now named **Home** (nav label and page); route naming is left for D7. Older text below says Explore.
 
-**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 per screen after wireframe approval (Home, formerly Explore, in Stitch review). All earlier layout approvals and placement diagrams superseded.
+**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 per screen after wireframe approval (Home, formerly Explore, approved). All earlier layout approvals and placement diagrams superseded.
 
 ![Historical D2 information architecture (historical navigation)](../visuals/studio-information-architecture.svg)
 

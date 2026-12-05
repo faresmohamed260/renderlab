@@ -16,6 +16,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Creative app abstraction | 🟢 A1–A6 implemented; template execution qualified | [Architecture](docs/architecture/APP-ABSTRACTION.md) |
 | Video and audio | 🔵 Later | [Roadmap](docs/README.md#roadmap) |
 
-**Studio:** [D4 wireframe restart](docs/studio/CURRENT-STATUS.md). One screen at a time; approved Interference brand retained. Each screen goes to Stitch after its wireframe is approved; Home (formerly Explore) is in Stitch review.
+**Studio:** [D4 wireframe restart](docs/studio/CURRENT-STATUS.md). One screen at a time; approved Interference brand retained. Each screen goes to Stitch after its wireframe is approved; Home (formerly Explore) is approved in Stitch; Create Image wireframe is next.
 
 Read [HANDOFF.md](HANDOFF.md) for authoritative state, constraints and the exact next action. Statuses are documented checkpoints, not live service monitors.

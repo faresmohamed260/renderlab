@@ -143,7 +143,7 @@ The three roadmap cards below are dated historical snapshots, not current status
 
 [![Documentation audit](docs-audit-2026-12-05.svg)](../DOCS-AUDIT-2026-12-05.md)
 
-## Home — Stitch design (awaiting review)
+## Home — Stitch design (approved 2026-12-05)
 
 [![Home in Stitch](../studio/stitch/home/home-preview.png)](../studio/stitch/home/README.md)
 

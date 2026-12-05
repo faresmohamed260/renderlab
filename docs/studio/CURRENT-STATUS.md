@@ -13,7 +13,7 @@
 | D3 user flows | Requirements retained |
 | D4 wireframes | Restarted; 1 approved (Explore) |
 | D5 design system | Approved Interference brand/tokens retained; page composition not approved |
-| D6 high fidelity | Per screen after wireframe approval; Home (formerly Explore) in Stitch, awaiting review |
+| D6 high fidelity | Per screen after wireframe approval; 🟢 Home (formerly Explore) approved 2026-12-05 ([record](stitch/home/README.md)); next: Create Image wireframe |
 | D7 implementation plan | Pending |
 
 ## Keep

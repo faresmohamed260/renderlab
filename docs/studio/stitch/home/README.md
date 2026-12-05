@@ -4,7 +4,7 @@
 
 [![Home](home-preview.png)](home.png)
 
-**Status: 🔵 awaiting owner review, not approved.** Revision of the Explore design per owner direction (2026-12-05): rename **Explore → Home**, **transparent header**, **no headline**, use the **original background asset**, **RenderLab mark + typographic wordmark**.
+**Status: 🟢 approved by owner, 2026-12-05** (final: Stitch screens `296e70ae…`, `4ea10e1d…`, `45828928…`; repo commit `b597165`). Media are placeholders to replace with real RenderLab examples before release. Revision of the Explore design per owner direction (2026-12-05): rename **Explore → Home**, **transparent header**, **no headline**, use the **original background asset**, **RenderLab mark + typographic wordmark**.
 
 ## Screens
 

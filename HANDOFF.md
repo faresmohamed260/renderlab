@@ -5,7 +5,7 @@
 
 | Area | Status |
 |---|---|
-| Studio design | D4 restarted; 1 approved wireframe (Explore). D1–D3 requirements and D5 brand retained; D6 per screen, Home (formerly Explore) in Stitch review; D7 pending |
+| Studio design | D4 restarted; 1 approved wireframe (Explore). D1–D3 requirements and D5 brand retained; D6 per screen, Home (formerly Explore) approved 2026-12-05; D7 pending |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
 | Automated CI | 🟢 A6 187/187 recorded (GitHub run 47277177348); = 185 offline job (163 Python + 22 Node, reproduced locally) + 2 playground build-job tests |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
@@ -17,7 +17,7 @@
 | Actual host/provider outage and production worker relocation | 🟠 Unverified; isolated Volume relocation qualified |
 | Auto-start, alternate hosting, local GPU, quantization, billing | ⚪ Excluded |
 
-**Exact next action:** owner reviews the [Home Stitch design](docs/studio/stitch/home/README.md) (formerly Explore; 3 states). After approval: Create Image wireframe, then its Stitch design. No production implementation.
+**Exact next action:** draw the Create Image wireframe (D4, one screen) for owner review. After its approval, take it to Stitch using the brand-asset workflow in [STITCH-WORKFLOW](docs/studio/STITCH-WORKFLOW.md). No production implementation.
 
 [![Studio information architecture](docs/visuals/studio-information-architecture.svg)](docs/studio/INFORMATION-ARCHITECTURE.md)
 
@@ -31,6 +31,8 @@
 [Managed batch architecture](docs/architecture/BATCH-IMPLEMENTATION.md)
 
 **Latest turn (2026-12-05):** Owner rejected dashboard-like layouts and ordered scrapping current designs from repository and Stitch. Deleted verified private RenderLab project 12211594650434054590; absent from owned project list. Removed old layout artifacts; preserve original Interference brand, tokens, requirements and backend. [Current status](docs/studio/CURRENT-STATUS.md).
+
+**Checkpoint (2026-12-05, Home approved):** owner approved the Home Stitch design (3 states, commit b597165). Card media remain illustrative placeholders. Next: Create Image wireframe.
 
 **Checkpoint (2026-12-05, Home media cards, design only):** owner asked for richer tool cards with media (keep landscape) and for Stitch itself to draw with the chosen background. Stitch `edit_screens` redesigned the cards (new default screen 296e70ae) and kept the embedded background/mark byte-identical in both edits; trademark sneaker replaced. Added tools/stitch_localize.py (brand-asset check + local media). Menu screens updated locally to match, all three uploaded self-contained; canvas = design system + 3 Home screens. Media are illustrative Stitch images, not RenderLab outputs (D5 conflict recorded). Not approved. [Record](docs/studio/stitch/home/README.md).
 
