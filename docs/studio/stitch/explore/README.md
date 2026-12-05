@@ -4,7 +4,7 @@
 
 [![Explore in Stitch](explore-preview.png)](explore.png)
 
-**Status: 🔵 awaiting owner review, not approved.** Generated 2026-12-05 from the approved [Explore wireframe draft 2](../../wireframes/explore-draft-2.svg) and Interference v0.3 tokens. Owner decision (2026-12-05): finish each screen in Stitch right after its wireframe is approved, instead of waiting for the whole wireframe set.
+**Status: ⚪ superseded by [Home](../home/README.md) (owner revision 2026-12-05).** Kept for history. Generated 2026-12-05 from the approved [Explore wireframe draft 2](../../wireframes/explore-draft-2.svg) and Interference v0.3 tokens. Owner decision (2026-12-05): finish each screen in Stitch right after its wireframe is approved, instead of waiting for the whole wireframe set.
 
 ## Screens
 

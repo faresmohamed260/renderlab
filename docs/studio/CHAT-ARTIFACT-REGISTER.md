@@ -11,5 +11,6 @@ For each future screen, record the exact editable wireframe, preview, purpose, o
 
 | Screen | Editable source | Status | Owner feedback |
 |---|---|---|---|
-| Explore (Stitch D6) | [README](stitch/explore/README.md), PNG + HTML exports | 🔵 Awaiting review, 2026-12-05 | Owner: "we finish explore in stitch first" |
+| Home (Stitch D6, v3) | [README](stitch/home/README.md), renders + HTML, raw Stitch exports | 🔵 Awaiting review, 2026-12-05 | Owner: rename Explore to Home, transparent header, no headline, use supplied background, logo and wordmark (assets matched repo originals) |
+| Explore (Stitch D6, v2) | [README](stitch/explore/README.md) | ⚪ Superseded by Home | Owner: "we finish explore in stitch first" |
 | Explore | [explore-draft-2.svg](wireframes/explore-draft-2.svg) | 🟢 Draft 2 approved 2026-12-05 | Draft 1 rejected as too static: owner supplied a Higgsfield navigation screenshot (hover-expanding panel with visual cards, Features and Models lists). Draft 1 retained as [superseded source](wireframes/explore-draft-1.svg). Screenshot is third-party reference, not saved in repo. Owner reply "Approve Explore" approves it as drawn; click/touch behavior and state variants remain open |

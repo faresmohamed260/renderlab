@@ -4,7 +4,7 @@
 
 **Status:** Product definition complete as a proposed planning baseline, 2026-12-04. Owner authorized planning/design of the image MVP before further feature or model expansion. Detailed product choices are proposed, not approved visual designs or implementation instructions. No code, prototypes, deployments or inference changes in D1.
 
-**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 per screen after wireframe approval (Explore in Stitch review). All earlier layout approvals and placement diagrams superseded.
+**Current:** [Design reset status](CURRENT-STATUS.md) — requirements retained; D4 restarted, D5 brand/tokens approved, D6 per screen after wireframe approval (Home, formerly Explore, in Stitch review). All earlier layout approvals and placement diagrams superseded.
 
 ## 1. Product vision — purpose and audience
 

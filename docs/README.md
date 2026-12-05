@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Handoff](../HANDOFF.md) · [Visual library](visuals/README.md) · [Documentation rules](DOCUMENTATION.md)
 
-> **Current:** [Design reset](studio/CURRENT-STATUS.md) — D4 restarted, one approved wireframe (Explore). D5 brand retained, D6 Explore in Stitch review.
+> **Current:** [Design reset](studio/CURRENT-STATUS.md) — D4 restarted, one approved wireframe (Explore). D5 brand retained, D6 Home (formerly Explore) in Stitch review.
 
 [![Studio design status](visuals/studio-current-status.svg)](studio/CURRENT-STATUS.md)
 
@@ -47,7 +47,7 @@ Historical checkpoint at [420e5ea](https://github.com/faresmohamed260/renderlab/
 | Internal playground P1–P6 and cleanup | 🟢 Complete within image scope | [Playground index](playground/README.md) |
 | Generic batch execution | 🟢 Representative Full/Lite renders and hardening verified | [Implementation](architecture/BATCH-IMPLEMENTATION.md) |
 | Video/audio integration and agreed model expansion | 🔵 Later | [Owner roadmap](../HANDOFF.md#owner-decisions-and-roadmap) |
-| Permanent studio MVP planning/design | D4 restarted, Explore approved; D5 brand approved; D6 Explore in Stitch review | [Current status](studio/CURRENT-STATUS.md) |
+| Permanent studio MVP planning/design | D4 restarted, Explore approved; D5 brand approved; D6 Home (formerly Explore) in Stitch review | [Current status](studio/CURRENT-STATUS.md) |
 | Studio implementation and product authentication | 🔵 Later, after design approval | [Product definition](studio/MVP-PRODUCT-DEFINITION.md) |
 
 ## Find anything
