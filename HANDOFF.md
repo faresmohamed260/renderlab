@@ -7,7 +7,7 @@
 |---|---|
 | Studio design | D4 restarted; zero approved wireframes. D1–D3 requirements and D5 brand retained; D6 blocked; D7 pending |
 | Creative app abstraction A1–A6 | 🟢 Eight apps; template execution qualified; migration complete |
-| Automated CI | 🟢 A6 187/187 recorded (GitHub run 47277177348); local rerun 2026-12-05: 185 pass (163 Python + 22 Node), 2-test gap unexplained |
+| Automated CI | 🟢 A6 187/187 recorded (GitHub run 47277177348); = 185 offline job (163 Python + 22 Node, reproduced locally) + 2 playground build-job tests |
 | Security alerts | 🟢 74 to 0 open; deployed versions verified |
 | Image infrastructure and playground | 🟢 Implemented / qualified within representative scope |
 | FIBO Full + Lite | 🟢 5/5 each; prior 98/98 regression-test checkpoint |
@@ -32,7 +32,7 @@
 
 **Latest turn (2026-12-05):** Owner rejected dashboard-like layouts and ordered scrapping current designs from repository and Stitch. Deleted verified private RenderLab project 12211594650434054590; absent from owned project list. Removed old layout artifacts; preserve original Interference brand, tokens, requirements and backend. [Current status](docs/studio/CURRENT-STATUS.md).
 
-**Checkpoint (2026-12-05, documentation audit, docs only, no code or runtime changes):** reviewed all 44 pages and 40 SVGs against the repo. Fixed 6 contradictions/gaps (stale A1–A6/A5 statuses in docs/README, test-count record, visual index, missing current studio visual). Evidence and remaining gaps: [audit](docs/DOCS-AUDIT-2026-12-05.md). Next action unchanged: Explore wireframe.
+**Checkpoint (2026-12-05, documentation audit, docs only, no code or runtime changes):** reviewed all 44 pages and 40 SVGs against the repo. Fixed 6 contradictions/gaps (stale A1–A6/A5 statuses in docs/README, test-count record, visual index, missing current studio visual). Evidence and remaining gaps: [audit](docs/DOCS-AUDIT-2026-12-05.md). Follow-up: the 187-vs-185 test gap is explained from the CI log and all 42 SVGs passed a rendered text-overflow check. Next action unchanged: Explore wireframe.
 
 **Checkpoint (2026-12-05, read-only repo review, no design or code changes):** local main equals origin/main at fd8eb5f, clean. Live Stitch check: `list_projects` returns none and `get_project` on `projects/14776950261586675775` returns not-found, so the 2026-12-04 concept project below no longer exists; its IDs are historical and not a design source. Awaiting owner instruction; next action unchanged: Explore wireframe.
 

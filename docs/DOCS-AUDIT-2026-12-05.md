@@ -25,7 +25,7 @@ Scope: all 44 Markdown pages, 40 existing SVGs (plus 2 added now), tables and li
 | 1 | docs/README, abstraction section | Said "no new app contract or runtime code implemented yet" | A1–A6 implemented; 4 base apps with `app.json`, 4 derived with `template.json`, 8 valid | Relabeled historical, pointed to A6 |
 | 2 | docs/README, A4 section | "A5 live qualification pending" | A5 completed ([evidence](architecture/A5-QUALIFICATION.md)) | Marked historical checkpoint |
 | 3 | docs/README, security section | "A5 remains pending" | Same | Marked historical checkpoint |
-| 4 | HANDOFF, MVP definition | "187/187" as current CI | Reproduced 163 Python + 22 Node = 185 | Recorded as last GitHub CI record; 185 is the verified local count. Cause of the 2-test gap is not established |
+| 4 | HANDOFF, MVP definition | "187/187" read as one suite count | CI run 47277177348 (commit 0f449c1) logs: offline job 22 Node + 83 + 33 + 34 + 5 + 8 = 185, plus 2 Node tests in the separate playground build job = 187 | Docs now state the split; local rerun of the offline gate reproduces 185. No discrepancy remains |
 | 5 | Visual library | `studio-interference/chat-palette.svg` not in the index; roadmap SVGs look current | Roadmap cards D1/D2/D3 are historical snapshots | Indexed palette, labeled the roadmaps historical |
 | 6 | Studio docs | No single current-state visual; only historical roadmap cards saying "D4 next" | D4 restarted, 0 approved, D5 approved, D6 blocked | Added [studio-current-status.svg](visuals/studio-current-status.svg) |
 
@@ -35,11 +35,16 @@ Scope: all 44 Markdown pages, 40 existing SVGs (plus 2 added now), tables and li
 - Stitch: no active project. The 2026-12-04 concept project and the GPT-created project are both deleted; their IDs are historical.
 - The three older roadmap SVGs and D2/D3 diagrams are correctly worded as dated checkpoints.
 
-## Gaps remaining (not fixed, need owner or live access)
+## Follow-up closed the same day
+
+| Item | Result |
+|---|---|
+| 187 vs 185 tests | 🟢 Explained from the CI log: 185 offline job + 2 playground build job |
+| SVG rendering | 🟢 All 42 SVGs inlined in Edge-class Chromium; 707 text labels measured, 0 outside the canvas, 0 overflowing their containing box. Wide diagrams also viewed in the browser pane |
+
+## Gaps remaining
 
 | Gap | Why open |
 |---|---|
-| Cause of 185 vs 187 test count | Needs the GitHub run 47277177348 log or the A6 commit's suite listing |
 | No approved wireframes | Owner-gated by the design reset |
-| Chat-drawn SVGs are reconstructions | Original renderer source unavailable; disclosed in the register |
-| Rendered appearance of SVGs not eyeballed in every viewer | XML and structure validated only |
+| Chat-drawn SVGs are reconstructions | Original renderer source unavailable; disclosed in the register. Fidelity to the original chat renders cannot be verified without those originals |

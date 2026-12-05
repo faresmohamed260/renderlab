@@ -13,7 +13,7 @@
 <text x="24" y="166" font-size="13" fill="#f0c060" font-weight="600">FIXED  content</text>
 <g font-size="13">
 <rect x="24" y="176" width="688" height="26" rx="6" fill="#4a3516" stroke="#e0a030"/><text x="38" y="194">Dashboard called A1–A6 "proposed" and A5 "pending" although all are done</text>
-<rect x="24" y="208" width="688" height="26" rx="6" fill="#4a3516" stroke="#e0a030"/><text x="38" y="226">Test count: 187 recorded, 185 reproduced (163 Python + 22 Node)</text>
+<rect x="24" y="208" width="688" height="26" rx="6" fill="#4a3516" stroke="#e0a030"/><text x="38" y="226">Test count 187 = 185 offline job + 2 playground build job (explained from CI log)</text>
 <rect x="24" y="240" width="688" height="26" rx="6" fill="#4a3516" stroke="#e0a030"/><text x="38" y="258">No current studio status visual; visual index missed one SVG and lacked history labels</text>
 </g>
 <text x="24" y="288" font-size="11" fill="#aaa">Details and evidence: docs/DOCS-AUDIT-2026-12-05.md</text>
