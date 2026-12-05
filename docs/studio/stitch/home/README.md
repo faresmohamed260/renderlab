@@ -26,6 +26,8 @@
 
 ## Stitch identity
 
+Owner confirmed 2026-12-05: the three Home screens are visible on the Stitch canvas (right of the Explore screens), showing Stitch's substitute sky image, not the brand background.
+
 | Screen | ID (project `11302625025765802401`) |
 |---|---|
 | Home | `146ee229318644a1bc01b96ed92893ed` |

@@ -32,6 +32,8 @@
 
 **Latest turn (2026-12-05):** Owner rejected dashboard-like layouts and ordered scrapping current designs from repository and Stitch. Deleted verified private RenderLab project 12211594650434054590; absent from owned project list. Removed old layout artifacts; preserve original Interference brand, tokens, requirements and backend. [Current status](docs/studio/CURRENT-STATUS.md).
 
+**Checkpoint (2026-12-05, no change):** owner located the Home screens on the Stitch canvas; explained that Stitch shows its substitute image and the repo renders show the real brand assets. Home still awaiting approval.
+
 **Checkpoint (2026-12-05, Home revision, design only):** owner renamed Explore to Home, asked for a transparent header, no headline, the supplied background and logo with a typographic wordmark. Stitch v3 screens 146ee229/4ea10e1d/45828928; Stitch substituted generated images, so the two image sources were pointed locally at web copies of the repo originals (disclosed, raw exports kept). Rendered in headless Chrome; fixed UTF-8 mojibake in all bridge downloads (Explore v2 HTML re-saved). Not approved. [Record](docs/studio/stitch/home/README.md).
 
 **Checkpoint (2026-12-05, Explore in Stitch, design only):** owner directed finishing Explore in Stitch before the next wireframe (supersedes "no Stitch until the wireframe set is approved"). Private project 11302625025765802401, design system Interference v0.3; default, Image-menu and Apps-menu screens v2 exported (PNG + HTML) to [docs/studio/stitch/explore](docs/studio/stitch/explore/README.md). Gaps: brand mark/background are placeholders, list_screens shows only v1, no motion/a11y check. Not approved.
