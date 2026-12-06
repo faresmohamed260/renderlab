@@ -11,6 +11,7 @@ For each future screen, record the exact editable wireframe, preview, purpose, o
 
 | Screen | Editable source | Status | Owner feedback |
 |---|---|---|---|
+| Home fullness analysis vs Higgsfield | [Analysis](HOME-FULLNESS-ANALYSIS.md) | 🔵 Proposal, 2026-12-06 | Owner: width fix "worked"; "renderlab's home screen is empty" — analyse Higgsfield home |
 | Library requirements checklist (D4) | [WIREFRAMES](WIREFRAMES.md#library--requirements-checklist-for-stitch) | 🔵 Ready for Stitch, 2026-12-05 | Owner: wireframes must not dictate the look; Stitch has creative freedom |
 | Library wireframe draft 4 (D4) | [SVG](wireframes/library-draft-4.svg) | ⚪ Withdrawn (owner: ugly; process changed) | Owner: inputs/outputs, folders with move/rename/delete, no colored tags, search and filters, load on scroll, Pinterest-style viewer |
 | Library wireframe draft 3 (D4) | [SVG](wireframes/library-draft-3.svg) | ⚪ Superseded | Owner chose masonry gallery with Pinterest-style hover details after a layout options discussion |
