@@ -58,7 +58,24 @@ Sections that would fill Home without social, sales or ranking features. Existin
 
 Never: votes, leaderboards, likes or view counts, prices, credits, countdowns, community feeds, "New" badges, colored tags.
 
-## 5. Constraints
+## 5. Owner choice and Stitch prompt (2026-12-06)
+
+Owner chose **P1 and P2**. The owner runs the following prompt in Stitch; Claude reviews the result only for consistency, missing sections and unchanged existing components.
+
+```
+Add sections to the RenderLab Home screen. Keep every existing section and component exactly as it is (same behavior, same overlays, same hover details); only add new sections and restore the three broken Recent work images (ceramic vase, navy jacket, sports car headlight). You have creative freedom for the new sections, consistent with the current style.
+
+Add:
+1. Featured apps (top, before Create): 3–4 wide media cards for RenderLab apps, no promotions.
+2. In progress (after Featured): running or saving jobs with app name, small preview or placeholder, neutral grey status with icon + text (Running, Saving), and an Open action.
+3. Continue with: the last 3–4 apps used, showing the last settings in short text, with a Continue action.
+4. Start from a template: template cards with example image, template name and app name (Product Photography, Image Relighting, Ghost Mannequin, Faithful Upscale).
+5. Template rows per app: e.g. "Product photography ideas" and "Relighting looks", each a horizontal row of template cards with See all.
+6. Recent work: make it larger, several rows in a masonry/grid that keeps loading on scroll (no Load more button), with Open Library.
+
+Rules: dark only, true black background, Inter, cyan #22D3EE only for primary actions, focus and selection. No colored tags or badges, no "New" badges, likes, view counts, votes, prices, credits, countdowns or community content.
+```
+
 
 - Example media must be clearly illustrative until real RenderLab outputs replace them (D5: no fabricated outputs presented as real).
 - Template rows need a catalog read path in the future studio; no production work is authorised now.
