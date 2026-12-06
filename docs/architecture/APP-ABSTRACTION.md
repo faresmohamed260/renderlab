@@ -51,7 +51,7 @@ No new runtime/deployment/database, no product UI redesign, no paid GPU tests or
 | Documentation validation | Zero errors |
 | Live Modal state | Two production deployments, zero tasks and zero containers; no live ephemeral apps |
 
-**Ready for A1.** No blocking leftover found. Comprehensive CI remains a recommended companion to A1: extend the automated gate to cover the new app contract, existing infrastructure and playground tests, and appropriate offline build/schema checks. Do not require paid GPU jobs in routine CI. Physical host/provider outage, live production scratch relocation, exhaustive device/parameter qualification and separate browser cancellation-click qualification remain known nonblocking boundaries. Video/audio, templates and the permanent studio are later work. No inference, deployment or implementation changes during this check. Await owner instruction to begin A1; settle canonical app definitions, identity and ownership without duplicating model forms or renaming qualified execution IDs.
+**Historical pre-A1 checkpoint (superseded).** No blocking leftover found. Comprehensive CI remains a recommended companion to A1: extend the automated gate to cover the new app contract, existing infrastructure and playground tests, and appropriate offline build/schema checks. Do not require paid GPU jobs in routine CI. Physical host/provider outage, live production scratch relocation, exhaustive device/parameter qualification and separate browser cancellation-click qualification remain known nonblocking boundaries. Video/audio, templates and the permanent studio are later work. No inference, deployment or implementation changes during this check. Await owner instruction to begin A1; settle canonical app definitions, identity and ownership without duplicating model forms or renaming qualified execution IDs.
 
 ## A1 implementation — 2026-12-04
 
@@ -81,7 +81,7 @@ Selected category is an output media kind; every implementation must support it.
 
 ### CI regression gate
 
-[Workflow](../../.github/workflows/registry.yml) · [Python runner](../../tools/check_regressions.py) · [Pinned test dependencies](../../tools/requirements-ci.txt). Push, pull request and manual execution; no path filters. Two independent Linux jobs: contract/regression validation and fresh playground npm install/build/typecheck. Python 3.12 and Node 22 in CI. Routine checks use mock/local tests and stored object_info, no secrets, paid GPU runs, live Modal calls or real cloud ComfyUI prompt validation.
+[Workflow](../../.github/workflows/registry.yml) · [Python runner](../../tools/check_regressions.py) · [Pinned test dependencies](../../tools/requirements-ci.txt). Push, pull request and manual execution; no path filters. At the A1 checkpoint, two independent Linux jobs ran: contract/regression validation and fresh playground npm install/build/typecheck. The latter is retired; the linked workflow is the current backend-only gate. Python 3.12 and Node 22 in CI. Routine checks use mock/local tests and stored object_info, no secrets, paid GPU runs, live Modal calls or real cloud ComfyUI prompt validation.
 
 | Local suite | Passed |
 |---|---:|

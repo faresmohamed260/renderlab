@@ -2,7 +2,7 @@
 
 [Handoff](../HANDOFF.md) | [Visual library](visuals/README.md) | [Documentation rules](DOCUMENTATION.md)
 
-**2026-12-06:** custom frontend and UI removed; owner selected Freefield's frontend for future integration. Cleanup only. Backend remains intact.
+**2026-12-06:** custom frontend and UI removed; owner selected Freefield's frontend for future integration. Final local and repository residual cleanup completed; backend remains intact. Recovery records and historical qualification evidence retained.
 
 ![Managed architecture](visuals/system-overview.svg)
 

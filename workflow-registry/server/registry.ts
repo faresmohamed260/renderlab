@@ -52,7 +52,7 @@ export type AppManifest = {
   section: "image" | "video" | "audio" | "utility";
   summary?: string;
   higgsfield_feature?: string;
-  /** sibling apps shown as a switch at the top of the form (Cinema Studio: image, video) */
+  /** sibling app identifiers representing related modes */
   modes?: string[];
   mode_label?: string;
   pack: string;

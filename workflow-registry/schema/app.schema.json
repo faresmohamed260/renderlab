@@ -43,7 +43,7 @@
     },
     "higgsfield_feature": {
       "type": "string",
-      "description": "The Higgsfield feature this app rebuilds, as named in their menu."
+      "description": "Optional upstream compatibility metadata identifying a reference feature."
     },
     "pack": {
       "type": "string",
@@ -94,12 +94,12 @@
         "type": "string",
         "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
       },
-      "description": "Sibling apps shown as a switch at the top of the form (Cinema Studio: image, video). Each app in the list includes itself and lists the same ids in the same order."
+      "description": "Sibling app identifiers representing related modes. Each app in the list includes itself and lists the same ids in the same order."
     },
     "mode_label": {
       "type": "string",
       "maxLength": 24,
-      "description": "This app's name in its modes switch. Default: its section (Image, Video)."
+      "description": "Display label for this app mode. Default: its section (Image, Video)."
     },
     "inputs": {
       "type": "array",

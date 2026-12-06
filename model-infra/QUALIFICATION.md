@@ -204,7 +204,7 @@ Owner provisioned renderlab-gemini in main; enabled by default on CPU preparatio
 
 ### Inventory startup regression hotfix (2026-12-03)
 
-Conditional HF secret binding caused Modal startup dependency mismatch (2 vs 3); removed deploy-only environment toggle and bound provisioned secret consistently to operator CPU functions. Inference redeployed; all 3 production pack inventory RPCs returned ready. 52 infrastructure tests passed. No checkpoint changes. See HANDOFF.md for playground incident and verified original user result.
+Conditional HF secret binding caused Modal startup dependency mismatch (2 vs 3); removed deploy-only environment toggle and bound provisioned secret consistently to operator CPU functions. Inference redeployed; all 3 production pack inventory RPCs returned ready. 52 infrastructure tests passed. No checkpoint changes. See the [historical handoff](https://github.com/faresmohamed260/renderlab/blob/df0069f2f71b06727148872e6f88ec5981f527f3/HANDOFF.md) for the retired client incident and verified original user result.
 
 ### Post-P6 archive integrity cleanup (2026-12-03)
 

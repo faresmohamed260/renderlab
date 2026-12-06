@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LOCAL_GB = 24.0          # the RTX 3090 Ti this project targets locally
 HEADROOM_GB = 4.0        # CUDA context + activations margin used for the "fits" call
 EXAMPLES = ROOT / "web" / "examples" / "index.json"
-TIERS = [8, 12, 16, 24, 32, 48, 80]   # card sizes the studio's GPU picker offers, in GB
+TIERS = [8, 12, 16, 24, 32, 48, 80]   # supported GPU memory tiers, in GB
 RAM_OS_GB = 8.0          # RAM left for the system when ComfyUI keeps offloaded weights in RAM
 RAM_OS_MEASURED_GB = 4.0  # on top of the RAM a lab run measured ComfyUI using (its own overhead is in the measure)
 MEASURED = ROOT / "docs" / "vram-measured.json"   # lab runs with ComfyUI capped to a card size (lab/review.py --tiers)
@@ -312,7 +312,7 @@ def write_readme_table(counts: list[dict], with_models: int) -> None:
         lines.append(f"| {c['tier']} GB | {c['full']} | {c['lite']} | {c['offload']} |" + (f" {c['no']} |" if failed else ""))
     lines += ["", f"Of the {with_models} apps that load models; estimates from the weight sizes until the lab measures them "
               f"([`docs/vram-map.md`](docs/vram-map.md)). Offloading needs about the app's weights plus {RAM_OS_GB:.0f} GB of RAM. "
-              "The studio's GPU picker says it app by app, for your card and your RAM.", README_END]
+              "The compatibility catalog reports requirements per app and GPU memory tier.", README_END]
     head, rest = text.split(README_START, 1)
     tail = rest.split(README_END, 1)[1]
     readme.write_text(head + "\n".join(lines) + tail, encoding="utf-8")

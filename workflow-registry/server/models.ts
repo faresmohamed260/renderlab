@@ -1,6 +1,6 @@
 // What a backend that downloads its own models (a pod on RunPod or Vast, your own GPU) still lacks for each app, and
-// why: the studio marks the app's card and form, and its Models panel offers the fix (accept a license and paste a
-// Hugging Face token, download a pack, try again). The gateway knows (infra/gateway.py, /freefield/downloads); Modal
+// why: clients and operator tools can inspect missing packs, license requirements and download failures.
+// The gateway knows (/freefield/downloads); Modal
 // is never asked, since it has every pack and asking would wake a GPU.
 import type { App, Model } from "./registry.ts";
 import { modelsFor, resolveVariant, type Variant } from "./variants.ts";
@@ -70,16 +70,16 @@ export function needOf(app: Pick<App, "models" | "pack" | "default_variant">, fi
   return { kind: "downloading", pack };
 }
 
-/** The answer to a run of an app that cannot run yet (the UI disables Generate first; this is for scripts). */
+/** The answer to a run of an app that cannot run yet (for callers and operator scripts). */
 export function refusal(id: string, need: Need): string {
   switch (need.kind) {
     case "downloading": return `${id}: its models are still downloading; it runs as soon as they are in`;
     case "token": return `${id} uses ${need.repos.join(", ")}, which asks you to accept its license on Hugging Face: `
-      + "accept it, then paste a read token in the studio's Models panel (or set HF_TOKEN)";
+      + "accept it, then configure a Hugging Face read token (HF_TOKEN)";
     case "license": return `${id} uses ${need.repos.join(", ")}: this Hugging Face account has not accepted the license yet `
-      + "(then Check again in the studio's Models panel)";
-    case "failed": return `${id}: a model file did not download (${need.error ?? "see the log"}); the studio's Models panel tries again`;
-    case "pack": return `${id} needs the ${need.pack} pack, which this backend has not downloaded: download it from the studio's `
+      + "(accept the license, then retry)";
+    case "failed": return `${id}: a model file did not download (${need.error ?? "see the log"}); retry using the operator tools`;
+    case "pack": return `${id} needs the ${need.pack} pack, which this backend has not downloaded: download the required `
       + "model pack using the RenderLab operator tools";
   }
 }

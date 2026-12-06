@@ -28,8 +28,8 @@ class ModelManager:
             return {"freed": freed, "previous": previous, "current": app}
 
 async def models(request: web.Request) -> web.Response:
-    """The model files ComfyUI can see, by folder ({"diffusion_models": ["a.safetensors", ...], ...}): the studio marks
-    the apps whose files are missing (a pod that downloaded only some packs). Read from ComfyUI's own /models lists."""
+    """The model files ComfyUI can see, by folder ({"diffusion_models": ["a.safetensors", ...], ...}): clients can determine
+    which apps have missing files (a backend that downloaded only some packs). Read from ComfyUI's own /models lists."""
     pantry: ModelManager = request.app["model_manager"]
     out: dict[str, list[str]] = {}
     try:

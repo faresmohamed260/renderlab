@@ -7,7 +7,7 @@ Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md 
 - Protect credentials, ownership, claims and verified R2 archives. Never automatically resubmit ambiguous jobs or bypass recovery/deletion safeguards.
 - Test changes and qualify cloud workloads within authorized scope. Do not claim untested coverage.
 - Before ending EVERY RenderLab project turn (including read-only audits, planning, decisions and progress checks), update HANDOFF.md with actual work or no-change checkpoint, evidence, blockers and exact next action. Update affected docs/dashboard; commit and push per existing authorized workflow. Record incomplete/dirty work honestly. Do not wait for the owner to ask.
-- Preserve every project illustration from chat, including architecture, comparisons, lifecycle, status cards, roadmap and UI wireframes as version-controlled editable assets under docs/visuals/; update the visual index and linked handoff whenever relevant diagrams are added or changed. Distinguish current implementation from proposals. Never save secrets or private media in diagrams.
+- Preserve every project illustration from chat, including architecture, comparisons, lifecycle, status cards, and roadmap as version-controlled editable assets under docs/visuals/; update the visual index and linked handoff whenever relevant diagrams are added or changed. Distinguish current implementation from proposals. Never save secrets or private media in diagrams.
 
 - Preserve the visual fidelity of chat diagrams: save the original editable source when available, otherwise faithfully recreate layout, typography, colors and connectors. Do not replace a requested illustration with a denser redesign. Disclose any updates or reconstruction.
 

@@ -8,7 +8,4 @@ __pycache__/
 node_modules/
 workflow-registry/lab/results/
 
-# Generated local build artifacts (retired frontend caches)
-.next/
 *.tsbuildinfo
-next-env.d.ts

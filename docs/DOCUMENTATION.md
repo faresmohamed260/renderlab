@@ -9,7 +9,7 @@ The owner prefers visual, scannable project communication: compact diagrams, mea
 1. Read AGENTS.md and HANDOFF.md; verify actual state as needed.
 2. Update the canonical handoff checkpoint **before ending every RenderLab project turn**, including read-only audits, decisions, planning and progress checks. Record outcome, evidence or explicitly not tested, blockers, and exact next action. If nothing changed, state that instead of inventing work.
 3. Update affected documentation and the dashboard when status, scope, architecture or next action changes. Link detail rather than duplicating logs.
-4. Save every new project illustration from chat (architecture, comparison, lifecycle, roadmap, qualification cards and wireframes) as original editable SVG/source when available. Otherwise faithfully reconstruct and disclose that fact. Screenshots are evidence, not substitutes for editable diagrams.
+4. Save every new project illustration from chat (architecture, comparison, lifecycle, roadmap and qualification cards) as original editable SVG/source when available. Otherwise faithfully reconstruct and disclose that fact. Screenshots are evidence, not substitutes for editable diagrams.
 5. Maintain the visual index, affected current diagrams, and handoff links. Date historical snapshots; update current diagrams as implementation changes. Preserve old evidence and Git history.
 6. Verify links, SVG XML and git diff. Commit/push using the approved workflow. If access or verification fails, disclose the limitation.
 
