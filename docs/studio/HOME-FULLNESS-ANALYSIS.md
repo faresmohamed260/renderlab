@@ -77,6 +77,8 @@ Rules: dark only, true black background, Inter, cyan #22D3EE only for primary ac
 ```
 
 
+## 6. Constraints
+
 - Example media must be clearly illustrative until real RenderLab outputs replace them (D5: no fabricated outputs presented as real).
 - Template rows need a catalog read path in the future studio; no production work is authorised now.
 - Changes go to Stitch as an owner-run prompt; Claude does not hand-edit Stitch HTML.
