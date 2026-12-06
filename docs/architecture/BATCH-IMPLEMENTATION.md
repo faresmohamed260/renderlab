@@ -30,10 +30,10 @@ One request contains shared originals and inputs. Modes explicitly opting into s
 | Non-success / uncertain | Stop further admissions; retain successful children; later children skipped |
 | Duplicate parent | Matching request fingerprint returns existing parent; changed payload rejected |
 | Interrupted parent | Explicit batch_recover only checks/recover existing children by original keys; no replay or automatic launch of untouched children |
-| Cancel | Commit an immutable owner-scoped stop marker via native batch_cancel; check before preparation and before each child admission. Playground also best-effort cancels the accepted GPU job. |
+| Cancel | Commit an immutable owner-scoped stop marker via native batch_cancel; check before preparation and before each child admission. The retired client historically attempted best-effort cancellation of the accepted GPU job. |
 | Delete | Preflight all children against ownership, claim, acknowledgment and manifest; delete exact child outputs then shared originals, commit progress and parent tombstone; interrupted removal retries exact identities. Direct shared-child deletion refused. |
 
-Cancellation is acknowledged only after the immutable marker is read back. The last marker check is the admission boundary: no additional child is admitted after the stop is observed; an already-admitted child may settle, and GPU interruption is best-effort. Stop markers live in the existing history Volume; the control-plane function never writes run or parent metadata. Recovery cannot regenerate a missing result. Batch deletion is logically grouped, not transactional across R2 objects; the parent retains progress for safe retry. History grouping in playground uses the local stable action correlation journal and committed child records, with a group link to its parent; each visible page can contain a subset of children. Native parent status is independent of the playground journal.
+Cancellation is acknowledged only after the immutable marker is read back. The last marker check is the admission boundary: no additional child is admitted after the stop is observed; an already-admitted child may settle, and GPU interruption is best-effort. Stop markers live in the existing history Volume; the control-plane function never writes run or parent metadata. Recovery cannot regenerate a missing result. Batch deletion is logically grouped, not transactional across R2 objects; the parent retains progress for safe retry. Historical grouping in the retired client used the local stable action correlation journal and committed child records, with a group link to its parent; each visible page can contain a subset of children. Native parent status is independent of the playground journal.
 
 ## Trusted native API
 
@@ -56,9 +56,9 @@ call = h.spawn({
 # When settled: call.get(), or h.remote({"action": "batch_get", "owner": ..., "key": key})
 ```
 
-For edit use the ordinary managed model inputs/originals/bindings envelope with mode_id edit. Native batch_get/batch_recover/batch_delete/batch_archive_inspect are serialized on the existing single writer; use committed Volume projections for active status (the playground already does). Keep trusted identity and credentials server-side. The independent authenticated Modal function batch_cancel(owner,key) writes only a stop marker and returns after readback; unlike the long history writer it is not blocked by an executing batch.
+For edit use the ordinary managed model inputs/originals/bindings envelope with mode_id edit. Native batch_get/batch_recover/batch_delete/batch_archive_inspect are serialized on the existing single writer; use committed Volume projections for active status (the retired client used this approach). Keep trusted identity and credentials server-side. The independent authenticated Modal function batch_cancel(owner,key) writes only a stop marker and returns after readback; unlike the long history writer it is not blocked by an executing batch.
 
-## Playground
+## Historical retired-client qualification
 
 [Actual batch count control (historical)](https://github.com/faresmohamed260/renderlab/blob/df0069f/docs/visuals/playground-batch-controls.png)
 
@@ -72,10 +72,10 @@ Select count, validate, submit once. View aggregate settled count and current ch
 
 ![Managed batch GPU qualification](../visuals/batch-qualification.svg)
 
-The existing archive writer remains authoritative. The playground parallelizes at most four independent committed child projections, and an output download resolves only the requested exact child before existing archive retrieval. No caching of owner/claim/ack state.
+The existing archive writer remains authoritative. The retired client historically parallelized at most four independent committed child projections, and an output download resolves only the requested exact child before existing archive retrieval. No caching of owner/claim/ack state.
 
 - Local core and bridge tests cover opt-in and bounds, wraparound, another seedless model, commit-before-admission, duplicate/restart no-replay, uncertainty, cancel, ownership, per-child archive acknowledgment, mixed outcomes and deletion preflight/retry.
 - Actual Edge browser: count 4 validation; unsupported BiRefNet hides count; read-only reattachment to live parent displays four children. Grouped history expands owned synthetic children and links to the parent. No second POST.
-- Live harness: apps/playground/tools/qualify_batch.mjs --execute; unique RL_BATCH_JOURNAL required. Three synthetic Lite batches: generation, masked single-ref and two-ref edit. --resume inspects only recorded actions; does not start subsequent unrecorded batches. Generation ×4, masked single-reference edit ×4 and two-reference edit ×4 succeeded (25.1, 65.1, 96.5 GPU seconds respectively). All 12 output downloads and exact original inputs/masks passed verification. All three guarded parent deletions passed. [Checkpoint evidence](batch-qualification-results.json).
+- Historical, retired browser harness: apps/playground/tools/qualify_batch.mjs --execute; unique RL_BATCH_JOURNAL required. Three synthetic Lite batches: generation, masked single-ref and two-ref edit. --resume inspects only recorded actions; does not start subsequent unrecorded batches. Generation ×4, masked single-reference edit ×4 and two-reference edit ×4 succeeded (25.1, 65.1, 96.5 GPU seconds respectively). All 12 output downloads and exact original inputs/masks passed verification. All three guarded parent deletions passed. [Checkpoint evidence](batch-qualification-results.json).
 - Hardening follow-up: [Full variants, shared storage and stop/recovery qualification](BATCH-HARDENING.md). Local tests do not imply production outage behavior.
 **2026-12-06 frontend retirement:** References to the previous temporary client, browser qualification and design plans above are historical; that frontend is removed. Native contracts and historical backend qualification evidence remain valid within their documented scope. No Freefield integration yet. [Cleanup record](FRONTEND-RETIREMENT.md).

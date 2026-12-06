@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Freefield audit](FREEFIELD-COMPARISON.md) · [Visual library](../visuals/README.md)
 
-**Direction:** owner wants to adapt Freefield's app model. The existing playground is a temporary developer qualification client, never the permanent studio. A1–A6 are complete within documented qualification scope; eight apps (four canonical, four derived) use seven execution workflows. Earlier checkpoints remain historical context.
+**Direction:** owner wants to adapt Freefield's app model. The former developer playground has been retired; Freefield is the selected future frontend, not yet integrated. A1–A6 are complete within documented qualification scope; eight apps (four canonical, four derived) use seven execution workflows. Earlier checkpoints remain historical context.
 
 ![Proposed creative app architecture](../visuals/renderlab-app-architecture.svg)
 
@@ -10,7 +10,7 @@
 
 Freefield's pinned [Create Image](https://github.com/neuregex/freefield/blob/b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb/apps/create-image/app.json), [Edit Image](https://github.com/neuregex/freefield/blob/b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb/apps/edit/app.json), [Relight](https://github.com/neuregex/freefield/blob/b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb/apps/relight/app.json) and [Upscale](https://github.com/neuregex/freefield/blob/b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb/apps/upscale/app.json) manifests were reread. Each declares id/name/section, graph, inputs/bindings, outputs, model pack/dependencies, credits and test metadata. Its [template generator](https://github.com/neuregex/freefield/blob/b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb/tools/template_apps.py) derives app folders from base pipelines and prompt/preset bindings. It does not require a separate server per app or promise interchangeable model support per app.
 
-RenderLab already has seven executable manifests under workflow-registry/apps, three model families, model-owned form modes and preparation, and the shared managed runner. The current playground projects the model/mode catalog. Keep that developer capability; do not turn it into the final studio.
+RenderLab already has seven executable manifests under workflow-registry/apps, three model families, model-owned form modes and preparation, and the shared managed runner. Headless model-form qualification remains available without a frontend.
 
 ## Ownership (implemented through A1–A6)
 
@@ -21,7 +21,7 @@ RenderLab already has seven executable manifests under workflow-registry/apps, t
 | Workflow | Existing executable graph, native inputs, bindings, outputs and dependencies |
 | Shared infrastructure | Trusted validation, execution, durable batch, claims, ownership, recovery, R2 and history |
 
-Permanent app definitions are under apps/creative/<id>/ (manifest and form/presets as needed); keep apps/playground as an explicitly temporary dev client and keep workflow-registry/apps as existing execution manifests. Do not move or rename qualified workflow IDs just for aesthetics. Current manifest and template schemas are in [apps/creative](../../apps/creative/README.md). No duplicate graph, pack or model weights. Later a product frontend can consume the same app catalog. An app is a declarative tool, not a new deployable service.
+Permanent app definitions are under apps/creative/<id>/ (manifest and form/presets as needed); retain headless qualification utilities in model-infra/qualification and keep workflow-registry/apps as existing execution manifests. Do not move or rename qualified workflow IDs just for aesthetics. Current manifest and template schemas are in [apps/creative](../../apps/creative/README.md). No duplicate graph, pack or model weights. Later a product frontend can consume the same app catalog. An app is a declarative tool, not a new deployable service.
 
 | App ID (proposed) | Existing execution |
 |---|---|

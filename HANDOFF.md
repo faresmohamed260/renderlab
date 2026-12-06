@@ -33,7 +33,7 @@ Personal non-commercial research/portfolio project. Modal-only inference; no Run
 
 Read current source and docs before work. Keep trusted action identity, owner scope, receipts and exact original/output checksums, single-writer archive, fail-closed reserved/uncertain records. Never replay ambiguous GPU submissions. Actual provider outage/physical loss remains unverified; do not force delete guarded lost work. Do not expose secrets.
 
-Historical technical and UI records remain in [pre-cleanup commit](https://github.com/faresmohamed260/renderlab/tree/df0069f) and [prior handoff](https://github.com/faresmohamed260/renderlab/blob/df0069f/HANDOFF.md), not active instructions. Original design assets recoverable from Git history only. This repository cleanup does not delete external Stitch projects, local running processes, cloud deployments, user media or storage.
+Historical technical and UI records remain in [pre-cleanup commit](https://github.com/faresmohamed260/renderlab/tree/df0069f) and [prior handoff](https://github.com/faresmohamed260/renderlab/blob/df0069f/HANDOFF.md), not active instructions. Original design assets recoverable from Git history only. The initial repository cleanup did not alter external Stitch projects, running processes, cloud deployments, user media or storage. The subsequent owner-authorized local cleanup stopped the old loopback playground server and removed its generated files and retired design cache. Port 3300 has no listener. No cloud services or user media were changed.
 
 ## Cleanup verification
 

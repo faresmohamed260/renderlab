@@ -16,7 +16,7 @@
 | Durable cancellation | Immutable stop marker in existing history Volume; no additional children admitted after stop observed |
 | Worker recovery | Reattach to the existing accepted claim/job only; no automatic regeneration |
 
-The native control function writes only the cancellation marker and never changes run metadata. The last pre-dispatch marker check is the admission boundary. An already-admitted child may finish; the playground also attempts active GPU cancellation. The original history writer alone owns parent and child lifecycle transitions. All shared originals are removed only after every eligible child has been guardedly deleted. Old batch records and ordinary single runs retain their original layout.
+The native control function writes only the cancellation marker and never changes run metadata. The last pre-dispatch marker check is the admission boundary. An already-admitted child may finish; the retired client historically attempted active GPU cancellation. The original history writer alone owns parent and child lifecycle transitions. All shared originals are removed only after every eligible child has been guardedly deleted. Old batch records and ordinary single runs retain their original layout.
 
 ## Measured evidence
 

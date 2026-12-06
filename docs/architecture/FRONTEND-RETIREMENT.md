@@ -6,8 +6,14 @@ Owner selected Freefield's frontend for a future integration and explicitly requ
 
 Backend app manifests, workflows, preparation, Modal deployments, native trusted history, batch logic, archive and receipts are unchanged. To avoid breaking future qualification, moved synthetic image/mask fixtures, headless legacy model-form contract adapter/tests and trusted relay to model-infra/qualification; adjusted existing harness paths. A5 batch now verifies native committed route/run/job identity rather than the retired frontend projection. Prior frontend-specific tests intentionally retired, not reported as passing. Historical backend multireference evidence retained in [image qualification follow-up](IMAGE-QUALIFICATION-FOLLOWUP.md).
 
-Scope is the repository. No external Stitch deletion, cloud deployment, storage deletion, running-process intervention or new inference. Local generated build caches are excluded from version control, not new source. Future Freefield integration requires separate owner authorization.
+Initial scope was the repository only; the subsequent local cleanup is recorded below. No external Stitch deletion, cloud deployment, storage deletion or new inference. Future Freefield integration requires separate owner authorization.
 
 ## Offline verification
 
 139 Python tests (83 infrastructure, 9 headless model contract, 34 creative apps, 5 lab, 8 FIBO model), 22 registry Node tests passed. Seven workflow manifests, 14 node definitions, eight creative apps validated. No GPU or live qualification rerun. The updated live A5 harness was not executed; historical browser-specific tests are retired, not counted.
+
+## Follow-up cleanup — 2026-12-06
+
+Owner approved the read-only audit recommendations. Stopped the retired Next.js server (PID 5876, loopback port 3300), verified no listener remained, and removed the ignored apps/playground directory (approximately 613 MiB of dependencies, build output and generated files) plus the obsolete studio-design-system Python cache. Removed the remaining obsolete December 5 design-status audit and its SVG from active Git source; corrected stale present-tense documentation while preserving dated qualification evidence. No external Stitch project, cloud service, user media or action journal changed. Freefield integration remains unstarted.
+
+Follow-up validation: 26 Markdown pages, 373 local links, 21 SVGs, 7 visual READMEs; zero errors. Documentation-only tracked changes; no backend tests rerun.

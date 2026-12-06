@@ -14,7 +14,7 @@
 | Output scale | ×1 Enhance, ×2 Upscale, ×4 Upscale | ×4 (reference) | KandinskyImageSRUpscale.scale |
 | Creativity | Integers 0–8 | 4 | KandinskyImageSRUpscale.creativity |
 
-Faithful, Balanced, Creative slider labels. Registry-driven tile presentation and labeled slider; no model-specific UI branch. No prompt, seed, batch count or variant selector needed initially. The playground accepts sources up to 1,048,576 pixels and 24 MB. Square 1MP at ×4 qualified; extreme aspect ratios and all settings are not exhaustive.
+Faithful, Balanced, Creative slider labels. Registry-driven tile presentation and labeled slider; no model-specific UI branch. No prompt, seed, batch count or variant selector needed initially. The qualified input contract accepts sources up to 1,048,576 pixels and 24 MB. Square 1MP at ×4 qualified; extreme aspect ratios and all settings are not exhaustive.
 
 ## Model behavior
 
