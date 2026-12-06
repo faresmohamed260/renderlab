@@ -24,6 +24,9 @@
 | [Registry Flow](registry-flow.svg) | Engineering architecture / contract |
 | [Renderlab App Architecture](renderlab-app-architecture.svg) | Engineering architecture / contract |
 | [Security Remediation](security-remediation.svg) | Historical qualification or comparison snapshot |
+| [Storage direct upload](storage-upload-proposal.svg) | Proposed architecture, not implementation |
+| [Storage media size comparison](storage-media-size-comparison.svg) | Illustrative hypothetical transfer sizes |
+| [Storage transfer time](storage-transfer-time-example.svg) | Static 30 Mbps example, not benchmark |
 | [System Overview](system-overview.svg) | Engineering architecture / contract |
 | [Template App System](template-app-system.svg) | Engineering architecture / contract |
 | [Variant Comparison](variant-comparison.svg) | Historical qualification or comparison snapshot |

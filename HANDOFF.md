@@ -17,6 +17,10 @@
 
 **Exact next action:** await separate owner instruction for Freefield frontend integration. Before adapting the frontend, inspect its current source, licenses and actual API assumptions against existing trusted app contracts. Do not bypass ownership, archive verification or duplicate-action protections.
 
+## Storage performance proposal — 2026-12-06
+
+Owner requested saving the [storage and media-delivery recommendations](docs/architecture/STORAGE-PERFORMANCE.md). Documentation only: retain R2; prioritize direct authorized transfers, image derivatives, private caching, pagination and lazy loading; benchmark Local Uploads and GPU region alignment before adoption. No live storage, frontend, inference or provider configuration changed; no actual performance baseline or implementation audit performed. Editable visuals reconstruct the chat upload diagram, transfer-size comparison and static calculator example; the interactive calculator itself is not preserved. Next storage action, only if separately authorized: audit current contracts and establish baseline measurements before implementing changes. Existing Freefield integration direction remains unchanged.
+
 ## Owner decisions and roadmap
 
 Personal non-commercial research/portfolio project. Modal-only inference; no RunPod/Vast/local GPU, custom quantization, billing, subscriptions or usage limits. Video/audio and other models deferred. Specialized template visual quality release gate remains open. No automatic playground startup (retired). Preserve data on B: and private credentials outside Git.
