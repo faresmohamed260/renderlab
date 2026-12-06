@@ -1,4 +1,4 @@
-"""Compatibility wrapper for the temporary model-first playground."""
+"""Headless legacy model-first contract adapter for qualification."""
 import json,sys
 from form_catalog import catalog,require,REGISTRY
 from form_validation import validate_mode

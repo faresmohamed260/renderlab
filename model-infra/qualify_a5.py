@@ -10,7 +10,7 @@ sha=lambda b:hashlib.sha256(b).hexdigest()
 def file(path,name=None):
     return {"name":name or path.name,"type":"image/png","data":base64.b64encode(path.read_bytes()).decode()}
 def cases():
-    refroot=ROOT/"apps/playground/tools"
+    refroot=ROOT/"model-infra/qualification"
     refs=[file(refroot/f"p6-ref-{i}.png") for i in range(4)]
     mask=file(refroot/"p6-mask.png")
     base={"vgl_json":json.dumps({"short_description":"A blue geometric cube on white."}),"seed":42,"steps":2}

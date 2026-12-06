@@ -27,7 +27,7 @@ Scope: all 44 Markdown pages, 40 existing SVGs (plus 2 added now), tables and li
 | 3 | docs/README, security section | "A5 remains pending" | Same | Marked historical checkpoint |
 | 4 | HANDOFF, MVP definition | "187/187" read as one suite count | CI run 47277177348 (commit 0f449c1) logs: offline job 22 Node + 83 + 33 + 34 + 5 + 8 = 185, plus 2 Node tests in the separate playground build job = 187 | Docs now state the split; local rerun of the offline gate reproduces 185. No discrepancy remains |
 | 5 | Visual library | `studio-interference/chat-palette.svg` not in the index; roadmap SVGs look current | Roadmap cards D1/D2/D3 are historical snapshots | Indexed palette, labeled the roadmaps historical |
-| 6 | Studio docs | No single current-state visual; only historical roadmap cards saying "D4 next" | D4 restarted, 0 approved, D5 approved, D6 blocked | Added [studio-current-status.svg](visuals/studio-current-status.svg) |
+| 6 | Studio docs | No single current-state visual; only historical roadmap cards saying "D4 next" | D4 restarted, 0 approved, D5 approved, D6 blocked | Added [studio-current-status.svg (historical)](https://github.com/faresmohamed260/renderlab/blob/df0069f/docs/visuals/studio-current-status.svg) |
 
 ## Reviewed, no contradiction
 

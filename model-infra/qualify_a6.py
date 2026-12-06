@@ -10,7 +10,7 @@ sha=lambda b:hashlib.sha256(b).hexdigest()
 def file(path,name=None):
     return {"name":name or path.name,"type":"image/png","data":base64.b64encode(path.read_bytes()).decode()}
 def cases():
-    ref=file(ROOT/"apps/playground/tools/p6-ref-0.png")
+    ref=file(ROOT/"model-infra/qualification/p6-ref-0.png")
     yield "product-photography",{"appId":"product-photography","values":{"style":"editorial","seed":42},"files":{"source":[ref]},"variant":"lite"}
     yield "image-relighting",{"appId":"image-relighting","values":{"lighting":"dramatic","seed":42},"files":{"source":[ref]},"variant":"full"}
     yield "ghost-mannequin",{"appId":"ghost-mannequin","values":{},"files":{"source":[ref]},"variant":"lite"}

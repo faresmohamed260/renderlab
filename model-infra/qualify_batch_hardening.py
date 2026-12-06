@@ -61,8 +61,8 @@ def main():
     inputs={"mode":mode,"instruction":"A geometric blue cube on a clean white studio background.","seed":42,"steps":4 if kind.startswith("full") else 8}
     originals=[]
     if mode=="edit":
-        ref=(ROOT/"apps/playground/tools/p6-ref-0.png").read_bytes()
-        mask=(ROOT/"apps/playground/tools/p6-mask.png").read_bytes()
+        ref=(ROOT/"model-infra/qualification/p6-ref-0.png").read_bytes()
+        mask=(ROOT/"model-infra/qualification/p6-mask.png").read_bytes()
         enc=lambda b:base64.b64encode(b).decode()
         inputs.update(images=[enc(ref)],mask=enc(mask))
         originals=[{"id":"images-1","kind":"image","name":"synthetic-reference.png","type":"image/png","data_base64":enc(ref)},{"id":"mask-1","kind":"image","name":"synthetic-mask.png","type":"image/png","data_base64":enc(mask)}]
@@ -92,7 +92,7 @@ def main():
                         cancel=modal.Function.from_name("renderlab-history","batch_cancel",environment_name="main")
                         result=cancel.remote(OWNER,key);assert result["requested"],result
                         row["cancel"]=result;save()
-                        relay=ROOT/"apps/playground/tools/live-relay.mts"
+                        relay=ROOT/"model-infra/qualification/live-relay.mts"
                         response=subprocess.run(["node","--experimental-strip-types",str(relay)],input=json.dumps({"jobId":claim["job_id"],"workflowId":"fibo-generate","op":"cancel"}),capture_output=True,text=True,timeout=25)
                         if response.returncode==0:
                             row["gpuCancel"]=json.loads(response.stdout);save()

@@ -4,7 +4,7 @@
 
 **🟢 Enabled and qualified: all three scales managed, 10/10 isolated GPU tests, existing model switching verified.** Owner requested this image model next, ahead of video/audio.
 
-![Output scale and creativity controls — owner reference reconstruction](../visuals/kandinsky-imagesr-controls.svg)
+[Output scale and creativity controls — owner reference reconstruction (historical)](https://github.com/faresmohamed260/renderlab/blob/df0069f/docs/visuals/kandinsky-imagesr-controls.svg)
 
 ## Controls
 
@@ -80,7 +80,7 @@ Resolved versions: torch 2.10.0+cu128, torchvision 0.25.0+cu128, torchaudio 2.10
 
 All 10 cases in isolated offline A10G runtime. [GPU evidence](kandinsky-imagesr-gpu-results.json). Native LoadImage consumes RGB; alpha not preserved in output and transparency not separately qualified. 1MP source cap based on square boundary, not every aspect ratio. Sampled VRAM includes resident process memory.
 
-![Actual browser controls](../visuals/playground-imagesr-controls.png)
+[Actual browser controls (historical)](https://github.com/faresmohamed260/renderlab/blob/df0069f/docs/visuals/playground-imagesr-controls.png)
 
 Both production apps redeployed; 12/12 deployed graph configurations valid and 5/5 inventory present. Actual browser defaults, three scale tiles, slider endpoints/default, single POST 202 in 3187 ms; 1028 × 772 output displayed after reload. Action e5827fcc-609a-40d4-9a02-550d9d178bd8, job 4bb29bed-fd5d-4072-ac95-467ddc53973a, run 20261203-200144022-c208, execution 11.9 s. Initial history check identified FIBO-oriented projection gap; fixed via registry-declared bounded scalar projection. Reattachment had redundant status timeout; trusted bridge verified exact same input/output hashes and guarded deletion. No second POST/render. [Browser evidence](kandinsky-imagesr-browser-results.json). Actual controls screenshot retained; no result screenshot captured. Additional managed runtime regression completed below.
 
@@ -108,3 +108,5 @@ On 2026-12-04 at 00:33 Cairo time, the owner flagged two failed initial CPU qual
 | renderlab-history | ap-kfrFkxuGZlQdljQUDadbK1 | 🟢 Deployed; untouched |
 
 Post-cleanup Modal app and container lists confirmed two live production apps, zero running containers. No model files, volumes, archives, or production deployments modified. No new inference tests run. Future qualification closeout must check live app IDs and stop orphaned failed ephemeral test apps after verifying ownership and state.
+
+**2026-12-06 frontend retirement:** References to the previous temporary client, browser qualification and design plans above are historical; that frontend is removed. Native contracts and historical backend qualification evidence remain valid within their documented scope. No Freefield integration yet. [Cleanup record](FRONTEND-RETIREMENT.md).

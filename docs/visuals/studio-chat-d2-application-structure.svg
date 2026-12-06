@@ -1,9 +1,0 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='736' height='365' viewBox='0 0 736 365' role='img'><title>D2 application structure — chat layout</title><g font-family='Segoe UI,Arial,sans-serif' fill='#f2f2f2'><rect x="1" y="1" width="734" height="363" rx="15" fill="#181818" stroke="#333"/>
-<g text-anchor="middle" font-size="14">
-<g fill="none" stroke="#333"><rect x="13" y="14" width="710" height="48" rx="8"/><rect x="13" y="85" width="710" height="40" rx="8"/><rect x="13" y="164" width="230" height="124" rx="8"/><rect x="253" y="164" width="230" height="124" rx="8"/><rect x="493" y="164" width="230" height="124" rx="8"/><rect x="13" y="303" width="710" height="48" rx="8"/></g>
-<g font-weight="600"><text x="368" y="44">Sign in / Session</text><text x="368" y="110">Authenticated RenderLab shell</text><text x="128" y="188">Explore</text><text x="368" y="188">Studio</text><text x="608" y="188">Library</text><text x="368" y="322">Global utilities</text></g>
-<g stroke="#aaa" fill="none"><path d="M368 66v12m-4-4 4 4 4-4M368 129v15H128v16m240-16v16m0-16H608v16"/></g>
-<g stroke="#333"><path d="M25 203H231M265 203H471M505 203H711"/></g>
-<g fill="#bdbdbd" font-size="13"><text x="128" y="221">Create · Edit · Enhance</text><text x="128" y="242">Specialized tools</text><text x="128" y="263">App discovery</text><text x="368" y="221">App-driven inputs</text><text x="368" y="242">Settings · Generate</text><text x="368" y="263">Media · Job status</text><text x="608" y="221">Private history</text><text x="608" y="242">Run details</text><text x="608" y="263">Batch details</text></g>
-<text x="368" y="342">Activity    ·    Settings    ·    Account</text>
-</g></g></svg>

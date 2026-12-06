@@ -49,3 +49,5 @@ At this checkpoint: two production Modal deployments, no ephemeral qualification
 ## Final closeout
 
 [Regression gate](https://github.com/faresmohamed260/renderlab/actions/runs/47256020936) and [CodeQL](https://github.com/faresmohamed260/renderlab/actions/runs/47256021111) both succeeded at d79b92d. GitHub open alerts: Dependabot 0, CodeQL 0, secrets 0. Two deployed Modal apps; final running containers: 0. No ephemeral qualification apps. A5 complete within stated scope; A6 next.
+
+**2026-12-06 frontend retirement:** References to the previous temporary client, browser qualification and design plans above are historical; that frontend is removed. Native contracts and historical backend qualification evidence remain valid within their documented scope. No Freefield integration yet. [Cleanup record](FRONTEND-RETIREMENT.md).

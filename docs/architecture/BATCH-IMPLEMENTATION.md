@@ -60,11 +60,11 @@ For edit use the ordinary managed model inputs/originals/bindings envelope with 
 
 ## Playground
 
-![Actual batch count control](../visuals/playground-batch-controls.png)
+[Actual batch count control (historical)](https://github.com/faresmohamed260/renderlab/blob/df0069f/docs/visuals/playground-batch-controls.png)
 
-![Actual read-only batch reattachment](../visuals/playground-batch-progress.png)
+[Actual read-only batch reattachment (historical)](https://github.com/faresmohamed260/renderlab/blob/df0069f/docs/visuals/playground-batch-progress.png)
 
-![Actual grouped history with synthetic runs](../visuals/playground-batch-history.png)
+[Actual grouped history with synthetic runs (historical)](https://github.com/faresmohamed260/renderlab/blob/df0069f/docs/visuals/playground-batch-history.png)
 
 Select count, validate, submit once. View aggregate settled count and current child progress, child seeds/status, verified outputs after batch settlement, and grouped history. Cancel/recover/delete the batch through the parent. UI screenshots are synthetic qualification captures; not product UI.
 
@@ -78,3 +78,4 @@ The existing archive writer remains authoritative. The playground parallelizes a
 - Actual Edge browser: count 4 validation; unsupported BiRefNet hides count; read-only reattachment to live parent displays four children. Grouped history expands owned synthetic children and links to the parent. No second POST.
 - Live harness: apps/playground/tools/qualify_batch.mjs --execute; unique RL_BATCH_JOURNAL required. Three synthetic Lite batches: generation, masked single-ref and two-ref edit. --resume inspects only recorded actions; does not start subsequent unrecorded batches. Generation ×4, masked single-reference edit ×4 and two-reference edit ×4 succeeded (25.1, 65.1, 96.5 GPU seconds respectively). All 12 output downloads and exact original inputs/masks passed verification. All three guarded parent deletions passed. [Checkpoint evidence](batch-qualification-results.json).
 - Hardening follow-up: [Full variants, shared storage and stop/recovery qualification](BATCH-HARDENING.md). Local tests do not imply production outage behavior.
+**2026-12-06 frontend retirement:** References to the previous temporary client, browser qualification and design plans above are historical; that frontend is removed. Native contracts and historical backend qualification evidence remain valid within their documented scope. No Freefield integration yet. [Cleanup record](FRONTEND-RETIREMENT.md).

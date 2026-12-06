@@ -194,3 +194,5 @@ Real prepared model ID, exact predicted workflow ID and variant must match the t
 [Full implementation and qualification](A6-TEMPLATES.md) · [Evidence](a6-qualification-results.json). Four canonical apps plus four derived templates; deterministic generation, fixed presets and bindings, canonical form and A4 trusted execution reused. 187/187 offline tests; seven native preset validations and four real template runs passed and archived media deleted. Fresh base CPU smoke passed seven routes. CPU history updated; no GPU infrastructure or permanent UI changes. Fresh CI and CodeQL passed; migration complete.
 
 ![Template app system](../visuals/template-app-system.svg)
+
+**2026-12-06 frontend retirement:** References to the previous temporary client, browser qualification and design plans above are historical; that frontend is removed. Native contracts and historical backend qualification evidence remain valid within their documented scope. No Freefield integration yet. [Cleanup record](FRONTEND-RETIREMENT.md).

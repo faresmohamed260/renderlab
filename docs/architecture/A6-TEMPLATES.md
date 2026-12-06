@@ -42,3 +42,5 @@ Only CPU history service redeployed, using existing patched Python dependencies.
 ## Final closeout
 
 [Regression gate](https://github.com/faresmohamed260/renderlab/actions/runs/47277177348) and [CodeQL](https://github.com/faresmohamed260/renderlab/actions/runs/47277177343) succeeded. Open alerts: Dependabot 0, CodeQL 0, secret scanning 0. Two production deployments, 0 running containers, no ephemeral qualification apps. All four synthetic archives removed. A6 and the A1–A6 app-abstraction migration complete within documented scope; await owner direction.
+
+**2026-12-06 frontend retirement:** References to the previous temporary client, browser qualification and design plans above are historical; that frontend is removed. Native contracts and historical backend qualification evidence remain valid within their documented scope. No Freefield integration yet. [Cleanup record](FRONTEND-RETIREMENT.md).

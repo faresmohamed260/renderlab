@@ -46,7 +46,7 @@
 | Archive, recovery and quarantine | [Media lifecycle](REFERENCE.md#managed-media-lifecycle) · [Recovery](REFERENCE.md#durable-output-recovery-and-quarantine) |
 | Model installation / downloads | [Pack tracking](REFERENCE.md#durable-pack-tracking) |
 | Deployment and operator commands | [Technical reference](REFERENCE.md) · [Qualification commands](REFERENCE.md#reliability-qualification-commands) |
-| Test results and limitations | [Qualification](QUALIFICATION.md) · [Latest image tests](../docs/playground/CLEANUP-FOLLOWUP.md) |
+| Test results and limitations | [Qualification](QUALIFICATION.md) · [Latest image tests](../docs/architecture/IMAGE-QUALIFICATION-FOLLOWUP.md) |
 
 ## Generic batch execution
 

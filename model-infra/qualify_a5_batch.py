@@ -62,8 +62,8 @@ def main():
     inputs={"mode":mode,"instruction":"A geometric blue cube on a clean white studio background.","seed":42,"steps":4 if kind.startswith("full") else 8}
     originals=[]
     if mode=="edit":
-        ref=(ROOT/"apps/playground/tools/p6-ref-0.png").read_bytes()
-        mask=(ROOT/"apps/playground/tools/p6-mask.png").read_bytes()
+        ref=(ROOT/"model-infra/qualification/p6-ref-0.png").read_bytes()
+        mask=(ROOT/"model-infra/qualification/p6-mask.png").read_bytes()
         enc=lambda b:base64.b64encode(b).decode()
         inputs.update(images=[enc(ref)],mask=enc(mask))
         originals=[{"id":"images-1","kind":"image","name":"synthetic-reference.png","type":"image/png","data_base64":enc(ref)},{"id":"mask-1","kind":"image","name":"synthetic-mask.png","type":"image/png","data_base64":enc(mask)}]
@@ -103,7 +103,7 @@ def main():
                         cancel=modal.Function.from_name("renderlab-history","batch_cancel",environment_name="main")
                         result=cancel.remote(OWNER,key);assert result["requested"],result
                         row["cancel"]=result;save()
-                        relay=ROOT/"apps/playground/tools/live-relay.mts"
+                        relay=ROOT/"model-infra/qualification/live-relay.mts"
                         response=subprocess.run(["node","--experimental-strip-types",str(relay)],input=json.dumps({"jobId":claim["job_id"],"workflowId":"fibo-generate","op":"cancel"}),capture_output=True,text=True,timeout=25)
                         if response.returncode==0:
                             row["gpuCancel"]=json.loads(response.stdout);save()
@@ -180,19 +180,12 @@ def main():
                 assert sha(b)==f["sha256"] and len(b)==f["size_bytes"]
                 if f in m["inputs"]:
                     expected=next(x for x in originals if x["id"]==f["id"]);assert b==base64.b64decode(expected["data_base64"])
-        # Exercise the temporary client's existing projection on committed
-        # synthetic metadata, without altering the client's owner or journals.
-        sys.path.insert(0,str(ROOT/"apps/playground/tools"))
-        import history_bridge as bridge
-        bridge.a.OWNER=OWNER
-        correlations={owner_key(OWNER,owner_key(OWNER,c["key"])):(c["key"],key,c["index"]) for c in p["children"]}
+        # Verify the native committed route, independent of any frontend projection.
         for child in p["children"]:
             e=read(vol,"runs/"+child["runId"]+"/meta.json")
-            projection=bridge.project(e,vol,claims,correlations,detail=True)
-            assert projection["appId"]==p["creative"]["appId"] and projection["modelId"]==p["creative"]["modelId"]
-            assert projection["batchId"]==key and projection["batchIndex"]==child["index"]
-            assert projection["workflow"]==p["creative"]["workflowId"] and "requestHash" not in projection
-        row["historyProjectionVerified"]=True;save()
+            assert e["creative"]==p["creative"]
+            assert e["id"]==child["runId"] and e["job"]==child["jobId"]
+        row["nativeHistoryIdentityVerified"]=True;save()
         assert len({c["runId"] for c in p["children"]})==count
         assert len({c["jobId"] for c in p["children"]})==count
         assert action("app_run",request=request)["result"]==p

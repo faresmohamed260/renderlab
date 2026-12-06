@@ -5,13 +5,13 @@
 
 [Dashboard](../docs/README.md) · [Handoff](../HANDOFF.md) · [Visual library](../docs/visuals/README.md)
 
-**🟢 Current: managed image inference on Modal.** Private R2, durable CPU history, and the loopback playground are implemented. Generic batching is implemented in the existing CPU history service; A1–A6 creative app execution and template routes are qualified within representative scope. [Batch implementation](../docs/architecture/BATCH-IMPLEMENTATION.md) · [App abstraction](../docs/architecture/APP-ABSTRACTION.md). No new execution engine. Older commissioning notes below are historical.
+**🟢 Current: managed image inference on Modal.** Private R2 and durable CPU history are implemented; the previous local frontend is retired. Generic batching is implemented in the existing CPU history service; A1–A6 creative app execution and template routes are qualified within representative scope. [Batch implementation](../docs/architecture/BATCH-IMPLEMENTATION.md) · [App abstraction](../docs/architecture/APP-ABSTRACTION.md). No new execution engine. Older commissioning notes below are historical.
 
 **Sections:** [Submission contract](#submission-contract) · [FIBO 2.0 integration](#fibo-20-integration) · [Shared workflow registry](#shared-workflow-registry) · [Operational adaptations](#operational-adaptations) · [Consolidated interface](#consolidated-interface) · [Managed media lifecycle](#managed-media-lifecycle) · [Durable pack tracking](#durable-pack-tracking) · [Reliability qualification commands](#reliability-qualification-commands) · [Durable output recovery and quarantine](#durable-output-recovery-and-quarantine) · [Section 2 operator qualification](#section-2-operator-qualification)
 
 
 Based on Freefield (MIT), upstream commit b9540bc7e65c17efa1d3a0a68fc931fd544e5ccb.
-Current scope and next steps: see [living handoff](../HANDOFF.md). Model infrastructure includes private R2 managed history and trusted service authentication; internal loopback playground is available; no final product frontend, product accounts, billing or separate job dispatcher.
+Current scope and next steps: see [living handoff](../HANDOFF.md). Model infrastructure includes private R2 managed history and trusted service authentication; the previous loopback frontend is retired; no final product frontend, product accounts, billing or separate job dispatcher.
 
 - Modal single on-demand A10G GPU, minimum 0 / maximum 1, 120-second idle window.
 - Pinned ComfyUI and official Comfy API Proxy 0.1.6.

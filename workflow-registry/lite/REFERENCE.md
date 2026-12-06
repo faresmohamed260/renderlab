@@ -5,7 +5,7 @@
 
 [Dashboard](../../docs/README.md) · [Handoff](../../HANDOFF.md) · [Visual library](../../docs/visuals/README.md)
 
-**🟢 Current:** FIBO Lite INT8 (default) and Full BF16 each qualified on five representative graphs on configured A10G. BiRefNet Full only. [Managed qualification](../../docs/playground/CLEANUP-FOLLOWUP.md). Not exhaustive parameters or device tiers.
+**🟢 Current:** FIBO Lite INT8 (default) and Full BF16 each qualified on five representative graphs on configured A10G. BiRefNet Full only. [Managed qualification](../../docs/architecture/IMAGE-QUALIFICATION-FOLLOWUP.md). Not exhaustive parameters or device tiers.
 
 
 Adapted from Freefield `server/variants.ts`, `lite/variants.json` and pack builder at commit `b9540bc7` (MIT).

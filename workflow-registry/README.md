@@ -18,7 +18,7 @@
 | Kandinsky ImageSR 2.0 | Enhance / Upscale | Full BF16 | 🟢 [Qualification](../docs/architecture/KANDINSKY-IMAGESR.md) |
 | Video / audio | Future workflows | — | 🔵 Later |
 
-[![Full/Lite graph qualification snapshot](../docs/visuals/qualification-status.svg)](../docs/playground/CLEANUP-FOLLOWUP.md)
+[![Full/Lite graph qualification snapshot](../docs/visuals/qualification-status.svg)](../docs/architecture/IMAGE-QUALIFICATION-FOLLOWUP.md)
 
 Historical checkpoint 420e5ea; representative graph tests, not exhaustive parameters.
 

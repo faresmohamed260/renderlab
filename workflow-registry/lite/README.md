@@ -1,6 +1,6 @@
 # Full and Lite model variants
 
-[Dashboard](../../docs/README.md) · [Registry](../README.md) · [Technical reference](REFERENCE.md) · [Qualification](../../docs/playground/CLEANUP-FOLLOWUP.md)
+[Dashboard](../../docs/README.md) · [Registry](../README.md) · [Technical reference](REFERENCE.md) · [Qualification](../../docs/architecture/IMAGE-QUALIFICATION-FOLLOWUP.md)
 
 ## FIBO 2.0 — model footprint
 
@@ -25,4 +25,4 @@ Weights include shared VAE; sizes are not peak VRAM. Representative execution on
 | BiRefNet | Full only; no reviewed compatible Lite mapping |
 | Historical records | Preserve legacy INT8 labels and evidence |
 
-[Mapping file](variants.json) · [Stage and qualify commands](REFERENCE.md) · [Latest managed results](../../docs/playground/cleanup-full-multiref-results.json)
+[Mapping file](variants.json) · [Stage and qualify commands](REFERENCE.md) · [Latest managed results](../../docs/architecture/full-multiref-results.json)

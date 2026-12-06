@@ -1,10 +1,10 @@
-/** Local trusted worker only. The Python bridge supplies a committed owned job.
+/** Local trusted worker only. Qualification supplies a committed owned synthetic job.
  * Reuse the upstream runner and progress Meter, never a browser-specified URL.
  */
 import {readFileSync} from "node:fs";
-import {RenderLabRunner} from "../../../workflow-registry/renderlab.ts";
-import {Meter} from "../../../workflow-registry/server/history.ts";
-import {loadRegistry} from "../../../workflow-registry/server/registry.ts";
+import {RenderLabRunner} from "../../workflow-registry/renderlab.ts";
+import {Meter} from "../../workflow-registry/server/history.ts";
+import {loadRegistry} from "../../workflow-registry/server/registry.ts";
 const request=JSON.parse(readFileSync(0,"utf8"));
 if(!/^[0-9a-fA-F-]{36}$/.test(request.jobId)||!["live","cancel"].includes(request.op))throw new Error("Invalid relay request");
 const dir="B:/homelab/renderlab-inference/";

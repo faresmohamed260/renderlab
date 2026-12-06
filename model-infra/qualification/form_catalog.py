@@ -1,7 +1,7 @@
 """Validated, projected model catalog. No cloud access."""
 import hashlib,json,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[3]
+ROOT=Path(__file__).resolve().parents[2]
 REGISTRY=ROOT/"workflow-registry"
 sys.path.insert(0,str(ROOT/"model-infra"))
 from preparation_contract import catalog as model_catalog

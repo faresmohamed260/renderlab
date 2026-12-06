@@ -31,3 +31,5 @@ GitHub dependency SBOM showed Pillow 13.0.0 and aiohttp 3.14.5. Following depend
 ## Live managed regression closure
 
 Five legacy managed renders passed: Kandinsky x1 (7.2 s), BiRefNet (1.2 s), Kandinsky x2 (3.5 s), FIBO Lite (12.2 s), FIBO Full (18.5 s). Exact archive readback verified and all five synthetic archives deleted. [Managed evidence](security-managed-results.json). No valid app_run or A5 qualification performed. The temporary playground build passed with a Turbopack dynamic filesystem tracing warning. Two production apps deployed, no live ephemeral qualification apps. One completed GPU worker remained during normal scale-down at the initial closeout check.
+
+**2026-12-06 frontend retirement:** References to the previous temporary client, browser qualification and design plans above are historical; that frontend is removed. Native contracts and historical backend qualification evidence remain valid within their documented scope. No Freefield integration yet. [Cleanup record](FRONTEND-RETIREMENT.md).
