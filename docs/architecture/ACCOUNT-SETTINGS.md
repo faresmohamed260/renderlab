@@ -102,3 +102,25 @@ Owner manually signed in, refreshed, and signed out in Brave using a temporary t
 This is a single-account qualification, not proof of live cross-account isolation or the MFA lifecycle. The owner-created test account remains; no user data deleted. The test harness is local-only under the existing WANDA homelab auth-runtime directory; no retired frontend reintroduced and no production deployment. Session refresh identity equality was checked in the browser code; server status logs independently confirm the refreshed request succeeded, but do not record user IDs or the browser's equality assertion. The previously recorded 161 Python and 22 Node offline tests remain historical evidence; this pass changed documentation only.
 
 **Next:** two-account live isolation and MFA enrollment/challenge qualification; SMTP/actual email confirmation and approved social providers; production origin/runtime, then qualified generation/recovery integration. Do not enable mutations prematurely.
+
+
+## Self-service signup and two-account qualification — 2026-12-07
+
+The owner explicitly included signup in the auth milestone. Live Auth settings confirmed email signup enabled, email confirmation required, anonymous/Google/Apple disabled. Dashboard audit confirmed existing custom Resend SMTP enabled with RenderLab sender, the signup template uses the provider confirmation URL, and authenticator-app TOTP is already enabled (one factor per user; AAL1 challenge timeout enabled). SMTP delivery itself is not yet qualified. Do not provision a second SMTP service or change the existing sender/secret. Do not turn off email confirmation to make testing pass.
+
+Production integration contract (provider-managed, no duplicate password database):
+
+| User action | Supabase client operation | Application behavior |
+|---|---|---|
+| Create account | signUp with email/password and allowlisted confirmation redirect | Show generic check-inbox state; do not admit an unverified account or claim delivery from request acceptance alone. |
+| Resend confirmation | resend with signup type | Respect provider rate limits; avoid account enumeration. |
+| Confirm email | Provider verification link, then approved PKCE callback | Validate the callback, exchange the authorization code with its original verifier where applicable, then verify server session. No arbitrary next URL. |
+| Sign in | signInWithPassword | Hold session securely; require verified identity and active own-session RPC at the backend. |
+| MFA challenge | mfa.listFactors and challengeAndVerify | Require successful AAL2 backend verification for accounts with a verified factor; password-only session must not access application data. |
+| Enroll/remove MFA | mfa.enroll, challengeAndVerify, unenroll, refreshSession | Protect sensitive settings with recent-auth and AAL2 policy; do not log QR, secret or code. Recovery-code lifecycle remains separate. |
+| Reset forgotten password | resetPasswordForEmail, approved PKCE recovery callback, updateUser | Generic request response, verified recovery/session context, password update and session policy; not yet qualified. |
+| Refresh/logout | refreshSession, signOut | Verify session after refresh, reject old bearer after sign-out. |
+
+Temporary QA harness outside the repository at B:/homelab/renderlab-inference/auth-runtime serves only 127.0.0.1:8769; separate client instances for A and B with in-memory sessions, pinned Supabase JS 2.120.0 and lockfile (npm audit: 0 vulnerabilities). Existing browser tab refreshed and controls verified. Real signup uses PKCE request; exact local redirect http://127.0.0.1:8769/confirmed was added to the Supabase allowlist for the test only; original production Site URL and two existing redirects preserved. Confirmation template, SMTP, MFA and other provider settings unchanged. QA callback discards code by redirecting to a fixed local result page and requires manual password login to prove email confirmation. This is not the eventual production PKCE callback; no credential/code/query logged. Synthetic callback tested, path-only logs confirmed, assets HTTP 200, anonymous backend HTTP 401.
+
+Pending owner manual steps: sign in to A, create B using an inbox the owner controls, receive/click confirmation and sign in to B, compare distinct verified user IDs and real native reads, reject each supplied foreign owner, check cross-account records only if available, enroll/test TOTP on B, re-login and challenge, remove QA factor if requested, sign out both. No production mutations or new auth account created by this setup pass. Do not mark two-account record isolation passed merely from two empty lists. After the tests, remove the exact temporary redirect and stop the local QA process; preserve the existing owner-created accounts unless asked to delete. Social sign-in and production runtime remain pending. Reference [password authentication](https://supabase.com/docs/guides/auth/passwords), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [MFA](https://supabase.com/docs/guides/auth/auth-mfa/totp).
