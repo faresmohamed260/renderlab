@@ -106,6 +106,31 @@ class SupabaseIdentity:
             raise Forbidden("Additional authentication required")
         return Identity(f"supabase:{self.project_ref}:{user_id}", user_id, sid, aal)
 
+    def session_active(self, authorization, identity):
+        """Check only the caller's own signed session through Supabase Data API."""
+        req = Request(f"https://{self.project_ref}.supabase.co/rest/v1/rpc/renderlab_session_active",
+                      data=b"{}", headers={"Authorization": authorization,
+                      "apikey": self._key, "Content-Type": "application/json",
+                      "Accept": "application/json"}, method="POST")
+        try:
+            with self._open(req, timeout=8) as response:
+                if response.status != 200:
+                    raise AuthUnavailable("Session validation unavailable")
+                raw = response.read(1025)
+                if len(raw) > 1024:
+                    raise AuthUnavailable("Session validation unavailable")
+                result = json.loads(raw)
+        except HTTPError as exc:
+            if exc.code in (401, 403):
+                return False
+            raise AuthUnavailable("Session validation unavailable") from None
+        except (URLError, OSError, ValueError, TypeError):
+            raise AuthUnavailable("Session validation unavailable") from None
+        if type(result) is not bool:
+            raise AuthUnavailable("Session validation unavailable")
+        return result
+
+
 
 # Exact native envelopes only; destructive operations withheld until recent-auth
 # checks are implemented. The existing creative resolver validates form contents.
@@ -138,42 +163,18 @@ def native_request(identity, body):
             raise BadRequest("Invalid creative request envelope")
     return {**body, "owner": identity.owner}
 
-def dispatch(provider, authorization, body, invoke, *, session_active):
+def authenticate_session(provider, authorization, *, session_active=None):
     """Require authoritative server-side session lookup, never a client flag."""
     identity = provider.authenticate(authorization)
     try:
-        active = session_active(identity)
+        active = provider.session_active(authorization, identity) if session_active is None else session_active(identity)
     except Exception:
         raise AuthUnavailable("Session validation unavailable") from None
     if active is not True:
         raise AuthError("Invalid or expired session")
+    return identity
+
+
+def dispatch(provider, authorization, body, invoke, *, session_active=None):
+    identity = authenticate_session(provider, authorization, session_active=session_active)
     return invoke(native_request(identity, body))
-
-
-def session_lookup(connect, identity):
-    """Use a trusted DB-API connection with read-only, column-scoped grants.
-
-    Production must provision the restricted connection and configure a
-    session policy. Presence and not_after checks enforce explicit revocation;
-    time-box/inactivity policies need separate enforcement before enabling them.
-    """
-    with connect() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                """SELECT EXISTS (
-                    SELECT 1 FROM auth.sessions s
-                    JOIN auth.users u ON u.id = s.user_id
-                    WHERE s.id = %s::uuid AND s.user_id = %s::uuid
-                    AND (s.not_after IS NULL OR s.not_after > now())
-                    AND s.oauth_client_id IS NULL
-                    AND u.deleted_at IS NULL
-                    AND (u.banned_until IS NULL OR u.banned_until <= now())
-                    AND (CAST(s.aal AS text) = %s OR (s.aal IS NULL AND %s = 'aal1'))
-                    AND (%s = 'aal2' OR NOT EXISTS (
-                        SELECT 1 FROM auth.mfa_factors f
-                        WHERE f.user_id = s.user_id AND CAST(f.status AS text) = 'verified'
-                    ))
-                )""",
-                (identity.session_id, identity.user_id, identity.assurance, identity.assurance, identity.assurance))
-            row = cursor.fetchone()
-            return row == (True,)

@@ -1,0 +1,3 @@
+# Auth API runtime (separate from existing inference images).
+-r requirements-ci.txt
+uvicorn==0.55.0

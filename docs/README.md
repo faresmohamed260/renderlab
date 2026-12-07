@@ -24,4 +24,4 @@
 
 ## Roadmap
 
-Backend image scope complete within documented qualification limits. External Stitch UI design is in progress; frontend integration architecture remains a separate decision. Authentication foundation implemented in source; live sign-in and runtime wiring pending. Account management remains planned. Next milestone: qualify real sessions and owner scope, then the first authenticated Stitch-to-backend flow. Video/audio and model expansion remain deferred. No production changes during cleanup.
+Backend image scope complete within documented qualification limits. External Stitch UI design is in progress; frontend integration architecture remains a separate decision. Authentication foundation and read-only ASGI API implemented; own-session RPC deployed. Positive live sign-in qualification and runtime deployment pending. Account management remains planned. Next milestone: qualify real sessions and owner scope, then the first authenticated Stitch-to-backend flow. Video/audio and model expansion remain deferred. No production changes during cleanup.

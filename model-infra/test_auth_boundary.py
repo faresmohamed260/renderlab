@@ -5,7 +5,7 @@ import unittest
 from io import BytesIO
 from urllib.error import HTTPError, URLError
 from auth_boundary import (AuthError, AuthUnavailable, Forbidden, BadRequest,
-                           SupabaseIdentity, dispatch, native_request, session_lookup)
+                           SupabaseIdentity, dispatch, native_request)
 
 REF = "rashyleshocuvpgcooxy"
 USER = "12345678-1234-4234-8234-123456789abc"
@@ -109,20 +109,28 @@ class BoundaryTest(unittest.TestCase):
         with self.assertRaises(AuthError): native_request(None,{"action":"list"})
         with self.assertRaises(ValueError): SupabaseIdentity(REF,"sb_secret_test")
 
-    def test_session_query_binds_both_ids_and_assurance(self):
-        from unittest.mock import MagicMock
-        identity = self.provider.authenticate(token())
-        connect = MagicMock()
-        cursor = connect.return_value.__enter__.return_value.cursor.return_value.__enter__.return_value
-        cursor.fetchone.return_value = (True,)
-        self.assertTrue(session_lookup(connect, identity))
-        sql, args = cursor.execute.call_args.args
-        self.assertIn("s.id = %s::uuid AND s.user_id = %s::uuid", sql)
-        self.assertIn("not_after > now()", sql)
-        self.assertIn("auth.mfa_factors", sql)
-        self.assertIn("u.banned_until", sql)
-        self.assertEqual(args,(SESSION,USER,"aal1","aal1","aal1"))
-        cursor.fetchone.return_value = (False,)
-        self.assertFalse(session_lookup(connect, identity))
+    def test_live_path_checks_same_bearer_and_no_caller_ids(self):
+        requests=[]
+        def open_request(req, timeout):
+            requests.append(req)
+            if req.full_url.endswith("/user"):
+                return Response(json.dumps(self.user).encode())
+            return Response(b"true")
+        provider=SupabaseIdentity(REF, KEY, opener=open_request, clock=lambda:1000)
+        result=dispatch(provider,token(),{"action":"list"},lambda r:r)
+        self.assertEqual(result["owner"],f"supabase:{REF}:{USER}")
+        self.assertEqual(len(requests),2)
+        self.assertTrue(requests[1].full_url.endswith("/rpc/renderlab_session_active"))
+        self.assertEqual(requests[1].get_header("Authorization"),token())
+        self.assertEqual(requests[1].data,b"{}")
+
+    def test_rpc_rejects_revoked_and_invalid_response(self):
+        for value,error in [(b"false",AuthError),(b"null",AuthUnavailable),(b"{}",AuthUnavailable)]:
+            def opener(req, timeout):
+                return Response(json.dumps(self.user).encode()) if req.full_url.endswith("/user") else Response(value)
+            provider=SupabaseIdentity(REF, KEY, opener=opener, clock=lambda:1000)
+            with self.subTest(value=value),self.assertRaises(error):
+                dispatch(provider,token(),{"action":"list"},self.invocations.append)
+        self.assertFalse(self.invocations)
 
 if __name__=="__main__": unittest.main()

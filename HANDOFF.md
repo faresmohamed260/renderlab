@@ -2,7 +2,13 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
-## Auth foundation — 2026-12-07
+## Auth runtime and own-session RPC — 2026-12-07
+
+Added read-only FastAPI runtime, exact native action allowlist, no-cache/explicit origins, 22 offline auth/API tests; 161 Python and 22 Node regressions, manifest and documentation validation passed. Applied Supabase migrations 20261207125301 and 20261207130914; current session checks use verified caller bearer and own-session-only RPC, no direct DB login or admin credentials. Retired restricted DB role is NOLOGIN/password cleared, no access to functions/schema; unused local credential removed. Live unauthenticated RPC/invalid bearer/private-schema denials and simulated claim SQL denials passed; security advisor zero findings. Two auto-confirmed dashboard synthetic accounts were created and deleted by exact UUID/email; user/session/identity counts zero. Live password sign-in tool call blocked before execution, so positive real tokens, refresh/revoke and MFA unqualified. No runtime deployment or GPU work; no UI source restored. [Account spec and runtime qualification](docs/architecture/ACCOUNT-SETTINGS.md).
+
+**Next gate:** authorized positive sign-in and live session qualification, native CPU catalog/history checks, actual email/OAuth configuration, then runtime deployment and first Stitch integration. Never enable unqualified mutation actions or bypass verification.
+
+## Auth foundation — 2026-12-07 (historical checkpoint)
 
 Owner authorized starting auth-first backend work. Added server-only model-infra/auth_boundary.py and offline tests: Supabase verified identity, immutable namespaced owner, strict native action mapping and mandatory session lookup. Existing RenderLab Supabase project is healthy, empty and has verified email signup enabled; Google/Apple disabled. Live invalid-token rejection and nonexistent-session SQL denial verified. All 151 Python regressions (12 new auth tests), 22 Node regressions, eight creative apps, seven workflows and documentation validation passed. No database, accounts, auth settings, external UI, deployment or GPU changes. Positive live sign-in not qualified. Next: choose runtime/registration/session policy, provision restricted session-reader credentials and synthetic test accounts, then qualify real sessions and expose the first authenticated app API. See [account spec](docs/architecture/ACCOUNT-SETTINGS.md).
 
@@ -25,7 +31,7 @@ Owner is designing RenderLab externally in Google Stitch and requested [account 
 | Frontend | External Google Stitch design in progress; repository integration not started |
 | CI | Offline backend contracts/regressions only |
 
-**Current backend milestone:** authentication and trusted owner boundary in source; complete live session qualification and choose server strategy. Qualify sign-in and owner-isolated app/history access before wiring the first Stitch generation flow. Do not bypass ownership, archive verification or duplicate-action protections. Full account management and storage improvements can follow in independently qualified increments.
+**Current backend milestone:** authentication and trusted owner boundary plus read-only ASGI API in source and own-session RPC deployed; positive live qualification and runtime deployment remain pending. Qualify sign-in and owner-isolated app/history access before wiring the first Stitch generation flow. Do not bypass ownership, archive verification or duplicate-action protections. Full account management and storage improvements can follow in independently qualified increments.
 
 ## Storage performance proposal — 2026-12-06
 
