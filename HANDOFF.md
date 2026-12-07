@@ -2,6 +2,10 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
+## Current readiness checklist
+
+[Authentication and backend readiness — active to-do list](docs/architecture/AUTH-READINESS.md) is authoritative for remaining tasks. Owner explicitly requested tracking production manual-linking safeguards; manual linking stays disabled until that gate passes. Current work: Resend and password recovery. Existing branded email templates and SMTP will be preserved; public site is a placeholder and confirmation/recovery pages currently return 404. No production frontend deployment authorized.
+
 ## Google account lifecycle — live qualified
 
 New verified Google-only signup and native reads passed; explicit disconnect/relink exercise preserved original owner and both identities; logout checks passed, three accounts retained and zero active sessions. Temporary manual linking disabled again, localhost redirect removed, QA server stopped. Production manual linking safeguards/direct API behavior and Google+MFA combination remain unqualified. Next: password recovery and deferred Resend/mobile improvements, then authenticated generation/media. Apple excluded. [Evidence](docs/architecture/AUTH-LIVE-QUALIFICATION.md#google-account-lifecycle--live-result-2026-12-07).

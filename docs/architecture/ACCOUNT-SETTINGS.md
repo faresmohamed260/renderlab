@@ -130,3 +130,5 @@ Google OAuth live existing-account sign-in and automatic verified-email continui
 **Owner decision (2026-12-07):** Apple sign-in is out of scope, not a deferred requirement. Supported methods are verified email/password and Google OAuth. Apple remains disabled; no Apple developer account, credentials, UI option, or qualification work is required. Historical checkpoints describing earlier provider plans are retained as history.
 
 New Google-only signup and QA manual unlink/relink are now live-tested; production manual linking remains disabled until server-side safeguards/direct API behavior are qualified. [Latest evidence](AUTH-LIVE-QUALIFICATION.md#google-account-lifecycle--live-result-2026-12-07).
+
+The authoritative remaining-work list is [AUTH-READINESS.md](AUTH-READINESS.md), including explicit production manual-linking release gate A7.
