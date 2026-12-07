@@ -13,6 +13,6 @@ Model-agnostic managed AI inference on Modal. Personal research and portfolio pr
 | Generic batch | [Implemented and qualified](docs/architecture/BATCH-HARDENING.md) |
 | Kandinsky ImageSR | [Activated](docs/architecture/KANDINSKY-IMAGESR.md) |
 | Creative app abstraction | [A1–A6 implemented](docs/architecture/APP-ABSTRACTION.md) |
-| Frontend | Retired; Freefield integration planned, not started |
+| Frontend | Google Stitch design in progress externally; integration not started |
 
-[Cleanup record](docs/architecture/FRONTEND-RETIREMENT.md). No frontend implementation or deployment in this pass.
+[Cleanup record](docs/architecture/FRONTEND-RETIREMENT.md). Retired frontend remains removed; no current Stitch frontend implementation or deployment in this repository.

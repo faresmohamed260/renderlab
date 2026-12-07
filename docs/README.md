@@ -2,7 +2,7 @@
 
 [Handoff](../HANDOFF.md) | [Visual library](visuals/README.md) | [Documentation rules](DOCUMENTATION.md)
 
-**2026-12-06:** custom frontend and UI removed; owner selected Freefield's frontend for future integration. Final local and repository residual cleanup completed; backend remains intact. Recovery records and historical qualification evidence retained.
+**2026-12-07:** Google Stitch is the active external UI design workspace; the earlier Freefield frontend adoption plan is superseded. Retired custom frontend and UI remain removed; backend remains intact. Recovery records and historical qualification evidence retained.
 
 ![Managed architecture](visuals/system-overview.svg)
 
@@ -24,4 +24,4 @@
 
 ## Roadmap
 
-Backend image scope complete within documented qualification limits. External Stitch UI design is in progress; frontend integration architecture remains a separate decision. Account management is planned, not implemented. Video/audio and model expansion remain deferred. No production changes during cleanup.
+Backend image scope complete within documented qualification limits. External Stitch UI design is in progress; frontend integration architecture remains a separate decision. Account management is planned, not implemented. Recommended first backend milestone: authentication and trusted owner scope, followed by the first authenticated Stitch-to-backend flow; implementation requires owner authorization. Video/audio and model expansion remain deferred. No production changes during cleanup.

@@ -4,13 +4,13 @@
 
 ## Account management planning — 2026-12-07
 
-Owner is designing RenderLab externally in Google Stitch and requested [account settings backend requirements](docs/architecture/ACCOUNT-SETTINGS.md) for later implementation. Six UI sections, auth lifecycle, logical records, proposed operations, trusted ownership, export/deletion and acceptance gates are recorded. No UI source restored; no backend, database, provider, live data or deployment changes; no runtime tests. Current external Stitch activity supersedes the older statement that all Stitch plans are superseded, without selecting a final frontend integration architecture or authorizing Freefield adaptation.
+Owner is designing RenderLab externally in Google Stitch and requested [account settings backend requirements](docs/architecture/ACCOUNT-SETTINGS.md) for later implementation. Six UI sections, auth lifecycle, logical records, proposed operations, trusted ownership, export/deletion and acceptance gates are recorded. No UI source restored; no backend, database, provider, live data or deployment changes; no runtime tests. Google Stitch is the current UI design workspace; the earlier Freefield frontend adoption plan is superseded. The integration architecture and implementation remain unapproved.
 
 **Exact next account action:** after implementation authorization, audit existing owner mapping and history/R2 contracts, select and verify auth provider capabilities and session strategy. Continue external UI design independently. No commercial features.
 
-## Resume here — 2026-12-06
+## Current baseline — 2026-12-07
 
-**Owner decision:** use Freefield's frontend. This turn is cleanup only; no integration, no design or new frontend implementation. The previous temporary playground and custom studio UI are retired from the active repository. All earlier frontend decisions, design approvals and Stitch plans are superseded.
+**Owner direction:** continue the new UI in Google Stitch. The previous temporary playground and custom studio UI remain retired from the repository. Do not revive their implementation. Preserve the existing Freefield-derived backend; its frontend is not the integration target.
 
 | Area | Current state |
 |---|---|
@@ -18,14 +18,14 @@ Owner is designing RenderLab externally in Google Stitch and requested [account 
 | Registry | Seven executable image workflows, three model families |
 | Creative apps | A1–A6 complete within documented representative scope; eight apps |
 | Batch and archive | Existing durable identities, verification, recovery and cancellation retained |
-| Frontend | Removed; Freefield integration not started |
+| Frontend | External Google Stitch design in progress; repository integration not started |
 | CI | Offline backend contracts/regressions only |
 
-**Exact next action:** await separate owner instruction for Freefield frontend integration. Before adapting the frontend, inspect its current source, licenses and actual API assumptions against existing trusted app contracts. Do not bypass ownership, archive verification or duplicate-action protections.
+**Recommended next backend milestone (awaiting implementation authorization):** authentication and the trusted owner boundary. Audit owner mapping and current history/R2 contracts, then verify managed auth provider capabilities and choose a session/server strategy. Qualify sign-in and owner-isolated app/history access before wiring the first Stitch generation flow. Do not bypass ownership, archive verification or duplicate-action protections. Full account management and storage improvements can follow in independently qualified increments.
 
 ## Storage performance proposal — 2026-12-06
 
-Owner requested saving the [storage and media-delivery recommendations](docs/architecture/STORAGE-PERFORMANCE.md). Documentation only: retain R2; prioritize direct authorized transfers, image derivatives, private caching, pagination and lazy loading; benchmark Local Uploads and GPU region alignment before adoption. No live storage, frontend, inference or provider configuration changed; no actual performance baseline or implementation audit performed. Editable visuals reconstruct the chat upload diagram, transfer-size comparison and static calculator example; the interactive calculator itself is not preserved. Next storage action, only if separately authorized: audit current contracts and establish baseline measurements before implementing changes. Existing Freefield integration direction remains unchanged.
+Owner requested saving the [storage and media-delivery recommendations](docs/architecture/STORAGE-PERFORMANCE.md). Documentation only: retain R2; prioritize direct authorized transfers, image derivatives, private caching, pagination and lazy loading; benchmark Local Uploads and GPU region alignment before adoption. No live storage, frontend, inference or provider configuration changed; no actual performance baseline or implementation audit performed. Editable visuals reconstruct the chat upload diagram, transfer-size comparison and static calculator example; the interactive calculator itself is not preserved. Next storage action, only if separately authorized: audit current contracts and establish baseline measurements before implementing changes. Current frontend direction is external Google Stitch; storage work remains separate.
 
 ## Owner decisions and roadmap
 
@@ -47,4 +47,4 @@ Historical technical and UI records remain in [pre-cleanup commit](https://githu
 
 ## Cleanup verification
 
-Final residual cleanup completed: retired local UI worktrees, obsolete dependency/build caches and 88 local artifacts removed; stale provenance, documentation and operator terminology corrected. The maintenance checkout and all 38 recovery-journal files remain deliberately preserved. All offline regression suites, 22 Node tests, eight creative app manifests, seven workflows, fourteen node definitions and documentation checks passed. No frontend listener, no Freefield integration and no live service changes. External Stitch projects and historical Git objects remain outside the local/repository cleanup scope. See [cleanup record](docs/architecture/FRONTEND-RETIREMENT.md).
+Final residual cleanup completed: retired local UI worktrees, obsolete dependency/build caches and 88 local artifacts removed; stale provenance, documentation and operator terminology corrected. The maintenance checkout and all 38 recovery-journal files remain deliberately preserved. All offline regression suites, 22 Node tests, eight creative app manifests, seven workflows, fourteen node definitions and documentation checks passed. At that cleanup checkpoint, no frontend listener, integration or live service changes. External Stitch projects and historical Git objects remain outside the local/repository cleanup scope. See [cleanup record](docs/architecture/FRONTEND-RETIREMENT.md).

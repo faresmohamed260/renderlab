@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [Freefield audit](FREEFIELD-COMPARISON.md) · [Visual library](../visuals/README.md)
 
-**Direction:** owner wants to adapt Freefield's app model. The former developer playground has been retired; Freefield is the selected future frontend, not yet integrated. A1–A6 are complete within documented qualification scope; eight apps (four canonical, four derived) use seven execution workflows. Earlier checkpoints remain historical context.
+**Direction:** the existing Freefield-derived app model remains the backend foundation. The former developer playground has been retired; the current UI is being designed externally in Google Stitch, with integration not yet started. A1–A6 are complete within documented qualification scope; eight apps (four canonical, four derived) use seven execution workflows. Earlier checkpoints remain historical context.
 
 ![Proposed creative app architecture](../visuals/renderlab-app-architecture.svg)
 
@@ -195,4 +195,4 @@ Real prepared model ID, exact predicted workflow ID and variant must match the t
 
 ![Template app system](../visuals/template-app-system.svg)
 
-**2026-12-06 frontend retirement:** References to the previous temporary client, browser qualification and design plans above are historical; that frontend is removed. Native contracts and historical backend qualification evidence remain valid within their documented scope. No Freefield integration yet. [Cleanup record](FRONTEND-RETIREMENT.md).
+**2026-12-06 frontend retirement:** References to the previous temporary client, browser qualification and design plans above are historical; that frontend is removed. Native contracts and historical backend qualification evidence remain valid within their documented scope. The current Stitch frontend has not been integrated; the earlier Freefield frontend plan is superseded. [Cleanup record](FRONTEND-RETIREMENT.md).
