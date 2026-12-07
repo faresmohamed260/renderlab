@@ -22,7 +22,7 @@ Updated 2026-12-07. This checklist supersedes older checkpoint next-step lists; 
 - [ ] A7 — **Manual linking is disabled until production security safeguards are finalized.** Keep Supabase manual linking disabled and do not expose the production account-link controls until recent authentication and AAL2 when enrolled are enforced, at least one genuinely usable method is retained (including Google-only accounts), direct provider API bypass behavior and concurrency are checked, cross-owner/duplicate-link attacks are rejected, and security event/notification plus re-login/revocation are qualified. Local QA guard is not a production authorization boundary.
 - [ ] A8 — Google+MFA combination and production OAuth callback qualification.
 - [ ] A9 — Remaining account settings: profile/avatar, secure email/password change, recovery codes, devices/sessions, export/deletion and audit notifications; see account specification.
-- [ ] B1 — Authenticated generation, editing, recovery, batch and private media delivery: local API implementation and offline integration passed. Live bearer-to-native-GPU/R2 qualification pending; keep production mutation/media routes disabled.
+- [ ] B1 — Authenticated generation, editing, recovery, batch and private media delivery: local API implementation, offline integration and live CPU/denial preflight passed. Live positive bearer-to-native-GPU/R2 qualification blocked on automated QA sign-in; keep production mutation/media routes disabled.
 - [ ] B2 — Production runtime/origin/deployment qualification, then Stitch integration.
 - [ ] B3 — Storage transfer and thumbnail/cache optimization; benchmark before adoption.
 
@@ -71,3 +71,23 @@ The existing read API remains the default. An explicit server-side qualification
 The QA call waits on the existing native single writer; one mutation per API process at a time, 409 on contention. A failed/uncertain mutation returns sanitized 502; inspect the original key and use app_recover only for recovery, never automatically resubmit. This is not a production asynchronous job API. Production still needs a durable nonblocking submission/status design, disconnect/timeout qualification, operational concurrency safeguards, and private transfer optimization. Native batch cancellation and delete remain outside this authenticated allowlist. Live previews are not exposed.
 
 Offline result: nine new integration tests passed, all 170 Python regressions passed, eight creative apps validated. Simulated provider, inference and archived bytes are not proof of live R2 or GPU work. No deployed service changed, no GPU job or actual user media created, no frontend or credentials modified. Dedicated QA inbox exists but the earlier fresh-password automated login was blocked by the tool. Next: qualify real authorized bearer submissions, actual generation/edit/batch and archived bytes with exact stable-key journals, cross-account and revoked-token denial; inspect and clean only owned synthetic evidence. Do not enable production mutations before the live gate.
+
+
+## B1 live preflight — 2026-12-07
+
+Owner authorized live end-to-end qualification. The dedicated QA alias is confirmed, but the execution tool blocked the normal password sign-in command before execution. Did not retry via a different credential path or substitute a synthetic identity for live authentication.
+
+| Check | Result |
+|---|---|
+| Configured ASGI health | HTTP 200 |
+| Anonymous and invalid bearer for run, recover and media | Six HTTP 401 denials using real provider configuration |
+| Live native app catalog | Eight apps |
+| Native CPU generation validation | fibo-generate, lite, single |
+| Native CPU edit validation | fibo-edit-1, lite, single reference |
+| Native CPU batch validation | fibo-generate, lite, two outputs requested |
+| Native CPU inspection | No action record or history entry created |
+| Live authenticated GPU execution and R2 media delivery | Blocked before positive authentication |
+
+The CPU catalog/validation checks used a separate synthetic owner through the existing trusted native interface; they do not demonstrate authenticated HTTP-to-GPU execution. No GPU work was submitted and no accounts or archive media were changed. Four accounts retained, zero active sessions, zero local QA listeners. Both existing Modal deployments remain deployed; zero inference containers, one idle history CPU container observed at closeout (normal provider lifecycle). No production deployment or Stitch changes.
+
+Next positive qualification requires an authorized ordinary QA session. Use exact stable keys journaled before dispatch: generate a small FIBO Lite image, read and verify archived output, use that image as the single reference for edit, run a two-image batch, verify manifest/checksum and owner-scoped media access, reject foreign and revoked sessions, prove duplicate and recovery behavior without replay, then clean only the exact verified synthetic QA archives. Use the existing dedicated QA identity when supported; do not reset the primary user or work around tool restrictions. The nonblocking production API design can proceed independently, but B1 release gate remains open.
