@@ -17,10 +17,11 @@
 | Security | [Remediation](architecture/SECURITY-REMEDIATION.md) |
 | Freefield comparison | [Post-A6 audit](architecture/FREEFIELD-COMPARISON.md) |
 | Frontend retirement | [Cleanup scope and evidence](architecture/FRONTEND-RETIREMENT.md) |
+| Account management | [Backend specification (planned)](architecture/ACCOUNT-SETTINGS.md) |
 | Storage performance | [Optimization proposal (not implemented)](architecture/STORAGE-PERFORMANCE.md) |
 
 ![Creative app execution](visuals/creative-app-execution.svg)
 
 ## Roadmap
 
-Backend image scope complete within documented qualification limits. Freefield frontend integration is a future separate task. Video/audio and model expansion remain deferred. No production changes during cleanup.
+Backend image scope complete within documented qualification limits. External Stitch UI design is in progress; frontend integration architecture remains a separate decision. Account management is planned, not implemented. Video/audio and model expansion remain deferred. No production changes during cleanup.

@@ -2,6 +2,12 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
+## Account management planning — 2026-12-07
+
+Owner is designing RenderLab externally in Google Stitch and requested [account settings backend requirements](docs/architecture/ACCOUNT-SETTINGS.md) for later implementation. Six UI sections, auth lifecycle, logical records, proposed operations, trusted ownership, export/deletion and acceptance gates are recorded. No UI source restored; no backend, database, provider, live data or deployment changes; no runtime tests. Current external Stitch activity supersedes the older statement that all Stitch plans are superseded, without selecting a final frontend integration architecture or authorizing Freefield adaptation.
+
+**Exact next account action:** after implementation authorization, audit existing owner mapping and history/R2 contracts, select and verify auth provider capabilities and session strategy. Continue external UI design independently. No commercial features.
+
 ## Resume here — 2026-12-06
 
 **Owner decision:** use Freefield's frontend. This turn is cleanup only; no integration, no design or new frontend implementation. The previous temporary playground and custom studio UI are retired from the active repository. All earlier frontend decisions, design approvals and Stitch plans are superseded.
