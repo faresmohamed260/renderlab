@@ -2,11 +2,15 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
+## Auth foundation — 2026-12-07
+
+Owner authorized starting auth-first backend work. Added server-only model-infra/auth_boundary.py and offline tests: Supabase verified identity, immutable namespaced owner, strict native action mapping and mandatory session lookup. Existing RenderLab Supabase project is healthy, empty and has verified email signup enabled; Google/Apple disabled. Live invalid-token rejection and nonexistent-session SQL denial verified. All 151 Python regressions (12 new auth tests), 22 Node regressions, eight creative apps, seven workflows and documentation validation passed. No database, accounts, auth settings, external UI, deployment or GPU changes. Positive live sign-in not qualified. Next: choose runtime/registration/session policy, provision restricted session-reader credentials and synthetic test accounts, then qualify real sessions and expose the first authenticated app API. See [account spec](docs/architecture/ACCOUNT-SETTINGS.md).
+
 ## Account management planning — 2026-12-07
 
 Owner is designing RenderLab externally in Google Stitch and requested [account settings backend requirements](docs/architecture/ACCOUNT-SETTINGS.md) for later implementation. Six UI sections, auth lifecycle, logical records, proposed operations, trusted ownership, export/deletion and acceptance gates are recorded. No UI source restored; no backend, database, provider, live data or deployment changes; no runtime tests. Google Stitch is the current UI design workspace; the earlier Freefield frontend adoption plan is superseded. The integration architecture and implementation remain unapproved.
 
-**Exact next account action:** after implementation authorization, audit existing owner mapping and history/R2 contracts, select and verify auth provider capabilities and session strategy. Continue external UI design independently. No commercial features.
+**Account plan:** the initial owner-contract audit and provider selection are complete; remaining implementation gates are listed in the auth foundation above. Continue external UI design independently. No commercial features.
 
 ## Current baseline — 2026-12-07
 
@@ -21,7 +25,7 @@ Owner is designing RenderLab externally in Google Stitch and requested [account 
 | Frontend | External Google Stitch design in progress; repository integration not started |
 | CI | Offline backend contracts/regressions only |
 
-**Recommended next backend milestone (awaiting implementation authorization):** authentication and the trusted owner boundary. Audit owner mapping and current history/R2 contracts, then verify managed auth provider capabilities and choose a session/server strategy. Qualify sign-in and owner-isolated app/history access before wiring the first Stitch generation flow. Do not bypass ownership, archive verification or duplicate-action protections. Full account management and storage improvements can follow in independently qualified increments.
+**Current backend milestone:** authentication and trusted owner boundary in source; complete live session qualification and choose server strategy. Qualify sign-in and owner-isolated app/history access before wiring the first Stitch generation flow. Do not bypass ownership, archive verification or duplicate-action protections. Full account management and storage improvements can follow in independently qualified increments.
 
 ## Storage performance proposal — 2026-12-06
 

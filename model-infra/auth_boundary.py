@@ -1,0 +1,179 @@
+"""Server-only Supabase identity boundary; not a public endpoint."""
+import base64
+import json
+import re
+import time
+from dataclasses import dataclass
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from uuid import UUID
+
+class AuthError(ValueError):
+    status = 401
+
+class AuthUnavailable(AuthError):
+    status = 503
+
+class Forbidden(AuthError):
+    status = 403
+
+class BadRequest(ValueError):
+    status = 400
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def uuid_text(value):
+    try:
+        if not isinstance(value, str) or str(UUID(value)) != value:
+            raise ValueError()
+        return value
+    except (ValueError, TypeError, AttributeError):
+        raise AuthError("Invalid identity") from None
+
+@dataclass(frozen=True)
+class Identity:
+    owner: str
+    user_id: str
+    session_id: str
+    assurance: str
+
+class SupabaseIdentity:
+    def __init__(self, project_ref, publishable_key, *, opener=None, clock=time.time):
+        if not isinstance(project_ref, str) or not re.fullmatch(r"[a-z0-9]{20}", project_ref):
+            raise ValueError("Invalid project reference")
+        if not isinstance(publishable_key, str) or not re.fullmatch(r"sb_publishable_[A-Za-z0-9_-]+", publishable_key):
+            raise ValueError("Publishable key required")
+        self.project_ref = project_ref
+        self.issuer = f"https://{project_ref}.supabase.co/auth/v1"
+        self._key = publishable_key
+        self._open = opener or build_opener(NoRedirect()).open
+        self._clock = clock
+
+    def authenticate(self, authorization):
+        if not isinstance(authorization, str) or len(authorization) > 16384:
+            raise AuthError("Authentication required")
+        match = re.fullmatch(r"Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)", authorization, re.IGNORECASE)
+        if not match:
+            raise AuthError("Authentication required")
+        token = match[1]
+        req = Request(self.issuer + "/user", headers={
+            "Authorization": "Bearer " + token, "apikey": self._key,
+            "Accept": "application/json"}, method="GET")
+        try:
+            with self._open(req, timeout=8) as response:
+                if response.status != 200:
+                    raise AuthUnavailable("Identity provider unavailable")
+                raw = response.read(262145)
+                if len(raw) > 262144:
+                    raise AuthUnavailable("Identity provider unavailable")
+                user = json.loads(raw)
+        except HTTPError as e:
+            if e.code in (400, 401, 403):
+                raise AuthError("Invalid or expired session") from None
+            raise AuthUnavailable("Identity provider unavailable") from None
+        except (URLError, OSError, ValueError, TypeError):
+            raise AuthUnavailable("Identity provider unavailable") from None
+        if not isinstance(user, dict):
+            raise AuthUnavailable("Identity provider unavailable")
+        # Decode claims only AFTER the provider has verified this exact bearer.
+        try:
+            part = token.split(".")[1]
+            claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+            if not isinstance(claims, dict):
+                raise ValueError()
+        except (ValueError, TypeError, UnicodeError):
+            raise AuthError("Invalid session") from None
+        user_id = uuid_text(user.get("id"))
+        sid = uuid_text(claims.get("session_id"))
+        exp, aud = claims.get("exp"), claims.get("aud")
+        if (claims.get("iss") != self.issuer or claims.get("sub") != user_id
+                or claims.get("role") != "authenticated"
+                or not (aud == "authenticated" or isinstance(aud, list) and "authenticated" in aud)
+                or type(exp) is not int or exp <= self._clock()):
+            raise AuthError("Invalid or expired session")
+        if (user.get("is_anonymous") is not False or claims.get("is_anonymous") is True
+                or not user.get("email_confirmed_at")):
+            raise Forbidden("Verified permanent account required")
+        factors = user.get("factors", [])
+        if not isinstance(factors, list) or any(not isinstance(f, dict) for f in factors):
+            raise AuthUnavailable("Identity provider unavailable")
+        aal = claims.get("aal", "aal1")
+        if aal not in ("aal1", "aal2"):
+            raise AuthError("Invalid session assurance")
+        if any(f.get("status") == "verified" for f in factors) and aal != "aal2":
+            raise Forbidden("Additional authentication required")
+        return Identity(f"supabase:{self.project_ref}:{user_id}", user_id, sid, aal)
+
+
+# Exact native envelopes only; destructive operations withheld until recent-auth
+# checks are implemented. The existing creative resolver validates form contents.
+_FIELDS = {
+    "app_catalog": set(), "app_validate": {"request"},
+    "app_run": {"request", "key"}, "app_get": {"key"}, "app_recover": {"key"},
+    "list": set(), "get": {"id"}, "file": {"id", "file"}, "batch_get": {"key"},
+}
+_APP_REQUIRED = {"appId", "values", "files"}
+_APP_ALLOWED = _APP_REQUIRED | {"implementationId", "variant", "batchCount", "catalogRevision"}
+
+def native_request(identity, body):
+    if not isinstance(identity, Identity):
+        raise AuthError("Authentication required")
+    if type(body) is not dict or not isinstance(body.get("action"), str):
+        raise BadRequest("Invalid action envelope")
+    fields = _FIELDS.get(body["action"])
+    if fields is None or set(body) != fields | {"action"}:
+        raise BadRequest("Invalid action envelope")
+    if "key" in fields and (not isinstance(body["key"], str) or not 1 <= len(body["key"]) <= 200 or not body["key"].strip()):
+        raise BadRequest("Stable action key required")
+    if "id" in fields and (not isinstance(body["id"], str) or not re.fullmatch(r"\d{8}-\d{9}-[0-9a-f]{4}", body["id"])):
+        raise BadRequest("Invalid run ID")
+    if "file" in fields and (not isinstance(body["file"], str) or not body["file"] or len(body["file"]) > 255
+                             or body["file"] in (".", "..") or "/" in body["file"] or "\\" in body["file"]):
+        raise BadRequest("Invalid media identifier")
+    if "request" in fields:
+        req = body["request"]
+        if type(req) is not dict or not _APP_REQUIRED <= set(req) <= _APP_ALLOWED:
+            raise BadRequest("Invalid creative request envelope")
+    return {**body, "owner": identity.owner}
+
+def dispatch(provider, authorization, body, invoke, *, session_active):
+    """Require authoritative server-side session lookup, never a client flag."""
+    identity = provider.authenticate(authorization)
+    try:
+        active = session_active(identity)
+    except Exception:
+        raise AuthUnavailable("Session validation unavailable") from None
+    if active is not True:
+        raise AuthError("Invalid or expired session")
+    return invoke(native_request(identity, body))
+
+
+def session_lookup(connect, identity):
+    """Use a trusted DB-API connection with read-only, column-scoped grants.
+
+    Production must provision the restricted connection and configure a
+    session policy. Presence and not_after checks enforce explicit revocation;
+    time-box/inactivity policies need separate enforcement before enabling them.
+    """
+    with connect() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """SELECT EXISTS (
+                    SELECT 1 FROM auth.sessions s
+                    JOIN auth.users u ON u.id = s.user_id
+                    WHERE s.id = %s::uuid AND s.user_id = %s::uuid
+                    AND (s.not_after IS NULL OR s.not_after > now())
+                    AND s.oauth_client_id IS NULL
+                    AND u.deleted_at IS NULL
+                    AND (u.banned_until IS NULL OR u.banned_until <= now())
+                    AND (CAST(s.aal AS text) = %s OR (s.aal IS NULL AND %s = 'aal1'))
+                    AND (%s = 'aal2' OR NOT EXISTS (
+                        SELECT 1 FROM auth.mfa_factors f
+                        WHERE f.user_id = s.user_id AND CAST(f.status AS text) = 'verified'
+                    ))
+                )""",
+                (identity.session_id, identity.user_id, identity.assurance, identity.assurance, identity.assurance))
+            row = cursor.fetchone()
+            return row == (True,)
