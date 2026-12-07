@@ -2,6 +2,10 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
+## Live signup and MFA qualification — 2026-12-07
+
+Self-service signup, desktop Resend confirmation, distinct authenticated accounts, both native catalog/history reads, forged owner rejection, TOTP enrollment and fresh-login MFA enforcement passed. Live foreign-record denial, factor removal and final logout are pending. Owner deferred production Resend/mobile confirmation improvements. See [live qualification and deferred email work](docs/architecture/AUTH-LIVE-QUALIFICATION.md).
+
 ## Signup and MFA live test preparation — 2026-12-07
 
 Owner explicitly requested signup included. Audited actual Supabase settings: self-service email signup and confirmation enabled; custom Resend SMTP already configured; signup confirmation template uses ConfirmationURL; TOTP enabled, one factor, AAL1 timeout on. Added only the exact temporary QA callback http://127.0.0.1:8769/confirmed to redirect allowlist, preserving original production URL and redirects. Expanded external loopback-only QA harness with pinned Supabase JS 2.120.0, two account slots, signup/resend, MFA enrollment/challenge/removal and owner spoof/record checks. Assets and callback HTTP checks passed, anonymous session 401, no callback query logged, npm audit zero findings. Existing Brave QA tab ready. Await owner manual signup/email verification and two-account/MFA tests; no positive results claimed yet. Remove temporary callback and stop harness after qualification. Existing SMTP credentials untouched; no production API or UI source changes. See [account spec](docs/architecture/ACCOUNT-SETTINGS.md#self-service-signup-and-two-account-qualification--2026-12-07).

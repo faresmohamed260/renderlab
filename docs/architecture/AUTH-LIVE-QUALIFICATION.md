@@ -1,0 +1,37 @@
+# Authentication live qualification — 2026-12-07
+
+[Account specification](ACCOUNT-SETTINGS.md) | [Handoff](../../HANDOFF.md)
+
+## Results
+
+Owner completed manual QA in Brave on WANDA using two accounts, the real Supabase project and the existing read-only RenderLab API connected to native Modal history.
+
+| Check | Evidence | Result |
+|---|---|---|
+| Self-service signup | Owner completed signup; two confirmed accounts in Supabase | Pass |
+| Resend confirmation delivery | Owner received confirmation email | Pass on desktop |
+| Confirmation callback | Local callback 303, result 200, subsequent sign-in 200 | Pass on WANDA |
+| Distinct authenticated users | Two accounts, two active sessions belonging to distinct users | Pass |
+| Native catalog/history | Both accounts returned HTTP 200 for both actions | Pass |
+| Caller-selected owner | Both requests HTTP 400 | Pass |
+| Actual foreign-record retrieval | No foreign record GET exercised | Pending |
+| TOTP enrollment | One verified MFA factor, one AAL2 session | Pass |
+| Access after MFA verification | HTTP 200 | Pass |
+| Previous password-only access | HTTP 403 | Pass |
+| Sign out of MFA account | Old session HTTP 401 | Pass |
+| Fresh login before MFA | HTTP 403 | Pass |
+| Fresh login after authenticator challenge | HTTP 200; AAL2 session confirmed | Pass |
+| Old password-only session after challenge | HTTP 403 | Pass |
+
+At this checkpoint two active sessions and one verified authenticator remain. Test-account cleanup is not authorized; retain accounts. Test factor removal and final sign-out checks remain pending. Keep the temporary local QA server and callback until those tests finish, then remove the exact temporary redirect without disturbing production URLs. No GPU, production API deployment, or Stitch changes. No credentials, tokens, emails, authenticator secrets or private response bodies recorded here.
+
+## Deferred production email work
+
+Owner explicitly requested a later Resend email improvement pass. The confirmation email worked on WANDA but its link did not open on the phone. The temporary QA loopback callback is a likely explanation; the precise phone error has not been independently inspected.
+
+- Reuse existing Resend SMTP and preserve mandatory email confirmation.
+- Replace the QA-only redirect with the approved publicly reachable HTTPS production confirmation/recovery destination and test cross-device verification (including Android).
+- Review branded confirmation, resend, password recovery, email change and security notification templates and delivery behavior.
+- Verify callback safety, link expiry/reuse, rate limits and actual delivery before production launch.
+
+Remaining auth gates: live foreign-record denial using distinct owned records, final factor removal/sign-out, password recovery, production email qualification, Google/Apple OAuth and production runtime integration. Do not enable generation mutations until qualified.

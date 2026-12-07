@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Existing app contract](APP-ABSTRACTION.md)
 
-**Status: Authentication foundation and read-only ASGI API implemented; own-session RPC deployed — 2026-12-07.** Single-user live password sign-in, refresh and logout passed; MFA, live two-user isolation and production runtime deployment remain unqualified. Account features and external Stitch integration remain pending.
+**Status: Authentication foundation and read-only ASGI API implemented; own-session RPC deployed — 2026-12-07.** Live signup, desktop email confirmation, password/session lifecycle, two-account access and TOTP challenge passed; actual foreign-record denial and production deployment remain unqualified. See [latest live evidence and deferred email improvements](AUTH-LIVE-QUALIFICATION.md). Account features and external Stitch integration remain pending.
 
 | Section | Required features |
 |---|---|
