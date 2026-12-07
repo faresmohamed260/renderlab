@@ -8,7 +8,7 @@
 |---|---|
 | Profile | Upload/replace/remove avatar, edit display name, change email with verification |
 | Security | Set/change password, two-factor authentication, single-use recovery codes |
-| Connected accounts | Link/unlink Google and Apple; protect last usable sign-in method |
+| Connected accounts | Link/unlink Google; protect last usable sign-in method |
 | Devices and sessions | Current device, active sessions, last activity, revoke individual sessions, sign out everywhere |
 | Privacy and data | Request and download personal data export |
 | Danger zone | Permanently delete account and associated data |
@@ -18,7 +18,7 @@ Preferences and storage are separate. No subscriptions, billing, credits, paid p
 ## Authentication and security
 
 - Sign-up, sign-in, sign-out, email verification, verified email change, password reset and recovery.
-- Google/Apple OAuth with server-side assertion validation, PKCE/state/nonce as applicable. Explicit authenticated linking; no silent linking via unverified email.
+- Google OAuth with server-side assertion validation, PKCE/state/nonce as applicable. Explicit authenticated linking; no silent linking via unverified email.
 - Prefer managed authentication and MFA primitives. Proposed MFA: authenticator-app TOTP; recovery codes random, hashed, single-use, rate-limited, shown once and atomically replaced. Verify provider capability first. OAuth-only accounts must work without passwords.
 - Recent authentication for sensitive changes, MFA/recovery codes, identity linking/unlinking, global revocation, export and deletion. Security events and notifications for new-device login and sensitive changes. Generic unauthenticated recovery responses.
 - Secure session transport and rotation, redirect allowlist, CSRF protection for cookie sessions, rate limiting, input validation, owner checks, consistent safe errors; never log credentials or tokens. Define expiration and actual revocation latency.
@@ -50,14 +50,14 @@ Deletion: confirm irreversible scope and reauthenticate; durably register reques
 
 ## Implementation sequence and tests
 
-1. Audit existing owner mapping, history/storage contracts; choose auth provider/session strategy and migration; verify Google/Apple prerequisites, email delivery, MFA/recovery support.
+1. Audit existing owner mapping, history/storage contracts; choose auth provider/session strategy and migration; verify Google OAuth prerequisites, email delivery, MFA/recovery support.
 2. Auth lifecycle and trusted owner boundary: cross-owner denial, invalid/expired tokens and caller owner override rejection.
 3. Profile and avatar: invalid uploads, email conflicts, verification and unauthorized access.
 4. MFA, linked identities, sessions and alerts: replay prevention, last-method protection, rate limits, OAuth-only accounts, revocation enforcement.
 5. Export/deletion: expired links, partial-failure retries, concurrent jobs, cross-owner denial, blocked guarded actions and end-to-end cleanup.
 6. Integrate the external Stitch UI after backend qualification; test all controls and loading/error/empty states and destructive confirmations.
 
-Open decisions: runtime server boundary, registration policy, MFA/recovery implementation, session TTL/inactivity policy, Apple prerequisites, email delivery, export manifest/retention and deletion/backup policy. Supabase Auth is the selected foundation candidate, using the existing project; no production configuration was changed.
+Open decisions: runtime server boundary, registration policy, MFA/recovery implementation, session TTL/inactivity policy, email delivery, export manifest/retention and deletion/backup policy. Supabase Auth is the selected foundation candidate, using the existing project; no production configuration was changed.
 
 ## Auth-first foundation (2026-12-07)
 
@@ -126,3 +126,5 @@ Temporary QA harness outside the repository at B:/homelab/renderlab-inference/au
 Pending owner manual steps: sign in to A, create B using an inbox the owner controls, receive/click confirmation and sign in to B, compare distinct verified user IDs and real native reads, reject each supplied foreign owner, check cross-account records only if available, enroll/test TOTP on B, re-login and challenge, remove QA factor if requested, sign out both. No production mutations or new auth account created by this setup pass. Do not mark two-account record isolation passed merely from two empty lists. After the tests, remove the exact temporary redirect and stop the local QA process; preserve the existing owner-created accounts unless asked to delete. Social sign-in and production runtime remain pending. Reference [password authentication](https://supabase.com/docs/guides/auth/passwords), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [MFA](https://supabase.com/docs/guides/auth/auth-mfa/totp).
 
 Google OAuth live existing-account sign-in and automatic verified-email continuity are now qualified; see [latest Google evidence](AUTH-LIVE-QUALIFICATION.md#google-oauth--existing-account-qualification-2026-12-07). New Google-only signup and explicit manual linking/unlinking remain separate qualification gates.
+
+**Owner decision (2026-12-07):** Apple sign-in is out of scope, not a deferred requirement. Supported methods are verified email/password and Google OAuth. Apple remains disabled; no Apple developer account, credentials, UI option, or qualification work is required. Historical checkpoints describing earlier provider plans are retained as history.

@@ -4,7 +4,7 @@
 
 ## Google OAuth qualification — 2026-12-07
 
-Google provider enabled and live PKCE sign-in with existing verified email account passed all nine browser checks. Existing owner UUID preserved, user count unchanged, zero active sessions after logout. Old Firebase experiment credentials removed with owner authorization (two OAuth clients, two API keys, Admin SDK service account); VGL credentials and new Supabase OAuth client preserved. Temporary redirect removed, QA server stopped. New Google-only signup, manual link/unlink and production callback not yet qualified. See [live evidence](docs/architecture/AUTH-LIVE-QUALIFICATION.md#google-oauth--existing-account-qualification-2026-12-07). Next: Apple OAuth prerequisites, deferred Resend/password recovery, then authenticated generation/media.
+Google provider enabled and live PKCE sign-in with existing verified email account passed all nine browser checks. Existing owner UUID preserved, user count unchanged, zero active sessions after logout. Old Firebase experiment credentials removed with owner authorization (two OAuth clients, two API keys, Admin SDK service account); VGL credentials and new Supabase OAuth client preserved. Temporary redirect removed, QA server stopped. New Google-only signup, manual link/unlink and production callback not yet qualified. See [live evidence](docs/architecture/AUTH-LIVE-QUALIFICATION.md#google-oauth--existing-account-qualification-2026-12-07). Next: Google-only signup and account linking/unlinking qualification, deferred Resend/password recovery, then authenticated generation/media. Apple sign-in explicitly removed from scope by owner.
 
 ## Cross-account real-record qualification — 2026-12-07
 
