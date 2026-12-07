@@ -2,6 +2,10 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
+## Google account lifecycle — live qualified
+
+New verified Google-only signup and native reads passed; explicit disconnect/relink exercise preserved original owner and both identities; logout checks passed, three accounts retained and zero active sessions. Temporary manual linking disabled again, localhost redirect removed, QA server stopped. Production manual linking safeguards/direct API behavior and Google+MFA combination remain unqualified. Next: password recovery and deferred Resend/mobile improvements, then authenticated generation/media. Apple excluded. [Evidence](docs/architecture/AUTH-LIVE-QUALIFICATION.md#google-account-lifecycle--live-result-2026-12-07).
+
 ## Google lifecycle QA preparation — 2026-12-07
 
 Local signup/link/unlink QA ready in Brave. Baseline two users, zero sessions, one linked Google identity. Temporary manual linking enabled and exact localhost OAuth redirect added; restore both on closeout. Password proof and local last-method guard protect the existing QA unlink/relink exercise, not a production authorization policy. Await owner manual tests. [QA evidence](docs/architecture/AUTH-LIVE-QUALIFICATION.md#google-account-lifecycle--qa-preparation).
