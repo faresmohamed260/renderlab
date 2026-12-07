@@ -1,0 +1,223 @@
+"""CPU-only job receipt/API regressions; no cloud or credentials."""
+import copy
+import json
+import sqlite3
+import tempfile
+import threading
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+from fastapi.testclient import TestClient
+from async_jobs import JobStore, ModalTransport, Pending, JobConflict
+from auth_api import create_app
+from managed_batch import digest
+from test_auth_api import A,B,REF,Provider,ORIGIN
+
+LOOP="http://127.0.0.1:8769"
+OWNER=f"supabase:{REF}:{A}"
+RID="20261207-123456789-abcd"
+REQ={"key":"stable-key","request":{"appId":"create-image","values":{"instruction":"Private prompt"},"files":{}}}
+def native(status="succeeded",request=None,result=None):
+    return {"route":{"requestHash":digest(request or REQ["request"])},
+            "status":status,"result":result if result is not None else ({"id":RID} if status=="succeeded" else None)}
+
+class Transport:
+    def __init__(self):
+        self.calls=[]; self.polls=[]; self.results={}; self.error=False
+    def spawn(self,p):
+        self.calls.append(copy.deepcopy(p))
+        if self.error:raise RuntimeError("private provider detail")
+        return "fc-private-"+str(len(self.calls))
+    def poll(self,receipt):
+        self.polls.append(receipt)
+        r=self.results.get(receipt,Pending())
+        if isinstance(r,Exception):raise r
+        return r
+
+class JobTests(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path=Path(tmp.name)/"receipts.db"
+        self.transport=Transport()
+        self.now=1000
+        self.revoked=set()
+        self.make_store()
+    def make_store(self):
+        self.store=JobStore(self.path,self.transport,clock=lambda:self.now)
+        self.client=self.client_for((A,B),self.store)
+    def client_for(self,users,store=None):
+        return TestClient(create_app(Provider(),lambda i:i.user_id not in self.revoked,
+                            lambda _:self.fail("unexpected synchronous native call"),
+                            allowed_origins=[LOOP],qualification_users=users,job_store=store),base_url=LOOP)
+    def post(self,body=REQ,token="a",client=None):
+        return (client or self.client).post("/v1/jobs",json=body,headers={"Authorization":"Bearer "+token})
+    def status(self,jid,token="a"):
+        return self.client.get("/v1/jobs/"+jid,headers={"Authorization":"Bearer "+token})
+    def recover(self,jid,key="recovery-1",token="a"):
+        return self.client.post("/v1/jobs/"+jid+"/recover",json={"key":key},headers={"Authorization":"Bearer "+token})
+    def submit(self):
+        r=self.post()
+        self.assertEqual(r.status_code,202,r.text)
+        self.assertEqual(r.json()["status"],"submitted")
+        self.assertEqual(r.headers["location"],"/v1/jobs/"+r.json()["id"])
+        return r.json()["id"]
+
+    def test_submit_no_wait_and_restart(self):
+        jid=self.submit()
+        self.assertEqual(self.transport.calls,[{"owner":OWNER,"action":"app_run",**REQ}])
+        self.assertFalse(self.transport.polls)
+        self.assertNotIn("fc-private",self.status(jid).text)
+        self.assertEqual(self.status(jid).json()["status"],"submitted")
+        self.make_store()
+        self.assertEqual(self.post().json()["id"],jid)
+        self.assertEqual(len(self.transport.calls),1)
+        self.transport.results["fc-private-1"]=native()
+        r=self.status(jid)
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.json()["runIds"],[RID])
+        self.assertEqual(r.json()["status"],"succeeded")
+        self.make_store()
+        self.assertEqual(self.status(jid).json(),r.json())
+        self.assertEqual(self.post().json(),r.json())
+        self.assertEqual(len(self.transport.calls),1)
+        self.assertEqual(self.recover(jid).json(),r.json())
+        self.assertEqual(len(self.transport.calls),1)
+
+    def test_owner_isolation_revocation_and_conflicts(self):
+        jid=self.submit()
+        self.assertEqual(self.status(jid,"b").status_code,404)
+        self.assertEqual(self.recover(jid,token="b").status_code,404)
+        other=self.post(token="b").json()["id"]
+        self.assertNotEqual(jid,other)
+        self.assertEqual(self.status(other).status_code,404)
+        changed=copy.deepcopy(REQ)
+        changed["request"]["values"]["instruction"]="changed"
+        self.assertEqual(self.post(changed).status_code,409)
+        self.assertEqual(len(self.transport.calls),2)
+        self.revoked.add(A)
+        self.assertEqual(self.status(jid).status_code,401)
+        self.assertEqual(self.recover(jid).status_code,401)
+        self.assertEqual(self.post().status_code,401)
+
+    def test_default_and_qualified_only(self):
+        self.assertEqual(self.post(client=self.client_for(())).status_code,404)
+        self.assertEqual(self.post(token="b",client=self.client_for((A,),self.store)).status_code,404)
+        self.assertEqual(self.client.post("/v1/jobs",json=REQ).status_code,401)
+        with self.assertRaises(ValueError):
+            create_app(Provider(),lambda _:True,lambda _:None,job_store=self.store)
+        with self.assertRaises(ValueError):
+            create_app(Provider(),lambda _:True,lambda _:None,qualification_users=(A,),job_store=self.store,allowed_origins=[ORIGIN])
+        for body in ({**REQ,"owner":OWNER},{**REQ,"request":{**REQ["request"],"prepared":{}}},
+                     {**REQ,"key":""}):
+            self.assertEqual(self.post(body).status_code,400)
+        for body in ({"action":"app_run",**REQ},{"action":"app_recover","key":"stable-key"}):
+            self.assertEqual(self.client.post("/v1/actions",json=body,headers={"Authorization":"Bearer a"}).status_code,400)
+        self.assertFalse(self.transport.calls)
+
+    def test_spawn_unknown_never_resubmits_and_recovery_is_idempotent(self):
+        self.transport.error=True
+        r=self.post()
+        self.assertEqual(r.status_code,202)
+        self.assertEqual(r.json()["status"],"needs_recovery")
+        jid=r.json()["id"]
+        self.make_store()
+        self.assertEqual(self.post().json()["id"],jid)
+        self.assertEqual(len(self.transport.calls),1)
+        self.transport.error=False
+        self.assertEqual(self.recover(jid).json()["status"],"submitted")
+        self.assertEqual(self.transport.calls[-1],{"action":"app_recover","owner":OWNER,"key":REQ["key"]})
+        self.assertEqual(self.recover(jid).status_code,202)
+        self.assertEqual(self.recover(jid,"another").status_code,409)
+        self.assertEqual(len(self.transport.calls),2)
+        self.transport.results["fc-private-2"]=native()
+        self.assertEqual(self.status(jid).json()["status"],"succeeded")
+        self.assertEqual(self.post().json()["status"],"succeeded")
+
+    def test_crash_before_receipt_and_restart(self):
+        class Crash(BaseException):pass
+        with patch.object(self.transport,"spawn",side_effect=Crash):
+            with self.assertRaises(Crash):self.store.submit({"action":"app_run","owner":OWNER,**REQ})
+        self.make_store()
+        r=self.post()
+        self.assertEqual(r.json()["status"],"submission_unknown")
+        jid=r.json()["id"]
+        self.assertFalse(self.transport.calls)
+        self.assertEqual(self.recover(jid).status_code,409)
+        self.now+=61
+        self.assertEqual(self.recover(jid).json()["status"],"submitted")
+        self.assertEqual(self.transport.calls[0]["action"],"app_recover")
+        self.transport.results["fc-private-1"]=None
+        self.assertEqual(self.status(jid).json()["status"],"needs_recovery")
+        self.assertEqual(self.recover(jid).json()["status"],"needs_recovery")
+        self.assertEqual(len(self.transport.calls),1)
+
+    def test_concurrent_duplicate_during_spawn(self):
+        ready,release=threading.Event(),threading.Event()
+        original=self.transport.spawn
+        def slow(p):
+            ready.set()
+            if not release.wait(6):raise RuntimeError("test timeout")
+            return original(p)
+        with patch.object(self.transport,"spawn",side_effect=slow):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                f=pool.submit(self.post)
+                try:
+                    self.assertTrue(ready.wait(3))
+                    other=JobStore(self.path,self.transport,clock=lambda:self.now)
+                    r=self.post(client=self.client_for((A,B),other))
+                    self.assertEqual(r.json()["status"],"submission_unknown")
+                finally:release.set()
+                self.assertEqual(f.result(timeout=6).json()["id"],r.json()["id"])
+        self.assertEqual(len(self.transport.calls),1)
+
+    def test_expired_bad_and_nonterminal_result(self):
+        jid=self.submit()
+        self.transport.results["fc-private-1"]=RuntimeError("private expired detail")
+        r=self.status(jid)
+        self.assertEqual(r.json()["status"],"needs_recovery")
+        self.assertNotIn("private",r.text)
+        self.recover(jid)
+        self.transport.results["fc-private-2"]=native("archive_pending")
+        self.assertEqual(self.status(jid).json()["nativeStatus"],"archive_pending")
+        self.recover(jid,"second")
+        self.transport.results["fc-private-3"]=native(request={"wrong":True})
+        self.assertEqual(self.status(jid).json()["status"],"needs_recovery")
+        self.assertIsNone(self.status(jid).json()["nativeStatus"])
+        self.recover(jid,"third")
+        self.transport.results["fc-private-4"]=native()
+        self.assertEqual(self.status(jid).json()["status"],"succeeded")
+        self.assertEqual([p["action"] for p in self.transport.calls],["app_run"]+["app_recover"]*3)
+
+    def test_batch_summary_and_no_private_payload_in_db(self):
+        jid=self.submit()
+        self.transport.results["fc-private-1"]=native(result={"children":[{"runId":RID},{"runId":"20261207-123456790-abcd"}],
+                                                              "private":"Private prompt"})
+        self.assertEqual(len(self.status(jid).json()["runIds"]),2)
+        db=sqlite3.connect(self.path)
+        dump=" ".join(db.iterdump())
+        db.close()
+        self.assertNotIn("Private prompt",dump)
+        self.assertNotIn("Bearer ",dump)
+
+    def test_long_pending_becomes_uncertain_without_replay(self):
+        jid=self.submit()
+        self.now+=9*3600+1
+        self.assertEqual(self.status(jid).json()["status"],"needs_recovery")
+        self.assertEqual(self.post().json()["id"],jid)
+        self.assertEqual(len(self.transport.calls),1)
+        self.recover(jid)
+        self.assertEqual(self.transport.calls[-1]["action"],"app_recover")
+
+    def test_modal_adapter_only_exact_poll_timeout_is_pending(self):
+        import modal
+        adapter=ModalTransport(lambda:None)
+        with patch("modal.FunctionCall.from_id") as fn:
+            for cls,expected in [(TimeoutError,Pending),(modal.exception.TimeoutError,Pending),
+                                 (modal.exception.OutputExpiredError,modal.exception.OutputExpiredError),
+                                 (modal.exception.FunctionTimeoutError,modal.exception.FunctionTimeoutError)]:
+                fn.return_value.get.side_effect=cls()
+                with self.assertRaises(expected):adapter.poll("fc-test")
+                fn.return_value.get.assert_called_with(timeout=0)
+if __name__=="__main__":unittest.main()

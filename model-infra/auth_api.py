@@ -14,6 +14,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from auth_boundary import (AuthError, BadRequest, SupabaseIdentity,
                            authenticate_session, native_request, uuid_text)
+from async_jobs import JobStore, JobConflict, JobMissing, ModalTransport
 
 READ_ACTIONS = frozenset({"app_catalog", "app_validate", "app_get", "list", "get", "batch_get"})
 CREATIVE_ACTIONS = frozenset({"app_run", "app_recover"})
@@ -101,9 +102,11 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=()):
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
+    if job_store is not None and not qualified:
+        raise ValueError("Job transport requires qualification users")
     writer = BoundedSemaphore(1)
     origins = tuple(allowed_origins)
     for origin in origins:
@@ -119,7 +122,7 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
     if origins:
         app.add_middleware(CORSMiddleware, allow_origins=list(origins),
                            allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"],
-                           allow_credentials=False, max_age=300, expose_headers=["Content-Disposition"])
+                           allow_credentials=False, max_age=300, expose_headers=["Content-Disposition", "Location"])
 
     @app.middleware("http")
     async def boundary_headers(request, call_next):
@@ -157,7 +160,7 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             payload = native_request(identity, body)
             mutation = payload["action"] in CREATIVE_ACTIONS
             if payload["action"] not in READ_ACTIONS and not (
-                    mutation and identity.user_id in qualified):
+                    mutation and identity.user_id in qualified and job_store is None):
                 raise BadRequest("Action not enabled")
         except (AuthError, BadRequest) as exc:
             return error(exc.status, str(exc))
@@ -175,6 +178,71 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
         finally:
             if mutation:
                 writer.release()
+
+    def job_reply(value):
+        # No native call ID, credentials, payload, or inferred progress.
+        return JSONResponse(value, status_code=202 if value["status"] in (
+            "submitted", "submission_unknown", "needs_recovery") else 200,
+            headers={"Location": "/v1/jobs/" + value["id"]})
+
+    async def job_identity(request):
+        identity = await identity_for(request)
+        if job_store is None or identity.user_id not in qualified:
+            raise JobMissing()
+        return identity
+
+    @app.post("/v1/jobs")
+    async def submit_job(request: Request):
+        try:
+            identity = await job_identity(request)
+            body = await read_body(request)
+            if type(body) is not dict or set(body) != {"key", "request"}:
+                raise BadRequest("Invalid job envelope")
+            payload = native_request(identity, {"action": "app_run", **body})
+            value = await run_in_threadpool(job_store.submit, payload)
+            return job_reply(value)
+        except (AuthError, BadRequest) as exc:
+            return error(exc.status, str(exc))
+        except JobMissing:
+            return error(404, "Job not found")
+        except JobConflict as exc:
+            return error(409, str(exc))
+        except Exception:
+            return error(503, "Job receipt unavailable; retry only with the original action key")
+
+    @app.get("/v1/jobs/{job_id}")
+    async def job_status(request: Request, job_id: str):
+        try:
+            identity = await job_identity(request)
+            value = await run_in_threadpool(job_store.status, identity.owner, job_id)
+            return job_reply(value)
+        except AuthError as exc:
+            return error(exc.status, str(exc))
+        except JobMissing:
+            return error(404, "Job not found")
+        except Exception:
+            return error(503, "Job receipt unavailable")
+
+    @app.post("/v1/jobs/{job_id}/recover")
+    async def recover_job(request: Request, job_id: str):
+        try:
+            identity = await job_identity(request)
+            body = await read_body(request)
+            if type(body) is not dict or set(body) != {"key"}:
+                raise BadRequest("Stable recovery key required")
+            # Reuse the native key validation; the recovery target is always
+            # the original server-owned action key stored in the journal.
+            native_request(identity, {"action": "app_get", "key": body["key"]})
+            value = await run_in_threadpool(job_store.recover, identity.owner, job_id, body["key"])
+            return job_reply(value)
+        except (AuthError, BadRequest) as exc:
+            return error(exc.status, str(exc))
+        except JobMissing:
+            return error(404, "Job not found")
+        except JobConflict as exc:
+            return error(409, str(exc))
+        except Exception:
+            return error(503, "Recovery receipt unavailable; use the original recovery key")
 
     @app.get("/v1/media/{run_id}/{filename}")
     async def media(request: Request, run_id: str, filename: str):
@@ -208,12 +276,20 @@ def build_runtime():
     ref = os.environ["RENDERLAB_SUPABASE_REF"]
     provider = SupabaseIdentity(ref, os.environ["RENDERLAB_SUPABASE_PUBLISHABLE_KEY"])
 
-    def invoke(payload):
+    def history():
         return modal.Function.from_name("renderlab-history", "history_action",
-                                        environment_name="main").remote(payload)
+                                        environment_name="main")
+
+    def invoke(payload):
+        return history().remote(payload)
 
     origins = tuple(x.strip() for x in os.environ.get("RENDERLAB_AUTH_ALLOWED_ORIGINS", "").split(",") if x.strip())
     qualification_users = tuple(x.strip() for x in
         os.environ.get("RENDERLAB_AUTH_QUALIFICATION_USERS", "").split(",") if x.strip())
+    job_db = os.environ.get("RENDERLAB_AUTH_JOB_DB")
+    if job_db and (not qualification_users or any(urlsplit(x).hostname not in
+                   ("localhost", "127.0.0.1", "::1") for x in origins)):
+        raise ValueError("Job transport requires local qualification configuration")
+    jobs = JobStore(job_db, ModalTransport(history)) if job_db else None
     return create_app(provider, None, invoke, allowed_origins=origins,
-                      qualification_users=qualification_users)
+                      qualification_users=qualification_users, job_store=jobs)
