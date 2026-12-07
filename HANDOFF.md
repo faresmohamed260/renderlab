@@ -2,6 +2,10 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
+## Cross-account real-record qualification — 2026-12-07
+
+Two distinct synthetic BiRefNet archives created and verified in R2 for the two owner-approved QA accounts. Native list/get/app_get/file cross-owner checks passed in both directions. Loopback-only browser test is ready for owner sign-in; end-to-end real-token record checks still pending. Exact local journal: B:/homelab/renderlab-inference/auth-runtime/isolation-records.json. After verification, delete only these two QA archives using native service, and stop local harness. [Qualification](docs/architecture/AUTH-LIVE-QUALIFICATION.md).
+
 ## Live signup and MFA qualification — 2026-12-07
 
 Self-service signup, desktop Resend confirmation, distinct authenticated accounts, both native catalog/history reads, forged owner rejection, TOTP enrollment and fresh-login MFA enforcement passed. Final factor removal and both logout revocation checks passed; zero active sessions and MFA factors. Temporary redirect removed and local QA server stopped. Live foreign-record denial remains pending. Owner deferred production Resend/mobile confirmation improvements. See [live qualification and deferred email work](docs/architecture/AUTH-LIVE-QUALIFICATION.md).
