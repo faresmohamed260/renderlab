@@ -2,7 +2,13 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
-## Auth runtime and own-session RPC — 2026-12-07
+## Live password/session qualification — 2026-12-07
+
+Owner completed manual browser qualification on WANDA using the loopback-only QA page, the actual Supabase project, and the read-only ASGI factory connected to the real native Modal history service. Local HTTP evidence: unauthenticated session 401; signed-in session 200; app catalog and owner-scoped history each 200; supplied owner rejected 400; refreshed session 200; immediately after sign-out old token 401. Supabase confirmed one verified signed-in account and then zero active sessions. No password, bearer token or response contents recorded in qualification evidence. Test account retained (owner-created); do not delete without instruction. Positive single-user password/session/read-only API qualification passes. Two-user live isolation, actual MFA enrollment/challenge, email verification/delivery, social sign-in, mutations and production deployment remain unqualified. No GPU or Stitch changes. See [qualification](docs/architecture/ACCOUNT-SETTINGS.md#manual-live-password-and-session-qualification--2026-12-07).
+
+**Next:** complete live two-user isolation and MFA checks, finalize approved origins/hosting and email/OAuth configuration, and qualify the authenticated generation flow before enabling it. Keep the native ownership and archive contracts authoritative.
+
+## Auth runtime and own-session RPC — 2026-12-07 (historical checkpoint)
 
 Added read-only FastAPI runtime, exact native action allowlist, no-cache/explicit origins, 22 offline auth/API tests; 161 Python and 22 Node regressions, manifest and documentation validation passed. Applied Supabase migrations 20261207125301 and 20261207130914; current session checks use verified caller bearer and own-session-only RPC, no direct DB login or admin credentials. Retired restricted DB role is NOLOGIN/password cleared, no access to functions/schema; unused local credential removed. Live unauthenticated RPC/invalid bearer/private-schema denials and simulated claim SQL denials passed; security advisor zero findings. Two auto-confirmed dashboard synthetic accounts were created and deleted by exact UUID/email; user/session/identity counts zero. Live password sign-in tool call blocked before execution, so positive real tokens, refresh/revoke and MFA unqualified. No runtime deployment or GPU work; no UI source restored. [Account spec and runtime qualification](docs/architecture/ACCOUNT-SETTINGS.md).
 
@@ -31,7 +37,7 @@ Owner is designing RenderLab externally in Google Stitch and requested [account 
 | Frontend | External Google Stitch design in progress; repository integration not started |
 | CI | Offline backend contracts/regressions only |
 
-**Current backend milestone:** authentication and trusted owner boundary plus read-only ASGI API in source and own-session RPC deployed; positive live qualification and runtime deployment remain pending. Qualify sign-in and owner-isolated app/history access before wiring the first Stitch generation flow. Do not bypass ownership, archive verification or duplicate-action protections. Full account management and storage improvements can follow in independently qualified increments.
+**Current backend milestone:** authentication and trusted owner boundary plus read-only ASGI API in source and own-session RPC deployed; single-user live password/session/read-only API qualification passed; two-user isolation, MFA, provider configuration and runtime deployment remain pending. Qualify sign-in and owner-isolated app/history access before wiring the first Stitch generation flow. Do not bypass ownership, archive verification or duplicate-action protections. Full account management and storage improvements can follow in independently qualified increments.
 
 ## Storage performance proposal — 2026-12-06
 

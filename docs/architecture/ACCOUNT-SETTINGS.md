@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Existing app contract](APP-ABSTRACTION.md)
 
-**Status: Authentication foundation and read-only ASGI API implemented; own-session RPC deployed — 2026-12-07.** Positive live sign-in, refresh, logout/MFA and runtime deployment remain unqualified. Account features and external Stitch integration remain pending.
+**Status: Authentication foundation and read-only ASGI API implemented; own-session RPC deployed — 2026-12-07.** Single-user live password sign-in, refresh and logout passed; MFA, live two-user isolation and production runtime deployment remain unqualified. Account features and external Stitch integration remain pending.
 
 | Section | Required features |
 |---|---|
@@ -71,7 +71,7 @@ Open decisions: runtime server boundary, registration policy, MFA/recovery imple
 - Verified offline with 12 targeted auth tests, all 151 Python regressions (including those 12), 22 Node regressions and seven workflow manifests; documentation validation passed. Live provider rejected a malformed signed-token-shaped bearer and live SQL returned false for a nonexistent synthetic session. No positive sign-in or real token test yet. No account, SMTP, Google/Apple OAuth, MFA enrollment or recovery codes provisioned.
 - Provider documentation: [user sessions](https://supabase.com/docs/guides/auth/sessions), [MFA](https://supabase.com/docs/guides/auth/auth-mfa), [identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking). Native TOTP and linking supported; application recovery-code implementation and individual session management require further capability verification. Platform account recovery codes are not evidence of app-user support.
 
-## Runtime API and own-session qualification — 2026-12-07
+## Runtime API and own-session qualification — 2026-12-07 (historical checkpoint)
 
 [ASGI API factory](../../model-infra/auth_api.py) · [API tests](../../model-infra/test_auth_api.py) · [Initial applied SQL](../../model-infra/auth-session-reader.sql) · [Current applied RPC SQL](../../model-infra/auth-own-session-rpc.sql) · [Runtime dependency pins](../../tools/requirements-auth.txt)
 
@@ -82,4 +82,23 @@ Open decisions: runtime server boundary, registration policy, MFA/recovery imple
 - Offline security and ASGI tests: 22 passed, included in 161 Python regression tests; 22 Node tests, eight creative app manifests, seven workflows and all documentation checks passed. No production inference or Stitch changes, no GPU work, no runtime deployment.
 - Runtime configuration (server only): RENDERLAB_SUPABASE_REF, RENDERLAB_SUPABASE_PUBLISHABLE_KEY, RENDERLAB_AUTH_ALLOWED_ORIGINS, existing server-side Modal credentials. Install tools/requirements-auth.txt; from model-infra use `python -m uvicorn auth_api:build_runtime --factory --host 127.0.0.1` for an explicitly authorized local qualification. Do not expose publicly yet. Deployment runtime/host, origin, registration policy, email delivery and positive live-token tests are unresolved. Supabase session existence establishes explicit sign-out revocation per provider docs; expiry/inactivity settings and revocation latency require live testing. The free project does not have Pro-only lifetime/inactivity controls.
 
-**Next gate:** perform positive two-user live token and refresh/logout/MFA tests through an authorized ordinary sign-in flow, qualify native CPU catalog/history ownership without GPU, configure SMTP and approved OAuth client IDs/secrets/redirects. Only then enable generation/recovery and wire Stitch. Apple/Google provisioning requires actual provider credentials and approved domains; do not invent these or change email verification policy to force a test.
+**Next gate at that checkpoint:** perform positive two-user live token and refresh/logout/MFA tests through an authorized ordinary sign-in flow, qualify native CPU catalog/history ownership without GPU, configure SMTP and approved OAuth client IDs/secrets/redirects. Only then enable generation/recovery and wire Stitch. Apple/Google provisioning requires actual provider credentials and approved domains; do not invent these or change email verification policy to force a test.
+
+
+## Manual live password and session qualification — 2026-12-07
+
+Owner manually signed in, refreshed, and signed out in Brave using a temporary test page bound exclusively to 127.0.0.1:8769. The browser sent credentials directly to Supabase HTTPS; the read-only local API used the real provider and native Modal history service. No credential, access token, refresh token, private response payload or user email was collected for this record. Evidence from sequential local server HTTP status logs and aggregate Supabase counts:
+
+| Check | Observed | Outcome |
+|---|---|---|
+| Anonymous session | GET /v1/session 401 | Pass |
+| Password sign-in and live session | GET /v1/session 200; verified account with sign-in and active session | Pass |
+| Catalog | POST /v1/actions 200 | Pass |
+| Owner-scoped history | POST /v1/actions 200 | Pass |
+| Caller-selected owner | POST /v1/actions 400 | Pass |
+| Session refresh | Subsequent GET /v1/session 200 after owner clicked refresh | Pass |
+| Sign-out and old bearer rejection | Subsequent GET /v1/session 401; zero active sessions | Pass |
+
+This is a single-account qualification, not proof of live cross-account isolation or the MFA lifecycle. The owner-created test account remains; no user data deleted. The test harness is local-only under the existing WANDA homelab auth-runtime directory; no retired frontend reintroduced and no production deployment. Session refresh identity equality was checked in the browser code; server status logs independently confirm the refreshed request succeeded, but do not record user IDs or the browser's equality assertion. The previously recorded 161 Python and 22 Node offline tests remain historical evidence; this pass changed documentation only.
+
+**Next:** two-account live isolation and MFA enrollment/challenge qualification; SMTP/actual email confirmation and approved social providers; production origin/runtime, then qualified generation/recovery integration. Do not enable mutations prematurely.
