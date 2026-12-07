@@ -2,6 +2,10 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
+## Google OAuth qualification — 2026-12-07
+
+Google provider enabled and live PKCE sign-in with existing verified email account passed all nine browser checks. Existing owner UUID preserved, user count unchanged, zero active sessions after logout. Old Firebase experiment credentials removed with owner authorization (two OAuth clients, two API keys, Admin SDK service account); VGL credentials and new Supabase OAuth client preserved. Temporary redirect removed, QA server stopped. New Google-only signup, manual link/unlink and production callback not yet qualified. See [live evidence](docs/architecture/AUTH-LIVE-QUALIFICATION.md#google-oauth--existing-account-qualification-2026-12-07). Next: Apple OAuth prerequisites, deferred Resend/password recovery, then authenticated generation/media.
+
 ## Cross-account real-record qualification — 2026-12-07
 
 Two distinct synthetic BiRefNet archives created and verified in R2 for the two owner-approved QA accounts. Native list/get/app_get/file cross-owner checks passed in both directions. End-to-end real-token record and action isolation passed in both directions; both logout checks passed and zero active sessions confirmed. Both exact QA archives deleted through native service and absence verified; local harness stopped. Exact local journal: B:/homelab/renderlab-inference/auth-runtime/isolation-records.json (historical evidence; never replay). Authenticated media endpoint and generation remain unqualified. [Qualification](docs/architecture/AUTH-LIVE-QUALIFICATION.md).
