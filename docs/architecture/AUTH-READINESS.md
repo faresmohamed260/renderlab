@@ -27,3 +27,9 @@ Updated 2026-12-07. This checklist supersedes older checkpoint next-step lists; 
 - [ ] B3 — Storage transfer and thumbnail/cache optimization; benchmark before adoption.
 
 Do not enable unqualified mutations or restore retired frontend code. Preserve the existing Resend and Google credentials, mandatory email confirmation and Google/email-only provider scope.
+
+## E1 preparation — 2026-12-07
+
+Existing Resend SMTP and branded templates preserved. Dashboard confirms password-change, email-change, identity link/unlink and MFA added/removed notifications enabled; phone notification disabled. Public site is an under-development placeholder, with confirmation and password settings routes returning 404. Existing recovery email used a token-hash link to that route. Added one-time code fallback to the existing recovery template via dashboard; save verified. [Original](email-templates/recovery-original.html) and [updated recovery template](email-templates/recovery.html) contain placeholders only. Existing subject, brand, link and SMTP unchanged. No new redirect, no production frontend deployment. Signup confirmation template remains unchanged; add cross-device confirmation fallback and qualify future production HTTPS routes separately.
+
+Temporary local QA page running on 127.0.0.1:8769; verified HTTP 200 assets, anonymous session 401 and browser controls. Uses pinned SDK and direct provider requests; owner must choose an existing verified email/password QA account with real inbox. Checks original identity, recovery code, unchanged owner, password update, global signout, old-token/old-password denial, new-password login and code replay denial. Actual email receipt/code verification/password reset still pending owner manual test. No passwords, codes or tokens logged; no account changed yet. Stop local server after qualification.

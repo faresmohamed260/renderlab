@@ -4,7 +4,7 @@
 
 ## Current readiness checklist
 
-[Authentication and backend readiness — active to-do list](docs/architecture/AUTH-READINESS.md) is authoritative for remaining tasks. Owner explicitly requested tracking production manual-linking safeguards; manual linking stays disabled until that gate passes. Current work: Resend and password recovery. Existing branded email templates and SMTP will be preserved; public site is a placeholder and confirmation/recovery pages currently return 404. No production frontend deployment authorized.
+[Authentication and backend readiness — active to-do list](docs/architecture/AUTH-READINESS.md) is authoritative for remaining tasks. Owner explicitly requested tracking production manual-linking safeguards; manual linking stays disabled until that gate passes. Current work: Resend and password recovery. Existing branded email templates and SMTP will be preserved; public site is a placeholder and confirmation/recovery pages currently return 404. No production frontend deployment authorized. E1 recovery template now includes code fallback while retaining the existing branded link; original and updated templates saved in docs. Local password recovery QA ready; await owner manual code/reset test.
 
 ## Google account lifecycle — live qualified
 
