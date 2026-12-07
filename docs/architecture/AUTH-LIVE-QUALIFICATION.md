@@ -59,3 +59,11 @@ Temporary local QA harness used PKCE, tab-scoped code verifier, memory-only sess
 ## Provider scope decision
 
 Owner explicitly excluded Apple authentication on 2026-12-07. Email/password and Google are the supported sign-in methods. Apple stays disabled; prior references to Apple in historical checkpoints are superseded. Remaining Google-only signup and manual link/unlink tests, password recovery and production Resend/mobile qualification, authenticated generation/media and deployment remain open.
+
+## Google account lifecycle — QA preparation
+
+Baseline: two verified QA users, zero sessions, one existing Google+email linked account. Supabase manual linking was disabled; enabled temporarily for explicitly owner-authorized lifecycle QA, and re-added exact localhost /oauth callback. No other provider, nonce, anonymous or email-confirmation settings changed. Restore manual linking to disabled and remove the exact temporary redirect at QA closeout.
+
+Loopback-only QA harness now supports signup with an unused Google identity, verifies the new Google-only owner and native catalog/history, then sign-out. Existing QA account disconnect/reconnect requires recent successful password login (five-minute local proof), verified email identity, at least two identities and explicit confirmation; after removing Google, same-owner password/session and local last-identity guard are checked. Explicit linkIdentity PKCE callback checks original user ID and both identities. Sign-out is global for the chosen QA account, not Google. No browser-stored bearer tokens, passwords or codes in server logs; only pending flow verifier and nonsecret expected owner in tab storage across redirects. Assets/callback HTTP 200, anonymous 401, syntax validation and no callback query logging passed. Browser page opened in existing Brave tab.
+
+This harness is not a production linking authorization boundary. Last-method guard is client-side QA only; provider documents minimum two linked identities for unlinking. Production needs server-enforced recent-auth/usable-method policy and verification of direct provider API behavior before manual linking is enabled. No destructive last-identity test on a Google-only account. New signup, explicit unlink/relink and final logout remain pending manual QA. No new user or link mutations performed by setup; retain the QA accounts.

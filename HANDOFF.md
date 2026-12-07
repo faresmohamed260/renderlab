@@ -2,6 +2,10 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
+## Google lifecycle QA preparation — 2026-12-07
+
+Local signup/link/unlink QA ready in Brave. Baseline two users, zero sessions, one linked Google identity. Temporary manual linking enabled and exact localhost OAuth redirect added; restore both on closeout. Password proof and local last-method guard protect the existing QA unlink/relink exercise, not a production authorization policy. Await owner manual tests. [QA evidence](docs/architecture/AUTH-LIVE-QUALIFICATION.md#google-account-lifecycle--qa-preparation).
+
 ## Google OAuth qualification — 2026-12-07
 
 Google provider enabled and live PKCE sign-in with existing verified email account passed all nine browser checks. Existing owner UUID preserved, user count unchanged, zero active sessions after logout. Old Firebase experiment credentials removed with owner authorization (two OAuth clients, two API keys, Admin SDK service account); VGL credentials and new Supabase OAuth client preserved. Temporary redirect removed, QA server stopped. New Google-only signup, manual link/unlink and production callback not yet qualified. See [live evidence](docs/architecture/AUTH-LIVE-QUALIFICATION.md#google-oauth--existing-account-qualification-2026-12-07). Next: Google-only signup and account linking/unlinking qualification, deferred Resend/password recovery, then authenticated generation/media. Apple sign-in explicitly removed from scope by owner.
