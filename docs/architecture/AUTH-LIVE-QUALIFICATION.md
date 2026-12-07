@@ -34,4 +34,8 @@ Owner explicitly requested a later Resend email improvement pass. The confirmati
 - Review branded confirmation, resend, password recovery, email change and security notification templates and delivery behavior.
 - Verify callback safety, link expiry/reuse, rate limits and actual delivery before production launch.
 
-Remaining auth gates: live foreign-record denial using distinct owned records, final factor removal/sign-out, password recovery, production email qualification, Google/Apple OAuth and production runtime integration. Do not enable generation mutations until qualified.
+Remaining auth gates at that checkpoint: live foreign-record denial using distinct owned records, final factor removal/sign-out, password recovery, production email qualification, Google/Apple OAuth and production runtime integration. Do not enable generation mutations until qualified.
+
+## Final QA closeout
+
+Owner removed the test factor and signed out of both accounts. Browser results and server logs confirm factor removal/restored session HTTP 200, then both logout revocation checks HTTP 401. Supabase confirms two retained accounts, zero active sessions and zero MFA factors. An initial incorrect-password attempt during the two-account test was correctly rejected, followed by successful sign-in. The exact temporary localhost redirect was removed via the dashboard; the original site URL and both existing production redirects were preserved. The loopback QA server was stopped and port 8769 verified closed. No production API deployed. Actual cross-owner record denial, password recovery, production Resend/mobile confirmation, Google/Apple and deployment remain open.

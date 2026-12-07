@@ -4,7 +4,7 @@
 
 ## Live signup and MFA qualification — 2026-12-07
 
-Self-service signup, desktop Resend confirmation, distinct authenticated accounts, both native catalog/history reads, forged owner rejection, TOTP enrollment and fresh-login MFA enforcement passed. Live foreign-record denial, factor removal and final logout are pending. Owner deferred production Resend/mobile confirmation improvements. See [live qualification and deferred email work](docs/architecture/AUTH-LIVE-QUALIFICATION.md).
+Self-service signup, desktop Resend confirmation, distinct authenticated accounts, both native catalog/history reads, forged owner rejection, TOTP enrollment and fresh-login MFA enforcement passed. Final factor removal and both logout revocation checks passed; zero active sessions and MFA factors. Temporary redirect removed and local QA server stopped. Live foreign-record denial remains pending. Owner deferred production Resend/mobile confirmation improvements. See [live qualification and deferred email work](docs/architecture/AUTH-LIVE-QUALIFICATION.md).
 
 ## Signup and MFA live test preparation — 2026-12-07
 
