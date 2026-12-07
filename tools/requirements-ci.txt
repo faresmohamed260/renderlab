@@ -9,3 +9,6 @@ Pillow==13.0.0
 # Modal 1.4.2 CLI compatibility (Typer removed click_type in later releases).
 typer==0.24.1
 click==8.3.2
+
+# Shared PostgreSQL job receipt adapter, no database required in offline CI.
+psycopg[binary]==3.3.9

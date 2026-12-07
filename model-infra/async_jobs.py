@@ -101,7 +101,7 @@ class JobStore:
 
     def _insert(self, db, jid, operation, key):
         return db.execute("""INSERT INTO attempts(job_id,operation,operation_key,phase,created)
-            VALUES(?,?,?,'dispatching',?)""",(jid,operation,key,self.clock())).lastrowid
+            VALUES(?,?,?,'dispatching',?) RETURNING seq""",(jid,operation,key,self.clock())).fetchone()["seq"]
 
     @staticmethod
     def view(job, attempt):

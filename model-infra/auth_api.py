@@ -287,9 +287,19 @@ def build_runtime():
     qualification_users = tuple(x.strip() for x in
         os.environ.get("RENDERLAB_AUTH_QUALIFICATION_USERS", "").split(",") if x.strip())
     job_db = os.environ.get("RENDERLAB_AUTH_JOB_DB")
-    if job_db and (not qualification_users or any(urlsplit(x).hostname not in
+    postgres_dsn = os.environ.get("RENDERLAB_AUTH_JOB_DSN")
+    if job_db and postgres_dsn:
+        raise ValueError("Choose exactly one job receipt store")
+    if (job_db or postgres_dsn) and (not qualification_users or any(urlsplit(x).hostname not in
                    ("localhost", "127.0.0.1", "::1") for x in origins)):
         raise ValueError("Job transport requires local qualification configuration")
-    jobs = JobStore(job_db, ModalTransport(history)) if job_db else None
+    if postgres_dsn:
+        from postgres_jobs import PostgresJobStore
+        jobs = PostgresJobStore(dsn=postgres_dsn, project_ref=ref,
+                    expected_host=os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
+                    ca_file=os.environ["RENDERLAB_AUTH_JOB_DB_CA"],
+                    transport=ModalTransport(history))
+    else:
+        jobs = JobStore(job_db, ModalTransport(history)) if job_db else None
     return create_app(provider, None, invoke, allowed_origins=origins,
                       qualification_users=qualification_users, job_store=jobs)
