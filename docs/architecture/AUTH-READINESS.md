@@ -9,7 +9,7 @@ Updated 2026-12-07. This checklist supersedes older checkpoint next-step lists; 
 | Supabase identity boundary, own-session RPC, read-only ASGI API | Implemented; live qualified |
 | Email/password signup, confirmation on WANDA, sign-in, refresh, logout | Live qualified |
 | TOTP enroll, challenge on fresh login, removal | Live qualified |
-| Native and authenticated cross-account record/action isolation | Live qualified; native file isolation passed; private media endpoint implemented for opt-in local QA; live endpoint qualification pending |
+| Native and authenticated cross-account record/action isolation | Live qualified; native file isolation passed; positive private media and revoked-bearer denial live qualified; second-bearer endpoint denial pending |
 | Google signup, PKCE sign-in, automatic verified-email continuity | Live qualified |
 | Google manual unlink/relink | QA passed only; production disabled |
 | Apple sign-in | Removed by owner |
@@ -22,7 +22,7 @@ Updated 2026-12-07. This checklist supersedes older checkpoint next-step lists; 
 - [ ] A7 — **Manual linking is disabled until production security safeguards are finalized.** Keep Supabase manual linking disabled and do not expose the production account-link controls until recent authentication and AAL2 when enrolled are enforced, at least one genuinely usable method is retained (including Google-only accounts), direct provider API bypass behavior and concurrency are checked, cross-owner/duplicate-link attacks are rejected, and security event/notification plus re-login/revocation are qualified. Local QA guard is not a production authorization boundary.
 - [ ] A8 — Google+MFA combination and production OAuth callback qualification.
 - [ ] A9 — Remaining account settings: profile/avatar, secure email/password change, recovery codes, devices/sessions, export/deletion and audit notifications; see account specification.
-- [ ] B1 — Authenticated generation, editing, recovery, batch and private media delivery: local API implementation, offline integration and live CPU/denial preflight passed. Live positive bearer-to-native-GPU/R2 qualification blocked on automated QA sign-in; keep production mutation/media routes disabled.
+- [ ] B1 — Authenticated generation, editing, recovery, batch and private media delivery: local API implementation, offline integration, live CPU/denial preflight, and positive authenticated GPU/R2 path passed. Final second-bearer media isolation, interrupted-job recovery and production transport qualification remain open; keep production mutation/media routes disabled.
 - [ ] B2 — Production runtime/origin/deployment qualification, then Stitch integration.
 - [ ] B3 — Storage transfer and thumbnail/cache optimization; benchmark before adoption.
 
@@ -102,3 +102,21 @@ After manual sign-in, suite checks live verified owner, empty history, catalog a
 Preflight: syntax checks, HTTP 200 assets, anonymous 401, loopback listener and visible browser controls verified. No positive session or GPU result claimed at preparation checkpoint. Actual interrupted-job recovery remains a separate qualification from terminal recovery. Next: inspect browser results and journal after owner signs in, qualify second-owner denial if not completed, clean only exact verified synthetic archives, close QA server and record cloud/app/session state. No production deployment or Stitch change.
 
 B1 manual QA follow-up: owner confirmed earlier synthetic account email changed. Exact Supabase lookup verified unchanged allowed UUID, confirmed email and no enrolled MFA. Local browser email allowlist/prefill corrected, recovery controls hidden; no password reset. Existing stable-key journal still preparation-only at correction. Browser ready for manual sign-in.
+
+
+## B1 live GPU and R2 qualification — 2026-12-07
+
+Manual sign-in to the earlier verified synthetic QA account succeeded after correcting its stale email address in the browser harness. No password reset or account mutation. The authenticated session matched its original immutable owner, native catalog returned eight apps, initial history was empty, forged owner rejected HTTP 400, three stable keys fresh, and live route validation passed.
+
+| Case | Result | Run ID |
+|---|---|---|
+| FIBO Lite generation | Succeeded; verified archive | 20261207-173336170-f5f8 |
+| FIBO Lite edit from generated output | Succeeded; exact original input SHA-256 preserved | 20261207-173519736-926f |
+| Batch child 1 | Succeeded; verified archive | 20261207-173653497-80a9 |
+| Batch child 2 | Succeeded; verified archive | 20261207-173712319-10bf |
+
+Four distinct real GPU jobs succeeded across three stable action keys. Same-key generation duplicate returned exactly the original run/job, and terminal app_recover preserved that identity. Five authenticated media downloads returned HTTP 200 (four outputs and one edit input); browser completed generation, editing, batch and archive checks. Independent trusted native read-back verified every file's exact manifest size, SHA-256 and valid image bytes, including generation-to-edit original equality. Native second-owner requests for all three actions, four runs, five files, batch and list denied/hidden. This is separate from a second live bearer HTTP test: optional second-account browser check was not performed. Session sign-out confirmed by HTTP 401 for old session token and media fetch; four Supabase accounts retained, zero active sessions. No aesthetic-quality claim or interruption simulation.
+
+Cleanup: verified the exact four synthetic run IDs comprised the QA owner's entire history, deleted generation and edit individually and batch through its parent, verified all four get results and five file references absent, empty owner history and three deleted app-action tombstones retained. QA server stopped; zero loopback listeners. Both Modal deployments preserved. Final app/container check: no inference containers; one history CPU container still settling its normal lifecycle. No public deployment or Stitch changes. Local journal b1-journal-27db3a1ae6c44c43aa20d5a7f6da9b65.jsonl, b1-verified-archive-evidence.json and b1-cleanup-evidence.json retained outside repository; never replay these keys.
+
+Next: implement durable nonblocking submission/status API with safe retry/timeout semantics. Keep B1 remaining second-bearer media isolation and actual interrupted-job recovery as explicit release gates, alongside nonblocking production job transport and cancellation/deletion integration. Production mutations/media remain disabled by default. A7 manual linking and E2 production email gates remain open.
