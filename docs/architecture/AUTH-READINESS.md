@@ -9,7 +9,7 @@ Updated 2026-12-07. This checklist supersedes older checkpoint next-step lists; 
 | Supabase identity boundary, own-session RPC, read-only ASGI API | Implemented; live qualified |
 | Email/password signup, confirmation on WANDA, sign-in, refresh, logout | Live qualified |
 | TOTP enroll, challenge on fresh login, removal | Live qualified |
-| Native and authenticated cross-account record/action isolation | Live qualified; native file isolation passed, API media delivery not yet enabled |
+| Native and authenticated cross-account record/action isolation | Live qualified; native file isolation passed; private media endpoint implemented for opt-in local QA; live endpoint qualification pending |
 | Google signup, PKCE sign-in, automatic verified-email continuity | Live qualified |
 | Google manual unlink/relink | QA passed only; production disabled |
 | Apple sign-in | Removed by owner |
@@ -22,7 +22,7 @@ Updated 2026-12-07. This checklist supersedes older checkpoint next-step lists; 
 - [ ] A7 — **Manual linking is disabled until production security safeguards are finalized.** Keep Supabase manual linking disabled and do not expose the production account-link controls until recent authentication and AAL2 when enrolled are enforced, at least one genuinely usable method is retained (including Google-only accounts), direct provider API bypass behavior and concurrency are checked, cross-owner/duplicate-link attacks are rejected, and security event/notification plus re-login/revocation are qualified. Local QA guard is not a production authorization boundary.
 - [ ] A8 — Google+MFA combination and production OAuth callback qualification.
 - [ ] A9 — Remaining account settings: profile/avatar, secure email/password change, recovery codes, devices/sessions, export/deletion and audit notifications; see account specification.
-- [ ] B1 — Authenticated generation, recovery, batch and private media delivery; prove owner isolation and no unauthorized GPU work.
+- [ ] B1 — Authenticated generation, editing, recovery, batch and private media delivery: local API implementation and offline integration passed. Live bearer-to-native-GPU/R2 qualification pending; keep production mutation/media routes disabled.
 - [ ] B2 — Production runtime/origin/deployment qualification, then Stitch integration.
 - [ ] B3 — Storage transfer and thumbnail/cache optimization; benchmark before adoption.
 
@@ -53,3 +53,21 @@ Owner authorized use of their Gmail inbox for RenderLab-specific QA and requeste
 Automated public signup accepted with confirmation required; Gmail connector found the newly delivered branded email to the exact alias; unconfirmed password sign-in denied. Actual signup verification code was accepted and authenticated backend session matched the new owner; logout and old-token denial passed; code replay rejected. Supabase confirms four total retained users, new alias verified, primary user preserved, zero active sessions. Fresh-password login/native read follow-up was blocked by the execution tool before running and remains unqualified for this new alias; previous manual account tests remain valid. This proves email delivery and device-independent code confirmation via API/Gmail, not physical phone rendering or production callback correctness. No resend, security-notification delivery, tracking/DNS or enrolled-MFA recovery qualification claimed. Temporary QA server stopped; no public deployment, redirect changes or account deletion. Keep E2 production email gates and A7 manual-linking safeguards open.
 
 Reuse the dedicated test account for allowed future QA and fresh aliases for new signup tests. Before any reset/deletion, verify the exact QA owner and native history/archive state; never reset the primary Google-linked identity or remove other user data. Tool access limitations still apply; do not bypass blocked actions.
+
+## B1 authenticated creative and media API — 2026-12-07
+
+[ASGI implementation](../../model-infra/auth_api.py) · [Offline integration tests](../../model-infra/test_auth_creative_api.py)
+
+| Capability | Evidence |
+|---|---|
+| Generation, editing and batch | Real creative resolver and action/batch contract exercised through ASGI with simulated provider/native inference |
+| Duplicate protection and recovery | Stable-key duplicate returns original result; changed input rejected; uncertain reservation never replayed |
+| Ownership | Verified identity mapped server-side to native owner; foreign action, run and media denied |
+| Image delivery | Bearer-protected GET endpoint, native owner-scoped archive read, strict image filename/MIME/base64/signature and byte bound, no-store/nosniff; no public R2 URL |
+| Release status | Local QA only; real authenticated inference and media delivery not yet qualified |
+
+The existing read API remains the default. An explicit server-side qualification user UUID list (RENDERLAB_AUTH_QUALIFICATION_USERS) enables app_run/app_recover and GET /v1/media/{run_id}/{filename} for those users only. Qualification origins must be loopback; the operator must bind the QA server to loopback, never publicly deploy it. Native app keys, resolver, batch lifecycle, archive acknowledgments and file ownership remain authoritative. The action body is bounded at 16 MiB and media at 32 MiB; these are qualification transport bounds, not product usage limits. Supported media: PNG, JPEG and WebP. Client must fetch media with Authorization and render bytes using a local object URL; a naked image URL does not authenticate.
+
+The QA call waits on the existing native single writer; one mutation per API process at a time, 409 on contention. A failed/uncertain mutation returns sanitized 502; inspect the original key and use app_recover only for recovery, never automatically resubmit. This is not a production asynchronous job API. Production still needs a durable nonblocking submission/status design, disconnect/timeout qualification, operational concurrency safeguards, and private transfer optimization. Native batch cancellation and delete remain outside this authenticated allowlist. Live previews are not exposed.
+
+Offline result: nine new integration tests passed, all 170 Python regressions passed, eight creative apps validated. Simulated provider, inference and archived bytes are not proof of live R2 or GPU work. No deployed service changed, no GPU job or actual user media created, no frontend or credentials modified. Dedicated QA inbox exists but the earlier fresh-password automated login was blocked by the tool. Next: qualify real authorized bearer submissions, actual generation/edit/batch and archived bytes with exact stable-key journals, cross-account and revoked-token denial; inspect and clean only owned synthetic evidence. Do not enable production mutations before the live gate.
