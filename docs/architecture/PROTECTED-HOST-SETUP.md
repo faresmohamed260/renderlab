@@ -1,0 +1,22 @@
+# Protected Modal qualification host — operator setup
+
+[Readiness checklist](AUTH-READINESS.md) | [Host source](../../model-infra/auth_host.py)
+
+## Secret provisioning (operator only)
+
+Use the [Modal Secrets dashboard](https://modal.com/secrets), environment main, and create a custom named secret **renderlab-auth-qualification-config**. Do not overwrite unrelated secrets. Never put a credential in chat, Git, a browser application, or an unencrypted configuration file.
+
+| Required key | Value or approved source |
+|---|---|
+| RENDERLAB_SUPABASE_REF | rashyleshocuvpgcooxy |
+| RENDERLAB_SUPABASE_PUBLISHABLE_KEY | Existing project publishable key, from Supabase Connect settings or local auth-runtime/qa-config.json |
+| RENDERLAB_AUTH_QUALIFICATION_USERS | eaba7d2e-9bf4-4d0e-9377-7cadcda2a293,c47e970b-eee1-4498-8072-4dd5dbd20e41 |
+| RENDERLAB_AUTH_JOB_DB_HOST | aws-1-eu-west-1.pooler.supabase.com |
+| RENDERLAB_AUTH_JOB_DSN | Dedicated renderlab_job_writer connection, session port 5432, database postgres, sslmode=verify-full |
+| RENDERLAB_AUTH_JOB_DB_CA_PEM | Complete certificate PEM from job-writer-ca.crt in the local auth-runtime directory |
+
+DSN format (placeholder, not a secret): host=aws-1-eu-west-1.pooler.supabase.com port=5432 dbname=postgres user=renderlab_job_writer.rashyleshocuvpgcooxy password=REPLACE_WITH_DEDICATED_SERVICE_PASSWORD sslmode=verify-full. Use appropriate libpq connection-string quoting for special characters. Use the existing service credential via the owner's approved credential-handling process; it was saved encrypted in job-writer-credential.dpapi under B:/homelab/renderlab-inference/auth-runtime. If the operator cannot access that service credential, use an explicitly authorized dedicated-role rotation and update local credential storage; never reset a personal email, QA account, or database administrator password. Leave RENDERLAB_AUTH_ALLOWED_ORIGINS and RENDERLAB_AUTH_JOB_DB unset. The protected host rejects direct browser origins.
+
+## Qualification after provisioning
+
+Confirm named secret exists (metadata only). Deploy model-infra/auth_host.py in main as renderlab-auth-qualification, not either inference/history app. Verify anonymous proxy denial and authorized health from a trusted server-side client; confirm no browser credentials, test database connection and endpoint denial, then qualify a single planned GPU action and restore the exact receipt after interruption. Stop the qualification app if the security boundary fails. No production DNS, UI or public access changes. See [Modal secrets documentation](https://modal.com/docs/guide/secrets) and [proxy authentication](https://modal.com/docs/guide/webhook-proxy-auth).

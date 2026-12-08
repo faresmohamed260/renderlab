@@ -1,0 +1,45 @@
+"""Offline host configuration guard tests. Never deploy or use real secrets."""
+import unittest
+from auth_host import validate_host_config
+from auth_boundary import BadRequest
+
+
+class HostConfigTests(unittest.TestCase):
+    def setUp(self):
+        self.env = {
+            "RENDERLAB_AUTH_QUALIFICATION_USERS": "00000000-0000-4000-8000-000000000001",
+            "RENDERLAB_AUTH_JOB_DSN": "synthetic",
+            "RENDERLAB_AUTH_JOB_DB_HOST": "db.example.invalid",
+            "RENDERLAB_AUTH_JOB_DB_CA_PEM": "-----BEGIN CERTIFICATE-----\nsynthetic\n-----END CERTIFICATE-----",
+        }
+
+    def test_accepts_server_only_shared_store(self):
+        self.assertEqual(validate_host_config(self.env), self.env["RENDERLAB_AUTH_JOB_DB_CA_PEM"])
+
+    def test_requires_explicit_qualification_identities(self):
+        for value in ("", " , "):
+            with self.assertRaises(RuntimeError):
+                validate_host_config({**self.env, "RENDERLAB_AUTH_QUALIFICATION_USERS": value})
+        with self.assertRaises((BadRequest, ValueError)):
+            validate_host_config({**self.env, "RENDERLAB_AUTH_QUALIFICATION_USERS": "not-a-uuid"})
+
+    def test_rejects_every_browser_origin(self):
+        for origin in ("https://renderlab.example", "http://127.0.0.1:8769", "*"):
+            with self.subTest(origin=origin), self.assertRaises(RuntimeError):
+                validate_host_config({**self.env, "RENDERLAB_AUTH_ALLOWED_ORIGINS": origin})
+
+    def test_requires_shared_database_and_host(self):
+        for changes in ({"RENDERLAB_AUTH_JOB_DSN": ""},
+                        {"RENDERLAB_AUTH_JOB_DB": "/tmp/local.sqlite"},
+                        {"RENDERLAB_AUTH_JOB_DB_HOST": ""}):
+            with self.subTest(changes=changes), self.assertRaises(RuntimeError):
+                validate_host_config({**self.env, **changes})
+
+    def test_rejects_missing_or_oversized_ca(self):
+        for pem in ("", "not a certificate", "-----BEGIN CERTIFICATE-----" + "x" * 65536):
+            with self.assertRaises(RuntimeError):
+                validate_host_config({**self.env, "RENDERLAB_AUTH_JOB_DB_CA_PEM": pem})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -28,6 +28,27 @@ secret = modal.Secret.from_name(
 )
 
 
+def validate_host_config(env):
+    """Fail closed before creating a CA file or connecting to a database."""
+    from auth_boundary import uuid_text
+
+    users = tuple(x.strip() for x in env.get("RENDERLAB_AUTH_QUALIFICATION_USERS", "").split(",") if x.strip())
+    if not users:
+        raise RuntimeError("Explicit qualification identities required")
+    for user in users:
+        uuid_text(user)
+    if not env.get("RENDERLAB_AUTH_JOB_DSN") or env.get("RENDERLAB_AUTH_JOB_DB"):
+        raise RuntimeError("Shared private PostgreSQL receipts required")
+    if env.get("RENDERLAB_AUTH_ALLOWED_ORIGINS", "").strip():
+        raise RuntimeError("Protected host is server-to-server only")
+    if not env.get("RENDERLAB_AUTH_JOB_DB_HOST"):
+        raise RuntimeError("Explicit database host required")
+    pem = env.get("RENDERLAB_AUTH_JOB_DB_CA_PEM", "")
+    if "-----BEGIN CERTIFICATE-----" not in pem or len(pem) > 65536:
+        raise RuntimeError("Database CA certificate required")
+    return pem
+
+
 @app.function(image=image, cpu=1, memory=1024, timeout=120,
               min_containers=0, max_containers=2, scaledown_window=30,
               secrets=[secret])
@@ -36,15 +57,7 @@ secret = modal.Secret.from_name(
 def api():
     from auth_api import build_runtime
 
-    # Qualification only. A trusted server-side caller must hold Modal proxy
-    # credentials; a browser is not a trusted proxy client.
-    if not os.environ.get("RENDERLAB_AUTH_QUALIFICATION_USERS"):
-        raise RuntimeError("Explicit qualification identities required")
-    if not os.environ.get("RENDERLAB_AUTH_JOB_DSN") or os.environ.get("RENDERLAB_AUTH_JOB_DB"):
-        raise RuntimeError("Shared private PostgreSQL receipts required")
-    pem = os.environ["RENDERLAB_AUTH_JOB_DB_CA_PEM"]
-    if "-----BEGIN CERTIFICATE-----" not in pem or len(pem) > 65536:
-        raise RuntimeError("Database CA certificate required")
+    pem = validate_host_config(os.environ)
     with tempfile.NamedTemporaryFile(mode="w", encoding="ascii",
                                      prefix="renderlab-db-ca-", suffix=".pem",
                                      delete=False) as f:
