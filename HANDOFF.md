@@ -4,6 +4,24 @@
 
 ## Current checkpoint - 2026-12-09
 
+A9 is now fully built: the worker that deletes accounts and builds data-export zips is written and tested, but not deployed. All that remains for A9 is one live session with you. Part 3b adds:
+- `model-infra/account_purge.py`, wired into `history_action` as `account_purge` / `account_runs`. It covers every run of the account and uses only the existing safe delete paths. Unsettled runs are reported and never forced. Browser requests cannot reach these actions.
+- `model-infra/account_worker.py`, which runs the deletion steps (history, photo via Storage API, export files, finish) and builds the export zip. The zip holds the account snapshot plus each run's record, original inputs, outputs and the profile photo. It goes to private R2 with a hash-checked PUT, and links never outlive the 7-day expiry. It also cleans up expired exports.
+- `model-infra/account_worker_app.py`: a Modal cron every 15 min, 1 container, no web endpoint. **Not deployed.**
+- Migration `renderlab_account_worker`: role `renderlab_account_worker` is NOLOGIN and can call only the worker steps. Export claim and completion are refused for accounts being deleted.
+
+Checks: 18 offline tests, including the AWS SigV4 published vectors; rolled-back live suite 12/12; regression gate passes; advisor unchanged. The part 3a suite was not re-run after the export-guard change; the new 12 checks cover the changed functions.
+
+Next (owner live session):
+1. Provision the worker credential and the `renderlab-account-worker` Modal secret.
+2. Deploy the `renderlab-history` update and `renderlab-account-worker`.
+3. Wire the host export-download endpoint.
+4. Exercise every A9 flow for real, including one full purge of a throw-away test account.
+
+[Evidence](docs/architecture/AUTH-READINESS.md#a9-part-3b-cleanup-and-export-worker---2026-12-09).
+
+## Earlier checkpoint - 2026-12-09 (A9 part 3a)
+
 A9 part 3a is live: account deletion (locked at once, 7-day grace, cancellable) and data-export requests passed 39 of 39 database checks; the cleanup/export worker (part 3b) is next. Migration `renderlab_account_lifecycle` adds:
 - Deletion request, cancel and status RPCs. A request needs a recent sign-in (AAL2 with 2-step), signs out other devices, and makes `session_active` refuse the account everywhere. Cancel works only before the purge starts.
 - Export request/list RPCs (one in progress at a time; repeat requests return it) and a secret-free `account_snapshot`.

@@ -32,7 +32,7 @@ image = (
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
-for name in ("creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
+for name in ("account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
     image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
 for name in ("model.json","form.json","preparation.py"):
     for source in sorted((root/"models").glob("*/"+name)):
@@ -178,7 +178,7 @@ def app_terminal_verified(owner,key,entry):
     volumes={"/history":state}, secrets=secrets)
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
-    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_delete","app_catalog","app_validate"} or {"batch_parent","creative"}&set(request):
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
     from creative_execution import AppActions
     state.reload()
@@ -186,6 +186,14 @@ def history_action(request: dict):
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
         def invoke(payload):
             return _batch_action(payload,directory) if payload["action"].startswith("batch_") else _history_action(payload,directory)
+        if request["action"] in ("account_purge","account_runs"):
+            # A9 account deletion/export worker only: exact envelope, existing safe delete paths.
+            from account_purge import check_owner,purge_owner,export_inventory
+            if set(request)!={"action","owner"}:raise ValueError("Invalid account action envelope")
+            owner=check_owner(request["owner"])
+            if request["action"]=="account_runs":return export_inventory("/history",owner)
+            return purge_owner("/history",owner,lambda rid:invoke({"action":"delete","owner":owner,"id":rid}),
+                lambda key:invoke({"action":"batch_delete","owner":owner,"key":key}))
         if request["action"].startswith("app_"):return actions.handle(request,invoke)
         if request["action"] in ("run","batch_run"):
             owner,key=request.get("owner"),request.get("key")

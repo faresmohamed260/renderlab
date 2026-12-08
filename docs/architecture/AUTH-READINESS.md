@@ -35,7 +35,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
 | A7 | Account linking | 🟢 Complete | Database guard live and qualified end to end through real Google link/unlink; manual linking enabled. [Final evidence](#a7-final-google-link-and-unlink-qualification---2026-12-08) |
 | A8 | Google sign-in and MFA integration | 🟢 Complete | Google + TOTP live qualified: Google alone refused once 2-step is on, AAL2 allowed, MFA removal and account linking need AAL2. Production OAuth callback route moves to E2 (needs the frontend). [Evidence](#a8-google-and-mfa-live-qualification---2026-12-08) |
-| A9 | Account settings and management | 🟡 In progress | 1 — **Parts 1, 2 and 3a done:** backup codes, devices, security history ([part 1](#a9-part-1-account-security---2026-12-09), 32/32); profile, photo, email/password changes ([part 2](#a9-part-2-profile-photo-and-emailpassword-changes---2026-12-09), 33/33 + 11/11); deletion + export database side ([part 3a](#a9-part-3a-account-deletion-and-data-export-database---2026-12-09), 39/39). **Next:** part 3b cleanup/export worker (Modal history + R2 + Storage), then one owner live session for all of A9. |
+| A9 | Account settings and management | 🟡 In progress | 1 — **All A9 parts built:** backup codes, devices, history ([part 1](#a9-part-1-account-security---2026-12-09), 32/32); profile, photo, email/password ([part 2](#a9-part-2-profile-photo-and-emailpassword-changes---2026-12-09), 33/33 + 11/11); deletion + export database ([part 3a](#a9-part-3a-account-deletion-and-data-export-database---2026-12-09), 39/39); cleanup/export worker ([part 3b](#a9-part-3b-cleanup-and-export-worker---2026-12-09), 18 offline + 12/12 live). **Next:** one owner live session: provision the worker credential, deploy the history update + worker, then exercise every A9 flow for real. |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
 | B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
 | B2 | Production API | ⚪ Remaining | 3 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
@@ -563,7 +563,7 @@ Migration `renderlab_account_lifecycle` ([reference copy](../../model-infra/acco
 | Export request | `renderlab_export_request()` / `renderlab_exports()`: recent sign-in; repeat requests return the in-progress one (idempotency, not a quota). | 🟢 DB qualified |
 | Export build (worker steps) | Claim, then complete only at the file's own path `exports/<user>/<export>.zip` with size + SHA-256; link valid exactly 7 days; hourly cron `renderlab-export-expiry` expires it; worker removes the file, then clears the reference. | 🟢 DB qualified |
 | Account snapshot | Account, profile, photo info, sign-in methods, 2-step factors (no secrets), backup codes left (count only), devices, security history, job receipts. No password hash, TOTP secret, code hashes or tokens. | 🟢 DB qualified |
-| Cleanup/export worker | Removes Modal history + R2 media, Storage photo, export files; builds the zip with original images. | ⚪ Part 3b, not built |
+| Cleanup/export worker | Removes Modal history + R2 media, Storage photo, export files; builds the zip with original images. | 🟡 Built in part 3b, not deployed |
 
 **Evidence:**
 - [Rolled-back live suite](../../model-infra/qualification/account_lifecycle_test.sql): **39/39** on the first run against the applied migration.
@@ -575,4 +575,28 @@ Migration `renderlab_account_lifecycle` ([reference copy](../../model-infra/acco
 - Ambiguous (unsettled) jobs block the final deletion and need inspection; they are never resubmitted or force-deleted.
 - Supabase Auth's own logs/backups follow Supabase retention, outside RenderLab's control.
 - No real user flow yet: covered in the single A9 owner live session after part 3b.
+
+## A9 part 3b cleanup and export worker - 2026-12-09
+
+Source only: **not deployed and not run against real data yet.** Migration `renderlab_account_worker` is applied ([reference copy](../../model-infra/account-worker.sql)).
+
+| Piece | Behaviour | Status |
+|---|---|---|
+| History purge ([account_purge.py](../../model-infra/account_purge.py)) | New `history_action` actions `account_purge` / `account_runs` (exact `{action, owner}` envelope, single writer). They find **every** run of the account (no 300-row cap) and delete only through the existing safe paths: native `delete` for runs, parent `batch_delete` for shared-batch children. Unsettled or unverified runs are reported as remaining, **never forced**; the step counts as done only when nothing live is left. Content-free tombstones stay so deleted actions cannot be replayed. Browser requests cannot reach these actions. | 🟢 offline |
+| Worker ([account_worker.py](../../model-infra/account_worker.py)) | Deletion: history, then photo (Storage API), then export files, then finish (the database refuses unless all three steps are done and every job is settled). Export zip: `account.json`, each run's record + original inputs + outputs, profile photo, README. Uploaded to private R2 `v1/exports/…` with a payload-hash-checked PUT. Download links are presigned on demand and never outlive the 7-day expiry. Expired files are deleted. Errors stored as class names only. | 🟢 offline |
+| Worker role | `renderlab_account_worker`: **NOLOGIN** until the owner provisions it; may only call the worker steps; no table access; cannot act as a user. | 🟢 12/12 live |
+| Export guards | An account with a deletion request never gets an export: claim skips it, completion is refused (the worker deletes the uploaded file). | 🟢 12/12 live |
+| Modal app ([account_worker_app.py](../../model-infra/account_worker_app.py)) | `renderlab-account-worker`: one pass every 15 min, max 1 container, no web endpoint. Needs the `renderlab-account-worker` secret (role credential, pinned DB CA, Supabase secret key). | ⚪ not deployed |
+
+**Evidence:**
+- [Offline tests](../../model-infra/test_account_worker.py): 18, including the published AWS Signature V4 header and presigned-URL vectors, never-forced purge, batch-parent-only deletion, zip contents (no URLs, no path tricks) and refused-completion cleanup.
+- [Rolled-back live suite](../../model-infra/qualification/account_worker_test.sql): **12/12** (role powers, grants, export guards, expiry listing).
+- Advisor: only the pre-existing leaked-password warning.
+
+**Owner live session (all of A9) needs:**
+1. Provision the worker role credential and the `renderlab-account-worker` Modal secret (owner-held values; never in chat or Git).
+2. Deploy the updated `renderlab-history` (adds `account_purge` / `account_runs`) and `renderlab-account-worker`.
+3. Exercise for real: sign-in, backup codes, devices, profile photo, email/password change, export download, deletion request + cancel, and one full purge of a throw-away test account.
+
+**Limits:** the export download endpoint on the trusted host (presign after an ownership check) is not wired yet; Storage API calls with the new `sb_secret_` key are untested; the part 3a suite was not re-run after the guard change (the 12 new checks cover the changed functions).
 
