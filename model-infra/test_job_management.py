@@ -21,12 +21,12 @@ class ManagementTests(unittest.TestCase):
         self.open()
         self.h={"Authorization":"Bearer a"}
 
-    def open(self,enabled=True):
+    def open(self,enabled=True,deletion_enabled=None):
         self.store=JobStore(self.path,self.transport,clock=lambda:self.now)
         self.client=TestClient(create_app(Provider(),lambda i:i.user_id not in self.revoked,
              lambda _:self.fail("Unexpected synchronous native call"),
              allowed_origins=[LOOP],qualification_users=(A,B),job_store=self.store,
-             management=enabled,cancel_batch=self.cancel_batch),base_url=LOOP)
+             management=enabled,cancel_batch=self.cancel_batch,deletion_enabled=deletion_enabled),base_url=LOOP)
 
     def start(self,settled=False):
         r=self.client.post("/v1/jobs",json=REQ,headers=self.h)
@@ -106,6 +106,13 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual(self.cancel().status_code,404)
         self.assertEqual(self.delete().status_code,404)
         self.cancel_batch.assert_not_called()
+        self.assertEqual(len(self.transport.calls),1)
+
+    def test_cancel_only_does_not_enable_deletion(self):
+        self.start()
+        self.open(deletion_enabled=False)
+        self.assertEqual(self.cancel().status_code,202)
+        self.assertEqual(self.delete().status_code,404)
         self.assertEqual(len(self.transport.calls),1)
 
     def test_reject_caller_native_targets(self):

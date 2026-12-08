@@ -15,7 +15,7 @@ from managed_batch import digest
 JOB_ID = re.compile(r"[0-9a-f]{32}")
 POLL_UNCERTAIN_AFTER = 9 * 3600  # native timeout is eight hours; queued work can still settle
 RUN_ID = re.compile(r"\d{8}-\d{9}-[0-9a-f]{4}")
-TERMINAL = frozenset({"succeeded", "failed", "canceled", "deleted"})
+TERMINAL = frozenset({"succeeded", "failed", "canceled", "deleted", "partial"})
 NATIVE_STATES = TERMINAL | {"reserved", "running", "queued", "archive_pending",
                            "recoverable", "partial", "lost", "expired",
                            "uncertain", "deleting", "skipped"}
@@ -46,7 +46,7 @@ class AdmissionPolicy:
         active = """ FROM jobs j LEFT JOIN attempts a ON a.seq=(
             SELECT MAX(b.seq) FROM attempts b WHERE b.job_id=j.id)
             WHERE (a.seq IS NULL OR NOT (a.phase='settled' AND a.native_status IS NOT NULL
-            AND a.native_status IN ('succeeded','failed','canceled','deleted')))
+            AND a.native_status IN ('succeeded','failed','canceled','deleted','partial')))
             """
         if db.execute("SELECT COUNT(*) AS n"+active+" AND j.owner=?", (owner,)).fetchone()["n"] >= self.owner_active:
             raise AdmissionLimited("Account has unresolved jobs; inspect existing receipts")
@@ -248,6 +248,30 @@ class JobStore:
         status=value["status"]
         result=value.get("result")
         ids=[]
+        if status=="partial":
+            route=value["route"]
+            count=route.get("batchCount")
+            children=result.get("children") if isinstance(result,dict) else None
+            if (type(count) is not int or not 2<=count<=4
+                    or not isinstance(children,list) or len(children)!=count
+                    or result.get("creative")!=route or result.get("status")!="partial"):
+                raise ValueError("Unverified partial batch")
+            states=[]
+            for i,c in enumerate(children):
+                if (type(c) is not dict or type(c.get("index")) is not int
+                        or c["index"]!=i or c.get("creative")!=route
+                        or c.get("status") not in {"succeeded","failed","canceled","skipped"}):
+                    raise ValueError("Unresolved partial child")
+                states.append(c["status"])
+                if c["status"]=="skipped":
+                    if c.get("runId") is not None or c.get("jobId") is not None:
+                        raise ValueError("Dispatched skipped child")
+                elif not isinstance(c.get("runId"),str):
+                    raise ValueError("Missing child receipt")
+                if c["status"]=="succeeded" and not re.fullmatch(r"[0-9a-fA-F-]{36}",str(c.get("jobId"))):
+                    raise ValueError("Missing successful child job")
+            if "succeeded" not in states or all(x=="succeeded" for x in states):
+                raise ValueError("Partial status mismatch")
         if result is not None:
             if type(result) is not dict:
                 raise ValueError("Invalid native result")

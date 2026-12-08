@@ -27,6 +27,12 @@ class HostConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"not yet qualified"):
             validate_host_config({**self.env,"RENDERLAB_AUTH_JOB_MANAGEMENT":"qualification"})
 
+    def test_protected_cancel_and_admission_modes_only(self):
+        self.assertEqual(validate_host_config({**self.env,"RENDERLAB_AUTH_JOB_MANAGEMENT":"cancel_qualification",
+                         "RENDERLAB_AUTH_ADMISSION_LIMITS":"qualification"}),self.env["RENDERLAB_AUTH_JOB_DB_CA_PEM"])
+        with self.assertRaises(RuntimeError):
+            validate_host_config({**self.env,"RENDERLAB_AUTH_ADMISSION_LIMITS":"production"})
+
     def test_rejects_every_browser_origin(self):
         for origin in ("https://renderlab.example", "http://127.0.0.1:8769", "*"):
             with self.subTest(origin=origin), self.assertRaises(RuntimeError):

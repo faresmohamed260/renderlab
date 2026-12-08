@@ -102,11 +102,15 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None):
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
     if job_store is not None and not qualified:
         raise ValueError("Job transport requires qualification users")
+    if deletion_enabled is None:
+        deletion_enabled=management
+    if deletion_enabled and not management:
+        raise ValueError("Deletion requires management")
     if management and (job_store is None or not callable(cancel_batch)):
         raise ValueError("Job management requires durable receipts and native cancellation")
     writer = BoundedSemaphore(1)
@@ -291,7 +295,7 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
     async def delete_job(request: Request, job_id: str):
         try:
             identity=await job_identity(request)
-            if not management:raise JobMissing()
+            if not deletion_enabled:raise JobMissing()
             body=await read_body(request)
             if type(body) is not dict or set(body)!={"key"}:
                 raise BadRequest("Stable deletion key required")
@@ -363,9 +367,10 @@ def build_runtime():
         raise ValueError("Admission limits require durable receipts")
     admission=AdmissionPolicy() if admission_mode=="qualification" else None
     management_mode=os.environ.get("RENDERLAB_AUTH_JOB_MANAGEMENT","off")
-    if management_mode not in ("off","qualification"):
+    if management_mode not in ("off","qualification","cancel_qualification"):
         raise ValueError("Unsupported management mode")
-    management=management_mode=="qualification"
+    management=management_mode!="off"
+    deletion_enabled=management_mode=="qualification"
     if management and not (job_db or postgres_dsn):
         raise ValueError("Management requires durable receipts")
     def cancel_batch(owner,key,fingerprint):
@@ -381,4 +386,5 @@ def build_runtime():
         jobs = JobStore(job_db, ModalTransport(history),admission=admission) if job_db else None
     return create_app(provider, None, invoke, allowed_origins=origins,
                       qualification_users=qualification_users, job_store=jobs,
-                      management=management,cancel_batch=cancel_batch if management else None)
+                      management=management,cancel_batch=cancel_batch if management else None,
+                      deletion_enabled=deletion_enabled)

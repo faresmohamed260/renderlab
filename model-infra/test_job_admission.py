@@ -116,6 +116,28 @@ class AdmissionTests(unittest.TestCase):
         j=self.submit()
         self.settle(j,status="partial")
         with self.assertRaises(AdmissionLimited):self.submit("new")
+    def test_verified_partial_releases_capacity(self):
+        job=self.submit()
+        route={**native()["route"],"batchCount":2}
+        child={"index":0,"status":"succeeded","creative":route,"runId":"20261207-123456789-abcd",
+               "jobId":"11111111-1111-4111-8111-111111111111"}
+        skipped={"index":1,"status":"skipped","creative":route,"runId":None,"jobId":None}
+        self.transport.results["fc-private-1"]={"route":route,"status":"partial",
+            "result":{"status":"partial","creative":route,"children":[child,skipped]}}
+        self.assertEqual(self.store.status(OWNER,job["id"])["status"],"partial")
+        self.assertEqual(self.submit("new")["status"],"submitted")
+
+    def test_partial_with_unsettled_child_not_released(self):
+        job=self.submit()
+        route={**native()["route"],"batchCount":2}
+        self.transport.results["fc-private-1"]={"route":route,"status":"partial",
+            "result":{"status":"partial","creative":route,"children":[
+             {"index":0,"status":"succeeded","creative":route,"runId":"20261207-123456789-abcd",
+              "jobId":"11111111-1111-4111-8111-111111111111"},
+             {"index":1,"status":"running","creative":route}]}}
+        self.assertEqual(self.store.status(OWNER,job["id"])["status"],"needs_recovery")
+        with self.assertRaises(AdmissionLimited):self.submit("new")
+
     def test_invalid_limits_rejected(self):
         for kw in ({"owner_active":0},{"global_active":True},{"owner_hourly":1001},
                    {"owner_active":2,"global_active":1}):
