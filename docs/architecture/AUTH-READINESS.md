@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. IDs identify workstreams, not execution order.
 
-**9/15 milestones complete; 1 in progress; 5 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**10/15 milestones complete; 0 in progress; 5 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -33,15 +33,15 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A4 | Execution and history | 🟢 Complete | Same evidence |
 | A5 | Live compatibility qualification | 🟢 Complete | Same evidence |
 | A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
-| A7 | Account linking | 🟠 In progress | 1 — Database guard live: every link/unlink needs a fresh single-use RenderLab grant, including direct provider calls. 33/33 live checks passed. Remaining: real Google link/unlink end-to-end (owner sign-in), then enable manual linking. [Evidence](#a7-account-linking-guard---2026-12-08) |
-| A8 | Google sign-in and MFA integration | ⚪ Remaining | 2 — Google+MFA and OAuth callback. Final callback depends on frontend. |
-| A9 | Account settings and management | ⚪ Remaining | 3 — Profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
+| A7 | Account linking | 🟢 Complete | Database guard live and qualified end to end through real Google link/unlink; manual linking enabled. [Final evidence](#a7-final-google-link-and-unlink-qualification---2026-12-08) |
+| A8 | Google sign-in and MFA integration | ⚪ Remaining | 1 — Google+MFA and OAuth callback. Final callback depends on frontend. |
+| A9 | Account settings and management | ⚪ Remaining | 2 — Profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
 | B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
-| B2 | Production API | ⚪ Remaining | 5 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
-| B3 | Media performance | ⚪ Remaining | 4 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
+| B2 | Production API | ⚪ Remaining | 4 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
+| B3 | Media performance | ⚪ Remaining | 3 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
 | E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
-| E2 | Production email and Stitch integration | ⚪ Remaining | 6 — Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
+| E2 | Production email and Stitch integration | ⚪ Remaining | 5 — Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
 
 
 E1 code-based password recovery is complete in QA. E2 and final OAuth callback acceptance depend on actual frontend routes; preparatory backend work can precede integration. Immediate single-image cancellation is unsupported, not an implicitly approved feature. Historical native worker replacement and current creative-path interruption have passed; lost output is not regenerated. Existing authorization gates for paid or destructive live testing remain.
@@ -463,4 +463,21 @@ Relay hosted_queue_reconnect.py (WANDA, outside Git) against protected host v9, 
 **Live qualification.** [Suite](../../model-infra/qualification/account_linking_guard_test.sql) ran twice against the production database with synthetic users/sessions inside a transaction that always rolls back: dry run (migration + suite) and again after applying. **33/33 passed both times.** Post-run check: 4 users, 5 identities, 0 synthetic rows, triggers absent after dry run. Security advisor: only the existing leaked-password-protection warning. Offline: 9 invariant tests ([test_account_linking_guard.py](../../model-infra/test_account_linking_guard.py)); full regression suite passed.
 
 **Not yet qualified.** A real GoTrue link/unlink through Google (proving GoTrue surfaces the trigger rejection cleanly and the granted path succeeds end to end). That needs an owner sign-in and a temporary localhost redirect. **Allow manual linking stays OFF** until that passes; enabling it is the A7 release step. Real two-transaction race was not exercised; serialization relies on the row lock and grant primary key.
+
+## A7 final Google link and unlink qualification - 2026-12-08
+
+Supabase "Allow manual linking" was enabled with the guard in place, plus the exact temporary redirect `http://localhost:8769/`. The owner signed in with Google once on the loopback QA page (`a7_link_qa.py` in WANDA auth-runtime, outside Git; PKCE; tab-scoped session storage cleared on sign-out; event-name-only journal). Account: the owner's email+Google account.
+
+| Check | Result |
+|---|---|
+| Signed in as expected owner with email + Google | 🟢 |
+| **Direct provider unlink without grant** | 🟢 Blocked. GoTrue returned the trigger error; the Postgres log shows `renderlab_link: identity unlink requires a recent RenderLab grant`; Google stayed linked |
+| Unlink grant, then provider unlink | 🟢 Succeeded; email method kept; same owner |
+| Link grant, then provider `linkIdentity` via Google | 🟢 Re-linked (GoTrue `identity_linked`) with the same Google provider ID and the same owner |
+| Global logout | 🟢 Old access token no longer active (`renderlab_session_active` not true) |
+| Independent database check | 4 users, 5 identities (same as before), 0 sessions. Events: unlink_granted, identity_unlinked, link_granted ×2, identity_linked_same_email |
+
+**Notes.** The first re-link redirect did not load in the browser pane; the page resumed from the still-valid session and re-issued a link grant (journal `link_grant_reissued`), and the second redirect completed. The re-linked Google address equals the account's confirmed email, so the trigger used the same-verified-email branch (equivalent to provider auto-linking) and the link grant was not consumed; the leftover grant was deleted at closeout. The **different-email granted link** and **different-email bypass rejection** are proven only by the rolled-back database suite (cases 02, 09, 12), because no spare unlinked Google account exists. Supabase linked/removed security emails were enabled; inbox delivery was not inspected.
+
+**Closeout.** QA server stopped (port 8769 closed). The temporary redirect was removed; the two production redirects are preserved and confirmed. Manual linking stays **enabled** as the A7 release (guarded). No account deleted. **A7 complete.** Next: A8 Google sign-in and MFA integration.
 
