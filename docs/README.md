@@ -33,7 +33,7 @@
 | Inference, registry, creative apps, archives | Representative qualification passed |
 | Auth, receipts, hosted API restart, batch stop, isolation | Live qualified in protected environment |
 | Hosted archive deletion (B1a) | [Complete and live verified](architecture/AUTH-READINESS.md#b1a-final-live-qualification). Cancellation-only host restored. |
-| Execution reliability (B1b) | [Worker interruption and same-job settlement passed live; retry offline passed; queue/reconnect open](architecture/AUTH-READINESS.md#b1b-live-worker-interruption-and-offline-transport---2026-12-08) |
+| Execution reliability (B1b) | [Complete and live verified](architecture/AUTH-READINESS.md#b1b-final-live-queue-and-reconnect-qualification---2026-12-08): worker interruption, bounded retry, queue and reconnect |
 | Account settings and private media optimization | Open |
 | Production API and Stitch integration | Not released |
 

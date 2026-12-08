@@ -12,9 +12,9 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Email/password, signup/recovery codes, Google, TOTP, refresh/logout | Live qualified in tested scenarios |
 | Authenticated generation/edit/batch/private media | Representative GPU/R2 path, second-bearer isolation and revoked access passed |
 | Protected API and receipt schema v2 | Deployed and live qualified; public access disabled |
-| Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; bounded read retry passed offline, live retry open |
+| Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; bounded read retry passed offline and live |
 | Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
-| Generation quotas | Removed; live distinct-key queue/reconnect not retested |
+| Generation quotas | Removed; live distinct-key queue/reconnect passed without quotas (B1b) |
 | Hosted archive deletion | B1a passed live for single and batch deletion, foreign-account denial, and recovery after a durable storage interruption. The protected host is back in cancellation-only mode. |
 | QA cleanup | Zero sessions. B1a temporary tokens, relays and R2 marker removed. The disposable fixture prefix is empty. Unrelated archives verified. |
 | Stitch | External design workspace; integration not started |
@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. IDs identify workstreams, not execution order.
 
-**8/15 milestones complete; 1 in progress; 6 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**9/15 milestones complete; 0 in progress; 6 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -33,15 +33,15 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A4 | Execution and history | 🟢 Complete | Same evidence |
 | A5 | Live compatibility qualification | 🟢 Complete | Same evidence |
 | A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
-| A7 | Account linking | ⚪ Remaining | 2 — Keep manual linking disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. |
-| A8 | Google sign-in and MFA integration | ⚪ Remaining | 3 — Google+MFA and OAuth callback. Final callback depends on frontend. |
-| A9 | Account settings and management | ⚪ Remaining | 4 — Profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
+| A7 | Account linking | ⚪ Remaining | 1 — Keep manual linking disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. |
+| A8 | Google sign-in and MFA integration | ⚪ Remaining | 2 — Google+MFA and OAuth callback. Final callback depends on frontend. |
+| A9 | Account settings and management | ⚪ Remaining | 3 — Profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
-| B1b | Execution reliability | 🟠 In progress | 1 — Creative worker interruption and same-job failed settlement passed live. Bounded retry passed offline; live hosted retry and distinct-key queue/reconnect remain open. Never auto-replay. [Evidence](#b1b-live-worker-interruption-and-offline-transport---2026-12-08). |
-| B2 | Production API | ⚪ Remaining | 6 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
-| B3 | Media performance | ⚪ Remaining | 5 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
+| B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
+| B2 | Production API | ⚪ Remaining | 5 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
+| B3 | Media performance | ⚪ Remaining | 4 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
 | E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
-| E2 | Production email and Stitch integration | ⚪ Remaining | 7 — Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
+| E2 | Production email and Stitch integration | ⚪ Remaining | 6 — Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
 
 
 E1 code-based password recovery is complete in QA. E2 and final OAuth callback acceptance depend on actual frontend routes; preparatory backend work can precede integration. Immediate single-image cancellation is unsupported, not an implicitly approved feature. Historical native worker replacement and current creative-path interruption have passed; lost output is not regenerated. Existing authorization gates for paid or destructive live testing remain.
@@ -426,3 +426,21 @@ The existing protected API remains cancellation-only. WANDA operator-only relay 
 Owner must sign in normally with the designated QA account and explicitly start the two synthetic single-image submissions. The suite validates both before submitting each distinct stable key once, requires both fresh receipt IDs listed as submitted before polling, deliberately discards one actual authenticated GET response and verifies bounded same-ID read recovery, restores receipt IDs from the fsynced journal and reopens transport connections. This is controlled client-side lost-response injection, not a claim of an actual provider outage. Checks both exact native run fingerprints and private archive checksums, unchanged previous receipts, and revoked session/list/receipt access. No deletion or automatic mutation replay. Plan/journal outside Git: hosted-queue-reconnect-plan.json and hosted-queue-reconnect-journal.jsonl.
 
 After owner test, independently verify exact native jobs, one generation attempt per receipt, original receipts unchanged, zero sessions; revoke the exact temporary proxy and stop only its relay, inspect Modal apps/containers. Do not dispatch additional work if any receipt is uncertain. B1b remains open until the live results are independently verified. No account/schema changes, production release or Stitch integration.
+
+## B1b final live queue and reconnect qualification - 2026-12-08
+
+Relay hosted_queue_reconnect.py (WANDA, outside Git) against protected host v9, designated QA user, two fresh stable keys. Owner signed in manually; the suite, logout and revoked checks ran automatically. Two earlier relay starts stopped before any dispatch (archived as attempt1/attempt2-undispatched; tokens revoked). The second start failed at the proxy health probe because the new proxy token was not yet active, so the relay now retries only that read-only health probe (bounded, 8 attempts). Ready at attempt 4.
+
+| Check | Evidence |
+|---|---|
+| Admission | Catalog (8 apps) and both requests validated. Inference idle before dispatch. Each key POSTed exactly once: HTTP 202, receipts e06104daa45c4fd2b7994f53ef36a4f3 and f9168356530f49838a69c590a89e6d1c, both listed as submitted before polling. |
+| Queue | One GPU worker: first run 20261208-203743539-eadc, second run 20261208-203850778-cbed started after the first settled. No quota or cap involved. |
+| Live bounded retry | One real authenticated GET response deliberately discarded (HTTP 202 at the time). The committed read_transport helper recovered the same receipt on attempt 2. This is client-side lost-response injection, not a provider outage. |
+| Reconnect | Receipt IDs restored from the fsynced journal over fresh HTTPS connections. Both receipts kept their original key and identity through settlement. No POST was repeated. |
+| Settlement and archives | Both succeeded with one run each. Native run identity matched the request hash. Private media downloads matched manifest SHA-256: 808124 bytes (f8dfd9cd21e0…) and 703189 bytes (6ec5b998416c…). |
+| Independent database check | Jobs 5 to 7, attempts 9 to 11. Each new job has exactly one run attempt, settled/succeeded. Digests of the 5 original jobs and 9 original attempts are unchanged. Zero auth sessions after logout. |
+| Logout | Old bearer denied (application 401) for session, job list and receipt. |
+| Closeout | Relay stopped. Exact temporary proxy token revoked and verified absent; no temporary RenderLab proxy tokens remain. Three normal Modal deployments, zero containers. Synthetic archives retained (no deletion in scope). |
+
+**B1b complete.** Next in order: A7 account linking.
+
