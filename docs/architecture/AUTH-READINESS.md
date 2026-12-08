@@ -15,7 +15,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; transparent retry open |
 | Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
 | Generation quotas | Removed; live multi-job execution not retested |
-| Hosted archive deletion | Implemented/offline tested; disabled |
+| Hosted archive deletion | Tombstone/run identity and scoped-host safeguards passed offline; live test pending; disabled on deployed host |
 | QA cleanup | Last recorded four retained accounts, zero sessions; relays/tokens cleaned; synthetic archives retained |
 | Stitch | External design workspace; integration not started |
 
@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 | Order | Gate | Acceptance criteria |
 |---|---|---|
-| 1 | **B1a - Hosted deletion (next)** | Exact synthetic single/batch deletion, stable-key retry, tombstone, archive absence, ownership denial and interruption recovery. Never bypass earlier blocked cleanup. |
+| 1 | **B1a - Hosted deletion (in progress)** | Offline safeguards passed; next qualify newly designated synthetic single/batch receipts, stable-key retry, tombstone, archive absence, ownership denial and interruption recovery. Never bypass earlier blocked cleanup. |
 | 2 | B1b - Execution reliability | Actual creative-contract GPU worker interruption with same-job safe settlement; bounded client transport retry; live distinct-key queue/reconnect after quota removal. Never auto-replay. |
 | 3 | A7-A9 - Account backend | A7 manual linking remains disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. A8 Google+MFA and OAuth callback. A9 profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | 4 | B3 - Media optimization | Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
@@ -316,3 +316,21 @@ Manual first QA sign-in succeeded on the protected host. Existing receipt listin
 The owner explicitly rejected assistant-proposed per-user, global pending-receipt and hourly generation limits. Removed the admission policy, its configuration switch, receipt-store hooks and quota-specific HTTP 429 path entirely; not just disabled by configuration. Independent action keys remain admissible even when another action is pending or uncertain. Same-key idempotency, changed-input conflict, ownership, durable dispatch intent, verified partial settlement, cancellation and private media protection are unchanged. The native single history writer serializes execution; existing internal GPU hold safety checks and provider resource constraints are not user usage quotas and remain unchanged. Do not introduce new generation quotas, credit systems, subscription restrictions or usage caps without explicit owner direction. Prior quota-test results are historical evidence only; global/hourly quota qualification is no longer a release gate.
 
 Ten revised offline submission/listing tests passed, including multiple pending requests from the same owner, six independent owners, fifteen submissions in the same hour, concurrent distinct keys, ambiguous receipt isolation and same-key deduplication. Full suite 222 Python tests passed. Protected qualification API redeployed while services idle, health HTTP 200 with proxy authentication and anonymous application/proxy HTTP 401 verified; temporary probe token revoked. No new paid GPU jobs, database or archive changes, public release or Stitch changes. Live multi-job GPU throughput was not tested in this change. Cancellation-only qualification remains enabled, archive deletion remains disabled. Next: controlled archive deletion qualification and outstanding backend release gates, not usage quotas.
+
+
+## B1a hosted deletion preflight hardening - 2026-12-08
+
+The API previously trusted a native deleted status without independently validating the complete tombstone or matching its run IDs to the previous settled execution. Receipt settlement now requires an exact route, single-image deleted flag and empty media manifests, or complete terminal batch children with exact indexes/route and skipped-child invariants. It compares the run-ID set with the previous settled non-delete attempt, retains uncertainty on mismatch, and clears unverified native status. No generation replay.
+
+A protected-host deletion qualification mode now requires an explicit server-only list of exact receipt IDs (RENDERLAB_AUTH_DELETION_JOB_IDS), not a wildcard or account-wide permission. The normal protected host remains cancellation-only; no live configuration changed. Ownership, verified session, stable deletion key and native fingerprint gates remain independent. This scope is for controlled testing only, not a product restriction.
+
+19 targeted tests and 226 Python regressions passed offline; prior documentation commit's GitHub CI and CodeQL passed. No database mutation, deployment, GPU submission, or actual archive deletion in this checkpoint.
+
+Next controlled live procedure (not yet performed):
+
+1. With existing authorization gates satisfied, generate fresh designated synthetic single and batch fixtures through the protected API, journal exact owner, action/receipt/run IDs, fingerprint, archive manifest, checksum and baseline attempts. Do not target the retained archives whose cleanup was previously blocked.
+2. Verify idle/isolated state, enable only the fresh exact receipt IDs in protected server configuration, verify anonymous, foreign-owner and non-target denial. Never pass proxy credentials to the browser.
+3. Submit explicit deletion keys, poll original receipts, check same-key retry, exact tombstones and private archive absence independently. Test interruption only at a verified safe point; if isolation cannot be proved, record incomplete rather than force a failure.
+4. Confirm no generation replay, unchanged unrelated archives/receipts, and expected attempt counts; restore cancellation-only mode, revoke temporary tokens, stop matching QA relay, verify live containers. No public release.
+
+No manual action at this offline checkpoint. Fresh synthetic GPU fixture creation and destructive live qualification remain the next authorization/QA step.

@@ -30,7 +30,7 @@
 |---|---|
 | Inference, registry, creative apps, archives | Representative qualification passed |
 | Auth, receipts, hosted API restart, batch stop, isolation | Live qualified in protected environment |
-| Hosted deletion and execution reliability | Next; deletion disabled |
+| Hosted deletion and execution reliability | In progress; offline deletion safeguards passed, live deletion disabled |
 | Account settings and private media optimization | Open |
 | Production API and Stitch integration | Not released |
 

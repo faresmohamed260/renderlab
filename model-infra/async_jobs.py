@@ -177,13 +177,20 @@ class JobStore:
         with self.transaction() as db:
             job=self._job(db,owner,jid)
             attempt=self._latest(db,jid)
+            original=None
+            if attempt["operation"]=="delete":
+                original=db.execute("""SELECT run_ids FROM attempts WHERE job_id=? AND
+                    operation<>'delete' AND phase='settled' ORDER BY seq DESC LIMIT 1""",
+                    (jid,)).fetchone()
         if poll and attempt["phase"]=="submitted":
             phase,native,ids="settled",None,[]
             try:
                 result=self.transport.poll(attempt["receipt"])
                 native,ids=self._summary(result,job["fingerprint"])
-                if attempt["operation"]=="delete" and native!="deleted":
-                    raise ValueError("Deletion tombstone unconfirmed")
+                if attempt["operation"]=="delete" and (
+                        native!="deleted" or original is None
+                        or set(ids)!=set(json.loads(original["run_ids"]))):
+                    raise ValueError("Deletion tombstone or original run identity unconfirmed")
             except Pending:
                 if self.clock()-attempt["created"] < POLL_UNCERTAIN_AFTER:
                     return self.view(job,attempt)
@@ -194,7 +201,7 @@ class JobStore:
             except Exception:
                 # Native may have committed despite a failed/expired receipt.
                 # Retain receipt for audit; require explicit recovery.
-                phase="uncertain"
+                phase,native,ids="uncertain",None,[]
             with self.transaction() as db:
                 db.execute("""UPDATE attempts SET phase=?,native_status=?,run_ids=?
                     WHERE seq=? AND phase='submitted'""",
@@ -213,6 +220,33 @@ class JobStore:
         status=value["status"]
         result=value.get("result")
         ids=[]
+        if status=="deleted":
+            route=value["route"]
+            count=route.get("batchCount")
+            if type(count) is not int or not 1<=count<=4 or type(result) is not dict:
+                raise ValueError("Invalid deletion tombstone")
+            if result.get("creative")!=route:
+                raise ValueError("Deletion route mismatch")
+            if count==1:
+                if (result.get("deleted") is not True or result.get("inputs")!=[]
+                        or result.get("outputs")!=[] or "children" in result
+                        or not isinstance(result.get("id"),str)):
+                    raise ValueError("Incomplete single-image tombstone")
+            else:
+                children=result.get("children")
+                if (result.get("status")!="deleted" or not isinstance(children,list)
+                        or len(children)!=count):
+                    raise ValueError("Incomplete batch tombstone")
+                for i,c in enumerate(children):
+                    if (type(c) is not dict or type(c.get("index")) is not int
+                            or c["index"]!=i or c.get("creative")!=route
+                            or c.get("status") not in ("deleted","skipped")):
+                        raise ValueError("Unresolved deletion child")
+                    if c["status"]=="skipped":
+                        if c.get("runId") is not None or c.get("jobId") is not None:
+                            raise ValueError("Dispatched skipped child")
+                    elif not isinstance(c.get("runId"),str):
+                        raise ValueError("Missing deleted child identity")
         if status=="partial":
             route=value["route"]
             count=route.get("batchCount")

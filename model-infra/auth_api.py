@@ -14,7 +14,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from auth_boundary import (AuthError, BadRequest, SupabaseIdentity,
                            authenticate_session, native_request, uuid_text)
-from async_jobs import JobStore, JobConflict, JobMissing, ModalTransport
+from async_jobs import JOB_ID, JobStore, JobConflict, JobMissing, ModalTransport
 
 READ_ACTIONS = frozenset({"app_catalog", "app_validate", "app_get", "list", "get", "batch_get"})
 CREATIVE_ACTIONS = frozenset({"app_run", "app_recover"})
@@ -102,7 +102,7 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None):
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
     if job_store is not None and not qualified:
@@ -113,6 +113,11 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
         raise ValueError("Deletion requires management")
     if management and (job_store is None or not callable(cancel_batch)):
         raise ValueError("Job management requires durable receipts and native cancellation")
+    if deletion_job_ids is not None:
+        deletion_job_ids=frozenset(deletion_job_ids)
+        if not deletion_enabled or not deletion_job_ids or any(
+                not isinstance(j,str) or not JOB_ID.fullmatch(j) for j in deletion_job_ids):
+            raise ValueError("Invalid scoped deletion qualification")
     writer = BoundedSemaphore(1)
     origins = tuple(allowed_origins)
     for origin in origins:
@@ -293,7 +298,8 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
     async def delete_job(request: Request, job_id: str):
         try:
             identity=await job_identity(request)
-            if not deletion_enabled:raise JobMissing()
+            if not deletion_enabled or (deletion_job_ids is not None and job_id not in deletion_job_ids):
+                raise JobMissing()
             body=await read_body(request)
             if type(body) is not dict or set(body)!={"key"}:
                 raise BadRequest("Stable deletion key required")
@@ -363,6 +369,10 @@ def build_runtime():
         raise ValueError("Unsupported management mode")
     management=management_mode!="off"
     deletion_enabled=management_mode=="qualification"
+    deletion_scope=os.environ.get("RENDERLAB_AUTH_DELETION_JOB_IDS","")
+    deletion_job_ids=tuple(x.strip() for x in deletion_scope.split(",")) if deletion_scope else None
+    if deletion_job_ids is not None and not deletion_enabled:
+        raise ValueError("Deletion scope requires explicit qualification mode")
     if management and not (job_db or postgres_dsn):
         raise ValueError("Management requires durable receipts")
     def cancel_batch(owner,key,fingerprint):
@@ -379,4 +389,4 @@ def build_runtime():
     return create_app(provider, None, invoke, allowed_origins=origins,
                       qualification_users=qualification_users, job_store=jobs,
                       management=management,cancel_batch=cancel_batch if management else None,
-                      deletion_enabled=deletion_enabled)
+                      deletion_enabled=deletion_enabled,deletion_job_ids=deletion_job_ids)

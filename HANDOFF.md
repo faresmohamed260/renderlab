@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-08
 
+B1a started: tightened API receipt settlement to verify complete deletion tombstones and original run identities, added exact receipt-ID scope to protected-host qualification mode, and verified 19 targeted tests / 226 Python regressions offline. Prior documentation commit CI and CodeQL passed. No live configuration, database, GPU, or archive changes; deployed deletion remains disabled. Next: authorized fresh synthetic single and batch fixtures, then restricted hosted deletion qualification; do not touch earlier blocked cleanup. [Preflight and test procedure](docs/architecture/AUTH-READINESS.md#b1a-hosted-deletion-preflight-hardening---2026-12-08).
+
+Prior documentation reconciliation checkpoint:
+
 Owner authorized starting the audit recommendation with documentation reconciliation. The [single authoritative release checklist](docs/architecture/AUTH-READINESS.md) defines remaining work. **Next: B1a controlled hosted archive deletion qualification**, subject to existing live test/authorization safeguards. Protected host permits batch cancellation but not deletion; public production and Stitch integration remain pending. No generation quotas, billing, credits, subscriptions or Apple sign-in.
 
 Audit baseline 7fe923c: clean local/remote main, 222 Python + 22 Node regressions passed, seven workflows and 471 documentation links / 24 SVGs validated, GitHub regression and CodeQL successful, zero open CodeQL/Dependabot alerts, three deployed Modal apps and zero active containers at inspection. Stale summary claims corrected: second-bearer isolation, protected deployment, receipt v2, authenticated generation/media, A4 integration, QA account count/retained archives, quota removal and worker interruption scope. No runtime logic, database, archive, GPU or deployment changes. Historical evidence preserved. No fresh cloud/GPU qualification claimed.

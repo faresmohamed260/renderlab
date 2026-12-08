@@ -1,4 +1,5 @@
 """Offline management tests; no native provider calls or real archive deletion."""
+import copy
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,12 +22,13 @@ class ManagementTests(unittest.TestCase):
         self.open()
         self.h={"Authorization":"Bearer a"}
 
-    def open(self,enabled=True,deletion_enabled=None):
+    def open(self,enabled=True,deletion_enabled=None,deletion_job_ids=None):
         self.store=JobStore(self.path,self.transport,clock=lambda:self.now)
         self.client=TestClient(create_app(Provider(),lambda i:i.user_id not in self.revoked,
              lambda _:self.fail("Unexpected synchronous native call"),
              allowed_origins=[LOOP],qualification_users=(A,B),job_store=self.store,
-             management=enabled,cancel_batch=self.cancel_batch,deletion_enabled=deletion_enabled),base_url=LOOP)
+             management=enabled,cancel_batch=self.cancel_batch,deletion_enabled=deletion_enabled,
+             deletion_job_ids=deletion_job_ids),base_url=LOOP)
 
     def start(self,settled=False):
         r=self.client.post("/v1/jobs",json=REQ,headers=self.h)
@@ -61,6 +63,61 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual(self.cancel().status_code,503)
         self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"submitted")
 
+    def tombstone(self, rid=RID):
+        value=native("deleted",result={"id":rid,"deleted":True,"inputs":[],"outputs":[]})
+        value["route"]["batchCount"]=1
+        value["result"]["creative"]=value["route"]
+        return value
+
+    def test_delete_rejects_incomplete_and_foreign_run_tombstones(self):
+        self.start(settled=True)
+        self.delete()
+        for change in ("missing", "media", "other_run", "route"):
+            value=self.tombstone()
+            if change=="missing":value["result"]=None
+            elif change=="media":value["result"]["outputs"]=[{"file":"out-1.png"}]
+            elif change=="other_run":value["result"]["id"]="20261207-123456789-abce"
+            elif change=="route":value["result"]["creative"]={}
+            self.transport.results["fc-private-"+str(len(self.transport.calls))]=value
+            result=self.client.get(self.url,headers=self.h).json()
+            self.assertEqual(result["status"],"needs_recovery",change)
+            self.assertIsNone(result["nativeStatus"])
+            self.now+=61
+            self.assertEqual(self.delete("retry-"+change).status_code,202)
+        self.transport.results["fc-private-"+str(len(self.transport.calls))]=self.tombstone()
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"deleted")
+        self.assertEqual(sum(c["action"]=="app_run" for c in self.transport.calls),1)
+
+    def test_batch_delete_tombstone_requires_all_exact_children(self):
+        self.start()
+        route={**native()["route"],"batchCount":2}
+        rid2="20261207-123456789-abce"
+        children=[{"index":i,"creative":route,"status":"succeeded","runId":rid,
+                   "jobId":"11111111-1111-4111-8111-111111111111"}
+                  for i,rid in enumerate((RID,rid2))]
+        result={"route":route,"status":"succeeded","result":{"status":"succeeded",
+                  "creative":route,"children":children}}
+        self.transport.results["fc-private-1"]=result
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"succeeded")
+        self.delete()
+        tombstone=copy.deepcopy(result)
+        tombstone["status"]=tombstone["result"]["status"]="deleted"
+        for child in tombstone["result"]["children"]:child["status"]="deleted"
+        bad=copy.deepcopy(tombstone)
+        bad["result"]["children"][1]["status"]="succeeded"
+        self.transport.results["fc-private-2"]=bad
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"needs_recovery")
+        self.now+=61
+        self.delete("retry")
+        bad=copy.deepcopy(tombstone)
+        bad["result"]["children"][1].update(status="skipped",runId=None,jobId=None)
+        self.transport.results["fc-private-3"]=bad
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"needs_recovery")
+        self.now+=61
+        self.delete("retry-again")
+        self.transport.results["fc-private-4"]=tombstone
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"deleted")
+
     def test_delete_durable_and_no_replay_after_restart(self):
         self.start(settled=True)
         r=self.delete()
@@ -72,7 +129,7 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual(self.delete().json(),r.json())
         self.assertEqual(self.delete("new-key").status_code,409)
         self.assertEqual(self.client.post(self.url+"/recover",json={"key":"r"},headers=self.h).status_code,409)
-        self.transport.results["fc-private-2"]=native("deleted",result={"id":RID,"deleted":True,"inputs":[],"outputs":[]})
+        self.transport.results["fc-private-2"]=self.tombstone()
         final=self.client.get(self.url,headers=self.h)
         self.assertEqual(final.status_code,200)
         self.assertEqual(final.json()["status"],"deleted")
@@ -114,6 +171,17 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual(self.cancel().status_code,202)
         self.assertEqual(self.delete().status_code,404)
         self.assertEqual(len(self.transport.calls),1)
+
+    def test_scoped_deletion_rejects_other_owned_jobs_and_foreign_bearer(self):
+        self.start(settled=True)
+        self.open(deletion_job_ids=("a"*32,))
+        self.assertEqual(self.delete().status_code,404)
+        self.assertEqual(len(self.transport.calls),1)
+        self.open(deletion_job_ids=(self.jid,))
+        self.assertEqual(self.delete(headers={"Authorization":"Bearer b"}).status_code,404)
+        self.assertEqual(len(self.transport.calls),1)
+        self.assertEqual(self.delete().status_code,202)
+        self.assertEqual(len(self.transport.calls),2)
 
     def test_reject_caller_native_targets(self):
         self.start()

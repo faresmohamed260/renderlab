@@ -27,6 +27,16 @@ class HostConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"not yet qualified"):
             validate_host_config({**self.env,"RENDERLAB_AUTH_JOB_MANAGEMENT":"qualification"})
 
+    def test_scoped_deletion_requires_exact_receipts(self):
+        mode={**self.env,"RENDERLAB_AUTH_JOB_MANAGEMENT":"qualification"}
+        for scope in ("", "*", "a"*32+",", "a"*32+","+"a"*32, "not-a-job"):
+            with self.subTest(scope=scope), self.assertRaises(RuntimeError):
+                validate_host_config({**mode,"RENDERLAB_AUTH_DELETION_JOB_IDS":scope})
+        scoped={**mode,"RENDERLAB_AUTH_DELETION_JOB_IDS":"a"*32+","+"b"*32}
+        self.assertEqual(validate_host_config(scoped),self.env["RENDERLAB_AUTH_JOB_DB_CA_PEM"])
+        with self.assertRaises(RuntimeError):
+            validate_host_config({**self.env,"RENDERLAB_AUTH_DELETION_JOB_IDS":"a"*32})
+
     def test_protected_cancel_mode(self):
         self.assertEqual(validate_host_config({**self.env,"RENDERLAB_AUTH_JOB_MANAGEMENT":"cancel_qualification"}),
                          self.env["RENDERLAB_AUTH_JOB_DB_CA_PEM"])

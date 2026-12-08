@@ -60,8 +60,16 @@ def validate_host_config(env):
         uuid_text(user)
     if not env.get("RENDERLAB_AUTH_JOB_DSN") or env.get("RENDERLAB_AUTH_JOB_DB"):
         raise RuntimeError("Shared private PostgreSQL receipts required")
-    if env.get("RENDERLAB_AUTH_JOB_MANAGEMENT","off") not in ("off","cancel_qualification"):
-        raise RuntimeError("Hosted deletion not yet qualified")
+    mode=env.get("RENDERLAB_AUTH_JOB_MANAGEMENT","off")
+    scope=env.get("RENDERLAB_AUTH_DELETION_JOB_IDS","")
+    if mode not in ("off","cancel_qualification","qualification"):
+        raise RuntimeError("Unknown management mode")
+    if mode=="qualification":
+        ids=[x.strip() for x in scope.split(",")]
+        if not ids or any(not re.fullmatch(r"[0-9a-f]{32}",x) for x in ids) or len(ids)!=len(set(ids)):
+            raise RuntimeError("Hosted deletion not yet qualified: explicit synthetic job IDs required")
+    elif scope:
+        raise RuntimeError("Deletion scope requires explicit qualification mode")
     if env.get("RENDERLAB_AUTH_ALLOWED_ORIGINS", "").strip():
         raise RuntimeError("Protected host is server-to-server only")
     if not env.get("RENDERLAB_AUTH_JOB_DB_HOST"):
