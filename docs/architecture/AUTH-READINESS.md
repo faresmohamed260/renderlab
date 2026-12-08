@@ -35,7 +35,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
 | A7 | Account linking | 🟢 Complete | Database guard live and qualified end to end through real Google link/unlink; manual linking enabled. [Final evidence](#a7-final-google-link-and-unlink-qualification---2026-12-08) |
 | A8 | Google sign-in and MFA integration | 🟢 Complete | Google + TOTP live qualified: Google alone refused once 2-step is on, AAL2 allowed, MFA removal and account linking need AAL2. Production OAuth callback route moves to E2 (needs the frontend). [Evidence](#a8-google-and-mfa-live-qualification---2026-12-08) |
-| A9 | Account settings and management | 🟡 In progress | 1 — **Parts 1–2 of 3 done:** backup codes, devices, security history ([part 1](#a9-part-1-account-security---2026-12-09), 32/32); profile name + private profile photo, secure email/password changes ([part 2](#a9-part-2-profile-photo-and-emailpassword-changes---2026-12-09), 33/33 + 11/11). **Next:** part 3 data export + 7-day-grace account deletion (needs Modal/R2 + Storage cleanup worker), then one owner live session for all of A9. |
+| A9 | Account settings and management | 🟡 In progress | 1 — **Parts 1, 2 and 3a done:** backup codes, devices, security history ([part 1](#a9-part-1-account-security---2026-12-09), 32/32); profile, photo, email/password changes ([part 2](#a9-part-2-profile-photo-and-emailpassword-changes---2026-12-09), 33/33 + 11/11); deletion + export database side ([part 3a](#a9-part-3a-account-deletion-and-data-export-database---2026-12-09), 39/39). **Next:** part 3b cleanup/export worker (Modal history + R2 + Storage), then one owner live session for all of A9. |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
 | B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
 | B2 | Production API | ⚪ Remaining | 3 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
@@ -549,4 +549,30 @@ Migrations `renderlab_account_profile` + `renderlab_account_profile_ascii_name_r
 - Leaked-password protection needs the Pro plan (not enabled; no plan change made).
 - Real GoTrue/Storage calls (upload, email change, password change at AAL1 vs AAL2) are planned for the single A9 owner live session after part 3.
 - Storage forbids SQL deletes, so photo removal at account deletion must go through the Storage API (part 3).
+
+## A9 part 3a account deletion and data export (database) - 2026-12-09
+
+Migration `renderlab_account_lifecycle` ([reference copy](../../model-infra/account-lifecycle.sql)). Owner decisions: 7-day grace then permanent delete; export everything as one zip behind a 7-day link.
+
+| Feature | Behaviour | Status |
+|---|---|---|
+| Request deletion | `renderlab_account_deletion_request()`: signed in within 10 min (AAL2 with 2-step). Account is **locked at once**: every other device signed out, and `session_active` refuses the account everywhere (host jobs, account RPCs, photo). Asking again keeps the same date. | 🟢 DB qualified |
+| Cancel | `renderlab_account_deletion_cancel()`: works from the locked account with a recent sign-in (AAL2 with 2-step), only until the purge starts. | 🟢 DB qualified |
+| Status | `renderlab_account_deletion_status()` still works while locked. | 🟢 DB qualified |
+| Purge (worker steps) | After 7 days: claim (resumes a purge stuck for 1 hour), record `history` / `storage` / `exports` cleanup steps, then finish. Finish is **refused** unless all three steps are confirmed, no photo or export file remains and **every job receipt is settled** (never forced). Then receipts and the Auth user are deleted; everything else cascades. | 🟢 DB qualified |
+| Export request | `renderlab_export_request()` / `renderlab_exports()`: recent sign-in; repeat requests return the in-progress one (idempotency, not a quota). | 🟢 DB qualified |
+| Export build (worker steps) | Claim, then complete only at the file's own path `exports/<user>/<export>.zip` with size + SHA-256; link valid exactly 7 days; hourly cron `renderlab-export-expiry` expires it; worker removes the file, then clears the reference. | 🟢 DB qualified |
+| Account snapshot | Account, profile, photo info, sign-in methods, 2-step factors (no secrets), backup codes left (count only), devices, security history, job receipts. No password hash, TOTP secret, code hashes or tokens. | 🟢 DB qualified |
+| Cleanup/export worker | Removes Modal history + R2 media, Storage photo, export files; builds the zip with original images. | ⚪ Part 3b, not built |
+
+**Evidence:**
+- [Rolled-back live suite](../../model-infra/qualification/account_lifecycle_test.sql): **39/39** on the first run against the applied migration.
+- [Offline invariants](../../model-infra/test_account_lifecycle.py): 9 tests in routine CI.
+- Advisor: only the pre-existing leaked-password warning. Live after the run: 4 users, 0 sessions, 0 deletion requests, 0 exports, 7 job receipts (unchanged); cron jobs `renderlab-security-retention` and `renderlab-export-expiry`.
+
+**Limits / not yet shown:**
+- Worker functions are granted to **nobody** until part 3b provides a dedicated least-privilege worker role. Nothing purges or builds exports yet, so a request made now waits safely.
+- Ambiguous (unsettled) jobs block the final deletion and need inspection; they are never resubmitted or force-deleted.
+- Supabase Auth's own logs/backups follow Supabase retention, outside RenderLab's control.
+- No real user flow yet: covered in the single A9 owner live session after part 3b.
 

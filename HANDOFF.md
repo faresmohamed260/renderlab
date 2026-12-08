@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+A9 part 3a is live: account deletion (locked at once, 7-day grace, cancellable) and data-export requests passed 39 of 39 database checks; the cleanup/export worker (part 3b) is next. Migration `renderlab_account_lifecycle` adds:
+- Deletion request, cancel and status RPCs. A request needs a recent sign-in (AAL2 with 2-step), signs out other devices, and makes `session_active` refuse the account everywhere. Cancel works only before the purge starts.
+- Export request/list RPCs (one in progress at a time; repeat requests return it) and a secret-free `account_snapshot`.
+- Worker steps (claim/record/finish purge; claim/complete/fail/clear export), granted to **nobody** until part 3b. Finishing is refused unless history, storage and export cleanup are confirmed, no photo/export file remains and every job receipt is settled (never forced).
+- Hourly cron `renderlab-export-expiry` for the 7-day link.
+
+Checks: rolled-back suite 39/39 on the first run; 9 offline tests in CI; advisor unchanged. Live: 4 users, 0 sessions, 0 deletion requests, 0 exports, 7 job receipts unchanged. Next: A9 part 3b, a least-privilege Modal worker that removes Modal history/R2 media, the Storage photo and export files, and builds the export zip with original images; then one owner live session for all of A9. [Evidence](docs/architecture/AUTH-READINESS.md#a9-part-3a-account-deletion-and-data-export-database---2026-12-09).
+
+## Earlier checkpoint - 2026-12-09 (A9 part 2)
+
 A9 part 2 of 3 is live: profile name, a private profile photo, and safer email/password changes passed 33 of 33 database checks. Migrations `renderlab_account_profile` and `renderlab_account_profile_ascii_name_rule` add:
 - `renderlab_profile()` / `renderlab_profile_update()`. Names are 1–50 visible characters; invisible and text-direction characters are refused (11/11 name-rule check).
 - A private `avatars` bucket (PNG/JPEG/WebP, 2 MB, one file per account). Owner-only policies require a verified session; a 2-step account must be at AAL2.
