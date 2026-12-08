@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. IDs identify workstreams, not execution order.
 
-**10/15 milestones complete; 0 in progress; 5 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**11/15 milestones complete; 0 in progress; 4 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -34,14 +34,14 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A5 | Live compatibility qualification | 🟢 Complete | Same evidence |
 | A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
 | A7 | Account linking | 🟢 Complete | Database guard live and qualified end to end through real Google link/unlink; manual linking enabled. [Final evidence](#a7-final-google-link-and-unlink-qualification---2026-12-08) |
-| A8 | Google sign-in and MFA integration | ⚪ Remaining | 1 — Google+MFA and OAuth callback. Final callback depends on frontend. |
-| A9 | Account settings and management | ⚪ Remaining | 2 — Profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
+| A8 | Google sign-in and MFA integration | 🟢 Complete | Google + TOTP live qualified: Google alone refused once 2-step is on, AAL2 allowed, MFA removal and account linking need AAL2. Production OAuth callback route moves to E2 (needs the frontend). [Evidence](#a8-google-and-mfa-live-qualification---2026-12-08) |
+| A9 | Account settings and management | ⚪ Remaining | 1 — Profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
 | B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
-| B2 | Production API | ⚪ Remaining | 4 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
-| B3 | Media performance | ⚪ Remaining | 3 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
+| B2 | Production API | ⚪ Remaining | 3 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
+| B3 | Media performance | ⚪ Remaining | 2 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
 | E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
-| E2 | Production email and Stitch integration | ⚪ Remaining | 5 — Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
+| E2 | Production email and Stitch integration | ⚪ Remaining | 4 — Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
 
 
 E1 code-based password recovery is complete in QA. E2 and final OAuth callback acceptance depend on actual frontend routes; preparatory backend work can precede integration. Immediate single-image cancellation is unsupported, not an implicitly approved feature. Historical native worker replacement and current creative-path interruption have passed; lost output is not regenerated. Existing authorization gates for paid or destructive live testing remain.
@@ -480,4 +480,24 @@ Supabase "Allow manual linking" was enabled with the guard in place, plus the ex
 **Notes.** The first re-link redirect did not load in the browser pane; the page resumed from the still-valid session and re-issued a link grant (journal `link_grant_reissued`), and the second redirect completed. The re-linked Google address equals the account's confirmed email, so the trigger used the same-verified-email branch (equivalent to provider auto-linking) and the link grant was not consumed; the leftover grant was deleted at closeout. The **different-email granted link** and **different-email bypass rejection** are proven only by the rolled-back database suite (cases 02, 09, 12), because no spare unlinked Google account exists. Supabase linked/removed security emails were enabled; inbox delivery was not inspected.
 
 **Closeout.** QA server stopped (port 8769 closed). The temporary redirect was removed; the two production redirects are preserved and confirmed. Manual linking stays **enabled** as the A7 release (guarded). No account deleted. **A7 complete.** Next: A8 Google sign-in and MFA integration.
+
+## A8 Google and MFA live qualification - 2026-12-08
+
+The owner signed in with Google twice on a loopback QA page (`a8_mfa_qa.py` in WANDA auth-runtime, outside Git; PKCE; tab-scoped storage cleared at sign-out; event-name-only journal) using the owner's email+Google account, which had no factor beforehand. The page enrolled a **temporary** TOTP factor and computed codes in-page (RFC 6238, checked against the RFC test vector `287082`), so no phone was needed. The secret lived only in tab storage, and the factor was removed at the end. The access check used is `renderlab_session_active`, the same server-side check the protected host uses; the host's own AAL rule is covered offline in `test_auth_boundary.py`.
+
+| Check | Result |
+|---|---|
+| Google login before 2-step: AAL1, access allowed | 🟢 |
+| Test TOTP enrolled and verified → AAL2 session, access allowed | 🟢 |
+| Pre-enrollment AAL1 token refused after enrollment | 🟢 |
+| Fresh Google login with 2-step on lands at AAL1 (next level AAL2) | 🟢 |
+| **Google login alone refused** | 🟢 |
+| Account-link grant refused at AAL1 (`active session required`) | 🟢 |
+| **2-step removal refused at AAL1** (Supabase log: `422: AAL2 required to unenroll verified factor`) | 🟢 |
+| Google + TOTP → AAL2, access allowed | 🟢 |
+| Account-link grant passes the session gate at AAL2 (stops at `provider already linked`) | 🟢 |
+| Test 2-step removed at AAL2 | 🟢 |
+| Global logout revokes the old token | 🟢 |
+
+14/14 journal events passed. Independent closeout: 0 factors, 0 sessions, 4 users, 5 identities, 0 link grants. As in A7, the second Google redirect did not load in the in-app browser pane on the first try; the page resumed and completed on the retry. QA server stopped; the temporary `http://localhost:8769/` redirect was removed and the two production redirects preserved. MFA added/removed security emails are enabled; inbox delivery was not inspected. The production OAuth callback route on the real domain is part of **E2** (needs the approved frontend). **A8 complete.** Next: A9 account settings and management.
 
