@@ -92,6 +92,10 @@ def dashboard():
             st.markdown(f'<div class="action">👉 <b>Your move:</b> {escape(a)}</div>', unsafe_allow_html=True)
     else:
         st.markdown('<div class="calm">✅ <b>Nothing waiting on you.</b></div>', unsafe_allow_html=True)
+    if snap.checkpoint_lead:
+        st.markdown(f'<div class="muted" style="margin-top:8px">📝 <b>Latest update</b> '
+                    f'({escape(snap.checkpoint_date)}): {escape(snap.checkpoint_lead)}</div>',
+                    unsafe_allow_html=True)
     st.write("")
 
     # 2. Progress

@@ -235,3 +235,27 @@ def collect(fetch: bool = True, include_modal: bool = True) -> Snapshot:
     snap.checks.append(qa)
     snap.actions = actions
     return snap
+
+
+def summary(fetch: bool = False, include_modal: bool = False) -> str:
+    """Compact text of exactly what the dashboard shows; agents run this every turn to verify it."""
+    snap = collect(fetch=fetch, include_modal=include_modal)
+    ms = snap.milestones
+    icon = {"done": "G", "active": "O", "todo": "-"}
+    lines = [f"Overall {sum(m.status == 'done' for m in ms)}/{len(ms)}"]
+    for key, name in WORKSTREAMS.items():
+        group = [m for m in ms if m.stream == key]
+        lines.append(f"{key} {sum(m.status == 'done' for m in group)}/{len(group)} {name}")
+    upcoming = sorted((m for m in ms if m.status != "done"), key=lambda m: (m.status != "active", m.order or 99))
+    lines.append("Next: " + " > ".join(f"{m.id}{'*' if m.status == 'active' else ''}" for m in upcoming))
+    lines.append(f"Latest update ({snap.checkpoint_date}): {snap.checkpoint_lead}")
+    lines += [f"[{c.level}] {c.name}: {c.summary}" for c in snap.checks]
+    lines += [f"Your move: {a}" for a in snap.actions] or ["Your move: nothing waiting"]
+    lines.append(f"Statuses: {' '.join(icon[m.status] + m.id for m in ms)}")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    import sys
+    live = "--live" in sys.argv
+    print(summary(fetch=live, include_modal=live))
