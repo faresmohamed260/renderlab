@@ -24,3 +24,7 @@ Confirm named secret exists (metadata only). Deploy model-infra/auth_host.py in 
 ## Current qualification checkpoint
 
 Owner secret provisioning complete; protected CPU host deployed. PEM line wrapping restored without changing certificate DER bytes; pinned dashboard CA fingerprint and cloud restricted-role TLS connection verified using one-off CPU configuration probe. Anonymous HTTP access denied. Authorized proxy HTTP requests still fail at Modal (401 invalid credentials); temporary test tokens revoked. No need to re-enter database credentials. See [deployment evidence](AUTH-READINESS.md#protected-modal-host-deployment--2026-12-08).
+
+## Updated HTTP checkpoint
+
+Positive protected HTTP health and application anonymous guard verified with scoped temporary proxy authentication; earlier probe tokens revoked. Temporary loopback restart relay ready for manual QA sign-in, not public deployment. See [restart preparation and cleanup](AUTH-READINESS.md#b2-protected-http-qualification-and-pending-restart-preparation--2026-12-08).
