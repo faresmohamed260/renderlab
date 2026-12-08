@@ -35,7 +35,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
 | A7 | Account linking | 🟢 Complete | Database guard live and qualified end to end through real Google link/unlink; manual linking enabled. [Final evidence](#a7-final-google-link-and-unlink-qualification---2026-12-08) |
 | A8 | Google sign-in and MFA integration | 🟢 Complete | Google + TOTP live qualified: Google alone refused once 2-step is on, AAL2 allowed, MFA removal and account linking need AAL2. Production OAuth callback route moves to E2 (needs the frontend). [Evidence](#a8-google-and-mfa-live-qualification---2026-12-08) |
-| A9 | Account settings and management | 🟡 In progress | 1 — **Part 1 of 3 done:** backup codes for 2-step, devices list/sign-out, security history (1-year retention) — 32/32 rolled-back live checks. **Next:** part 2 profile/avatar + secure email/password changes; part 3 data export + 7-day-grace account deletion (needs Modal/R2 cleanup worker). [Evidence](#a9-part-1-account-security---2026-12-09) |
+| A9 | Account settings and management | 🟡 In progress | 1 — **Parts 1–2 of 3 done:** backup codes, devices, security history ([part 1](#a9-part-1-account-security---2026-12-09), 32/32); profile name + private profile photo, secure email/password changes ([part 2](#a9-part-2-profile-photo-and-emailpassword-changes---2026-12-09), 33/33 + 11/11). **Next:** part 3 data export + 7-day-grace account deletion (needs Modal/R2 + Storage cleanup worker), then one owner live session for all of A9. |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
 | B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
 | B2 | Production API | ⚪ Remaining | 3 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
@@ -523,4 +523,30 @@ RPCs for the frontend (authenticated only): `renderlab_recovery_codes_generate`,
 - Live state after: 4 users, 5 identities, 0 sessions, 0 factors, 0 codes, 0 synthetic users.
 
 **Not yet shown:** a real GoTrue sign-in and a real authenticator through the new triggers and RPCs (planned for the A9 live session with the owner, together with parts 2–3). New-device login emails belong to E2.
+
+## A9 part 2 profile, photo and email/password changes - 2026-12-09
+
+Migrations `renderlab_account_profile` + `renderlab_account_profile_ascii_name_rule` ([reference copy](../../model-infra/account-profile.sql)).
+
+| Feature | Behaviour | Status |
+|---|---|---|
+| Profile summary | `renderlab_profile()`: display name, email (always from Supabase Auth), pending new email, password set?, sign-in methods, 2-step on?, backup codes left, photo path, account created. | 🟢 DB qualified |
+| Display name | `renderlab_profile_update(name)`: trimmed, spaces collapsed, 1–50 characters, any language/emoji; control, invisible and text-direction characters refused (stops look-alike names); empty clears. | 🟢 DB qualified |
+| Profile photo | Private `avatars` bucket, PNG/JPEG/WebP only (no SVG), 2 MB max (enforced by the Storage service). One file per account at `<user id>/avatar`, so replacing overwrites (no orphans). Owner-only read/upload/replace/remove, and a 2-step account must be at AAL2. Shown via short-lived signed URLs. | 🟢 DB qualified |
+| Email change | Supabase Auth `updateUser`; **secure email change ON** (confirm on old and new address); "email changed" alert email ON; recorded in history. | 🟢 settings checked |
+| Password change | Supabase Auth `updateUser`; **secure password change turned ON 2026-12-09** (signed in within 24 h, otherwise emailed reauthentication code); "password changed" alert email ON; minimum length 15; recorded in history. | 🟢 settings set |
+| History | `profile_updated`, `avatar_changed`, `avatar_removed`, `email_changed`, `password_changed` (triggers never block Auth/Storage). | 🟢 DB qualified |
+
+**Evidence:**
+- [Rolled-back live suite](../../model-infra/qualification/account_profile_test.sql): **33/33** against the applied migration (dry run 31/33: two checks read their own write in the same statement; the test was fixed).
+- [Name-rule check](../../model-infra/qualification/account_profile_name_rule_test.sql): **11/11** (9 invisible/direction characters refused; Arabic/accents/emoji/apostrophe kept; 50 characters allowed).
+- [Offline invariants](../../model-infra/test_account_profile.py): 9 tests in routine CI.
+- Advisor: only the pre-existing leaked-password warning. Live state: 4 users, 5 identities, 0 sessions, 0 profiles, 0 storage objects, bucket private.
+
+**Limits / not yet shown:**
+- The Storage service checks the declared file type, not the bytes. A mislabelled file stays private to its owner and is only shown as an image. Server-side re-encoding is not built.
+- "Require current password" is left **off** until the live session shows it does not block the forgotten-password reset.
+- Leaked-password protection needs the Pro plan (not enabled; no plan change made).
+- Real GoTrue/Storage calls (upload, email change, password change at AAL1 vs AAL2) are planned for the single A9 owner live session after part 3.
+- Storage forbids SQL deletes, so photo removal at account deletion must go through the Storage API (part 3).
 

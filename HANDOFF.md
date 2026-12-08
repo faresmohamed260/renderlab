@@ -4,6 +4,19 @@
 
 ## Current checkpoint - 2026-12-09
 
+A9 part 2 of 3 is live: profile name, a private profile photo, and safer email/password changes passed 33 of 33 database checks. Migrations `renderlab_account_profile` and `renderlab_account_profile_ascii_name_rule` add:
+- `renderlab_profile()` / `renderlab_profile_update()`. Names are 1–50 visible characters; invisible and text-direction characters are refused (11/11 name-rule check).
+- A private `avatars` bucket (PNG/JPEG/WebP, 2 MB, one file per account). Owner-only policies require a verified session; a 2-step account must be at AAL2.
+- History triggers for profile, photo, email and password changes.
+
+Supabase setting changed today: **secure password change ON**. Already on: secure email change, password/email-changed alert emails, 15-character minimum. "Require current password" is deliberately left off until the live session proves the reset flow still works.
+
+Limits: the Storage service checks the declared type, not the bytes; no server re-encode. Photo removal at deletion must use the Storage API. Real GoTrue/Storage calls are not yet exercised.
+
+Checks: rolled-back suite 33/33 (dry run 31/33 due to a same-statement read in the test); 9 offline tests in CI; advisor unchanged. Live: 4 users, 5 identities, 0 sessions, 0 objects. Next: A9 part 3, data export and 7-day-grace deletion, which needs a Modal/R2 + Storage cleanup worker; then one owner live session for all of A9. [Evidence](docs/architecture/AUTH-READINESS.md#a9-part-2-profile-photo-and-emailpassword-changes---2026-12-09).
+
+## Earlier checkpoint - 2026-12-09 (A9 part 1)
+
 A9 part 1 of 3 is live: 2-step backup codes, a devices list with sign-out, and a 1-year security history all passed 32 of 32 database checks. Owner decisions (2026-12-08): 7-day grace before account deletion; export includes everything (zip, 7-day link); 10 one-time backup codes; 1-year history. Supabase has no recovery codes, so migration `renderlab_account_security` adds hashed single-use codes. A code used at AAL1 removes 2-step factors and other sessions, and 5 wrong codes lock entry for 15 minutes. It also adds a device list with revoke-one/revoke-others, history triggers on `auth.sessions`/`auth.mfa_factors` that never block sign-in, and a daily pg_cron retention job. The rolled-back live suite passed 32/32 and the 9 offline tests are in CI. The advisor is unchanged (pre-existing leaked-password warning only). Live state: 4 users, 5 identities, 0 sessions, 0 factors, 0 codes. Not yet exercised by a real GoTrue sign-in. Next: A9 part 2, profile/avatar and secure email/password changes. Part 3 (export and 7-day-grace deletion) needs a Modal/R2 cleanup worker. [Evidence](docs/architecture/AUTH-READINESS.md#a9-part-1-account-security---2026-12-09).
 
 ## Earlier checkpoint - 2026-12-08
