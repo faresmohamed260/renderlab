@@ -1,6 +1,6 @@
 # RenderLab project instructions
 
-Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md for all project communication and documentation. It is the canonical current state, scope and next action. Inspect actual git/live state; model-infra/QUALIFICATION.md contains detailed evidence. New owner decisions supersede older notes.
+Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md for all project communication and documentation. Use docs/architecture/AUTH-READINESS.md as the single authoritative current release checklist; HANDOFF.md records the current checkpoint and historical evidence. Inspect actual git/live state; model-infra/QUALIFICATION.md contains detailed evidence. New owner decisions supersede older notes.
 
 - Preserve Freefield-derived registry and Modal-only architecture. No alternative providers, local GPU inference, custom quantization, usage limits, billing or subscriptions.
 - Generic batch orchestration and hardening are implemented; representative Full/Lite execution, shared storage, durable cancellation and controlled GPU worker replacement verified. See docs/architecture/BATCH-HARDENING.md for evidence and limitations. Audit contracts before adding UI or endpoints.
@@ -22,13 +22,13 @@ Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md 
 
 - Routine CI is CPU/offline only: tools/check_regressions.py plus registry Node tests/schema validation. The shared model form reader is independent of any frontend. Use model-infra/creative_apps.py validate to verify creative manifests. No paid qualification or deployment in routine CI.
 
-- A2/A3 complete in source: four creative app definitions and offline resolver model-infra/creative_routing.py. Shared model-infra/form_validation.py owns form validation; headless legacy validation adapter is retained for qualification only. A4 must validate actual prepared workflow against the app-resolved route before GPU admission; route plans are not authorization or durable actions.
+- A2/A3 complete in source: four creative app definitions and offline resolver model-infra/creative_routing.py. Shared model-infra/form_validation.py owns form validation; headless legacy validation adapter is retained for qualification only. A4 validates actual prepared workflow against the app-resolved route before GPU admission; route plans are not authorization or durable actions.
 
 - A4 implemented: native history_action app_catalog/app_validate/app_run/app_get/app_recover. Trusted owner/key only; app action reservation commits before actual preparation, app route checks before admission, parent/child identity and exact archive acknowledgment retained. Never replay a reserved or uncertain app action. New app actions preserve original native keys and legacy history shape. A5 qualified representative live app_run workloads and A6 qualified four derived apps.
 
 - Security remediation: use dedicated RenderLab Python 3.12 venv B:/homelab/renderlab-inference/security-venv/Scripts/python.exe for WANDA CLI/tests. Keep dependency pins consistent across CI/deployed images; run pip check, Modal CLI checks, fresh CodeQL and actual version checks. [Evidence](docs/architecture/SECURITY-REMEDIATION.md).
 
-- A5 completed representative live app compatibility; see docs/architecture/A5-QUALIFICATION.md. A6 template system also completed. The uncommitted synthetic worker interruption remains guarded (no receipt/ack/archive objects); never force delete or replay. Completed-output archive interruption recovered the same run/job via app_recover. Qualification harnesses require opt-in and unique journals.
+- A5 completed representative live app compatibility; see docs/architecture/A5-QUALIFICATION.md. A6 template system also completed. Historical interruption evidence remains guarded; current creative-contract actual worker interruption is still unqualified. Never force delete or replay uncertain jobs. Completed-output archive interruption recovered the same run/job via app_recover. Qualification harnesses require opt-in and unique journals.
 
 - A6: templates at apps/creative/<id>/template.json derive one canonical app implementation using validated declarative scalar bindings and media aliases. Never duplicate graphs, bypass canonical validation, allow arbitrary executable bindings or rewrite durable action identity. See docs/architecture/A6-TEMPLATES.md. Initial templates are technical examples, not aesthetic quality qualification.
 

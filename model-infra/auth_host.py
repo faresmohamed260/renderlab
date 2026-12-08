@@ -1,4 +1,4 @@
-"""Protected Modal CPU hosting candidate. Source only; not deployed.
+"""Protected Modal CPU qualification host. Deployed for qualification, not public production.
 
 Never pass Modal proxy credentials or the PostgreSQL DSN to a browser. Public
 hosting and production mutation admission require a separate release review.

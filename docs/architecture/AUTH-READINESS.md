@@ -2,31 +2,41 @@
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Account specification](ACCOUNT-SETTINGS.md) | [Live evidence](AUTH-LIVE-QUALIFICATION.md)
 
-Updated 2026-12-07. This checklist supersedes older checkpoint next-step lists; historical evidence remains intact.
+Updated 2026-12-08. **Single authoritative current release checklist.** The historical evidence below is retained, not active instruction. Public production and Stitch integration are not started.
 
-| Item | State |
+## Current state
+
+| Area | State |
 |---|---|
-| Supabase identity boundary, own-session RPC, read-only ASGI API | Implemented; live qualified |
-| Email/password signup, confirmation on WANDA, sign-in, refresh, logout | Live qualified |
-| TOTP enroll, challenge on fresh login, removal | Live qualified |
-| Native and authenticated cross-account record/action isolation | Live qualified; native file isolation passed; positive private media and revoked-bearer denial live qualified; second-bearer endpoint denial pending |
-| Google signup, PKCE sign-in, automatic verified-email continuity | Live qualified |
-| Google manual unlink/relink | QA passed only; production disabled |
-| Apple sign-in | Removed by owner |
-| QA archive and redirect cleanup | Complete; three retained test accounts, zero active sessions at last closeout |
+| Inference, registry, A1-A6 | Representative qualification passed; 3 model families, 7 workflows, 8 apps |
+| Email/password, signup/recovery codes, Google, TOTP, refresh/logout | Live qualified in tested scenarios |
+| Authenticated generation/edit/batch/private media | Representative GPU/R2 path, second-bearer isolation and revoked access passed |
+| Protected API and receipt schema v2 | Deployed and live qualified; public access disabled |
+| Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; transparent retry open |
+| Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
+| Generation quotas | Removed; live multi-job execution not retested |
+| Hosted archive deletion | Implemented/offline tested; disabled |
+| QA cleanup | Last recorded four retained accounts, zero sessions; relays/tokens cleaned; synthetic archives retained |
+| Stitch | External design workspace; integration not started |
 
 ## Active to-do list
 
-- [x] E1 — Resend code-based password recovery: live recovery, password change, old-password denial, session revocation and replay denial passed. Production link/cross-device confirmation and recovery UI remain E2 release gates.
-- [ ] E2 — Authentication email production integration: verify custom SMTP/sender and delivery, mobile/desktop rendering, notification templates, tracking behavior, recovery and confirmation destinations, expiry/rate limits and security notifications. Existing site returns placeholder at / and HTTP 404 at /auth/confirm and /settings/password; do not claim mobile links fixed until deployed and tested.
-- [ ] A7 — **Manual linking is disabled until production security safeguards are finalized.** Keep Supabase manual linking disabled and do not expose the production account-link controls until recent authentication and AAL2 when enrolled are enforced, at least one genuinely usable method is retained (including Google-only accounts), direct provider API bypass behavior and concurrency are checked, cross-owner/duplicate-link attacks are rejected, and security event/notification plus re-login/revocation are qualified. Local QA guard is not a production authorization boundary.
-- [ ] A8 — Google+MFA combination and production OAuth callback qualification.
-- [ ] A9 — Remaining account settings: profile/avatar, secure email/password change, recovery codes, devices/sessions, export/deletion and audit notifications; see account specification.
-- [ ] B1 — Authenticated generation, editing, recovery, batch and private media delivery: local API implementation, offline integration, live CPU/denial preflight, and positive authenticated GPU/R2 path passed. Final second-bearer media isolation, interrupted-job recovery and production transport qualification remain open; keep production mutation/media routes disabled.
-- [ ] B2 — Production runtime/origin/deployment qualification, then Stitch integration.
-- [ ] B3 — Storage transfer and thumbnail/cache optimization; benchmark before adoption.
+| Order | Gate | Acceptance criteria |
+|---|---|---|
+| 1 | **B1a - Hosted deletion (next)** | Exact synthetic single/batch deletion, stable-key retry, tombstone, archive absence, ownership denial and interruption recovery. Never bypass earlier blocked cleanup. |
+| 2 | B1b - Execution reliability | Actual creative-contract GPU worker interruption with same-job safe settlement; bounded client transport retry; live distinct-key queue/reconnect after quota removal. Never auto-replay. |
+| 3 | A7-A9 - Account backend | A7 manual linking remains disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. A8 Google+MFA and OAuth callback. A9 profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
+| 4 | B3 - Media optimization | Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
+| 5 | B2 - Production API | Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password protection warning. |
+| 6 | E2 / Stitch - Integration | Approved frontend, production email confirmation/recovery and OAuth routes, mobile/desktop email rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
 
-Do not enable unqualified mutations or restore retired frontend code. Preserve the existing Resend and Google credentials, mandatory email confirmation and Google/email-only provider scope.
+E1 code-based password recovery is complete in QA. E2 and final OAuth callback acceptance depend on actual frontend routes; preparatory backend work can precede integration. Immediate single-image cancellation is unsupported, not an implicitly approved feature. Historical native worker replacement passed; current creative-path interruption has not. Existing authorization gates for paid or destructive live testing remain.
+
+**Scope:** no generation quotas, credits, billing, subscriptions or Apple sign-in. Preserve Modal-only inference, private R2, Freefield-derived backend, existing Resend/Google credentials and mandatory email confirmation. Auth abuse protections and internal worker safeguards are distinct from generation quotas. No retired frontend restoration. Video/audio and model expansion are future scope.
+
+## Historical qualification evidence
+
+All subsequent sections are dated evidence, not active next-step instructions. Later checkpoints and owner decisions supersede earlier notes. In particular, all prior generation-quota qualification is historical and canceled.
 
 ## E1 preparation — 2026-12-07
 
@@ -287,12 +297,16 @@ Schema foundation is complete. Hosted admission and management remain disabled; 
 
 ## Hosted admission and batch cancellation — live QA prepared
 
+Historical quota-specific results only: superseded by the 2026-12-08 no-generation-quotas decision. Non-quota receipt and cancellation evidence remains valid.
+
 Fixed partial-batch admission classification: only a native partial result with matching committed route, declared batch size, complete ordered terminal children, valid successful job/run identities, and undispatched skipped children is considered settled. Malformed or unresolved partial evidence remains capacity-blocking. Existing live receipt set contained only the original settled successful run before this upgrade. Added cancellation-only qualification mode, leaving deletion disabled at the protected host. Four additional offline tests and full 223 Python regressions passed, eight valid creative apps, zero documentation errors.
 
 Historical deployment, superseded by the no-usage-quotas redeployment below. While services were idle, deployed updated native history and protected qualification API; inference deployment unchanged. Protected host then defaulted to qualification admission limits and cancellation-only management; no public deployment, no deletion route enabled. Temporary loopback relay hosted_admission_qa.py prepared at 127.0.0.1:8769, existing Brave tab ready, startup protected health 200 and app/proxy anonymous 401; local assets 200 and syntax checks passed. Relay token scoped to main and held only in memory; metadata recorded in hosted-admission-journal.jsonl for revocation. New plan hosted-admission-plan.json outside repo, no dispatch intent yet. One planned three-image FIBO Lite synthetic batch, validated offline (1536x1024, eight steps). Manual sign-in uses existing first QA account/password, no reset. Test checks original receipt listing, actual 202 submission, same-key receipt reuse, changed inputs 409, new-key admission 429, owner pagination, exact admitted child before requesting batch stop, durable cancellation marker, terminal partial result and skipped children, revoked session/list/receipt. Never replay uncertain submission or count a premature cancellation request as confirmed stop. Inspect database/native evidence and revoke relay token/stop exact local process afterward. Earlier retained QA archives untouched; deletion remains gated and previously blocked cleanup must not be bypassed. Live admission and cancellation still pending manual sign-in; global/hourly capacity stress qualification and actual native worker interruption remain open. No Stitch changes.
 
 
 ## Hosted admission and batch cancellation — live qualification passed
+
+Historical quota-specific results only: superseded by the 2026-12-08 no-generation-quotas decision. Non-quota receipt and cancellation evidence remains valid.
 
 Manual first QA sign-in succeeded on the protected host. Existing receipt listing and eight-app catalog passed. One three-image FIBO Lite batch (1536x1024, eight steps) validated and submitted HTTP 202; receipt cf914a93da274e8cb3673de7d7e861e0. Same-key submission returned the same receipt HTTP 202, changed input rejected HTTP 409, new action key rejected HTTP 429; stable two-page owner receipt listing verified. Independently verified no database row for the rejected action key. Native batch parent matched committed fingerprint; admitted first child 35f436cf-6d7f-439b-a5fc-949bdd88cf62 was observed pending before requesting stop. Protected cancellation returned HTTP 202 with requested=true and confirmed=false; immutable native marker verified. Original GPU child settled succeeded with run 20261208-164505596-83fd; remaining two children skipped with null run/job IDs and no native submission claims. Native parent partial and cancelRequested=true; original protected receipt settled HTTP 200 partial with exactly one run ID. Final receipt list passed. Revoked session/list/receipt returned application HTTP 401. Live database confirms two total jobs, two attempts (one original and one batch), batch attempt settled partial, rejected key absent, zero sessions. Loopback relay stopped and temporary admission proxy token revoked; no temporary listener/token remains. Both outputs retained, no deletion attempted. Per-owner admission and actual batch stop now live qualified; global/hourly limits only offline qualified. Single-image cancellation, hosted archive deletion, current creative worker interruption, transient client recovery, production integration, E2 email and manual account-linking safeguards remain open. Deletion disabled, production public access and Stitch unchanged. No manual owner action required.
 

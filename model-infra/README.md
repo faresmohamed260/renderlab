@@ -20,7 +20,7 @@
 | Managed history | One CPU writer · stable action keys | 🟢 Implemented |
 | Media archive | Private R2 · SHA-256 verification | 🟢 Verified |
 | Scratch recovery | Retain uncertain outputs; committed claims | 🟢 Isolated relocation verified |
-| Provider/physical host failure | Actual outage and production worker replacement | 🟠 Unverified |
+| Provider/physical host failure | Actual provider outage/physical loss; current creative-path interruption (historical native worker replacement passed) | 🟠 Unverified |
 | Generic batching | Durable parent / independent children | 🟢 [Qualification](../docs/architecture/BATCH-IMPLEMENTATION.md) |
 
 ## Storage and execution boundaries

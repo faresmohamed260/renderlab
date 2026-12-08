@@ -34,7 +34,7 @@ Catalog entries are deterministic and include a content revision of the projecte
 | [Remove Background](remove-background/app.json) | BiRefNet | Full |
 | [Enhance & Upscale](enhance-upscale/app.json) | Kandinsky ImageSR | Full |
 
-[Offline resolver](../../model-infra/creative_routing.py) · [Shared validation](../../model-infra/form_validation.py) · [Routing tests](tests/test_routing.py). Run the resolver from the repository root with a JSON request on stdin. It prints non-media route facts only. The Python function returns the validated legacy model request separately for future trusted A4 integration. The offline resolver itself performs no submission. The trusted native A4 history service now admits resolved requests through the existing single/batch runner.
+[Offline resolver](../../model-infra/creative_routing.py) · [Shared validation](../../model-infra/form_validation.py) · [Routing tests](tests/test_routing.py). Run the resolver from the repository root with a JSON request on stdin. It prints non-media route facts only. The Python function returns the validated legacy model request separately for the implemented trusted A4 integration. The offline resolver itself performs no submission. The trusted native A4 history service now admits resolved requests through the existing single/batch runner.
 
 ![Trusted app execution](../../docs/visuals/creative-app-execution.svg)
 

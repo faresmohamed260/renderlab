@@ -24,6 +24,16 @@
 
 ## Roadmap
 
-[Active authentication/backend readiness checklist](architecture/AUTH-READINESS.md) · [Latest live qualification](architecture/AUTH-LIVE-QUALIFICATION.md)
+[Authoritative release checklist](architecture/AUTH-READINESS.md) | [Live auth evidence](architecture/AUTH-LIVE-QUALIFICATION.md)
 
-Email/password signup, desktop confirmation, password/session lifecycle, TOTP, cross-account record/action isolation, Google-only signup and Google account continuity are live qualified. Manual Google link/unlink passed QA only; production manual linking remains disabled pending security safeguards. Apple sign-in removed. Password recovery and signup email codes passed QA; production email routes remain open. Authenticated creative and private media API implemented for opt-in local QA; offline integration and live authenticated GPU/R2 happy path passed; second-bearer media denial, interrupted recovery, nonblocking receipt API local live happy path passed; private PostgreSQL receipt schema, restricted TLS login and live multi-process synthetic receipt tests passed; protected API hosting, actual pending-GPU interruption and production integration remain. Google Stitch remains the external UI workspace; production frontend integration is separate. Remaining account settings, media optimizations, video/audio and model expansion retain their existing qualification gates.
+| Stage | Status |
+|---|---|
+| Inference, registry, creative apps, archives | Representative qualification passed |
+| Auth, receipts, hosted API restart, batch stop, isolation | Live qualified in protected environment |
+| Hosted deletion and execution reliability | Next; deletion disabled |
+| Account settings and private media optimization | Open |
+| Production API and Stitch integration | Not released |
+
+**Owner scope:** no generation quotas, billing, credits, subscriptions or Apple sign-in. Stitch remains external; retired frontend stays removed. Current tasks live in the release checklist only. Historical evidence is retained.
+
+Audit baseline (2026-12-08): 222 Python and 22 Node regression tests passed, seven workflows validated, 471 local documentation links and 24 SVGs passed; GitHub CI and CodeQL green with no open CodeQL/Dependabot alerts. Three deployed Modal apps, zero active containers at inspection. Dated observations, not a continuous health guarantee.

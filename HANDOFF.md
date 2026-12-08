@@ -2,9 +2,15 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
-## Current readiness checklist
+## Current checkpoint - 2026-12-08
 
-[Authentication and backend readiness — active to-do list](docs/architecture/AUTH-READINESS.md) is authoritative for remaining tasks. Owner explicitly requested tracking production manual-linking safeguards; manual linking stays disabled until that gate passes. Current work: production admission and job management qualification; E2 production email integration remains open. Existing branded email templates and SMTP will be preserved; public site is a placeholder and confirmation/recovery pages currently return 404. No production frontend deployment authorized. E1 recovery template now includes code fallback while retaining the existing branded link; original and updated templates saved in docs. Local password recovery QA completed: all 18 checks passed after a corrected input-validation attempt; three verified accounts retained, zero active sessions, QA server stopped. E1 complete for code-based recovery; E2 production links/confirmation/recovery integration and A7 manual linking safeguards remain open.
+Owner authorized starting the audit recommendation with documentation reconciliation. The [single authoritative release checklist](docs/architecture/AUTH-READINESS.md) defines remaining work. **Next: B1a controlled hosted archive deletion qualification**, subject to existing live test/authorization safeguards. Protected host permits batch cancellation but not deletion; public production and Stitch integration remain pending. No generation quotas, billing, credits, subscriptions or Apple sign-in.
+
+Audit baseline 7fe923c: clean local/remote main, 222 Python + 22 Node regressions passed, seven workflows and 471 documentation links / 24 SVGs validated, GitHub regression and CodeQL successful, zero open CodeQL/Dependabot alerts, three deployed Modal apps and zero active containers at inspection. Stale summary claims corrected: second-bearer isolation, protected deployment, receipt v2, authenticated generation/media, A4 integration, QA account count/retained archives, quota removal and worker interruption scope. No runtime logic, database, archive, GPU or deployment changes. Historical evidence preserved. No fresh cloud/GPU qualification claimed.
+
+## Historical checkpoints
+
+All sections below record prior observations, not active next-step instructions. Quota qualification was canceled by owner decision; older quota tests do not authorize quotas. Consult the current checklist above.
 
 ## Owner decision — generation usage quotas removed
 
@@ -12,9 +18,13 @@ Removed the proposed hourly, per-owner pending and global pending-job limits fro
 
 ## Hosted admission and batch stop — live qualification passed
 
+Historical quota-specific results only: superseded by the 2026-12-08 no-generation-quotas decision. Non-quota receipt and cancellation evidence remains valid.
+
 Actual protected batch submission 202, same-key receipt reuse, changed input 409, owner capacity 429 (no rejected receipt), owner pagination passed. Native immutable stop marker committed while first child admitted; one successful child, two skipped with no claims, terminal partial HTTP 200 and exact run ID. Two total jobs/attempts, zero sessions; logout session/list/receipt 401. Temporary relay/token removed. Existing archives retained, deletion still disabled. Global/hourly admission only offline qualified; next controlled deletion qualification and remaining release gates. [Evidence](docs/architecture/AUTH-READINESS.md#hosted-admission-and-batch-cancellation--live-qualification-passed). No manual owner action.
 
 ## Hosted admission and batch stop — QA prepared
+
+Historical quota-specific results only: superseded by the 2026-12-08 no-generation-quotas decision. Non-quota receipt and cancellation evidence remains valid.
 
 Verified terminal partial batches now release capacity; ambiguous partials remain unresolved. Cancellation-only protected mode added; deletion disabled. All 223 Python regressions passed. Native history and protected API redeployed while idle, inference unchanged. Existing Brave page ready for manual first QA sign-in and one three-image synthetic batch, same-key/409/429/pagination checks, durable cancellation and partial settlement, logout denial. No dispatch yet. Temporary scoped proxy token journaled for cleanup. Retain previous archives; no live deletion or public release. [Evidence](docs/architecture/AUTH-READINESS.md#hosted-admission-and-batch-cancellation--live-qa-prepared).
 
@@ -27,6 +37,8 @@ Isolated PostgreSQL 17.12 v1-to-v2 migration passed; original receipt retained, 
 Added gated batch stop and asynchronous deletion receipt routes. Native cancellation validates persisted creative route and only stops future batch children; single-image cancellation unsupported. Native deletion verifies action fingerprint, terminal/ack or batch child evidence and tombstone; durable operation-key retries never rerun generation. Prepared schema v2 migration, not applied; new host guard prohibits management until qualification. Thirteen new tests and all 219 Python regressions passed. No live cancellation/deletion, schema migration, hosted redeployment or Stitch change. Next controlled migration/native management qualification, partial capacity classification and transient handling. Prior blocked archive cleanup remains retained. [Evidence](docs/architecture/AUTH-READINESS.md#production-job-management--cancellation-and-deletion-foundation). No owner action needed.
 
 ## Production admission and receipt management — foundation
+
+Historical quota-specific results only: superseded by the 2026-12-08 no-generation-quotas decision. Non-quota receipt and cancellation evidence remains valid.
 
 Added shared-transaction opt-in qualification limits (proposed 1 unresolved per owner, 4 globally, 12 new per owner/hour), HTTP 429 without dispatch, same-key retry before admission, and owner-scoped paginated GET /v1/jobs. Nine new offline tests passed; live restricted PostgreSQL read-only list/cursor/admission checks passed; original one job/attempt unchanged. Full 206 Python regressions passed. Limits are unapproved production defaults and remain disabled on existing deployed host. Partial/uncertain receipts deliberately retain capacity; final classification and resolution still pending. Next: safe cancellation and deletion management, hosted qualification, transient handling and remaining production gates. [Evidence](docs/architecture/AUTH-READINESS.md#production-admission-and-job-management--receipt-foundation). No manual action or production changes.
 

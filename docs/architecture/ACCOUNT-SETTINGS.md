@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Existing app contract](APP-ABSTRACTION.md)
 
-**Status: Authentication foundation and read-only ASGI API implemented; own-session RPC deployed — 2026-12-07.** Live signup, desktop email confirmation, password/session lifecycle, two-account access and TOTP challenge passed; live cross-account record/action denial passed; authenticated media delivery, generation and production deployment remain unqualified. See [latest live evidence and deferred email improvements](AUTH-LIVE-QUALIFICATION.md). Account features and external Stitch integration remain pending.
+**Status (2026-12-08):** Auth foundation, protected API, verified email/password and Google flows, TOTP, representative authenticated generation/media and cross-account denial are live qualified. Account settings, production callbacks and Stitch integration remain incomplete. See the [authoritative current release checklist](AUTH-READINESS.md). Historical evidence below does not define current scope.
 
 | Section | Required features |
 |---|---|
