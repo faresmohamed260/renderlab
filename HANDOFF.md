@@ -4,7 +4,7 @@
 
 ## Current checkpoint - 2026-12-08
 
-B1a cross-account deletion denial passed live. The designated fixture reached a durable native deleting checkpoint, with an uncertain deletion receipt and the original image intact. The temporary R2 marker was removed. Resume-only owner QA is prepared on WANDA at loopback port 8771. Verify the same run, empty R2 prefix, settled tombstone, unrelated snapshots and cleanup before closing B1a. [Live evidence](docs/architecture/AUTH-READINESS.md#b1a-final-live-qualification).
+**Roadmap item 2 (B1a) complete.** The second QA account was denied deletion with the image and receipt intact. The owner recovered the interrupted deletion on the original receipt. Native tombstones, an empty R2 prefix, unchanged unrelated archives and receipts, and one generation attempt were verified live. Cancellation-only v9 restored, zero sessions, temporary tokens and relays cleaned. Work stopped at B1a. [Final qualification evidence](docs/architecture/AUTH-READINESS.md#b1a-final-live-qualification).
 
 ### Prior checkpoints
 

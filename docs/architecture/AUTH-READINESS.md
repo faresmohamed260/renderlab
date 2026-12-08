@@ -15,15 +15,15 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; transparent retry open |
 | Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
 | Generation quotas | Removed; live multi-job execution not retested |
-| Hosted archive deletion | Live single/batch deletion, exact tombstones, stable-key retry, R2 absence and non-target denial passed; foreign-owner denial passed. Durable interruption observed. Resume and closeout pending |
-| QA cleanup | Last recorded four retained accounts, zero sessions; relays/tokens cleaned; synthetic archives retained |
+| Hosted archive deletion | B1a passed live for single and batch deletion, foreign-account denial, and recovery after a durable storage interruption. The protected host is back in cancellation-only mode. |
+| QA cleanup | Zero sessions. B1a temporary tokens, relays and R2 marker removed. The disposable fixture prefix is empty. Unrelated archives verified. |
 | Stitch | External design workspace; integration not started |
 
 ## Active to-do list
 
 | Order | Gate | Acceptance criteria |
 |---|---|---|
-| 1 | **B1a - Hosted deletion (in progress)** | Foreign deletion denial and durable interruption verified live. Resume the same fixture, confirm tombstone and R2 removal, then restore cancellation-only hosting. [Evidence](#b1a-final-live-qualification). |
+| 1 | **B1a - Hosted deletion (complete)** | All live criteria passed. [Final evidence](#b1a-final-live-qualification). |
 | 2 | B1b - Execution reliability | Actual creative-contract GPU worker interruption with same-job safe settlement; bounded client transport retry; live distinct-key queue/reconnect after quota removal. Never auto-replay. |
 | 3 | A7-A9 - Account backend | A7 manual linking remains disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. A8 Google+MFA and OAuth callback. A9 profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | 4 | B3 - Media optimization | Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
@@ -385,3 +385,8 @@ The disposable receipt was `6a8d4c2e80bf452b942858c0f64bf4a0`, run `20261208-174
 | Second account | The authenticated session identified the designated second QA user. Its delete request returned application HTTP 404. Both before and after the request, all five job rows and seven attempt rows had identical snapshot digests. Independent R2 reads returned 591351 bytes with SHA-256 `cadc0200b728199ee4c4b0df1a82fa80c5085360c9047b378cb272750de734e1`. Logout checks passed. |
 | Controlled storage interruption | A temporary marker in the disposable run prefix sorted before the sole output. The owner submitted deletion through the protected API (HTTP 202). The native archive guard encountered the marker and stopped. PostgreSQL recorded an uncertain delete attempt. An independent volume read found durable `deleting` metadata with the original native job, owner, fingerprint and output manifest. |
 | Recovery preconditions | The first operator inspection exited because Node interpreted the argument `inspect` as a debugger command. The browser signed out. A corrected CPU-only R2 probe verified the marker and intact original bytes, removed only the marker with its ETag precondition, and verified that the sole remaining object was the original output. |
+| Recovery settlement | A fresh owner session read the interrupted receipt and independently rechecked the native deleting checkpoint. The owner submitted an explicit deletion recovery key on the same receipt. HTTP 202 settled to HTTP 200 deleted with the original run ID. Retrying the recovery key returned the identical receipt. Both the action and native run tombstones matched, inputs and outputs were empty, the deleted run was hidden, and private media returned 404. |
+| Storage and database comparison | Independent R2 listing found the fixture prefix empty. All seven unrelated objects under `v1/` retained the same keys, sizes and ETags (inventory SHA-256 `e304bb6bf44cc55cf91835b110f263bca09d7f82836a5f18c8b8837530d5136a`). The five original job rows and all unrelated attempt rows matched their baseline digests. The total attempt count increased from seven to nine, both additions on the fixture: one interrupted deletion and one settled deletion. The fixture has exactly one generation attempt. |
+| Closeout | Logout and revoked-session checks passed. Supabase reported zero sessions. The normal cancellation-only host was restored from repository source as v9. Authorized health returned 200 and both anonymous guards returned 401. All four temporary proxy tokens were verified absent, all three loopback listeners were closed, and temporary qualification scripts and marker flags were removed. Only the three normal Modal deployments remained active. Final inspection found zero active containers. |
+
+**B1a complete.** The original interrupted attempt remains recorded as uncertain for audit. The later settled deletion on the same receipt is authoritative.

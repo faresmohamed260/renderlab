@@ -30,7 +30,8 @@
 |---|---|
 | Inference, registry, creative apps, archives | Representative qualification passed |
 | Auth, receipts, hosted API restart, batch stop, isolation | Live qualified in protected environment |
-| Hosted deletion and execution reliability | Live single/batch deletion and foreign-owner denial passed. Interrupted deletion reached a durable checkpoint. Recovery and closeout pending |
+| Hosted archive deletion (B1a) | [Complete and live verified](architecture/AUTH-READINESS.md#b1a-final-live-qualification). Cancellation-only host restored. |
+| Execution reliability (B1b) | Open |
 | Account settings and private media optimization | Open |
 | Production API and Stitch integration | Not released |
 
