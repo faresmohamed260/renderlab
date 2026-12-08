@@ -12,9 +12,9 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Email/password, signup/recovery codes, Google, TOTP, refresh/logout | Live qualified in tested scenarios |
 | Authenticated generation/edit/batch/private media | Representative GPU/R2 path, second-bearer isolation and revoked access passed |
 | Protected API and receipt schema v2 | Deployed and live qualified; public access disabled |
-| Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; transparent retry open |
+| Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; bounded read retry passed offline, live retry open |
 | Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
-| Generation quotas | Removed; live multi-job execution not retested |
+| Generation quotas | Removed; live distinct-key queue/reconnect not retested |
 | Hosted archive deletion | B1a passed live for single and batch deletion, foreign-account denial, and recovery after a durable storage interruption. The protected host is back in cancellation-only mode. |
 | QA cleanup | Zero sessions. B1a temporary tokens, relays and R2 marker removed. The disposable fixture prefix is empty. Unrelated archives verified. |
 | Stitch | External design workspace; integration not started |
@@ -24,13 +24,13 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Order | Gate | Acceptance criteria |
 |---|---|---|
 | 1 | **B1a - Hosted deletion (complete)** | All live criteria passed. [Final evidence](#b1a-final-live-qualification). |
-| 2 | B1b - Execution reliability | Actual creative-contract GPU worker interruption with same-job safe settlement; bounded client transport retry; live distinct-key queue/reconnect after quota removal. Never auto-replay. |
+| 2 | B1b - Execution reliability (partial) | Actual creative-contract GPU worker interruption and same-job failed settlement passed live. Bounded read retry passed offline; actual hosted retry and distinct-key queue/reconnect remain open. Never auto-replay. [Evidence](#b1b-live-worker-interruption-and-offline-transport---2026-12-08). |
 | 3 | A7-A9 - Account backend | A7 manual linking remains disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. A8 Google+MFA and OAuth callback. A9 profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | 4 | B3 - Media optimization | Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
 | 5 | B2 - Production API | Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password protection warning. |
 | 6 | E2 / Stitch - Integration | Approved frontend, production email confirmation/recovery and OAuth routes, mobile/desktop email rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
 
-E1 code-based password recovery is complete in QA. E2 and final OAuth callback acceptance depend on actual frontend routes; preparatory backend work can precede integration. Immediate single-image cancellation is unsupported, not an implicitly approved feature. Historical native worker replacement passed; current creative-path interruption has not. Existing authorization gates for paid or destructive live testing remain.
+E1 code-based password recovery is complete in QA. E2 and final OAuth callback acceptance depend on actual frontend routes; preparatory backend work can precede integration. Immediate single-image cancellation is unsupported, not an implicitly approved feature. Historical native worker replacement and current creative-path interruption have passed; lost output is not regenerated. Existing authorization gates for paid or destructive live testing remain.
 
 **Scope:** no generation quotas, credits, billing, subscriptions or Apple sign-in. Preserve Modal-only inference, private R2, Freefield-derived backend, existing Resend/Google credentials and mandatory email confirmation. Auth abuse protections and internal worker safeguards are distinct from generation quotas. No retired frontend restoration. Video/audio and model expansion are future scope.
 
@@ -390,3 +390,17 @@ The disposable receipt was `6a8d4c2e80bf452b942858c0f64bf4a0`, run `20261208-174
 | Closeout | Logout and revoked-session checks passed. Supabase reported zero sessions. The normal cancellation-only host was restored from repository source as v9. Authorized health returned 200 and both anonymous guards returned 401. All four temporary proxy tokens were verified absent, all three loopback listeners were closed, and temporary qualification scripts and marker flags were removed. Only the three normal Modal deployments remained active. Final inspection found zero active containers. |
 
 **B1a complete.** The original interrupted attempt remains recorded as uncertain for audit. The later settled deletion on the same receipt is authoritative.
+
+## B1b live worker interruption and offline transport - 2026-12-08
+
+Cleanup verified both untracked deletion interruption files were experimental builders/tests, not referenced by tracked source and not used in the completed B1a storage-marker qualification. Removed only those two files; no tracked source or unrelated work removed.
+
+| Check | Evidence |
+|---|---|
+| Isolation | Three deployed apps, no running containers at preflight. Unique journal creative-interruption-20261208-r3.jsonl, single dispatch intent; 123 prior claims unchanged at stop guard, fresh scratch epoch 8c0451b926284cc4b242905f26b0595a. |
+| Actual stop | Exact accepted GPU worker ta-01M9BERX7XNBJ88F2MPB1A81YR isolated from other workers; stop intent and acknowledgment recorded. Initial operator response reported journal already existed; inspected that journal instead of dispatching again. Replacement ta-01M9BEV0Q5P0ERQZWZHA283NZR independently observed. |
+| Same-job settlement | Native job 47ef783e-aedd-42a0-8310-b208411ffadb, run 20261208-183104610-5034. app_get and app_recover matched the original route, job and run. Durable failed receipt error worker_interrupted, zero outputs, matching failed history acknowledgment, same accepted claim and exactly one history entry for isolated synthetic owner. Foreign-owner action/run denied. No replacement generation or archive deletion. |
+| Transport | New [read-only qualification helper](../../model-infra/qualification/read_transport.py) retries approved GET paths only, with four attempts, 0.5/1/2-second backoff and a caller-supplied finite network timeout. Gateway 502/503/504, interrupted network reads and invalid successful JSON recover within budget; application 4xx, proxy denial, redirects and certificate errors fail closed. No mutation replay, credentials or production-client integration. [Tests](../../model-infra/test_read_transport.py): seven passed, full suite 233 Python tests, eight apps valid, docs validated. |
+| Closeout | Three normal Modal deployments retained, zero active containers at final inspection. Cancellation-only host unchanged, no account/schema/frontend changes. |
+
+Actual current creative-contract worker interruption and safe same-job failed settlement are now qualified. This was a real cloud worker stop, not a host power-loss test; lost outputs were not regenerated. B1b is not complete: live authenticated two-distinct-key queue, reconnect, bounded transport recovery, exact receipt/attempt and archive checks still required. Do not move to A7 until that gate passes. No generation quotas, no automatic mutation retries.
