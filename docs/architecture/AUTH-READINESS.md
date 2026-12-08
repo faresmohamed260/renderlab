@@ -15,7 +15,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; transparent retry open |
 | Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
 | Generation quotas | Removed; live multi-job execution not retested |
-| Hosted archive deletion | Offline safeguards passed; fresh fixture QA page ready for manual sign-in; deletion disabled |
+| Hosted archive deletion | Offline safeguards and fresh synthetic fixture verification passed; scoped live deletion pending; disabled |
 | QA cleanup | Last recorded four retained accounts, zero sessions; relays/tokens cleaned; synthetic archives retained |
 | Stitch | External design workspace; integration not started |
 
@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 | Order | Gate | Acceptance criteria |
 |---|---|---|
-| 1 | **B1a - Hosted deletion (in progress)** | Offline safeguards passed; next qualify newly designated synthetic single/batch receipts, stable-key retry, tombstone, archive absence, ownership denial and interruption recovery. Never bypass earlier blocked cleanup. |
+| 1 | **B1a - Hosted deletion (in progress)** | Fresh single/batch fixtures verified; next enable only their exact receipt IDs for controlled deletion, verify stable-key retry, tombstone, archive absence, ownership denial and interruption recovery. Never bypass earlier blocked cleanup. |
 | 2 | B1b - Execution reliability | Actual creative-contract GPU worker interruption with same-job safe settlement; bounded client transport retry; live distinct-key queue/reconnect after quota removal. Never auto-replay. |
 | 3 | A7-A9 - Account backend | A7 manual linking remains disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. A8 Google+MFA and OAuth callback. A9 profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | 4 | B3 - Media optimization | Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
@@ -341,3 +341,15 @@ No manual action at this offline checkpoint. Fresh synthetic GPU fixture creatio
 Latest preflight commit d4dfa9e GitHub regression and CodeQL succeeded; clean main, three deployed Modal apps and zero active containers before preparation. Loopback-only fixture relay and page prepared in existing WANDA auth-runtime directory (hosted_deletion_fixtures.py/.html/.js). First startup failed before any proxy token or dispatch because the pinned runtime SDK lacks Workspace; resumed the same prepared-only journal using the existing operator Modal SDK 1.6.4. No change to runtime dependency pins. Python and JS syntax verified. Relay bound to 127.0.0.1:8769, temporary main-scoped proxy token created and journaled for revocation, protected health 200 and both anonymous guards 401, page and both scripts HTTP 200. Brave opened the fixture page.
 
 Owner must sign in normally using the existing designated QA account and current password; no automated password sign-in or reset. Suite journals fresh keys before dispatch, records baseline receipts, checks exact identity and catalog, generates a single synthetic FIBO Lite image and a separate two-image batch, verifies exact native run IDs and private archive sizes/checksums, and checks original receipts unchanged. No quota probe, deletion, container stop or public deployment in this stage. No fresh test image or successful sign-in claimed at preparation. Plan/journal: hosted-deletion-fixtures-plan.json and hosted-deletion-fixtures-journal.jsonl. Do not replay uncertain keys. After owner signs in, inspect actual outcomes, revoke exact temporary token and stop matching relay at closeout; only then consider scoped deletion qualification on fresh verified receipt IDs. Earlier blocked archive cleanup stays untouched.
+
+
+## B1a fresh deletion fixtures verified - 2026-12-08
+
+Normal owner QA sign-in succeeded. Protected API accepted two fresh action keys (HTTP 202 each), one single image and one two-image batch. Exact native run identities and all three private output byte sizes and SHA-256 checksums passed through authenticated media endpoints. Baseline receipts remained identical; no quota probes, duplicate submissions, cancellation, or deletion. Logout denied revoked bearer at application endpoints. Independent project-scoped Supabase read-only query confirmed four total jobs, four total attempts, each new receipt exactly one settled successful run attempt, zero sessions. Initial WANDA SQL connector pointed at a project without the receipt schema; explicit RenderLab project query succeeded without changes.
+
+| Fixture | Receipt | Outputs | Verified bytes |
+|---|---|---|---:|
+| Single | e2a57bef802348cc827899b9dcfb3e12 | 20261208-171748099-5c4d | 576716 |
+| Batch | 382ff1125d514da39fe2c481548beb78 | 20261208-171943889-fc29, 20261208-172021421-0d5f | 1259778 |
+
+Matching fixture relay stopped; exact temporary proxy token revoked and absence verified; no loopback listener. Full fingerprints/manifests in hosted-deletion-fixtures-journal.jsonl, not in client or Git. All synthetic outputs retained. No hosted deletion enabled and no production changes. Next: isolated scope containing only the two exact fresh receipt IDs, normal authenticated deletion qualification, independent tombstone/archive absence checks, restoration of cancellation-only mode. Earlier retained archives remain outside scope.
