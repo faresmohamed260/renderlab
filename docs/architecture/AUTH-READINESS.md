@@ -15,7 +15,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; transparent retry open |
 | Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
 | Generation quotas | Removed; live multi-job execution not retested |
-| Hosted archive deletion | Offline safeguards and fresh synthetic fixture verification passed; scoped live deletion pending; disabled |
+| Hosted archive deletion | Fresh fixtures verified; protected v6 scoped test deployed and QA sign-in pending; no general deletion |
 | QA cleanup | Last recorded four retained accounts, zero sessions; relays/tokens cleaned; synthetic archives retained |
 | Stitch | External design workspace; integration not started |
 
@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 | Order | Gate | Acceptance criteria |
 |---|---|---|
-| 1 | **B1a - Hosted deletion (in progress)** | Fresh single/batch fixtures verified; next enable only their exact receipt IDs for controlled deletion, verify stable-key retry, tombstone, archive absence, ownership denial and interruption recovery. Never bypass earlier blocked cleanup. |
+| 1 | **B1a - Hosted deletion (in progress)** | Protected v6 scoped test ready for owner sign-in; verify exact deletion receipts, stable-key retry, tombstone, archive absence, ownership denial and interruption recovery; restore cancellation-only host. Never bypass earlier blocked cleanup. |
 | 2 | B1b - Execution reliability | Actual creative-contract GPU worker interruption with same-job safe settlement; bounded client transport retry; live distinct-key queue/reconnect after quota removal. Never auto-replay. |
 | 3 | A7-A9 - Account backend | A7 manual linking remains disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. A8 Google+MFA and OAuth callback. A9 profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | 4 | B3 - Media optimization | Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
@@ -353,3 +353,8 @@ Normal owner QA sign-in succeeded. Protected API accepted two fresh action keys 
 | Batch | 382ff1125d514da39fe2c481548beb78 | 20261208-171943889-fc29, 20261208-172021421-0d5f | 1259778 |
 
 Matching fixture relay stopped; exact temporary proxy token revoked and absence verified; no loopback listener. Full fingerprints/manifests in hosted-deletion-fixtures-journal.jsonl, not in client or Git. All synthetic outputs retained. No hosted deletion enabled and no production changes. Next: isolated scope containing only the two exact fresh receipt IDs, normal authenticated deletion qualification, independent tombstone/archive absence checks, restoration of cancellation-only mode. Earlier retained archives remain outside scope.
+
+
+## B1a scoped deletion QA deployed - 2026-12-08
+
+All Modal containers idle before deployment. Exact previously verified synthetic receipt IDs only: e2a57bef802348cc827899b9dcfb3e12 and 382ff1125d514da39fe2c481548beb78. Temporary operator deployment source scoped_deletion_host.py uses committed host and API files with those two server-side IDs; no credentials in source. Initial Windows CLI encoding error did not publish a version; UTF-8 retry response was unavailable, but a fresh Modal deployment history check confirmed protected app v6 published at 19:28:12 Cairo time. No duplicate deploy; inference/history unchanged. Scoped test relay hosted_deletion_test.py and page/JS prepared outside repo, syntax validated. Loopback listener 127.0.0.1:8769; temporary main-scoped proxy journaled; protected health 200, application and proxy anonymous denial 401, HTML and scripts 200. Brave opened deletion test page. Owner must sign in normally and explicitly click the button to delete only the three disposable synthetic images. Earlier archives excluded. No deletion request or outcome claimed at this preparation checkpoint; authenticated scope/ownership checks remain pending. After test, independently inspect receipt attempts, actual archive absence and tombstones, revoke temporary proxy, stop matching relay, restore cancellation-only host; interruption/foreign-owner qualification remains open until evidenced.
