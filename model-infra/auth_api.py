@@ -14,7 +14,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from auth_boundary import (AuthError, BadRequest, SupabaseIdentity,
                            authenticate_session, native_request, uuid_text)
-from async_jobs import JobStore, JobConflict, JobMissing, ModalTransport
+from async_jobs import JobStore, JobConflict, JobMissing, ModalTransport, AdmissionPolicy, AdmissionLimited
 
 READ_ACTIONS = frozenset({"app_catalog", "app_validate", "app_get", "list", "get", "batch_get"})
 CREATIVE_ACTIONS = frozenset({"app_run", "app_recover"})
@@ -205,10 +205,32 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             return error(exc.status, str(exc))
         except JobMissing:
             return error(404, "Job not found")
+        except AdmissionLimited as exc:
+            return error(429, str(exc))
         except JobConflict as exc:
             return error(409, str(exc))
         except Exception:
             return error(503, "Job receipt unavailable; retry only with the original action key")
+
+    @app.get("/v1/jobs")
+    async def list_jobs(request: Request):
+        try:
+            identity = await job_identity(request)
+            query=request.query_params
+            if set(query)-{"limit","before"} or any(len(query.getlist(k))!=1 for k in query):
+                raise BadRequest("Invalid receipt pagination")
+            raw=query.get("limit","20")
+            if not re.fullmatch(r"(?:[1-9]|[1-4][0-9]|50)",raw):
+                raise BadRequest("Invalid receipt page size")
+            value=await run_in_threadpool(job_store.list_jobs,identity.owner,
+                                         limit=int(raw),before=query.get("before"))
+            return value
+        except (AuthError,BadRequest) as exc:
+            return error(exc.status,str(exc))
+        except JobMissing:
+            return error(404,"Job not found")
+        except Exception:
+            return error(503,"Job receipt unavailable")
 
     @app.get("/v1/jobs/{job_id}")
     async def job_status(request: Request, job_id: str):
@@ -293,13 +315,19 @@ def build_runtime():
     if (job_db or postgres_dsn) and (not qualification_users or any(urlsplit(x).hostname not in
                    ("localhost", "127.0.0.1", "::1") for x in origins)):
         raise ValueError("Job transport requires local qualification configuration")
+    admission_mode=os.environ.get("RENDERLAB_AUTH_ADMISSION_LIMITS","off")
+    if admission_mode not in ("off","qualification"):
+        raise ValueError("Unsupported admission mode")
+    if admission_mode=="qualification" and not (job_db or postgres_dsn):
+        raise ValueError("Admission limits require durable receipts")
+    admission=AdmissionPolicy() if admission_mode=="qualification" else None
     if postgres_dsn:
         from postgres_jobs import PostgresJobStore
         jobs = PostgresJobStore(dsn=postgres_dsn, project_ref=ref,
                     expected_host=os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
                     ca_file=os.environ["RENDERLAB_AUTH_JOB_DB_CA"],
-                    transport=ModalTransport(history))
+                    transport=ModalTransport(history),admission=admission)
     else:
-        jobs = JobStore(job_db, ModalTransport(history)) if job_db else None
+        jobs = JobStore(job_db, ModalTransport(history),admission=admission) if job_db else None
     return create_app(provider, None, invoke, allowed_origins=origins,
                       qualification_users=qualification_users, job_store=jobs)

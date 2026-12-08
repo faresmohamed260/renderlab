@@ -26,6 +26,38 @@ class JobConflict(ValueError):
 class JobMissing(ValueError):
     pass
 
+class AdmissionLimited(JobConflict):
+    pass
+
+class AdmissionPolicy:
+    """Proposed qualification limits, enforced in the shared transaction."""
+    def __init__(self, *, owner_active=1, global_active=4, owner_hourly=12):
+        for n in (owner_active, global_active, owner_hourly):
+            if type(n) is not int or not 1 <= n <= 1000:
+                raise ValueError("Invalid admission limit")
+        if owner_active > global_active:
+            raise ValueError("Invalid owner/global limits")
+        self.owner_active=owner_active
+        self.global_active=global_active
+        self.owner_hourly=owner_hourly
+
+    def check(self, db, owner, now):
+        # Unknown and nonterminal results consume capacity.
+        active = """ FROM jobs j LEFT JOIN attempts a ON a.seq=(
+            SELECT MAX(b.seq) FROM attempts b WHERE b.job_id=j.id)
+            WHERE (a.seq IS NULL OR NOT (a.phase='settled' AND a.native_status IS NOT NULL
+            AND a.native_status IN ('succeeded','failed','canceled','deleted')))
+            """
+        if db.execute("SELECT COUNT(*) AS n"+active+" AND j.owner=?", (owner,)).fetchone()["n"] >= self.owner_active:
+            raise AdmissionLimited("Account has unresolved jobs; inspect existing receipts")
+        if db.execute("SELECT COUNT(*) AS n"+active).fetchone()["n"] >= self.global_active:
+            raise AdmissionLimited("Service job capacity reached; retry the same key later")
+        n=db.execute("SELECT COUNT(*) AS n FROM jobs WHERE owner=? AND created>=?",
+                     (owner,now-3600)).fetchone()["n"]
+        if n>=self.owner_hourly:
+            raise AdmissionLimited("Account submission limit reached; retry the same key later")
+
+
 class Pending(Exception):
     """Only a confirmed nonblocking provider poll timeout."""
 
@@ -50,13 +82,14 @@ class ModalTransport:
 class JobStore:
     """One durable filesystem, one trusted native writer; no input/token storage."""
 
-    def __init__(self, path, transport, *, clock=time.time):
+    def __init__(self, path, transport, *, clock=time.time, admission=None):
         self.path = Path(path)
         if not self.path.is_absolute():
             raise ValueError("Absolute private job database path required")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.transport = transport
         self.clock = clock
+        self.admission = admission
         with self.transaction() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS jobs (
                 id TEXT PRIMARY KEY, owner TEXT NOT NULL, action_key TEXT NOT NULL,
@@ -144,12 +177,36 @@ class JobStore:
                 if old["fingerprint"] != fingerprint:
                     raise JobConflict("Action key already used with different inputs")
                 return self.view(old,self._latest(db,old["id"]))
+            if self.admission is not None:
+                self.admission.check(db, owner, self.clock())
             jid=uuid.uuid4().hex
             db.execute("INSERT INTO jobs VALUES(?,?,?,?,?)",
                        (jid,owner,key,fingerprint,self.clock()))
             seq=self._insert(db,jid,"run",key)
         self._dispatch(seq,payload)
         return self.status(owner,jid,poll=False)
+
+    def list_jobs(self, owner, *, limit=20, before=None):
+        """Bounded, owner-scoped, last-observed receipts; no provider fan-out."""
+        if type(limit) is not int or not 1<=limit<=50:
+            raise ValueError("Invalid receipt page size")
+        with self.transaction() as db:
+            params=[owner]
+            sql="""SELECT j.*, a.phase, a.native_status, a.run_ids, a.operation
+                FROM jobs j LEFT JOIN attempts a ON a.seq=(
+                    SELECT MAX(b.seq) FROM attempts b WHERE b.job_id=j.id)
+                WHERE j.owner=?"""
+            if before is not None:
+                cursor=self._job(db,owner,before)
+                sql+=" AND (j.created<? OR (j.created=? AND j.id<?))"
+                params.extend([cursor["created"],cursor["created"],cursor["id"]])
+            sql+=" ORDER BY j.created DESC,j.id DESC LIMIT ?"
+            params.append(limit+1)
+            rows=db.execute(sql,tuple(params)).fetchall()
+            if any(j["phase"] is None for j in rows):
+                raise RuntimeError("Incomplete receipt journal")
+            items=[self.view(j,j) for j in rows[:limit]]
+            return {"items":items,"nextCursor":rows[limit-1]["id"] if len(rows)>limit else None}
 
     def status(self, owner, jid, *, poll=True):
         with self.transaction() as db:
