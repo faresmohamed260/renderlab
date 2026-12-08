@@ -1,6 +1,6 @@
 """Offline host configuration guard tests. Never deploy or use real secrets."""
 import unittest
-from auth_host import validate_host_config
+from auth_host import validate_host_config, normalize_ca_pem
 from auth_boundary import BadRequest
 
 
@@ -34,6 +34,18 @@ class HostConfigTests(unittest.TestCase):
                         {"RENDERLAB_AUTH_JOB_DB_HOST": ""}):
             with self.subTest(changes=changes), self.assertRaises(RuntimeError):
                 validate_host_config({**self.env, **changes})
+
+    def test_ca_line_wrapping_only_and_fingerprint(self):
+        import base64, hashlib
+        der = b"synthetic certificate bytes" * 8
+        b64 = base64.b64encode(der).decode()
+        fingerprint = hashlib.sha256(der).hexdigest()
+        flat = "-----BEGIN CERTIFICATE-----" + b64 + "-----END CERTIFICATE-----"
+        normalized = normalize_ca_pem(flat, fingerprint)
+        self.assertEqual(normalize_ca_pem(normalized, fingerprint), normalized)
+        for invalid in (flat + flat, flat.replace(b64, "aGVsbG8="), flat.replace("BEGIN", "INVALID")):
+            with self.assertRaises(ValueError):
+                normalize_ca_pem(invalid, fingerprint)
 
     def test_rejects_missing_or_oversized_ca(self):
         for pem in ("", "not a certificate", "-----BEGIN CERTIFICATE-----" + "x" * 65536):

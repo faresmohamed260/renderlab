@@ -5,6 +5,10 @@ hosting and production mutation admission require a separate release review.
 """
 import os
 import tempfile
+import base64
+import hashlib
+import re
+import textwrap
 from pathlib import Path
 import modal
 
@@ -26,6 +30,23 @@ secret = modal.Secret.from_name(
         "RENDERLAB_AUTH_JOB_DB_HOST", "RENDERLAB_AUTH_JOB_DB_CA_PEM",
     ],
 )
+
+
+# Public CA certificate fingerprint obtained from the project's dashboard.
+# A certificate rotation requires explicit operator verification and an update.
+QUALIFICATION_CA_SHA256 = "807025ad50d4ed219d2c9c7d299c004f824eb00cf7f65afef607d07b72e6cafa"
+
+
+def normalize_ca_pem(pem, expected_sha256=QUALIFICATION_CA_SHA256):
+    """Restore PEM line wrapping only; require the exact approved DER bytes."""
+    match = re.fullmatch(r"\s*-----BEGIN CERTIFICATE-----([A-Za-z0-9+/=\s]+)-----END CERTIFICATE-----\s*", pem)
+    if match is None:
+        raise ValueError("Expected exactly one approved CA certificate")
+    encoded = "".join(match[1].split())
+    der = base64.b64decode(encoded, validate=True)
+    if hashlib.sha256(der).hexdigest() != expected_sha256:
+        raise ValueError("Unapproved CA certificate fingerprint")
+    return "-----BEGIN CERTIFICATE-----\n" + "\n".join(textwrap.wrap(encoded, 64)) + "\n-----END CERTIFICATE-----\n"
 
 
 def validate_host_config(env):
@@ -57,7 +78,7 @@ def validate_host_config(env):
 def api():
     from auth_api import build_runtime
 
-    pem = validate_host_config(os.environ)
+    pem = normalize_ca_pem(validate_host_config(os.environ))
     with tempfile.NamedTemporaryFile(mode="w", encoding="ascii",
                                      prefix="renderlab-db-ca-", suffix=".pem",
                                      delete=False) as f:

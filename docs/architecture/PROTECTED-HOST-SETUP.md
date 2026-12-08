@@ -20,3 +20,7 @@ DSN format (placeholder, not a secret): host=aws-1-eu-west-1.pooler.supabase.com
 ## Qualification after provisioning
 
 Confirm named secret exists (metadata only). Deploy model-infra/auth_host.py in main as renderlab-auth-qualification, not either inference/history app. Verify anonymous proxy denial and authorized health from a trusted server-side client; confirm no browser credentials, test database connection and endpoint denial, then qualify a single planned GPU action and restore the exact receipt after interruption. Stop the qualification app if the security boundary fails. No production DNS, UI or public access changes. See [Modal secrets documentation](https://modal.com/docs/guide/secrets) and [proxy authentication](https://modal.com/docs/guide/webhook-proxy-auth).
+
+## Current qualification checkpoint
+
+Owner secret provisioning complete; protected CPU host deployed. PEM line wrapping restored without changing certificate DER bytes; pinned dashboard CA fingerprint and cloud restricted-role TLS connection verified using one-off CPU configuration probe. Anonymous HTTP access denied. Authorized proxy HTTP requests still fail at Modal (401 invalid credentials); temporary test tokens revoked. No need to re-enter database credentials. See [deployment evidence](AUTH-READINESS.md#protected-modal-host-deployment--2026-12-08).
