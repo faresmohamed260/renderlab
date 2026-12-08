@@ -13,6 +13,18 @@ ROUTE_FIELDS=("contractVersion","catalogRevision","appId","implementationId","mo
 def check(ok,message):
     if not ok:raise ValueError(message)
 
+def verified_cancel_route(record,owner,key,request_hash):
+    """Resolve cancellation identity from the trusted native app reservation."""
+    check(isinstance(record,dict),"Creative batch identity mismatch")
+    route=record.get("route")
+    check(isinstance(route,dict) and record.get("owner")==owner and record.get("key")==key
+          and isinstance(request_hash,str) and re.fullmatch(r"[0-9a-f]{64}",request_hash)
+          and route.get("requestHash")==request_hash
+          and type(route.get("batchCount")) is int and 1<=route["batchCount"]<=4,
+          "Creative batch identity mismatch")
+    return route
+
+
 def verified_terminal(entry,name,claim,ack):
     """Compare committed receipt/claim/ack identity and checksum manifest."""
     job=entry.get("job")
@@ -127,10 +139,44 @@ class AppActions:
             resolved=resolve(request["request"],app_root=self.app_root,registry=self.registry)
             return {k:v for k,v in resolved.items() if k!="modelRequest"}
         expected={"action","owner","key","request"} if action=="app_run" else {"action","owner","key"}
-        check(action in ("app_run","app_get","app_recover") and set(request)==expected,"Invalid app action envelope")
+        if action=="app_delete":expected=expected|{"requestHash"}
+        check(action in ("app_run","app_get","app_recover","app_delete") and set(request)==expected,"Invalid app action envelope")
         owner,key=request["owner"],request["key"];owner_key(owner,key)
         old=self.record(owner,key)
         if action=="app_get":return self._result(old) if old else None
+        if action=="app_delete":
+            if not old:return None
+            check(old["route"]["requestHash"]==request["requestHash"],"App action fingerprint mismatch")
+            view=self._result(old)
+            def deletion_confirmed(v):
+                result=v["result"]
+                if v["status"]!="deleted" or not isinstance(result,dict):return False
+                if old["route"]["batchCount"]>1:
+                    children=result.get("children")
+                    return (isinstance(children,list) and len(children)==old["route"]["batchCount"]
+                            and all(c.get("status") in ("deleted","skipped") for c in children))
+                return result.get("deleted") is True and result.get("inputs")==[] and result.get("outputs")==[]
+            if view["status"]=="deleted":
+                check(deletion_confirmed(view),"Invalid deletion tombstone")
+                return view
+            result=view["result"]
+            check(result is not None,"Resolve outstanding action before deletion")
+            if old["route"]["batchCount"]>1:
+                check(view["status"] in ("succeeded","failed","canceled","partial","deleting"),"Resolve outstanding batch before deletion")
+                # Native batch deletion verifies every child before removing any.
+                invoke({"action":"batch_delete","owner":owner,"key":key})
+            else:
+                check(view["status"] in ("succeeded","failed","canceled","deleting"),"Resolve outstanding job before deletion")
+                if view["status"]=="deleting":
+                    # Revalidate original committed terminal evidence on retry.
+                    check(any(self.terminal_verified(owner,key,{**result,"status":status})
+                              for status in ("succeeded","failed","canceled")),
+                          "Deletion recovery evidence unavailable")
+                check(invoke({"action":"delete","owner":owner,"id":result["id"]}) is True,
+                      "Archive deletion unconfirmed")
+            final=self._result(old)
+            check(deletion_confirmed(final),"Archive deletion unconfirmed")
+            return final
         if action=="app_recover":
             if not old:return None
             view=self._result(old)

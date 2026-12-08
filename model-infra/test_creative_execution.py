@@ -2,7 +2,7 @@
 import copy,json,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-from creative_execution import AppActions,verified_terminal
+from creative_execution import AppActions,verified_terminal,verified_cancel_route
 from creative_apps import APP_ROOT,REGISTRY
 from managed_batch import BatchStore,run_batch,recover_batch,owner_key,child_key
 
@@ -160,4 +160,78 @@ class AppExecutionTests(unittest.TestCase):
         self.assertEqual(self.actions.handle(self.request,lambda _:self.fail("replayed deleted action"))["status"],"deleted")
         data["creative"]["appId"]="other";path.write_text(json.dumps(data),encoding="utf-8")
         with self.assertRaises(ValueError):self.actions.handle(self.request,self.invoke)
+    def test_app_delete_exact_action_and_tombstone(self):
+        r=self.actions.handle(self.request,self.invoke)
+        path=self.root/"runs"/r["result"]["id"]/"meta.json"
+        req={"action":"app_delete","owner":"alice","key":"action-1","requestHash":r["route"]["requestHash"]}
+        calls=[]
+        def remove(payload):
+            calls.append(payload)
+            self.assertEqual(payload,{"action":"delete","owner":"alice","id":r["result"]["id"]})
+            data=json.loads(path.read_text());data.update(deleted=True,inputs=[],outputs=[],values={})
+            path.write_text(json.dumps(data),encoding="utf-8")
+            return True
+        self.assertIsNone(self.actions.handle({**req,"owner":"bob"},remove))
+        with self.assertRaises(ValueError):self.actions.handle({**req,"requestHash":"a"*64},remove)
+        with self.assertRaises(ValueError):self.actions.handle({**req,"id":r["result"]["id"]},remove)
+        self.assertFalse(calls)
+        self.assertEqual(self.actions.handle(req,remove)["status"],"deleted")
+        self.assertEqual(self.actions.handle(req,remove)["status"],"deleted")
+        self.assertEqual(self.actions.handle(self.request,remove)["status"],"deleted")
+        self.assertEqual(len(calls),1)
+
+    def test_app_delete_requires_verified_terminal_and_real_tombstone(self):
+        r=self.actions.handle(self.request,self.invoke)
+        req={"action":"app_delete","owner":"alice","key":"action-1","requestHash":r["route"]["requestHash"]}
+        self.actions.terminal_verified=lambda *_:False
+        with self.assertRaises(ValueError):self.actions.handle(req,lambda _:self.fail("Unverified deletion"))
+        self.actions.terminal_verified=lambda *_:True
+        with self.assertRaises(ValueError):self.actions.handle(req,lambda _:True)
+        self.assertEqual(self.actions.handle({"action":"app_get","owner":"alice","key":"action-1"},self.invoke)["status"],"succeeded")
+
+    def test_app_delete_deleting_resume_requires_original_ack(self):
+        r=self.actions.handle(self.request,self.invoke)
+        path=self.root/"runs"/r["result"]["id"]/"meta.json"
+        entry=json.loads(path.read_text());entry["status"]="deleting";path.write_text(json.dumps(entry))
+        req={"action":"app_delete","owner":"alice","key":"action-1","requestHash":r["route"]["requestHash"]}
+        self.actions.terminal_verified=lambda *_:False
+        with self.assertRaises(ValueError):self.actions.handle(req,lambda _:self.fail("Missing original ack"))
+        self.actions.terminal_verified=lambda owner,key,entry:entry["status"]=="succeeded"
+        def remove(payload):
+            entry.update(deleted=True,inputs=[],outputs=[],values={})
+            path.write_text(json.dumps(entry))
+            return True
+        self.assertEqual(self.actions.handle(req,remove)["status"],"deleted")
+
+    def test_app_delete_batch_uses_parent_key(self):
+        req=copy.deepcopy(self.request);req["request"]["batchCount"]=2
+        store=BatchStore(self.root/"batches",lambda:None)
+        # Use distinct synthetic run IDs from the two child calls.
+        children=[]
+        def child(p):
+            children.append(p)
+            return self.save_run(p,number=len(children))
+        r=self.actions.handle(req,lambda p:run_batch(p,REGISTRY,store,child))
+        self.assertEqual(r["status"],"succeeded")
+        def remove(p):
+            self.assertEqual(p,{"action":"batch_delete","owner":"alice","key":"action-1"})
+            parent=store.get("alice","action-1")
+            parent["status"]="deleted"
+            for c in parent["children"]:c["status"]="deleted"
+            store.save(parent)
+            return parent
+        self.assertEqual(self.actions.handle({"action":"app_delete","owner":"alice","key":"action-1","requestHash":r["route"]["requestHash"]},remove)["status"],"deleted")
+
+    def test_cancel_route_requires_exact_owner_key_and_fingerprint(self):
+        fingerprint="a"*64
+        route={"batchCount":2,"requestHash":fingerprint}
+        record={"owner":"alice","key":"action-1","route":route}
+        self.assertEqual(verified_cancel_route(record,"alice","action-1",fingerprint),route)
+        for owner,key,proof in (("bob","action-1",fingerprint),("alice","other",fingerprint),("alice","action-1","b"*64)):
+            with self.assertRaises(ValueError):verified_cancel_route(record,owner,key,proof)
+        for count in (True,0,5,"2"):
+            with self.assertRaises(ValueError):
+                verified_cancel_route({**record,"route":{**route,"batchCount":count}},"alice","action-1",fingerprint)
+        self.assertEqual(verified_cancel_route({**record,"route":{**route,"batchCount":1}},"alice","action-1",fingerprint)["batchCount"],1)
+
 if __name__=="__main__":unittest.main()

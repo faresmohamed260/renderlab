@@ -217,6 +217,8 @@ class JobStore:
             try:
                 result=self.transport.poll(attempt["receipt"])
                 native,ids=self._summary(result,job["fingerprint"])
+                if attempt["operation"]=="delete" and native!="deleted":
+                    raise ValueError("Deletion tombstone unconfirmed")
             except Pending:
                 if self.clock()-attempt["created"] < POLL_UNCERTAIN_AFTER:
                     return self.view(job,attempt)
@@ -262,6 +264,47 @@ class JobStore:
             raise ValueError("Missing succeeded run receipt")
         return status,ids
 
+    def cancel(self, owner, jid, cancel_batch):
+        """Stop future batch children only; never kill an admitted GPU child."""
+        with self.transaction() as db:
+            job=self._job(db,owner,jid)
+            latest=self._latest(db,jid)
+            if latest["operation"]!="run" or latest["phase"]!="submitted":
+                raise JobConflict("Only an admitted pending batch may request cancellation")
+            key,fingerprint=job["action_key"],job["fingerprint"]
+        # Native independently verifies the persisted creative route and batch
+        # parent. Repeated requests write the same immutable marker.
+        value=cancel_batch(owner,key,fingerprint)
+        if (type(value) is not dict or type(value.get("requested")) is not bool
+                or value.get("confirmed") is not False):
+            raise ValueError("Cancellation outcome unverified")
+        return {"id":jid,"requested":value["requested"],"confirmed":False,
+                "status":"stop_requested" if value["requested"] else "not_requested"}
+
+    def delete(self, owner, jid, operation_key):
+        """Explicit asynchronous archive deletion; retries never run inference."""
+        with self.transaction() as db:
+            job=self._job(db,owner,jid)
+            latest=self._latest(db,jid)
+            existing=db.execute("""SELECT seq FROM attempts WHERE job_id=? AND operation='delete'
+                AND operation_key=?""",(jid,operation_key)).fetchone()
+            if existing:
+                return self.view(job,latest)
+            if latest["phase"]=="settled" and latest["native_status"]=="deleted":
+                return self.view(job,latest)
+            if latest["operation"]=="delete":
+                if latest["phase"]=="submitted":
+                    raise JobConflict("Poll the deletion receipt before retrying")
+                if self.clock()-latest["created"]<60:
+                    raise JobConflict("Deletion outcome uncertain; inspect original receipt")
+            elif latest["phase"]!="settled" or latest["native_status"] not in ("succeeded","failed","canceled","partial"):
+                raise JobConflict("Resolve the generation before deletion")
+            seq=self._insert(db,jid,"delete",operation_key)
+            payload={"action":"app_delete","owner":owner,"key":job["action_key"],
+                     "requestHash":job["fingerprint"]}
+        self._dispatch(seq,payload)
+        return self.status(owner,jid,poll=False)
+
     def recover(self, owner, jid, recovery_key):
         # An explicit idempotent recovery operation can inspect/recover the
         # native reservation, never submit app_run again. Unknown dispatch
@@ -270,6 +313,10 @@ class JobStore:
         with self.transaction() as db:
             job=self._job(db,owner,jid)
             latest=self._latest(db,jid)
+            if latest["operation"]=="delete":
+                if latest["phase"]=="settled" and latest["native_status"]=="deleted":
+                    return self.view(job,latest)
+                raise JobConflict("Resolve deletion using its own operation key")
             existing=db.execute("""SELECT seq FROM attempts WHERE job_id=? AND operation='recover'
                 AND operation_key=?""",(jid,recovery_key)).fetchone()
             if existing:

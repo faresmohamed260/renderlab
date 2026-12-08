@@ -23,6 +23,10 @@ class HostConfigTests(unittest.TestCase):
         with self.assertRaises((BadRequest, ValueError)):
             validate_host_config({**self.env, "RENDERLAB_AUTH_QUALIFICATION_USERS": "not-a-uuid"})
 
+    def test_management_blocked_until_host_qualification(self):
+        with self.assertRaisesRegex(RuntimeError,"not yet qualified"):
+            validate_host_config({**self.env,"RENDERLAB_AUTH_JOB_MANAGEMENT":"qualification"})
+
     def test_rejects_every_browser_origin(self):
         for origin in ("https://renderlab.example", "http://127.0.0.1:8769", "*"):
             with self.subTest(origin=origin), self.assertRaises(RuntimeError):

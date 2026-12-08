@@ -102,11 +102,13 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None):
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
     if job_store is not None and not qualified:
         raise ValueError("Job transport requires qualification users")
+    if management and (job_store is None or not callable(cancel_batch)):
+        raise ValueError("Job management requires durable receipts and native cancellation")
     writer = BoundedSemaphore(1)
     origins = tuple(allowed_origins)
     for origin in origins:
@@ -266,6 +268,45 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
         except Exception:
             return error(503, "Recovery receipt unavailable; use the original recovery key")
 
+    @app.post("/v1/jobs/{job_id}/cancel")
+    async def cancel_job(request: Request, job_id: str):
+        try:
+            identity=await job_identity(request)
+            if not management:raise JobMissing()
+            body=await read_body(request)
+            if type(body) is not dict or body:
+                raise BadRequest("Empty cancellation envelope required")
+            value=await run_in_threadpool(job_store.cancel,identity.owner,job_id,cancel_batch)
+            return JSONResponse(value,status_code=202 if value["requested"] else 409)
+        except (AuthError,BadRequest) as exc:
+            return error(exc.status,str(exc))
+        except JobMissing:
+            return error(404,"Job not found")
+        except JobConflict as exc:
+            return error(409,str(exc))
+        except Exception:
+            return error(503,"Batch stop not confirmed; inspect original job")
+
+    @app.post("/v1/jobs/{job_id}/delete")
+    async def delete_job(request: Request, job_id: str):
+        try:
+            identity=await job_identity(request)
+            if not management:raise JobMissing()
+            body=await read_body(request)
+            if type(body) is not dict or set(body)!={"key"}:
+                raise BadRequest("Stable deletion key required")
+            native_request(identity,{"action":"app_get","key":body["key"]})
+            value=await run_in_threadpool(job_store.delete,identity.owner,job_id,body["key"])
+            return job_reply(value)
+        except (AuthError,BadRequest) as exc:
+            return error(exc.status,str(exc))
+        except JobMissing:
+            return error(404,"Job not found")
+        except JobConflict as exc:
+            return error(409,str(exc))
+        except Exception:
+            return error(503,"Deletion not confirmed; inspect original receipt")
+
     @app.get("/v1/media/{run_id}/{filename}")
     async def media(request: Request, run_id: str, filename: str):
         try:
@@ -321,13 +362,23 @@ def build_runtime():
     if admission_mode=="qualification" and not (job_db or postgres_dsn):
         raise ValueError("Admission limits require durable receipts")
     admission=AdmissionPolicy() if admission_mode=="qualification" else None
+    management_mode=os.environ.get("RENDERLAB_AUTH_JOB_MANAGEMENT","off")
+    if management_mode not in ("off","qualification"):
+        raise ValueError("Unsupported management mode")
+    management=management_mode=="qualification"
+    if management and not (job_db or postgres_dsn):
+        raise ValueError("Management requires durable receipts")
+    def cancel_batch(owner,key,fingerprint):
+        return modal.Function.from_name("renderlab-history","batch_cancel",
+                environment_name="main").remote(owner,key,fingerprint)
     if postgres_dsn:
         from postgres_jobs import PostgresJobStore
         jobs = PostgresJobStore(dsn=postgres_dsn, project_ref=ref,
                     expected_host=os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
                     ca_file=os.environ["RENDERLAB_AUTH_JOB_DB_CA"],
-                    transport=ModalTransport(history),admission=admission)
+                    transport=ModalTransport(history),admission=admission,require_management_schema=management)
     else:
         jobs = JobStore(job_db, ModalTransport(history),admission=admission) if job_db else None
     return create_app(provider, None, invoke, allowed_origins=origins,
-                      qualification_users=qualification_users, job_store=jobs)
+                      qualification_users=qualification_users, job_store=jobs,
+                      management=management,cancel_batch=cancel_batch if management else None)

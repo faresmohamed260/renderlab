@@ -60,6 +60,8 @@ def validate_host_config(env):
         uuid_text(user)
     if not env.get("RENDERLAB_AUTH_JOB_DSN") or env.get("RENDERLAB_AUTH_JOB_DB"):
         raise RuntimeError("Shared private PostgreSQL receipts required")
+    if env.get("RENDERLAB_AUTH_JOB_MANAGEMENT","off")!="off":
+        raise RuntimeError("Hosted job management not yet qualified")
     if env.get("RENDERLAB_AUTH_ALLOWED_ORIGINS", "").strip():
         raise RuntimeError("Protected host is server-to-server only")
     if not env.get("RENDERLAB_AUTH_JOB_DB_HOST"):

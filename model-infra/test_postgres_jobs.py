@@ -73,7 +73,7 @@ class PostgresAdapterTests(unittest.TestCase):
             connect.assert_not_called()
 
     def test_actual_database_role_and_schema_must_match(self):
-        for wrong in ({"role":"postgres"},{"version":2}):
+        for wrong in ({"role":"postgres"},{"version":3}):
             c=self.connection()
             def execute(sql,params=()):
                 cursor=MagicMock()
@@ -83,6 +83,21 @@ class PostgresAdapterTests(unittest.TestCase):
             with patch("psycopg.connect",return_value=c):
                 with self.assertRaises(RuntimeError):PostgresJobStore(**self.params)
         self.transport.spawn.assert_not_called()
+
+    def test_management_requires_schema_two(self):
+        with patch("psycopg.connect",return_value=self.connection()):
+            with self.assertRaises(RuntimeError):
+                PostgresJobStore(**self.params,require_management_schema=True)
+        c=self.connection()
+        original=c.execute.side_effect
+        def execute(sql,params=()):
+            cursor=original(sql,params)
+            if "schema_version" in sql:cursor.fetchone.return_value={"version":2}
+            return cursor
+        c.execute.side_effect=execute
+        with patch("psycopg.connect",return_value=c):
+            PostgresJobStore(**self.params,require_management_schema=True)
+            PostgresJobStore(**self.params)
 
     def test_parameters_never_interpolated(self):
         c=MagicMock()

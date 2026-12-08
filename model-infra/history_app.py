@@ -178,7 +178,7 @@ def app_terminal_verified(owner,key,entry):
     volumes={"/history":state}, secrets=secrets)
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
-    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_catalog","app_validate"} or {"batch_parent","creative"}&set(request):
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_delete","app_catalog","app_validate"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
     from creative_execution import AppActions
     state.reload()
@@ -209,13 +209,21 @@ def batch_canceled(owner,key):
 # Independent, short control-plane call. Writes only the immutable cancellation
 # marker through the Volume API, never a run/parent or archive acknowledgment.
 @app.function(image=image,cpu=0.25,memory=256,timeout=60,max_containers=1,scaledown_window=5)
-def batch_cancel(owner:str,key:str):
+def batch_cancel(owner:str,key:str,request_hash:str|None=None):
     import io
     from managed_batch import owner_key
     pid=owner_key(owner,key)
+    if request_hash is not None:
+        record=json.loads(b"".join(state.read_file("app-actions/"+pid+".json")))
+        from creative_execution import verified_cancel_route
+        route=verified_cancel_route(record,owner,key,request_hash)
+        if route["batchCount"]<=1:
+            return {"requested":False,"confirmed":False,"reason":"Single-image cancellation not supported"}
     parent=json.loads(b"".join(state.read_file("batches/"+pid+".json")))
     if parent.get("owner")!=owner or parent.get("key")!=key or parent.get("id")!=pid:
         raise ValueError("Batch identity mismatch")
+    if request_hash is not None and parent.get("creative")!=route:
+        raise ValueError("Creative batch route mismatch")
     if parent["status"]!="running":
         return {"requested":False,"confirmed":False,"reason":"Batch already settled or requires recovery"}
     if not batch_canceled(owner,key):

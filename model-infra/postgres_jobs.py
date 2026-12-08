@@ -24,7 +24,7 @@ class _Connection:
 
 
 class PostgresJobStore(JobStore):
-    def __init__(self, *, dsn, project_ref, expected_host, ca_file, transport, clock=None, admission=None):
+    def __init__(self, *, dsn, project_ref, expected_host, ca_file, transport, clock=None, admission=None, require_management_schema=False):
         import re
         import time
         from psycopg.conninfo import conninfo_to_dict
@@ -55,7 +55,7 @@ class PostgresJobStore(JobStore):
         # Runtime must never create/migrate schema or elevate its privileges.
         with self.transaction() as db:
             row = db.execute("SELECT version FROM schema_version").fetchone()
-            if row is None or row["version"] != 1:
+            if row is None or row["version"] not in ((2,) if require_management_schema else (1,2)):
                 raise RuntimeError("Job receipt schema is not qualified")
 
     @contextmanager
