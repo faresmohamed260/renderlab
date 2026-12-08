@@ -15,7 +15,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; transparent retry open |
 | Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
 | Generation quotas | Removed; live multi-job execution not retested |
-| Hosted archive deletion | Live single/batch deletion, exact tombstones, stable-key retry, R2 absence and non-target denial passed; foreign-owner deletion and interrupted-deletion recovery still open; normal host deletion disabled |
+| Hosted archive deletion | Live single/batch deletion, exact tombstones, stable-key retry, R2 absence and non-target denial passed; foreign-owner denial passed. Durable interruption observed. Resume and closeout pending |
 | QA cleanup | Last recorded four retained accounts, zero sessions; relays/tokens cleaned; synthetic archives retained |
 | Stitch | External design workspace; integration not started |
 
@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 | Order | Gate | Acceptance criteria |
 |---|---|---|
-| 1 | **B1a - Hosted deletion (in progress)** | Live single/batch deletion passed; cancellation-only host restored. Fresh single fixture verified for remaining second-bearer denial and interrupted-deletion recovery. Interruption deployment not attempted after tool safety block; retain fixture and use approved qualification path only. |
+| 1 | **B1a - Hosted deletion (in progress)** | Foreign deletion denial and durable interruption verified live. Resume the same fixture, confirm tombstone and R2 removal, then restore cancellation-only hosting. [Evidence](#b1a-final-live-qualification). |
 | 2 | B1b - Execution reliability | Actual creative-contract GPU worker interruption with same-job safe settlement; bounded client transport retry; live distinct-key queue/reconnect after quota removal. Never auto-replay. |
 | 3 | A7-A9 - Account backend | A7 manual linking remains disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. A8 Google+MFA and OAuth callback. A9 profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | 4 | B3 - Media optimization | Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
@@ -374,3 +374,14 @@ Remaining B1a acceptance criteria: live foreign-owner deletion denial using a se
 ## B1a remaining live checks: fresh fixture checkpoint - 2026-12-08
 
 Owner sign-in succeeded. One fresh disposable single image was generated and verified: receipt 6a8d4c2e80bf452b942858c0f64bf4a0, run 20261208-174056812-cd03, 591351-byte output with matching archive SHA-256. Original receipts unchanged; logout and revoked bearer denial passed. Matching relay closed and exact temporary proxy token revoked. No deletion request submitted for this fixture; no scoped interruption host deployed. Four offline harness tests passed; local experimental harness source/test are not released or committed. A combined operator action was blocked by tool safety checks; no claim of live second-bearer denial or interrupted-deletion recovery. Do not bypass the block. Normal cancellation-only API remains deployed. GPU was still active at final inspection; no worker stop issued. Retain exact fixture for a supported qualification path.
+
+
+## B1a final live qualification
+
+The disposable receipt was `6a8d4c2e80bf452b942858c0f64bf4a0`, run `20261208-174056812-cd03`. The protected v8 API enabled deletion only for that receipt. Native history and inference used their normal deployments.
+
+| Live check | Evidence |
+|---|---|
+| Second account | The authenticated session identified the designated second QA user. Its delete request returned application HTTP 404. Both before and after the request, all five job rows and seven attempt rows had identical snapshot digests. Independent R2 reads returned 591351 bytes with SHA-256 `cadc0200b728199ee4c4b0df1a82fa80c5085360c9047b378cb272750de734e1`. Logout checks passed. |
+| Controlled storage interruption | A temporary marker in the disposable run prefix sorted before the sole output. The owner submitted deletion through the protected API (HTTP 202). The native archive guard encountered the marker and stopped. PostgreSQL recorded an uncertain delete attempt. An independent volume read found durable `deleting` metadata with the original native job, owner, fingerprint and output manifest. |
+| Recovery preconditions | The first operator inspection exited because Node interpreted the argument `inspect` as a debugger command. The browser signed out. A corrected CPU-only R2 probe verified the marker and intact original bytes, removed only the marker with its ETag precondition, and verified that the sole remaining object was the original output. |

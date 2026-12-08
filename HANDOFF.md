@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-08
 
+B1a cross-account deletion denial passed live. The designated fixture reached a durable native deleting checkpoint, with an uncertain deletion receipt and the original image intact. The temporary R2 marker was removed. Resume-only owner QA is prepared on WANDA at loopback port 8771. Verify the same run, empty R2 prefix, settled tombstone, unrelated snapshots and cleanup before closing B1a. [Live evidence](docs/architecture/AUTH-READINESS.md#b1a-final-live-qualification).
+
+### Prior checkpoints
+
 B1a remaining checks: fresh single fixture 6a8d4c2e80bf452b942858c0f64bf4a0 verified, logout/relay/token cleanup passed. Four offline interruption harness tests passed; experimental source/test remain local and uncommitted. Tool safety block prevented scoped interruption preparation; no new deployment or deletion. Second-bearer denial and interrupted-delete recovery still open. No manual operation requested; use supported qualification path only. [Checkpoint](docs/architecture/AUTH-READINESS.md#b1a-remaining-live-checks-fresh-fixture-checkpoint---2026-12-08).
 
 B1a live single/batch deletion passed: exactly three fresh images removed, two settled deletion attempts, stable-key retries, native tombstones, R2 empty prefixes and media 404 independently verified. Earlier receipts unchanged, retained archives present, no generation replay, zero sessions. Relay/token cleanup passed. Cancellation-only protected v7 confirmed by no-change deployment from committed source; health/anonymous checks passed. B1a remains open for live second-bearer deletion denial and actual interrupted-deletion recovery; no manual action for closeout. [Live deletion evidence](docs/architecture/AUTH-READINESS.md#b1a-scoped-deletion-live-results-and-closeout---2026-12-08).
