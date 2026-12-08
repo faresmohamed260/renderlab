@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. IDs identify workstreams, not execution order.
 
-**9/15 milestones complete; 0 in progress; 6 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**9/15 milestones complete; 1 in progress; 5 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -33,7 +33,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A4 | Execution and history | 🟢 Complete | Same evidence |
 | A5 | Live compatibility qualification | 🟢 Complete | Same evidence |
 | A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
-| A7 | Account linking | ⚪ Remaining | 1 — Keep manual linking disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. |
+| A7 | Account linking | 🟠 In progress | 1 — Database guard live: every link/unlink needs a fresh single-use RenderLab grant, including direct provider calls. 33/33 live checks passed. Remaining: real Google link/unlink end-to-end (owner sign-in), then enable manual linking. [Evidence](#a7-account-linking-guard---2026-12-08) |
 | A8 | Google sign-in and MFA integration | ⚪ Remaining | 2 — Google+MFA and OAuth callback. Final callback depends on frontend. |
 | A9 | Account settings and management | ⚪ Remaining | 3 — Profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
@@ -443,4 +443,24 @@ Relay hosted_queue_reconnect.py (WANDA, outside Git) against protected host v9, 
 | Closeout | Relay stopped. Exact temporary proxy token revoked and verified absent; no temporary RenderLab proxy tokens remain. Three normal Modal deployments, zero containers. Synthetic archives retained (no deletion in scope). |
 
 **B1b complete.** Next in order: A7 account linking.
+
+## A7 account-linking guard - 2026-12-08
+
+**Design.** Supabase Auth (GoTrue) writes `auth.identities` itself, so a client calling the provider's link/unlink API directly would bypass any RenderLab API check. The guard therefore lives in the database: BEFORE INSERT/DELETE/UPDATE triggers on `auth.identities` ([migration](../../model-infra/account-linking-guard.sql), applied as `renderlab_account_linking_guard`). A link or unlink only succeeds with a matching grant from `public.renderlab_identity_grant`, which checks the caller's own verified JWT server-side.
+
+| Safeguard | How it is enforced |
+|---|---|
+| Recent sign-in | Grant requires a server-recorded sign-in (`auth.mfa_amr_claims`) for this session within 10 minutes |
+| AAL2 with MFA | Reuses `renderlab_private.session_active`: active, unexpired session; AAL claim must match the session; AAL2 required when a verified factor exists |
+| Direct-provider bypass | Triggers reject any identity insert/delete without a matching, unexpired grant |
+| Single use / concurrency | One outstanding grant per account (primary key), consumed atomically by the trigger, account row locked `FOR UPDATE`; a newer grant replaces an older one |
+| Last usable method | Checked when granting **and** again in the delete trigger: OAuth identity, or email identity only with password + confirmed address |
+| Ownership | Unlink grant only for the caller's own identity; identities cannot move between accounts (`user_id`/provider changes rejected); owner ID unchanged by linking |
+| Revocation | A granted unlink deletes every other session of the account (refresh tokens cascade); RenderLab API session checks deny immediately |
+| Notifications | Supabase "Sign-in method linked/removed" security emails confirmed **on**; private `renderlab_private.security_events` audit rows |
+| Unchanged flows | Signup (first identity), same verified-email auto-linking, sign-in metadata updates and whole-account deletion still work |
+
+**Live qualification.** [Suite](../../model-infra/qualification/account_linking_guard_test.sql) ran twice against the production database with synthetic users/sessions inside a transaction that always rolls back: dry run (migration + suite) and again after applying. **33/33 passed both times.** Post-run check: 4 users, 5 identities, 0 synthetic rows, triggers absent after dry run. Security advisor: only the existing leaked-password-protection warning. Offline: 9 invariant tests ([test_account_linking_guard.py](../../model-infra/test_account_linking_guard.py)); full regression suite passed.
+
+**Not yet qualified.** A real GoTrue link/unlink through Google (proving GoTrue surfaces the trigger rejection cleanly and the granted path succeeds end to end). That needs an owner sign-in and a temporary localhost redirect. **Allow manual linking stays OFF** until that passes; enabling it is the A7 release step. Real two-transaction race was not exercised; serialization relies on the row lock and grant primary key.
 
