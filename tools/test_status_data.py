@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import status_data as sd  # noqa: E402
+import architecture  # noqa: E402
 
 CHECKLIST = """# Title
 ## Active to-do list
@@ -47,6 +48,26 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(date, "2026-12-08")
         self.assertEqual(lead, "B1b partial qualification: worker passed.")
         self.assertEqual(nxt, "sign in and verify both receipts.")
+
+
+class ArchitectureTests(unittest.TestCase):
+    def test_box_status_rules(self):
+        by_id = {"A1": "done", "A7": "todo", "B1b": "active"}
+        self.assertEqual(architecture.box_status("live", by_id), "done")
+        self.assertEqual(architecture.box_status(["A1"], by_id), "done")
+        self.assertEqual(architecture.box_status(["A7"], by_id), "todo")
+        self.assertEqual(architecture.box_status(["A1", "A7"], by_id), "active")
+        self.assertEqual(architecture.box_status(["B1b"], by_id), "active")
+
+    def test_every_mapped_id_exists_in_checklist(self):
+        ids = {m.id for m in sd.parse_checklist(sd.CHECKLIST.read_text(encoding="utf-8"))}
+        for box in architecture.BOXES:
+            if box[6] != "live":
+                self.assertTrue(set(box[6]) <= ids, box[4])
+
+    def test_committed_svg_is_current(self):
+        self.assertEqual(architecture.OUT.read_text(encoding="utf-8").strip(), architecture.render().strip(),
+                         "Run python tools/architecture.py to refresh the committed SVG")
 
 
 if __name__ == "__main__":

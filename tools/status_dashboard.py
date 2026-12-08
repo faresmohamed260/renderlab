@@ -15,6 +15,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import status_data as sd  # noqa: E402
+import architecture  # noqa: E402
 
 REPO_URL = "https://github.com/faresmohamed260/renderlab"
 STATUS_ICON = {"done": "🟢", "active": "🟠", "todo": "⚪"}
@@ -136,7 +137,13 @@ def dashboard():
         st.markdown("#### 🩺 Health right now")
         health = st.empty()
 
-    # 4. Master list
+    # 4. Architecture picture, recolored from the checklist on every refresh
+    st.write("")
+    st.markdown("#### 🗺️ System map")
+    st.markdown(f'<div style="max-width:900px;margin:auto">{architecture.render(ms)}</div>',
+                unsafe_allow_html=True)
+
+    # 5. Master list
     st.write("")
     st.markdown("#### 📋 Master to-do list")
     st.dataframe(
