@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. IDs identify workstreams, not execution order.
 
-**11/15 milestones complete; 0 in progress; 4 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**11/15 milestones complete; 1 in progress; 3 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -35,7 +35,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
 | A7 | Account linking | 🟢 Complete | Database guard live and qualified end to end through real Google link/unlink; manual linking enabled. [Final evidence](#a7-final-google-link-and-unlink-qualification---2026-12-08) |
 | A8 | Google sign-in and MFA integration | 🟢 Complete | Google + TOTP live qualified: Google alone refused once 2-step is on, AAL2 allowed, MFA removal and account linking need AAL2. Production OAuth callback route moves to E2 (needs the frontend). [Evidence](#a8-google-and-mfa-live-qualification---2026-12-08) |
-| A9 | Account settings and management | ⚪ Remaining | 1 — Profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
+| A9 | Account settings and management | 🟡 In progress | 1 — **Part 1 of 3 done:** backup codes for 2-step, devices list/sign-out, security history (1-year retention) — 32/32 rolled-back live checks. **Next:** part 2 profile/avatar + secure email/password changes; part 3 data export + 7-day-grace account deletion (needs Modal/R2 cleanup worker). [Evidence](#a9-part-1-account-security---2026-12-09) |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
 | B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
 | B2 | Production API | ⚪ Remaining | 3 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
@@ -500,4 +500,27 @@ The owner signed in with Google twice on a loopback QA page (`a8_mfa_qa.py` in W
 | Global logout revokes the old token | 🟢 |
 
 14/14 journal events passed. Independent closeout: 0 factors, 0 sessions, 4 users, 5 identities, 0 link grants. As in A7, the second Google redirect did not load in the in-app browser pane on the first try; the page resumed and completed on the retry. QA server stopped; the temporary `http://localhost:8769/` redirect was removed and the two production redirects preserved. MFA added/removed security emails are enabled; inbox delivery was not inspected. The production OAuth callback route on the real domain is part of **E2** (needs the approved frontend). **A8 complete.** Next: A9 account settings and management.
+
+## A9 part 1 account security - 2026-12-09
+
+**Owner decisions (2026-12-08):** account deletion = 7-day grace then permanent delete; data export = everything (profile, sign-in methods, security history, job history, original images) as a zip with a 7-day link; 10 one-time backup codes; security history kept 1 year.
+
+Supabase Auth does not support recovery codes (its docs: "Recovery codes are not supported"), so RenderLab owns them. Migration `renderlab_account_security` ([reference copy](../../model-infra/account-security.sql)) adds:
+
+| Feature | Behaviour | Status |
+|---|---|---|
+| Backup codes | 10 random 80-bit codes, shown once, only SHA-256 hashes stored, single use, regenerating replaces the set. Generating needs an AAL2 session signed in within 10 minutes. | 🟢 DB qualified |
+| Using a backup code | From an AAL1 sign-in: removes the account's 2-step factors and every other session so the owner can sign in and set 2-step up again. 5 wrong codes lock code entry for 15 minutes (brute-force safeguard, not a usage limit). | 🟢 DB qualified |
+| Devices | List own sessions (device, IP, signed-in, last active, this device); sign out one device or all others; RenderLab refuses a signed-out device immediately. | 🟢 DB qualified |
+| Security history | Sign-ins, 2-step on/off, backup-code events, device sign-outs, account linking. Own history only; older than 1 year hidden and removed by a daily job (`renderlab-security-retention`, pg_cron, 03:17 UTC). | 🟢 DB qualified |
+
+RPCs for the frontend (authenticated only): `renderlab_recovery_codes_generate`, `renderlab_recovery_code_use`, `renderlab_sessions`, `renderlab_session_revoke`, `renderlab_sessions_revoke_others`, `renderlab_security_events`. History triggers on `auth.sessions` and `auth.mfa_factors` swallow their own errors, so they can never block sign-in.
+
+**Evidence:**
+- [Rolled-back live suite](../../model-infra/qualification/account_security_test.sql): **32/32 passed** against the applied migration (dry run before applying: 30/32, where two checks read their own deletes in the same statement; the test was fixed, not the feature).
+- [Offline invariants](../../model-infra/test_account_security.py): 9 tests in routine CI.
+- Supabase security advisor: only the pre-existing leaked-password warning.
+- Live state after: 4 users, 5 identities, 0 sessions, 0 factors, 0 codes, 0 synthetic users.
+
+**Not yet shown:** a real GoTrue sign-in and a real authenticator through the new triggers and RPCs (planned for the A9 live session with the owner, together with parts 2–3). New-device login emails belong to E2.
 

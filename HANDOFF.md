@@ -2,7 +2,11 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
-## Current checkpoint - 2026-12-08
+## Current checkpoint - 2026-12-09
+
+A9 part 1 of 3 is live: 2-step backup codes, a devices list with sign-out, and a 1-year security history all passed 32 of 32 database checks. Owner decisions (2026-12-08): 7-day grace before account deletion; export includes everything (zip, 7-day link); 10 one-time backup codes; 1-year history. Supabase has no recovery codes, so migration `renderlab_account_security` adds hashed single-use codes. A code used at AAL1 removes 2-step factors and other sessions, and 5 wrong codes lock entry for 15 minutes. It also adds a device list with revoke-one/revoke-others, history triggers on `auth.sessions`/`auth.mfa_factors` that never block sign-in, and a daily pg_cron retention job. The rolled-back live suite passed 32/32 and the 9 offline tests are in CI. The advisor is unchanged (pre-existing leaked-password warning only). Live state: 4 users, 5 identities, 0 sessions, 0 factors, 0 codes. Not yet exercised by a real GoTrue sign-in. Next: A9 part 2, profile/avatar and secure email/password changes. Part 3 (export and 7-day-grace deletion) needs a Modal/R2 cleanup worker. [Evidence](docs/architecture/AUTH-READINESS.md#a9-part-1-account-security---2026-12-09).
+
+## Earlier checkpoint - 2026-12-08
 
 A8 (Google sign-in + 2-step verification) is complete: once 2-step is on, a Google login alone is refused, and Google plus the 2-step code is allowed. The owner signed in with Google twice. The loopback QA page enrolled a temporary TOTP factor and computed its codes in-page (RFC vector verified). All 14 checks passed: AAL1 Google login refused after enrollment; AAL2 allowed; factor removal at AAL1 refused by Supabase (`AAL2 required to unenroll verified factor`); A7 link grant refused at AAL1 and passing the session gate at AAL2; global logout revoked. Closeout: 0 factors, 0 sessions, 4 users, 5 identities, 0 grants; server stopped; temporary redirect removed and 2 production redirects kept. The production OAuth callback route moves to E2 (needs the frontend). Milestones 11/15. Next: A9 account settings and management. [Evidence](docs/architecture/AUTH-READINESS.md#a8-google-and-mfa-live-qualification---2026-12-08).
 
