@@ -15,7 +15,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; transparent retry open |
 | Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
 | Generation quotas | Removed; live multi-job execution not retested |
-| Hosted archive deletion | Fresh fixtures verified; protected v6 scoped test deployed and QA sign-in pending; no general deletion |
+| Hosted archive deletion | Live single/batch deletion, exact tombstones, stable-key retry, R2 absence and non-target denial passed; foreign-owner deletion and interrupted-deletion recovery still open; normal host deletion disabled |
 | QA cleanup | Last recorded four retained accounts, zero sessions; relays/tokens cleaned; synthetic archives retained |
 | Stitch | External design workspace; integration not started |
 
@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 | Order | Gate | Acceptance criteria |
 |---|---|---|
-| 1 | **B1a - Hosted deletion (in progress)** | Protected v6 scoped test ready for owner sign-in; verify exact deletion receipts, stable-key retry, tombstone, archive absence, ownership denial and interruption recovery; restore cancellation-only host. Never bypass earlier blocked cleanup. |
+| 1 | **B1a - Hosted deletion (in progress)** | Live single/batch deletion, retry, exact tombstones, R2 absence and non-target denial passed; cancellation-only host restored. Remaining: live second-bearer deletion denial and controlled interrupted-deletion recovery; offline coverage passed. Never bypass earlier blocked cleanup. |
 | 2 | B1b - Execution reliability | Actual creative-contract GPU worker interruption with same-job safe settlement; bounded client transport retry; live distinct-key queue/reconnect after quota removal. Never auto-replay. |
 | 3 | A7-A9 - Account backend | A7 manual linking remains disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. A8 Google+MFA and OAuth callback. A9 profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
 | 4 | B3 - Media optimization | Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
@@ -358,3 +358,14 @@ Matching fixture relay stopped; exact temporary proxy token revoked and absence 
 ## B1a scoped deletion QA deployed - 2026-12-08
 
 All Modal containers idle before deployment. Exact previously verified synthetic receipt IDs only: e2a57bef802348cc827899b9dcfb3e12 and 382ff1125d514da39fe2c481548beb78. Temporary operator deployment source scoped_deletion_host.py uses committed host and API files with those two server-side IDs; no credentials in source. Initial Windows CLI encoding error did not publish a version; UTF-8 retry response was unavailable, but a fresh Modal deployment history check confirmed protected app v6 published at 19:28:12 Cairo time. No duplicate deploy; inference/history unchanged. Scoped test relay hosted_deletion_test.py and page/JS prepared outside repo, syntax validated. Loopback listener 127.0.0.1:8769; temporary main-scoped proxy journaled; protected health 200, application and proxy anonymous denial 401, HTML and scripts 200. Brave opened deletion test page. Owner must sign in normally and explicitly click the button to delete only the three disposable synthetic images. Earlier archives excluded. No deletion request or outcome claimed at this preparation checkpoint; authenticated scope/ownership checks remain pending. After test, independently inspect receipt attempts, actual archive absence and tombstones, revoke temporary proxy, stop matching relay, restore cancellation-only host; interruption/foreign-owner qualification remains open until evidenced.
+
+
+## B1a scoped deletion live results and closeout - 2026-12-08
+
+Normal QA sign-in and scoped non-target checks passed: both earlier receipts denied HTTP 404 before body validation. Verified all three fresh original output hashes and action fingerprints before deletion. Single and two-image batch each accepted HTTP 202 and settled deleted HTTP 200 with original run IDs. Same deletion key returned the original settled receipt; all three native run tombstones and batch parent/children verified, deleted history hidden, all three private media endpoints HTTP 404. Original receipts unchanged, no GPU execution. Logout denied the revoked bearer; exact relay stopped and temporary proxy revoked.
+
+Independent CPU-only R2 list probe (Modal run ap-myiHeRob5sdEQ2kJbY6H6J) confirmed empty object listings for all three fresh run prefixes and the batch shared prefix. Both earlier retained run prefixes still contain one object each. Project-scoped Supabase query independently confirmed four jobs, six attempts (four original generation attempts and two settled deletion attempts), zero unrelated deletions and zero sessions. No duplicate dispatch or deletion retries created additional attempts.
+
+Normal protected cancellation-only host restored as v7 at 19:33:45 Cairo time. Subsequent deployment from committed model-infra/auth_host.py returned no changes detected, independently confirming the current deployment matches the normal source without another version. Protected health HTTP 200; application and proxy anonymous denial HTTP 401. Temporary closeout token revoked and absence verified; fixture/test listeners closed. Inference and history deployments unchanged. No public release or general deletion enabled.
+
+Remaining B1a acceptance criteria: live foreign-owner deletion denial using a second authenticated bearer, and actual controlled interruption/recovery during deletion. Offline guards and retry tests passed, but non-target denial is not the same as second-bearer ownership denial, and same-key retry after successful settlement is not interrupted-delete recovery. Do not mark B1a complete yet or reuse the deleted fixtures for a claim of interrupted deletion. Earlier blocked archive cleanup remains excluded. No manual action required for this closeout; next qualification needs a safe fresh test plan under existing authorization gates.
