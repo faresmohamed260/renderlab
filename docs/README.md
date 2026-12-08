@@ -26,6 +26,8 @@
 
 [Authoritative release checklist](architecture/AUTH-READINESS.md) | [Live auth evidence](architecture/AUTH-LIVE-QUALIFICATION.md)
 
+**Live status dashboard (this PC only):** run [status-dashboard.ps1](../tools/status-dashboard.ps1) and open http://127.0.0.1:8790. It is read-only: milestones are parsed from the checklist, and git, CI, Modal and local test relays are checked live. Agents keep it accurate by updating the checklist; do not hard-code status in the dashboard.
+
 | Stage | Status |
 |---|---|
 | Inference, registry, creative apps, archives | Representative qualification passed |

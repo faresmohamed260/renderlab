@@ -1,0 +1,237 @@
+"""Read-only RenderLab status collection for the local status dashboard.
+
+The repository checklist (docs/architecture/AUTH-READINESS.md) is the single
+source of truth for milestones. Everything else is observed live: git, GitHub
+CI, Modal apps/containers and local qualification relays. Nothing here writes,
+deploys, dispatches or prints secret values; journal entries expose event
+names only.
+"""
+from __future__ import annotations
+
+import json
+import re
+import socket
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECKLIST = ROOT / "docs/architecture/AUTH-READINESS.md"
+HANDOFF = ROOT / "HANDOFF.md"
+AUTH_RUNTIME = Path("B:/homelab/renderlab-inference/auth-runtime")
+MODAL_CLI = Path("B:/homelab/renderlab-inference/security-venv/Scripts/modal.exe")
+QA_PORTS = (8769, 3300)
+NORMAL_APPS = {"renderlab-inference", "renderlab-history", "renderlab-auth-qualification"}
+
+WORKSTREAMS = {
+    "A": "Core features & accounts",
+    "B": "Infrastructure & reliability",
+    "E": "Email & integration",
+}
+STATUS_WORDS = (("complete", "done"), ("in progress", "active"), ("remaining", "todo"))
+
+
+@dataclass
+class Milestone:
+    id: str
+    task: str
+    status: str  # done | active | todo
+    order: int | None
+    detail: str
+
+    @property
+    def stream(self) -> str:
+        return self.id[0]
+
+
+@dataclass
+class Check:
+    name: str
+    level: str  # ok | warn | bad | unknown
+    summary: str
+    detail: str = ""
+    link: str = ""
+
+
+@dataclass
+class Snapshot:
+    milestones: list[Milestone] = field(default_factory=list)
+    checkpoint_date: str = ""
+    checkpoint_lead: str = ""
+    checkpoint_next: str = ""
+    checks: list[Check] = field(default_factory=list)
+    actions: list[str] = field(default_factory=list)
+
+
+def _cell_status(text: str) -> str:
+    low = text.lower()
+    for word, status in STATUS_WORDS:
+        if word in low:
+            return status
+    return "todo"
+
+
+def _strip_md(text: str) -> str:
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    return text.replace("**", "").replace("`", "").strip()
+
+
+def parse_checklist(markdown: str) -> list[Milestone]:
+    """Parse rows of the 'Active to-do list' table: | ID | Task | Status | Order / acceptance |."""
+    section = markdown.split("## Active to-do list", 1)
+    if len(section) < 2:
+        return []
+    body = section[1].split("\n## ", 1)[0]
+    out = []
+    for line in body.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 4 or not re.fullmatch(r"[A-Z]\d+[a-z]?", cells[0]):
+            continue
+        detail = _strip_md(cells[3])
+        m = re.match(r"(\d+)\s*[—-]\s*", detail)
+        order = int(m.group(1)) if m else None
+        out.append(Milestone(cells[0], _strip_md(cells[1]), _cell_status(cells[2]), order,
+                             detail[m.end():] if m else detail))
+    return out
+
+
+def parse_handoff(markdown: str) -> tuple[str, str, str]:
+    """Return (date, lead sentence, next action) of the current checkpoint."""
+    m = re.search(r"^## Current checkpoint\s*-\s*(\S+)\s*\n+(.+?)(?:\n\n|\Z)", markdown, re.M | re.S)
+    if not m:
+        return "", "", ""
+    para = _strip_md(m.group(2))
+    lead = re.split(r"(?<=\.)\s", para, 1)[0]
+    nxt = re.search(r"Next:\s*(.+?\.)(?:\s|$)", para)
+    return m.group(1), lead, nxt.group(1) if nxt else ""
+
+
+def _run(cmd: list[str], timeout: int = 20) -> tuple[int, str]:
+    try:
+        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout,
+                           encoding="utf-8", errors="replace")
+        return p.returncode, p.stdout.strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, str(e)
+
+
+def git_check(fetch: bool = True) -> Check:
+    if fetch:
+        _run(["git", "fetch", "--quiet"], timeout=30)
+    rc, branch = _run(["git", "rev-parse", "--abbrev-ref", "HEAD"])
+    if rc:
+        return Check("Code (git)", "unknown", "git not readable")
+    _, dirty = _run(["git", "status", "--porcelain"])
+    _, counts = _run(["git", "rev-list", "--left-right", "--count", "HEAD...@{u}"])
+    ahead, behind = (counts.split() + ["?", "?"])[:2]
+    _, last = _run(["git", "log", "-1", "--format=%h · %s · %cr"])
+    problems = []
+    if dirty:
+        problems.append(f"{len(dirty.splitlines())} uncommitted file(s)")
+    if ahead not in ("0", "?"):
+        problems.append(f"{ahead} commit(s) not pushed")
+    if behind not in ("0", "?"):
+        problems.append(f"{behind} new commit(s) on GitHub not pulled")
+    level = "warn" if problems else "ok"
+    summary = ", ".join(problems) if problems else f"{branch} clean and in sync with GitHub"
+    return Check("Code (git)", level, summary, f"Latest commit: {last}")
+
+
+def ci_check() -> Check:
+    rc, out = _run(["gh", "run", "list", "-L", "12", "--json",
+                    "workflowName,conclusion,status,displayTitle,url,headSha"])
+    if rc:
+        return Check("Automated tests (CI)", "unknown", "GitHub CLI unavailable")
+    runs = json.loads(out or "[]")
+    latest = {}
+    for r in runs:
+        latest.setdefault(r["workflowName"], r)
+    if not latest:
+        return Check("Automated tests (CI)", "unknown", "No runs found")
+    failed = [n for n, r in latest.items() if r["status"] == "completed" and r["conclusion"] != "success"]
+    running = [n for n, r in latest.items() if r["status"] != "completed"]
+    if failed:
+        level, summary = "bad", "Failing: " + ", ".join(failed)
+    elif running:
+        level, summary = "warn", "Running: " + ", ".join(running)
+    else:
+        level, summary = "ok", f"All {len(latest)} checks passed"
+    first = next(iter(latest.values()))
+    return Check("Automated tests (CI)", level, summary, f"For: {first['displayTitle']}", first["url"])
+
+
+def modal_check() -> Check:
+    if not MODAL_CLI.exists():
+        return Check("Cloud (Modal)", "unknown", "Modal CLI not found")
+    rc, apps_out = _run([str(MODAL_CLI), "app", "list", "--json"], timeout=40)
+    rc2, cont_out = _run([str(MODAL_CLI), "container", "list", "--json"], timeout=40)
+    if rc or rc2:
+        return Check("Cloud (Modal)", "unknown", "Modal not reachable")
+    apps = [a for a in json.loads(apps_out or "[]") if a.get("State") not in ("stopped",)]
+    containers = json.loads(cont_out or "[]")
+    names = {a.get("Description") for a in apps}
+    extra = sorted(n for n in names if n not in NORMAL_APPS)
+    missing = sorted(NORMAL_APPS - names)
+    summary = f"{len(apps)} app(s) live, {len(containers)} container(s) running"
+    level = "ok"
+    notes = []
+    if extra:
+        level = "warn"
+        notes.append("Unexpected app(s): " + ", ".join(extra))
+    if missing:
+        level = "bad"
+        notes.append("Missing: " + ", ".join(missing))
+    if containers:
+        level = "warn" if level == "ok" else level
+        notes.append("Containers running = GPU/CPU work in progress (costs money)")
+    return Check("Cloud (Modal)", level, summary, "; ".join(notes) or "Normal: 3 deployed apps, nothing running")
+
+
+def _listening(port: int) -> bool:
+    with socket.socket() as s:
+        s.settimeout(0.3)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def _last_event(journal: Path) -> str:
+    try:
+        lines = journal.read_text(encoding="utf-8").strip().splitlines()
+        return json.loads(lines[-1]).get("event", "?") if lines else "empty"
+    except (OSError, ValueError):
+        return "unreadable"
+
+
+def qa_check() -> tuple[Check, list[str]]:
+    open_ports = [p for p in QA_PORTS if _listening(p)]
+    actions = []
+    newest = None
+    if AUTH_RUNTIME.exists():
+        journals = sorted(AUTH_RUNTIME.glob("*journal*.jsonl"), key=lambda p: p.stat().st_mtime)
+        newest = journals[-1] if journals else None
+    event = _last_event(newest) if newest else "none"
+    test = newest.stem.replace("-journal", "") if newest else "none"
+    if open_ports:
+        level = "warn"
+        summary = f"Test relay running on port {', '.join(map(str, open_ports))} (temporary access token active)"
+        if event == "ready":
+            actions.append(f"Sign in on the local QA page to start the '{test}' test (nothing sent yet).")
+        else:
+            actions.append(f"Test '{test}' last step was '{event}': ask the agent to verify results and clean up.")
+    else:
+        level, summary = "ok", "No test relay running, nothing to clean up"
+    return Check("Live tests (this PC)", level, summary, f"Latest test: {test} → last step '{event}'"), actions
+
+
+def collect(fetch: bool = True, include_modal: bool = True) -> Snapshot:
+    snap = Snapshot()
+    snap.milestones = parse_checklist(CHECKLIST.read_text(encoding="utf-8"))
+    snap.checkpoint_date, snap.checkpoint_lead, snap.checkpoint_next = parse_handoff(
+        HANDOFF.read_text(encoding="utf-8"))
+    snap.checks.append(git_check(fetch))
+    snap.checks.append(ci_check())
+    if include_modal:
+        snap.checks.append(modal_check())
+    qa, actions = qa_check()
+    snap.checks.append(qa)
+    snap.actions = actions
+    return snap
