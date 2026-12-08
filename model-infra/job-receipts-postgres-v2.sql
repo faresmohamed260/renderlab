@@ -1,4 +1,6 @@
--- REVIEW ONLY: coordinated migration, not applied.
+-- Applied live as renderlab_receipt_management_v2 (20261208162734).
+-- Registered migration additionally used short timeouts and idle/session guards.
+-- Historical isolated-test SQL; do not reapply to live schema v2.
 -- Requires upgraded schema-compatible API host and native app_delete handler.
 -- Quiesce older API instances before applying. Do not grant additional privileges.
 BEGIN;
