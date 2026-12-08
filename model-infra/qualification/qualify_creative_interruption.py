@@ -3,6 +3,7 @@ No replacement generation, archive deletion, or shared-volume mutation.
 The journal must be new for dispatch; --inspect only recovers the original key.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import subprocess
 import sys
@@ -24,6 +25,28 @@ def containers():
     rows=json.loads(subprocess.check_output([sys.executable,"-m","modal","container","list","--json"],encoding="utf-8"))
     return [(c.get("App Name",c.get("app_name")),c.get("Container ID",c.get("container_id"))) for c in rows]
 
+def claim_index(volume):
+    return {item.path.lstrip("/"): (item.mtime, item.size)
+            for item in volume.listdir("submission-keys") if item.path.endswith(".json")}
+
+def wait_for_isolated_worker(*, worker, observe, verify_pending, record,
+                             clock=time.monotonic, pause=time.sleep, timeout=20):
+    """Bounded wait on this accepted job only; never stop an ambiguous worker."""
+    deadline=clock()+timeout
+    while True:
+        verify_pending()
+        active=observe()
+        record("worker_observation",containers=active)
+        if any(name not in ("renderlab-inference","renderlab-history") for name,_ in active):
+            raise RuntimeError("Unrelated service active")
+        targets=[cid for name,cid in active if name=="renderlab-inference"]
+        if targets==[worker]:
+            verify_pending()
+            return worker
+        if clock()>=deadline:
+            raise RuntimeError("Cannot isolate worker before deadline")
+        pause(0.5)
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("journal",type=Path)
@@ -43,9 +66,19 @@ def main():
         assert not p.exists()
         assert not containers(), "Require idle services"
         assert read(g,"scratch-epoch.json") is None,"Require unused scratch"
+        # Read historical claims while no GPU is running. During generation,
+        # recheck the complete index, and read any changed/new claim. Reject
+        # removals or unrecognized writes rather than assuming exclusive use.
+        baseline=claim_index(g)
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            historical=list(pool.map(lambda path:read(g,path),baseline))
+        assert all(isinstance(c,dict) for c in historical)
+        previous_epochs={c.get("scratch_epoch") for c in historical}
+        assert claim_index(g)==baseline and not containers()
+        assert read(g,"scratch-epoch.json") is None
         owner="qualification-creative-interruption-"+uuid.uuid4().hex
         key=uuid.uuid4().hex
-        req={"appId":"create-image","variant":"lite","values":{"vgl_json":json.dumps({"short_description":"A synthetic yellow sphere on white."}),"width":1024,"height":1024,"seed":81,"steps":8},"files":{}}
+        req={"appId":"create-image","variant":"lite","values":{"vgl_json":json.dumps({"short_description":"A synthetic yellow sphere on white."}),"width":1536,"height":1024,"seed":81,"steps":8},"files":{}}
         resolve(req)
         payload={"action":"app_run","owner":owner,"key":key,"request":req}
         with p.open("x",encoding="utf-8") as f:
@@ -66,19 +99,29 @@ def main():
             if not ok:
                 record("stop_guard_rejected",reason=reason)
                 raise RuntimeError(reason)
+        marker=read(g,"scratch-epoch.json")
+        require(bool(marker) and marker.get("epoch")==epoch and epoch not in previous_epochs
+                and not marker.get("quarantining") and not marker.get("reclaiming"),"Cannot establish fresh epoch")
+        worker=marker.get("worker")
+        require(isinstance(worker,str) and worker.startswith("ta-"),"Missing exact worker")
+        def verify_pending():
+            require(read(g,"receipts/"+job+".json") is None,"Job already terminal")
+            require(read(g,"scratch-epoch.json")==marker,"Scratch worker changed")
+            require(read(g,claim_path)==claim,"Accepted claim changed")
+            current=claim_index(g)
+            require(set(current)==set(baseline)|{claim_path} and all(current[k]==v for k,v in baseline.items()),"Other claim changed or appeared")
+        try:
+            target=wait_for_isolated_worker(worker=worker,observe=containers,
+                   verify_pending=verify_pending,record=record)
+        except RuntimeError as exc:
+            record("isolation_wait_stopped",reason=str(exc))
+            raise
         active=containers()
-        targets=[cid for name,cid in active if name=="renderlab-inference"]
-        require(len(targets)==1 and all(name in ("renderlab-inference","renderlab-history") for name,_ in active),"Cannot isolate worker")
-        require(read(g,"receipts/"+job+".json") is None,"Job already terminal")
-        for item in g.listdir("submission-keys"):
-            name=item.path.rstrip("/").split("/")[-1]
-            if name==claim_name+".json" or not name.endswith(".json"):continue
-            other=read(g,"submission-keys/"+name)
-            require(not other or other.get("scratch_epoch")!=epoch or other.get("phase")=="refused","Unrelated claim in epoch")
-        require([cid for name,cid in containers() if name=="renderlab-inference"]==targets,"Target changed")
-        require(read(g,"receipts/"+job+".json") is None,"Job already terminal")
-        record("stop_intent",container=targets[0])
-        subprocess.run([sys.executable,"-m","modal","container","stop","--yes",targets[0]],check=True)
+        require([cid for name,cid in active if name=="renderlab-inference"]==[target] and
+                all(name in ("renderlab-inference","renderlab-history") for name,_ in active),"Target changed")
+        verify_pending()
+        record("stop_intent",container=target,baselineClaims=len(baseline),exclusiveEpoch=epoch)
+        subprocess.run([sys.executable,"-m","modal","container","stop","--yes",target],check=True,timeout=30)
         record("stop_acknowledged")
         # No waiting indefinitely on the original provider call. Inspect separately.
         return
