@@ -8,6 +8,8 @@ B1b partial qualification: removed only the two obsolete, untracked deletion int
 
 B1b live queue/reconnect QA prepared: loopback 127.0.0.1:8769, Python/JS syntax, protected health 200, application/proxy anonymous 401 and page assets 200 verified. Existing designated QA account must sign in normally and click Sign in & verify queue. No dispatch intent yet. Relay uses the committed bounded GET helper and distinct stable keys; it deliberately discards one real GET response, restores IDs from the durable journal and never automatically repeats a POST. Next inspect results and database attempts; revoke exact temporary token and stop matching relay; no deletion. [Preparation](docs/architecture/AUTH-READINESS.md#b1b-hosted-queue-and-reconnect-qa-prepared).
 
+Owner requested concise visual status and a complete to-do list. Reorganized the authoritative checklist into A/B/E workstreams with all 15 milestone statuses and explicit remaining execution order; no scope change. Queue journal still preparation-only (ready, no dispatch); no new live test or runtime change. Next action remains the designated QA sign-in and queue/reconnect verification.
+
 ### Prior checkpoints
 
 **Roadmap item 2 (B1a) complete.** The second QA account was denied deletion with the image and receipt intact. The owner recovered the interrupted deletion on the original receipt. Native tombstones, an empty R2 prefix, unchanged unrelated archives and receipts, and one generation attempt were verified live. Cancellation-only v9 restored, zero sessions, temporary tokens and relays cleaned. Work stopped at B1a. [Final qualification evidence](docs/architecture/AUTH-READINESS.md#b1a-final-live-qualification).

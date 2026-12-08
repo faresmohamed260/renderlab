@@ -21,14 +21,28 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 ## Active to-do list
 
-| Order | Gate | Acceptance criteria |
-|---|---|---|
-| 1 | **B1a - Hosted deletion (complete)** | All live criteria passed. [Final evidence](#b1a-final-live-qualification). |
-| 2 | B1b - Execution reliability (partial) | Actual creative-contract GPU worker interruption and same-job failed settlement passed live. Bounded read retry passed offline; actual hosted retry and distinct-key queue/reconnect remain open. Never auto-replay. [Evidence](#b1b-live-worker-interruption-and-offline-transport---2026-12-08). |
-| 3 | A7-A9 - Account backend | A7 manual linking remains disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. A8 Google+MFA and OAuth callback. A9 profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
-| 4 | B3 - Media optimization | Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
-| 5 | B2 - Production API | Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password protection warning. |
-| 6 | E2 / Stitch - Integration | Approved frontend, production email confirmation/recovery and OAuth routes, mobile/desktop email rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
+A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. IDs identify workstreams, not execution order.
+
+**8/15 milestones complete; 1 in progress; 6 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+
+| ID | Task | Status | Remaining order / acceptance |
+|---|---|---|---|
+| A1 | App architecture and schemas | 🟢 Complete | [A1–A6 evidence](APP-ABSTRACTION.md) |
+| A2 | Creative app registrations | 🟢 Complete | Same evidence |
+| A3 | Model/workflow routing | 🟢 Complete | Same evidence |
+| A4 | Execution and history | 🟢 Complete | Same evidence |
+| A5 | Live compatibility qualification | 🟢 Complete | Same evidence |
+| A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
+| A7 | Account linking | ⚪ Remaining | 2 — Keep manual linking disabled until recent auth/AAL2, last usable method, direct-provider bypass, concurrency, ownership, notifications and revocation safeguards pass. |
+| A8 | Google sign-in and MFA integration | ⚪ Remaining | 3 — Google+MFA and OAuth callback. Final callback depends on frontend. |
+| A9 | Account settings and management | ⚪ Remaining | 4 — Profile/avatar, secure email/password changes, recovery codes, sessions/devices, export/deletion, audit events and retention. |
+| B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
+| B1b | Execution reliability | 🟠 In progress | 1 — Creative worker interruption and same-job failed settlement passed live. Bounded retry passed offline; live hosted retry and distinct-key queue/reconnect remain open. Never auto-replay. [Evidence](#b1b-live-worker-interruption-and-offline-transport---2026-12-08). |
+| B2 | Production API | ⚪ Remaining | 6 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
+| B3 | Media performance | ⚪ Remaining | 5 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
+| E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
+| E2 | Production email and Stitch integration | ⚪ Remaining | 7 — Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
+
 
 E1 code-based password recovery is complete in QA. E2 and final OAuth callback acceptance depend on actual frontend routes; preparatory backend work can precede integration. Immediate single-image cancellation is unsupported, not an implicitly approved feature. Historical native worker replacement and current creative-path interruption have passed; lost output is not regenerated. Existing authorization gates for paid or destructive live testing remain.
 
