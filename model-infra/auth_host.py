@@ -62,8 +62,6 @@ def validate_host_config(env):
         raise RuntimeError("Shared private PostgreSQL receipts required")
     if env.get("RENDERLAB_AUTH_JOB_MANAGEMENT","off") not in ("off","cancel_qualification"):
         raise RuntimeError("Hosted deletion not yet qualified")
-    if env.get("RENDERLAB_AUTH_ADMISSION_LIMITS","off") not in ("off","qualification"):
-        raise RuntimeError("Unsupported hosted admission mode")
     if env.get("RENDERLAB_AUTH_ALLOWED_ORIGINS", "").strip():
         raise RuntimeError("Protected host is server-to-server only")
     if not env.get("RENDERLAB_AUTH_JOB_DB_HOST"):
@@ -83,7 +81,6 @@ def api():
     from auth_api import build_runtime
 
     # Only this protected qualification deployment, never public production.
-    os.environ.setdefault("RENDERLAB_AUTH_ADMISSION_LIMITS","qualification")
     os.environ.setdefault("RENDERLAB_AUTH_JOB_MANAGEMENT","cancel_qualification")
     pem = normalize_ca_pem(validate_host_config(os.environ))
     with tempfile.NamedTemporaryFile(mode="w", encoding="ascii",

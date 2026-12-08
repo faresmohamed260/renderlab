@@ -14,7 +14,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from auth_boundary import (AuthError, BadRequest, SupabaseIdentity,
                            authenticate_session, native_request, uuid_text)
-from async_jobs import JobStore, JobConflict, JobMissing, ModalTransport, AdmissionPolicy, AdmissionLimited
+from async_jobs import JobStore, JobConflict, JobMissing, ModalTransport
 
 READ_ACTIONS = frozenset({"app_catalog", "app_validate", "app_get", "list", "get", "batch_get"})
 CREATIVE_ACTIONS = frozenset({"app_run", "app_recover"})
@@ -211,8 +211,6 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             return error(exc.status, str(exc))
         except JobMissing:
             return error(404, "Job not found")
-        except AdmissionLimited as exc:
-            return error(429, str(exc))
         except JobConflict as exc:
             return error(409, str(exc))
         except Exception:
@@ -360,12 +358,6 @@ def build_runtime():
     if (job_db or postgres_dsn) and (not qualification_users or any(urlsplit(x).hostname not in
                    ("localhost", "127.0.0.1", "::1") for x in origins)):
         raise ValueError("Job transport requires local qualification configuration")
-    admission_mode=os.environ.get("RENDERLAB_AUTH_ADMISSION_LIMITS","off")
-    if admission_mode not in ("off","qualification"):
-        raise ValueError("Unsupported admission mode")
-    if admission_mode=="qualification" and not (job_db or postgres_dsn):
-        raise ValueError("Admission limits require durable receipts")
-    admission=AdmissionPolicy() if admission_mode=="qualification" else None
     management_mode=os.environ.get("RENDERLAB_AUTH_JOB_MANAGEMENT","off")
     if management_mode not in ("off","qualification","cancel_qualification"):
         raise ValueError("Unsupported management mode")
@@ -381,9 +373,9 @@ def build_runtime():
         jobs = PostgresJobStore(dsn=postgres_dsn, project_ref=ref,
                     expected_host=os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
                     ca_file=os.environ["RENDERLAB_AUTH_JOB_DB_CA"],
-                    transport=ModalTransport(history),admission=admission,require_management_schema=management)
+                    transport=ModalTransport(history),require_management_schema=management)
     else:
-        jobs = JobStore(job_db, ModalTransport(history),admission=admission) if job_db else None
+        jobs = JobStore(job_db, ModalTransport(history)) if job_db else None
     return create_app(provider, None, invoke, allowed_origins=origins,
                       qualification_users=qualification_users, job_store=jobs,
                       management=management,cancel_batch=cancel_batch if management else None,

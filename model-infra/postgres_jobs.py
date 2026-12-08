@@ -24,7 +24,7 @@ class _Connection:
 
 
 class PostgresJobStore(JobStore):
-    def __init__(self, *, dsn, project_ref, expected_host, ca_file, transport, clock=None, admission=None, require_management_schema=False):
+    def __init__(self, *, dsn, project_ref, expected_host, ca_file, transport, clock=None, require_management_schema=False):
         import re
         import time
         from psycopg.conninfo import conninfo_to_dict
@@ -51,7 +51,6 @@ class PostgresJobStore(JobStore):
                         "connect_timeout": 5, "application_name": "renderlab-job-api"}
         self.transport = transport
         self.clock = clock or time.time
-        self.admission = admission
         # Runtime must never create/migrate schema or elevate its privileges.
         with self.transaction() as db:
             row = db.execute("SELECT version FROM schema_version").fetchone()
