@@ -15,7 +15,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 | Hosted API restart | Original receipt, GPU output and replacement API retrieval passed; transparent retry open |
 | Job listing, duplicate protection, batch stop | Live qualified; admitted child may finish |
 | Generation quotas | Removed; live multi-job execution not retested |
-| Hosted archive deletion | Tombstone/run identity and scoped-host safeguards passed offline; live test pending; disabled on deployed host |
+| Hosted archive deletion | Offline safeguards passed; fresh fixture QA page ready for manual sign-in; deletion disabled |
 | QA cleanup | Last recorded four retained accounts, zero sessions; relays/tokens cleaned; synthetic archives retained |
 | Stitch | External design workspace; integration not started |
 
@@ -334,3 +334,10 @@ Next controlled live procedure (not yet performed):
 4. Confirm no generation replay, unchanged unrelated archives/receipts, and expected attempt counts; restore cancellation-only mode, revoke temporary tokens, stop matching QA relay, verify live containers. No public release.
 
 No manual action at this offline checkpoint. Fresh synthetic GPU fixture creation and destructive live qualification remain the next authorization/QA step.
+
+
+## B1a fresh deletion fixture QA prepared - 2026-12-08
+
+Latest preflight commit d4dfa9e GitHub regression and CodeQL succeeded; clean main, three deployed Modal apps and zero active containers before preparation. Loopback-only fixture relay and page prepared in existing WANDA auth-runtime directory (hosted_deletion_fixtures.py/.html/.js). First startup failed before any proxy token or dispatch because the pinned runtime SDK lacks Workspace; resumed the same prepared-only journal using the existing operator Modal SDK 1.6.4. No change to runtime dependency pins. Python and JS syntax verified. Relay bound to 127.0.0.1:8769, temporary main-scoped proxy token created and journaled for revocation, protected health 200 and both anonymous guards 401, page and both scripts HTTP 200. Brave opened the fixture page.
+
+Owner must sign in normally using the existing designated QA account and current password; no automated password sign-in or reset. Suite journals fresh keys before dispatch, records baseline receipts, checks exact identity and catalog, generates a single synthetic FIBO Lite image and a separate two-image batch, verifies exact native run IDs and private archive sizes/checksums, and checks original receipts unchanged. No quota probe, deletion, container stop or public deployment in this stage. No fresh test image or successful sign-in claimed at preparation. Plan/journal: hosted-deletion-fixtures-plan.json and hosted-deletion-fixtures-journal.jsonl. Do not replay uncertain keys. After owner signs in, inspect actual outcomes, revoke exact temporary token and stop matching relay at closeout; only then consider scoped deletion qualification on fresh verified receipt IDs. Earlier blocked archive cleanup stays untouched.
