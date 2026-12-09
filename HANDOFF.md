@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T10 first try did nothing: the page's "Are you sure?" popup (`confirm()`) is blocked in the app's browser pane, so no deletion was requested (0 deletion rows). The page now asks for a second click within 10 seconds instead. Two password sign-ins also failed, most likely with the pre-T7 password; the existing session is still active. Next: the owner retries T10.
+
+## Earlier checkpoint - 2026-12-09 (T9)
+
 T9 passed: you downloaded your export through the sign-in server's owner-checked link, and the zip opens. Page journal: the relay forwarded `POST /v1/account/exports/<id>/link` with status 200 and `export_download_link` was true. A live attempt to fetch another user's export was not tried; the offline endpoint tests cover it. Next: T10 delete and cancel.
 
 ## Earlier checkpoint - 2026-12-09 (T9 half)
