@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T4 passed: signing out other devices removed the second browser's session immediately. Database: the second session (05:24) is gone; only the test-pane session (05:20) remains; `other_sessions_revoked` was recorded. Page journal: `devices_listed` and `other_devices_signed_out` true. Next: T5 (profile name and photo).
+
+## Earlier checkpoint - 2026-12-09 (T3)
+
 T3 passed: a backup code signed you in without 2-step, turned 2-step off, and the same code could not be used again. Database after use: 0 factors, 0 codes (the `record_factor_change` trigger clears all codes when 2-step is removed, so the runbook's "9 left" was outdated and is corrected), 1 aal1 session, and the events `mfa_removed` and `recovery_code_used`. The page check `same_backup_code_refused_again` logged false only because the reuse is refused with an error ("2-step verification is not on") instead of returning `false`; the code was still refused. Next: T4 (devices, needs a second browser).
 
 ## Earlier checkpoint - 2026-12-09 (T2)
