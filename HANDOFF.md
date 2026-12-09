@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T5 passed: removing the photo deleted it from storage (0 objects; `avatar_removed` event; page `photo_removed` true). T1-T5 are all done. Next: T6 email change, which needs the temporary Supabase redirect `http://localhost:8770/**` first.
+
+## Earlier checkpoint - 2026-12-09 (T5 part 1)
+
 T5 (first half) passed: name saved, photo uploaded, replaced and shown to you only; outsiders are refused. Database: 1 object `avatars/<uid>/avatar` (PNG, replaced 05:27), bucket private, 1 named profile, events `profile_updated` and `avatar_changed` x2. Outsider checks with the publishable key and no sign-in: public URL 404 "Bucket not found", authenticated object 400/404 "Object not found", bucket list `[]`. A second signed-in user was not tried live (covered by the part 2 policy suite). Next: owner clicks Remove; then the agent checks 0 objects.
 
 ## Earlier checkpoint - 2026-12-09 (T4)
