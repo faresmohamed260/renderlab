@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T5 (first half) passed: name saved, photo uploaded, replaced and shown to you only; outsiders are refused. Database: 1 object `avatars/<uid>/avatar` (PNG, replaced 05:27), bucket private, 1 named profile, events `profile_updated` and `avatar_changed` x2. Outsider checks with the publishable key and no sign-in: public URL 404 "Bucket not found", authenticated object 400/404 "Object not found", bucket list `[]`. A second signed-in user was not tried live (covered by the part 2 policy suite). Next: owner clicks Remove; then the agent checks 0 objects.
+
+## Earlier checkpoint - 2026-12-09 (T4)
+
 T4 passed: signing out other devices removed the second browser's session immediately. Database: the second session (05:24) is gone; only the test-pane session (05:20) remains; `other_sessions_revoked` was recorded. Page journal: `devices_listed` and `other_devices_signed_out` true. Next: T5 (profile name and photo).
 
 ## Earlier checkpoint - 2026-12-09 (T3)
