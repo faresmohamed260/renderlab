@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+The owner chose to switch to a real-inbox test account for T6–T7; waiting for the owner to add the redirect URL, sign in with that account and start the email change. The inbox-less account is set aside for the purge proof.
+
+## Earlier checkpoint - 2026-12-09 (T6 paused)
+
 T6 is paused because the account used for T1-T5 has a made-up email with no inbox, so it can't receive the confirmation emails. Plan: run T6 and T7 on one of the three other test accounts, whose addresses are real Gmail inboxes (two have a password). The inbox-less account is a good candidate for the free purge proof (X1-X4).
 
 ## Earlier checkpoint - 2026-12-09 (T5)
