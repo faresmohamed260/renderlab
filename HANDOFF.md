@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+You were right: a 10-minute "taking longer" message is far too slow and sounds clueless, so I replaced it with a proposal for informed progress (named stage + usual time); nothing built yet.
+
+- Owner 2026-12-09 feedback (saved to memory). [UI map](docs/architecture/UI-BACKEND-MAP.md) row changed to 🟠 backend missing: job status only says `submitted`; proposal adds a coarse `stage` (waiting for GPU / warming up / generating / saving) plus per-app typical durations, "slow" = ~2× usual for that stage. Today's production Lite image: ~1 min 44 s from submit to done (cold start included).
+- Not built: needs owner OK (backend contract change to job status, then Stitch wording).
+- Next: owner decision on the stage proposal; then GPU worker loss topic.
+
+## Earlier checkpoint - 2026-12-09 (job stuck review)
+
 Second runbook gap ("job stuck") reviewed from the user's side: two more missing screens added to the UI to-do list ("taking longer than usual" and "couldn't confirm this render").
 
 - Proposal recorded in the [UI map](docs/architecture/UI-BACKEND-MAP.md): the frontend calls recover automatically once when a job needs recovery (safe, never re-runs), so users never press a recover button. Nothing built; Stitch paused.
