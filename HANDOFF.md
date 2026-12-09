@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+Nothing changed: Supabase key names only allow lowercase letters, digits and underscores, so the secret key is named `renderlab_account_worker`. The Modal secret name `renderlab-account-worker` is unchanged. Waiting on owner O1.
+
+## Earlier checkpoint - 2026-12-09 (setup reduced to one step)
+
 Your remaining setup is down to one 3-minute step: create a Supabase secret key and paste it into one Modal secret. I removed the R2 key step and made the test decision; I'm not allowed to handle secret keys myself, even with permission.
 - O3 is removed. The new non-web Modal function `export_download_link` in `account_worker_app.py` presigns with the existing `renderlab-r2` secret. The host calls it after its own ownership check (`RENDERLAB_EXPORT_LINKS=worker`, set by `auth_host.py`) and holds no R2 key.
 - O4 is merged into O1. The owner secret `renderlab-account-worker` now needs only `RENDERLAB_SUPABASE_SECRET_KEY`; the project ref is a code constant.
