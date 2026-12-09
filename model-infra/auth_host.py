@@ -91,7 +91,6 @@ def api():
     # Only this protected qualification deployment, never public production.
     os.environ.setdefault("RENDERLAB_AUTH_JOB_MANAGEMENT","cancel_qualification")
     os.environ.setdefault("RENDERLAB_EXPORT_LINKS","worker")
-    os.environ.setdefault("RENDERLAB_EXPORT_START","worker")
     pem = normalize_ca_pem(validate_host_config(os.environ))
     with tempfile.NamedTemporaryFile(mode="w", encoding="ascii",
                                      prefix="renderlab-db-ca-", suffix=".pem",

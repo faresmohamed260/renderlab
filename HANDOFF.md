@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The "start my export now" code is removed again: you chose Option 2 (daily only), so exports stay on the once-a-day run; B2 continues with the leaked-password review done and the production web address next.
+
+- Owner correction (2026-12-09): the on-demand export start was Option 1 and was built by mistake. Restored the six model-infra files to their state before ef5e842 (it was never deployed; the code stays in git history). Decision stands: exports and deletions only on the daily 02:40 UTC pass, UI copy "usually ready within 24 hours" is final.
+- Kept from ef5e842: leaked-password review (Pro plan only, accepted), B2 work list.
+- Next: owner gives the production web address (blocks B2 origins and E2); meanwhile write the operational recovery runbook.
+
+## Earlier checkpoint - 2026-12-09 (B2 started)
+
 Backend B2 has started: "start my export now" is built and tested (not deployed yet), and the leaked-password warning is reviewed (Pro-plan only, accepted for now); the Stitch pause now shows on the dashboard.
 
 - Dashboard: new "Paused work" table in AUTH-READINESS, parsed by `status_data.parse_pauses` and shown as a blue ⏸️ card; test `test_paused_work_table` (9/9 dashboard tests). Commit 8a214df.
@@ -25,7 +33,7 @@ Studio prompt B is done and checked (adjustments, undo/redo, before/after, savin
 The account worker now runs once a day instead of every 15 minutes, and the app says exports take up to 24 hours; crop, rotate and resize in the Studio are done and verified.
 
 - Owner decision (2026-12-09): option 2, daily. `account_worker_app.py`: `DAILY_SCHEDULE = "40 2 * * *"` (02:40 UTC), `run(max_items=200)`; new test `test_scheduled_daily_and_drains_queue`; 26 worker/export tests and check_regressions pass. Commit d07290b. Redeployed from main with the owner's go-ahead (security venv, modal 1.4.2; PYTHONUTF8=1 needed for the CLI's console output): same app `ap-LzoRbpIBOSnZQH6HkMI8qN`, history v2 at 16:43; one manual pass of the deployed function returned `{deletions: [], exports: [], expired: 0}`; live apps 4, containers 0 afterwards.
-- UI accommodations: Stitch prompt W applied and verified (export "usually ready within 24 hours", "You can close this page…", Preferences "Export ready" note, button "Export in progress" while preparing; deletion text unchanged). Planned: U1 export-ready notification also by email; on-demand export start with B2. Docs updated: AUTH-READINESS (U1, worker row now deployed/daily), A9-LIVE-SESSION (D2, T9 needs a manual worker pass), UI-BACKEND-MAP.
+- UI accommodations: Stitch prompt W applied and verified (export "usually ready within 24 hours", "You can close this page…", Preferences "Export ready" note, button "Export in progress" while preparing; deletion text unchanged). Planned: U1 export-ready notification also by email. Docs updated: AUTH-READINESS (U1, worker row now deployed/daily), A9-LIVE-SESSION (D2, T9 needs a manual worker pass), UI-BACKEND-MAP.
 - Stitch A series complete: A (crop/straighten/resize), A2 (rounding, 24 px handles, pointer events), A3 (transform order), A4 (root cause: progressiveReveal animation with fill-mode forwards held the transform, which also broke zoom/pan; class removed on animationend). Hands-on: rotate turns and fills the frame, flip mirrors, zoom scales, crop disabled without an image. 86/86 asset refs, no IDs or functions lost at every step.
 - Next: Stitch prompt B (adjustments, history, save, Edit Image), then C, D, E (U10).
 

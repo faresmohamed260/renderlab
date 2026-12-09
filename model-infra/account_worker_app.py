@@ -63,14 +63,6 @@ def account_worker_pass():
     return build_worker().run(max_items=DAILY_MAX_ITEMS)
 
 
-# On-demand export start (B2, owner decision 2026-12-09): the auth host spawns this after checking the caller has a
-# requested export, so most exports are ready in minutes; the daily pass stays the fallback. Exports only, one
-# container; claim_export uses SKIP LOCKED, so it can overlap the daily pass without double work.
-@app.function(image=image, secrets=secrets, cpu=1, memory=2048, timeout=3600, max_containers=1)
-def export_pass():
-    return build_worker().run_exports(max_items=DAILY_MAX_ITEMS)
-
-
 # Download links for the trusted auth host (workspace-internal call, no web endpoint). The host checks ownership
 # first; this only presigns an existing export path and never beyond its 7-day expiry. Uses the existing R2
 # secret, so no extra key is needed on the host.

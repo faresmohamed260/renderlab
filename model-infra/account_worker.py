@@ -342,16 +342,6 @@ class AccountWorker:
             removed += 1
         return removed
 
-    def run_exports(self, max_items=20):
-        """Exports only, started on request (B2); deletions stay on the daily schedule."""
-        summary = {"exports": []}
-        for _ in range(max_items):
-            item = self.export_once()
-            if not item:
-                break
-            summary["exports"].append(item)
-        return summary
-
     def run(self, max_items=20):
         """One bounded pass; the scheduler calls it again later. Returns a content-free summary."""
         summary = {"deletions": [], "exports": [], "expired": self.expire_once()}
