@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+P1 is built and tested offline: the library will be read from a database index that the history writer keeps up to date, so it no longer waits behind renders; nothing is deployed yet.
+
+- [P1 library index](docs/architecture/P1-LIBRARY-INDEX.md): `library-index.sql` (schema `renderlab_library`, writer role NOLOGIN, API SELECT only), `library_index.py`, writer outbox/drain/daily rebuild in `history_app.py`, Node `History.projection` + `library_project`, `history_inspect` (no volume, 4×8), API routing with fallback. Tests: new 9 Python + 1 Node; full regression gate OK; Node 23/23.
+- Not done: apply migration, create writer login (DPAPI pattern like the account worker) and Modal secret `renderlab-library-db`, deploy `renderlab-history` + `renderlab-api`, run the rebuild once, live two-account timing (small GPU render).
+- Next: owner go-ahead for those live steps.
+
+## Earlier checkpoint - 2026-12-09 (P1 standard way chosen)
+
 No change: you asked whether the reader design is enterprise practice; honest answer is it's a real pattern (read/write split) but a half-step, since big systems serve library reads from a database index, not by scanning files, so I recommended going to that standard instead.
 
 - Assessment: proposed `history_read` = read-replica / CQRS-lite (legitimate), but still scans `runs/*/meta.json` on a Modal Volume and starts a Node process per request; no paging/search. Standard: owner-scoped library index rows in Postgres (Supabase, already used for job receipts), written by the single writer via a transactional outbox/projection and reconciled from the files (files stay the source of truth); API reads Postgres directly with paging; images via private links (B3). This is also what U3 albums and U4 search/sort need, so the file reader would be throwaway.

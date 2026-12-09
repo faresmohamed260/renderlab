@@ -25,16 +25,29 @@ const emit=(value:unknown)=>writeSync(1,JSON.stringify(value)+"\n");
 async function reply(value:unknown){
   await new Promise<void>((resolve,reject)=>process.stdout.write(JSON.stringify(value)+"\n",e=>e?reject(e):resolve()));
 }
-function checkpoint(){emit({checkpoint:true});if(line()!=="committed")throw new Error("Durable checkpoint failed");}
+let projectRun:(id:string)=>unknown=()=>null;
+// The parent commits first, then (best effort) updates the P1 library index from this row.
+function checkpoint(runId?:string){emit({checkpoint:true,...(runId?{library:projectRun(runId)}:{})});if(line()!=="committed")throw new Error("Durable checkpoint failed");}
 function required(name:string){const v=process.env[name];if(!v)throw new Error("Missing service configuration");return v;}
 async function main(){
   const request=JSON.parse(line());
+  if(request.action==="library_project"){
+    // Trusted writer only (no owner): rows for the given run IDs, or every run when ids is null.
+    const ids=request.ids;
+    if(ids!==null&&(!Array.isArray(ids)||ids.length>500||ids.some((i:unknown)=>typeof i!=="string"||!/^\d{8}-\d{9}-[a-f0-9]{4}$/.test(i))))throw new Error("Invalid library projection request");
+    const {History}=await import("./history.ts");
+    const {loadRegistry}=await import("./registry.ts");
+    const {apps}=loadRegistry();
+    const history=new History(required("RENDERLAB_HISTORY_DIR"),{} as any,{appInfo:(id)=>{const app=apps.find(a=>a.id===id);return app?{outputs:app.outputs.map(o=>o.node),nodes:Object.keys(app.graph??{}).length,classOf:(node:string)=>(app.graph as any)?.[node]?.class_type??null}:undefined;}});
+    return history.projection(ids??undefined);
+  }
   const owner=request.owner;
   if(typeof owner!=="string"||!owner.trim()||owner.length>200)throw new Error("Trusted owner required");
   const runner=new RenderLabRunner(required("RENDERLAB_GPU_URL"),required("RENDERLAB_PREP_URL"),{
     token:required("RENDERLAB_INFERENCE_TOKEN"),modalKey:required("MODAL_KEY"),modalSecret:required("MODAL_SECRET")});
   const media=R2MediaStore.fromEnv();
   const history=runner.createHistory(required("RENDERLAB_HISTORY_DIR"),media,checkpoint);
+  projectRun=(id)=>{try{return history.projection([id])[0]??null;}catch{return null;}};
   const action=request.action;
   if(action==="batch_shared_inspect")return media.inspectBatch(request.batch_parent,request.runs);
   if(action==="batch_shared_delete"){await media.removeBatch(request.batch_parent);return true;}

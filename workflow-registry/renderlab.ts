@@ -75,7 +75,7 @@ export class RenderLabRunner {
   }
 
   /** Same upstream history lifecycle, with persistent metadata and verified R2 media. */
-  createHistory(directory: string, media: MediaStore, checkpoint?: () => void) {
+  createHistory(directory: string, media: MediaStore, checkpoint?: (runId?: string) => void) {
     const {apps,problems}=loadRegistry();
     if(problems.some(p=>p.severity==="error")) throw new Error("Invalid workflow registry");
     return new History(directory,media,{

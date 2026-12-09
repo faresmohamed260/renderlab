@@ -446,6 +446,19 @@ def build_runtime():
     if jobs is not None and production:
         from job_progress import Progress, VolumeReader
         jobs.progress = Progress(VolumeReader())
+    if production:
+        # P1: library list/details from the database index; catalog and form checks on the
+        # parallel inspector. Writes and everything else stay on the single history writer.
+        from library_index import LibraryReader, READER_ROLE, connection_config, reading_invoke
+        config = connection_config(postgres_dsn, ref, os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
+                                   os.environ["RENDERLAB_AUTH_JOB_DB_CA"], READER_ROLE, "renderlab-library-reader")
+        writer_invoke = invoke
+        def inspect(payload):
+            return modal.Function.from_name("renderlab-history", "history_inspect",
+                                            environment_name="main").remote(payload)
+        def routed(payload):
+            return inspect(payload) if payload.get("action") in ("app_catalog", "app_validate") else writer_invoke(payload)
+        invoke = reading_invoke(LibraryReader(config, READER_ROLE), routed)
     export_links = None
     if os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker":
         # Presigning happens inside the account worker app (it already holds R2); the host holds no R2 key.

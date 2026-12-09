@@ -71,7 +71,7 @@ export type OriginalMedia = FileValue & {id:string; kind:"image"|"video"|"audio"
 export type StartOptions = { actionKey?: string; originals?: readonly OriginalMedia[]; sharedBatch?: string; creative?: CreativeRoute };
 
 export type HistoryOptions = {
-  checkpoint?: () => void;
+  checkpoint?: (runId?: string) => void;
   onContact?: () => void;
   appInfo?: (appId: string) => AppInfo | undefined;
   /** The raw event stream of a job, read without the SDK (see Meter). Absent: job.events() is used. */
@@ -223,7 +223,7 @@ export class History {
   private removed = new Set<string>();
   private deleting = new Set<string>();
   private media: MediaStore;
-  private checkpoint: () => void;
+  private checkpoint: (runId?: string) => void;
 
   readonly dir: string;
   private onContact: () => void;
@@ -652,6 +652,19 @@ export class History {
     const tmp = join(folder, "meta.json.tmp");
     writeFileSync(tmp, JSON.stringify(entry, null, 2) + "\n");
     renameSync(tmp, join(folder, "meta.json"));
-    this.checkpoint();
+    this.checkpoint(entry.id);
+  }
+
+  /** P1 library index rows for the trusted writer only: owner kept, view as the UI sees it (no live state). */
+  projection(ids?: string[]): ({ id: string; owner: string; status: string; view: ReturnType<History["view"]> } | { id: string; owner: null })[] {
+    const pick = ids === undefined ? this.entries() : ids.map((id) => this.read(id));
+    const out: ({ id: string; owner: string; status: string; view: ReturnType<History["view"]> } | { id: string; owner: null })[] = [];
+    (ids ?? []).forEach((id, i) => { if (!pick[i]) out.push({ id, owner: null }); });
+    for (const e of pick) {
+      if (!e) continue;
+      const view = this.view(e);
+      out.push({ id: e.id, owner: e.owner, status: e.status, view: { ...view, progress: null, queue: null, preview: null } });
+    }
+    return out;
   }
 }

@@ -22,7 +22,7 @@ image = (
     .add_local_file(root / "package.json", "/registry/package.json", copy=True)
     .add_local_file(root / "package-lock.json", "/registry/package-lock.json", copy=True)
     .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
-    .pip_install("Pillow==13.0.0","aiohttp==3.14.5","jsonschema==4.26.0")
+    .pip_install("Pillow==13.0.0","aiohttp==3.14.5","jsonschema==4.26.0","psycopg[binary]==3.3.9")
     .run_commands("pip check")
     .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
     .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
@@ -32,7 +32,7 @@ image = (
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
-for name in ("account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
+for name in ("library_index.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
     image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
 for name in ("model.json","form.json","preparation.py"):
     for source in sorted((root/"models").glob("*/"+name)):
@@ -49,7 +49,72 @@ secrets = [
         required_keys=["RENDERLAB_INFERENCE_TOKEN"]),
     modal.Secret.from_name("renderlab-history-edge", environment_name="main",
         required_keys=["MODAL_KEY", "MODAL_SECRET"]),
+    # P1 library index: login for role renderlab_library_writer (agent-generated, DPAPI copy only).
+    modal.Secret.from_name("renderlab-library-db", environment_name="main",
+        required_keys=["RENDERLAB_LIBRARY_DSN", "RENDERLAB_LIBRARY_DB_CA_PEM"]),
 ]
+PROJECT_REF = "rashyleshocuvpgcooxy"  # not a secret
+OUTBOX = Path("/history/library-outbox")
+_library_writer = None
+
+
+def library_writer():
+    """LibraryWriter for this container (index rows are a projection; failures never block history)."""
+    global _library_writer
+    if _library_writer is None:
+        from psycopg.conninfo import conninfo_to_dict
+        from auth_host import normalize_ca_pem
+        from library_index import LibraryWriter, WRITER_ROLE, connection_config
+        with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", prefix="renderlab-db-ca-", suffix=".pem",
+                                         delete=False) as f:
+            f.write(normalize_ca_pem(os.environ["RENDERLAB_LIBRARY_DB_CA_PEM"]))
+        dsn = os.environ["RENDERLAB_LIBRARY_DSN"]
+        config = connection_config(dsn, PROJECT_REF, conninfo_to_dict(dsn).get("host", ""), f.name,
+                                   WRITER_ROLE, "renderlab-library-writer")
+        _library_writer = LibraryWriter(config, WRITER_ROLE)
+    return _library_writer
+
+
+def outbox_add(run_id, outbox=OUTBOX):
+    """Written before the volume commit, so a committed change always has its index work recorded."""
+    from library_index import RUN_ID
+    if not RUN_ID.fullmatch(run_id):raise ValueError("Invalid run ID")
+    outbox.mkdir(parents=True, exist_ok=True)
+    (outbox/run_id).touch()
+
+
+def outbox_ids(outbox=OUTBOX):
+    from library_index import RUN_ID
+    return sorted(p.name for p in outbox.iterdir() if RUN_ID.fullmatch(p.name)) if outbox.is_dir() else []
+
+
+def library_project(ids):
+    """Rows from committed meta.json via the same Node History code (ids=None: every run). No GPU, no R2."""
+    proc = subprocess.run(["node","--experimental-strip-types","server/history-service.ts"],cwd="/registry",
+        env={**os.environ,"RENDERLAB_HISTORY_DIR":"/history/runs"},input=json.dumps({"action":"library_project","ids":ids})+"\n",
+        capture_output=True,text=True,encoding="utf-8",timeout=300)
+    message = json.loads(proc.stdout.strip().splitlines()[-1])
+    if proc.returncode != 0 or "result" not in message:raise RuntimeError("Library projection failed")
+    return message["result"]
+
+
+def library_drain(writer=None, project=library_project, commit=None, outbox=OUTBOX):
+    """Apply pending outbox entries; remove each only after its row is written. Returns count drained."""
+    ids = outbox_ids(outbox)
+    if not ids:return 0
+    (writer or library_writer()).apply(project(ids))
+    for rid in ids:(outbox/rid).unlink(missing_ok=True)
+    (commit or state.commit)()
+    return len(ids)
+
+
+def library_reconcile(writer=None, project=library_project, commit=None, outbox=OUTBOX):
+    """Full rebuild from the committed volume; runs on the single writer only."""
+    pending = outbox_ids(outbox)
+    count = (writer or library_writer()).replace_all(project(None))
+    for rid in pending:(outbox/rid).unlink(missing_ok=True)
+    (commit or state.commit)()
+    return {"runs": count, "outboxCleared": len(pending)}
 
 
 def gateway_key(owner, key):
@@ -178,10 +243,17 @@ def app_terminal_verified(owner,key,entry):
     volumes={"/history":state}, secrets=secrets)
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
-    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs"} or {"batch_parent","creative"}&set(request):
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
     from creative_execution import AppActions
     state.reload()
+    if request["action"]=="library_reconcile":
+        if set(request)!={"action"}:raise ValueError("Invalid library envelope")
+        return library_reconcile()
+    try:
+        library_drain()
+    except Exception as exc:  # index lag only; history stays authoritative
+        print("library outbox drain deferred: "+type(exc).__name__)
     actions=AppActions("/history",state.commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified)
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
         def invoke(payload):
@@ -202,6 +274,24 @@ def history_action(request: dict):
                 from managed_batch import child_key
                 for i in range(request["batch_count"]):actions.assert_legacy_available(owner,child_key(owner,key,i))
         return invoke(request)
+
+
+# P1: catalog and form checks need only the image's registry and app files (no volume,
+# no writer), so they run on their own small, parallel function and never wait for renders.
+@app.function(image=image, cpu=0.5, memory=1024, timeout=60, min_containers=0, max_containers=4, scaledown_window=60)
+@modal.concurrent(max_inputs=8)
+def history_inspect(request: dict):
+    if not isinstance(request,dict) or request.get("action") not in ("app_catalog","app_validate"):
+        raise ValueError("Unknown inspection action")
+    from creative_execution import AppActions
+    def no_write():raise RuntimeError("Inspection cannot write")
+    return AppActions("/nonexistent-history",no_write,"/registry","/apps/creative").handle(request,None)
+
+
+# P1: daily full rebuild of the library index on the single writer (normal updates happen per change).
+@app.function(image=image, cpu=0.25, memory=256, timeout=900, schedule=modal.Cron("10 3 * * *"))
+def library_reconcile_daily():
+    return history_action.remote({"action":"library_reconcile"})
 
 
 def batch_canceled(owner,key):
@@ -319,9 +409,18 @@ def _history_action(request, recovery_directory):
         for line in proc.stdout:
             message = json.loads(line)
             if message.get("checkpoint"):
+                row = message.get("library")
+                rid = row.get("id") if isinstance(row,dict) else None
+                if rid:outbox_add(rid)
                 state.commit()
                 proc.stdin.write("committed\n")
                 proc.stdin.flush()
+                if rid:
+                    try:
+                        library_writer().apply([row])
+                        (OUTBOX/rid).unlink(missing_ok=True)  # committed with the next checkpoint or drain
+                    except Exception as exc:
+                        print("library index update deferred: "+type(exc).__name__)
             elif "result" in message:
                 if proc.wait()!=0:
                     raise RuntimeError("History child failed")

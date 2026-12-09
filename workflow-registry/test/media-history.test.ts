@@ -369,3 +369,21 @@ test("creative prepared route guard precedes metadata and GPU admission; recover
     assert.equal(tomb.deleted,true);assert.deepEqual(tomb.creative,route);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+test("P1 projection: every save reports its run, rows equal the library view and keep the owner",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const seen:string[]=[];
+    const history=new History(dir,store,{checkpoint:(id)=>{if(id)seen.push(id);}});
+    const entry=await history.start(app,values,undefined,"alice");
+    await history.follow(entry,job());
+    assert.ok(seen.length>=2&&seen.every(id=>id===entry.id));
+    const [row]=history.projection([entry.id]) as any[];
+    assert.equal(row.owner,"alice");assert.equal(row.status,"succeeded");
+    assert.deepEqual(row.view,{...history.get(entry.id,"alice"),progress:null,queue:null,preview:null});
+    assert.equal("owner" in row.view,false);assert.equal("actionHash" in row.view,false);
+    assert.deepEqual(history.projection(["20991231-000000000-abcd"]),[{id:"20991231-000000000-abcd",owner:null}]);
+    const all=new History(dir,store).projection() as any[];
+    assert.deepEqual(all.map(r=>r.id),[entry.id]);
+    assert.deepEqual(all[0].view,row.view);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
