@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T3 passed: a backup code signed you in without 2-step, turned 2-step off, and the same code could not be used again. Database after use: 0 factors, 0 codes (the `record_factor_change` trigger clears all codes when 2-step is removed, so the runbook's "9 left" was outdated and is corrected), 1 aal1 session, and the events `mfa_removed` and `recovery_code_used`. The page check `same_backup_code_refused_again` logged false only because the reuse is refused with an error ("2-step verification is not on") instead of returning `false`; the code was still refused. Next: T4 (devices, needs a second browser).
+
+## Earlier checkpoint - 2026-12-09 (T2)
+
 T2 passed: 2-step is on and 10 backup codes were created. The database has 1 verified factor, the session at aal2, 10 hashed codes and the `mfa_enabled` and `recovery_codes_generated` events; the page journal shows `test_2step_on_at_aal2` and `ten_backup_codes_shown_once` true. T3 needed a page fix (outside Git): password sign-in automatically stepped up to aal2, but the backup-code path needs aal1. A new "T3 step 1: sign out (keeps test code)" button signs out locally and skips the step-up for the next sign-in. Next: T3.
 
 ## Earlier checkpoint - 2026-12-09 (T1)

@@ -51,7 +51,7 @@ Use the existing test accounts (all test-only). The owner types every password a
 |---|---|---|---|---|
 | T1 | Sign in (email + password) | Sign in | Session active | `signed_in` event, 1 session |
 | T2 | Turn on 2-step, create backup codes | Scan the QR code, enter a code | 10 codes shown once | 10 hashed codes, `mfa_enabled` |
-| T3 | Use a backup code | Sign in, choose "use backup code" | Signed in; 2-step removed, other devices out | 9 left / 0 factors, event recorded |
+| T3 | Use a backup code | Sign in, choose "use backup code" | Signed in; 2-step removed, other devices out | 0 factors; all codes removed with 2-step (trigger `record_factor_change`); reused code refused; events recorded. ✅ 2026-12-09 |
 | T4 | Devices | Sign in on a second browser; revoke it | Second browser signed out at once | Session gone |
 | T5 | Profile name and photo | Set a name, upload PNG, replace, remove | Owner-only signed URL works; others get 403 | 1 object, then 0 |
 | T6 | Email change | Change email; confirm in **both** inboxes | New email active, alert email received | `email_changed` |
