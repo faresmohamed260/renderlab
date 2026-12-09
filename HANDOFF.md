@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change: I sent you the link to the new Stitch project (https://stitch.withgoogle.com/projects/9497661806649555325) and am waiting for your check before prompts A to E.
+
+## Earlier checkpoint - 2026-12-09 (fresh Stitch project)
+
 A fresh Stitch project works: I copied the Web App screen into it unchanged and ran style fix F myself; please look at it in Stitch before I start the edit-tool prompts A to E.
 
 - New project 9497661806649555325 "RenderLab — Web App (API-editable)" (created through the API, not migrated) accepts edits. The old project 11783223975389654191 is untouched and stays as the reference.
