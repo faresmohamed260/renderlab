@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T1 passed: you signed in on the test page, and the database shows exactly one session and a new `signed_in` event (aal1, 05:16 UTC; events 5→6). Next: T2 (2-step and backup codes).
+
+## Earlier checkpoint - 2026-12-09 (session started)
+
 The test session has started: the local test page is open and connected to the live sign-in server, which answered a signed-in health check; waiting for you to sign in (T1). The relay `auth-runtime/a9_account_qa.py` runs on localhost:8770 with one temporary Modal proxy token, which is revoked when the relay stops. Authorized `/health` returned 200 (closing the open D3 check). Two startup fixes were made in the relay (outside Git): the host check now accepts Modal's region label (`*.us-east.modal.run`), and the token is created with `modal.Workspace.from_context()`. Both failed attempts exited before any token was created; none were left over.
 
 ## Earlier checkpoint - 2026-12-09 (deployed)
