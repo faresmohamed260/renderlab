@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T7 code-path retry was refused again, this time because the new password matched the current one (auth log 05:44: 422 `same_password`). That is the expected rule. Next: the owner retries with a different 15+ character password.
+
+## Earlier checkpoint - 2026-12-09 (T7 half)
+
 T7 is half done: the change right after sign-in worked (`password_changed` at 05:41). The emailed-code change was refused only because the new password was under 15 characters (auth log: 422 "Password should be at least 15 characters"), so the length rule is confirmed live. The page now shows refusal reasons for the code path. Next: the owner retries with 15+ characters, getting a new code if needed.
 
 ## Earlier checkpoint - 2026-12-09 (T6)
