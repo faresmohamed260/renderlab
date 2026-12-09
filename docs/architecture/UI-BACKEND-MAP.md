@@ -98,7 +98,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | States: account | Disconnect Google: confirm + refusal | 🟢 Covered | A7 guard | Re-audit: confirm dialog + only-sign-in-method error |
 | States: account | Connect Google: return from Google, success or error | 🟢 Covered | OAuth callback (E2) | Re-audit: success and error toasts |
 | States: account | Revoke device / sign out everywhere | 🟢 Covered | Session RPCs | No confirmation; acceptable |
-| States: account | Export: preparing (up to 15 min), ready + download, expired | 🟢 Covered | `renderlab_exports` + link endpoint | Re-audit: three states in the card |
+| States: account | Export: preparing (ready within 24 hours, daily worker), ready + download, expired | 🟢 Covered | `renderlab_exports` + link endpoint | Re-audit: three states in the card |
 | States: account | Deletion requested: user is signed out, account locked | 🟢 Covered | Lock blocks everything except status/cancel | Re-audit: Confirm it's you, then signed-out dialog with lock date |
 | States: account | Signed in while deletion pending: lock screen with only "Cancel deletion" | 🟢 Covered | `_status` / `_cancel` (needs recent sign-in) | Re-audit: full-page lock screen; settings card removed |
 
@@ -160,7 +160,7 @@ On the "RenderLab — Web App" screen, Account Settings view, add these missing 
 5. "Generate new codes" opens a confirmation first: "Generate new backup codes? Your current codes will stop working." with Cancel / Generate. It then goes through "Confirm it's you".
 6. Disconnect Google: a confirmation dialog "Disconnect Google? You'll sign in with your email and password." plus an error state "You can't disconnect Google because it's your only way to sign in. Set a password first."
 7. Connect Google: a returning state with a success toast, or an error toast "Couldn't connect Google. This Google account may already be linked to another RenderLab account."
-8. Export personal data: replace the single button with states: "Preparing your export… this can take up to 15 minutes" → "Your export is ready" with "Download (.zip)" and "Link expires Dec 16" → "Expired. Request a new export." Show the most recent export in this card.
+8. Export personal data: replace the single button with states: "Preparing your export… this can take up to 15 minutes" (superseded 2026-12-09: "usually ready within 24 hours", applied by Stitch prompt W) → "Your export is ready" with "Download (.zip)" and "Link expires Dec 16" → "Expired. Request a new export." Show the most recent export in this card.
 9. Delete account: after "Delete my account", go through "Confirm it's you". Then the user is signed out, with the message "Your account is locked and will be deleted on <date>."
 10. Locked-account screen: a full-page screen, outside the normal app, shown when signing in while deletion is pending. It shows only: "Your account is scheduled for deletion on <date>", a "Cancel deletion" button and "Sign out". Remove the "Deletion scheduled" card from the normal Account Settings page, because a locked account can't open the app.
 ```
@@ -312,8 +312,8 @@ I run these myself, **one at a time**, in the original Stitch project through St
 
 | # | Prompt | Status |
 |---|---|---|
-| A | Crop, rotate, straighten, resize | ⚪ Ready |
-| B | Adjustments, history, saving; wire Edit Image | ⚪ Waiting for A |
+| A | Crop, rotate, straighten, resize | 🟢 Applied + verified 2026-12-09 (with fixes A2-A4) |
+| B | Adjustments, history, saving; wire Edit Image | 🟡 Running |
 | C | Library viewer | ⚪ Waiting for B |
 | D | Masking | ⚪ Waiting for C |
 | E | Layers (U10) | ⚪ Approved 2026-12-09, waiting for D |

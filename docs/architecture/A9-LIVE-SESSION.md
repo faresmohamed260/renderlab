@@ -40,7 +40,7 @@ The database DSN is already stored in `renderlab-account-worker-db`; nothing to 
 | # | Deploy | Check |
 |---|---|---|
 | D1 | ✅ `renderlab-history` redeployed with `account_purge` / `account_runs`. | 🟢 `list` answers; `account_runs` for an unknown owner returns `[]`; an unknown action, an extra envelope field and a bad owner are all refused |
-| D2 | ✅ `renderlab-account-worker` deployed (cron every 15 min, 1 container, no web endpoint). | 🟢 manual pass returned `{deletions: [], exports: [], expired: 0}`; DB role check passed inside the pass |
+| D2 | ✅ `renderlab-account-worker` deployed (was cron every 15 min; daily at 02:40 UTC since 2026-12-09, v2; 1 container, no web endpoint). | 🟢 manual pass returned `{deletions: [], exports: [], expired: 0}`; DB role check passed inside the pass |
 | D3 | ✅ `renderlab-auth-qualification` redeployed with the download endpoint (`RENDERLAB_EXPORT_LINKS=worker`; no R2 key on the host). **Before T6/T7, owner:** Supabase → Authentication → URL Configuration → add `http://localhost:8770/**` as a temporary redirect URL (remove at closeout). | 🟢 anonymous `/health` and download-link calls refused (401). An authorized health check runs at session start through the QA relay |
 
 ## 4. Test flows — owner signs in, agent verifies the database after each
@@ -57,7 +57,7 @@ Use the existing test accounts (all test-only). The owner types every password a
 | T6 | Email change | Change email; confirm in **both** inboxes | New email active, alert email received | `email_changed` |
 | T7 | Password change | Change right after signing in, then change again using the emailed reauthentication code | Both paths work; alert email received | `password_changed` ×2 |
 | T8 | "Require current password" (still off) | Turn on only if T7 and the forgot-password reset both work | Reset still works | Setting recorded |
-| T9 | Export | Request export; wait ≤ 15 min; download | Zip opens: `account.json`, photo, history | `ready`, link expires ≤ 7 days |
+| T9 | Export | Request export; then run one manual worker pass (daily schedule); download | Zip opens: `account.json`, photo, history | `ready`, link expires ≤ 7 days |
 | T10 | Delete and cancel | Request deletion, then cancel | Locked at once, then unlocked | Request gone, both events |
 
 ## 5. Throw-away purge — agent

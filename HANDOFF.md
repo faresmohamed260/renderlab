@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+The account worker now runs once a day instead of every 15 minutes, and the app says exports take up to 24 hours; crop, rotate and resize in the Studio are done and verified.
+
+- Owner decision (2026-12-09): option 2, daily. `account_worker_app.py`: `DAILY_SCHEDULE = "40 2 * * *"` (02:40 UTC), `run(max_items=200)`; new test `test_scheduled_daily_and_drains_queue`; 26 worker/export tests and check_regressions pass. Commit d07290b. Redeployed from main with the owner's go-ahead (security venv, modal 1.4.2; PYTHONUTF8=1 needed for the CLI's console output): same app `ap-LzoRbpIBOSnZQH6HkMI8qN`, history v2 at 16:43; one manual pass of the deployed function returned `{deletions: [], exports: [], expired: 0}`; live apps 4, containers 0 afterwards.
+- UI accommodations: Stitch prompt W applied and verified (export "usually ready within 24 hours", "You can close this page…", Preferences "Export ready" note, button "Export in progress" while preparing; deletion text unchanged). Planned: U1 export-ready notification also by email; on-demand export start with B2. Docs updated: AUTH-READINESS (U1, worker row now deployed/daily), A9-LIVE-SESSION (D2, T9 needs a manual worker pass), UI-BACKEND-MAP.
+- Stitch A series complete: A (crop/straighten/resize), A2 (rounding, 24 px handles, pointer events), A3 (transform order), A4 (root cause: progressiveReveal animation with fill-mode forwards held the transform, which also broke zoom/pan; class removed on animationend). Hands-on: rotate turns and fills the frame, flip mirrors, zoom scales, crop disabled without an image. 86/86 asset refs, no IDs or functions lost at every step.
+- Next: Stitch prompt B (adjustments, history, save, Edit Image), then C, D, E (U10).
+
+## Earlier checkpoint - 2026-12-09 (Stitch A in progress)
+
 Prompt A (crop, rotate, resize) is in Stitch and mostly works; I'm fixing the last rotate bug. I also fixed a false dashboard warning and restarted your dashboard.
 
 - Stitch runs go through the WANDA bridge v2 route (conversation_send_message, poll, file_get) with before/after snapshots in B:/homelab/renderlab-stitch-snapshots/2026-12-09-series (v1 download_file returned "service unavailable" this afternoon). Every step so far: 86/86 asset refs, no element IDs or functions lost.
