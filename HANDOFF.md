@@ -4,7 +4,7 @@
 
 ## Current checkpoint - 2026-12-09
 
-Decision recorded: RenderLab won't show a security history screen and will rely on email alerts plus the signed-in devices list, so the design is no longer missing anything the backend already supports. Map row changed to covered with the owner decision note; `renderlab_security_events` stays backend-only (1-year retention, no UI). Because alerts now carry this job, confirming that the alert emails (password, email, 2-step, Google link changes) actually arrive is more important; still an owner item. Map now 🟢71 🟠9 🔵0 ⚪1. Next: owner decisions on the 9 backend-missing design items; backend NOW stays B3 (on hold), then B2, then E2.
+Decision recorded: RenderLab won't show a security history screen and will rely on email alerts plus the signed-in devices list, so the design is no longer missing anything the backend already supports. Map row changed to covered with the owner decision note; `renderlab_security_events` stays backend-only (1-year retention, no UI). Because alerts now carry this job, confirming that the alert emails (password, email, 2-step, Google link changes) actually arrive is more important; still an owner item. Map now 🟢71 🟠9 🔵0 ⚪1. The regression gate failed once on 87fe2dd because a status test required every map state to be present; fixed in 3a2ea7d (zero rows in a state is allowed) and the gate passed. Next: owner decisions on the 9 backend-missing design items; backend NOW stays B3 (on hold), then B2, then E2.
 
 ## Earlier checkpoint - 2026-12-09 (security history question)
 
