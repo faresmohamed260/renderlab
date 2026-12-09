@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T2 passed: 2-step is on and 10 backup codes were created. The database has 1 verified factor, the session at aal2, 10 hashed codes and the `mfa_enabled` and `recovery_codes_generated` events; the page journal shows `test_2step_on_at_aal2` and `ten_backup_codes_shown_once` true. T3 needed a page fix (outside Git): password sign-in automatically stepped up to aal2, but the backup-code path needs aal1. A new "T3 step 1: sign out (keeps test code)" button signs out locally and skips the step-up for the next sign-in. Next: T3.
+
+## Earlier checkpoint - 2026-12-09 (T1)
+
 T1 passed: you signed in on the test page, and the database shows exactly one session and a new `signed_in` event (aal1, 05:16 UTC; events 5 to 6). Next: T2 (2-step and backup codes).
 
 ## Earlier checkpoint - 2026-12-09 (session started)
