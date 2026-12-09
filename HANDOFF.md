@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change yet: you asked to turn off new sign-ups before the production deploy; I've confirmed my understanding and am waiting for your OK to flip it.
+
+- Owner 2026-12-09: deploy on hold; first disable sign-up for new accounts (Supabase Auth "Allow new users to sign up" off), kept off until the owner declares RenderLab finished. Existing accounts keep signing in. Not changed yet (owner asked for confirmation first).
+- Next: on OK, flip the switch, verify (setting off, a test sign-up attempt refused, existing sign-in unaffected), record it, then return to the deploy question.
+
+## Earlier checkpoint - 2026-12-09 (ready to deploy)
+
 The production secret is in place and the security review found no blockers; the public API is ready to deploy when you say go.
 
 - Secret `renderlab-api-production-config` verified by name only: `modal secret list` shows it (created 18:52), and `Secret.from_name(..., required_keys=5 keys).hydrate()` passed. Values never read.
