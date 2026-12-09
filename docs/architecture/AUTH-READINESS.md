@@ -63,7 +63,8 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | Production API mode | 🟢 Code + tests, **not deployed** | `create_app(production=True)` in [auth_api.py](../../model-infra/auth_api.py): every signed-in user admitted; creative work only through durable receipts (`/v1/jobs`, same-key never runs twice, no auto-replay); synchronous `app_run` stays closed; batch stop and job deletion on (B1a/B1b qualified); refuses QA lists, scoped deletion, loopback/HTTP origins. New [production_host.py](../../model-infra/production_host.py): Modal app `renderlab-api`, public ASGI (no proxy auth, Supabase bearer only), origin fixed to `https://renderlab.faresuniform.uk`, publishable key only, same pinned DB CA, max 4 containers. QA host unchanged. [test_production_api.py](../../model-infra/test_production_api.py): 9 tests; 248 model-infra tests pass. |
 | Production secret | 🟢 Created | Owner created `renderlab-api-production-config` (main) 2026-12-09 18:52. Agent check, names only: exists, all 5 required keys present; values never read. |
 | Security review (code) | 🟢 Done, no blockers | See [B2 security review](#b2-public-endpoint-security-review---2026-12-09). |
-| Deploy + live checks | ⚪ Owner go-ahead | Deploy `renderlab-api` from main; then health, anonymous 401, foreign origin 403, allowed-origin preflight, two-account isolation, one submit/poll/media, own-job delete. |
+| Deploy | 🟢 Live 2026-12-09 | Owner go-ahead ("Yes, deploy it"). `renderlab-api` (`ap-yeEa0SsoMaaHyUPzuKJrvw`) from clean main @ 87cdbdb, security venv modal 1.4.2. URL `https://faresmohamed260-main--renderlab-api-api.us-east.modal.run`. See [live checks](#b2-production-api-live-checks---2026-12-09). |
+| Signed-in live checks | ⚪ Needs owner sign-in | Two-account isolation, one real submit/poll/media, own-job delete (first unscoped production deletion), batch stop. Needs a browser page on an allowed origin or a server-side client; sign-ups are closed, so use existing accounts. |
 | Production media delivery | ⚪ Remaining | Owner-checked private image delivery at production scale (links B3, on hold). |
 | Operational recovery | ⚪ Remaining | Runbook for stuck/ambiguous jobs, worker failures, receipt store outage; uses existing `app_recover`, never replays. |
 | Deployment qualification | ⚪ Remaining | Deploy the production host, then live checks: health, anonymous denial, two-account isolation, submit/poll/media, restart. |
@@ -84,6 +85,22 @@ Code review of `production_host.py` + `auth_api.py` production mode + `auth_boun
 | 🟢 Cost exposure | **New sign-ups are off** (owner decision 2026-12-09, until the owner declares RenderLab finished), so only existing accounts can start GPU jobs. No usage quotas (owner decision 2026-12-08). |
 | 🟠 Not yet live-tested | Unscoped own-job deletion in production (B1a was qualified with scoped synthetic jobs; same owner checks). Covered by the post-deploy live checks. |
 | 🟠 Housekeeping | Temporary Supabase redirect `http://localhost:8770/**` still present (owner item). |
+
+## B2 production API live checks - 2026-12-09
+
+Anonymous/boundary checks against the deployed `renderlab-api`, no sign-in, no GPU work, no data changed:
+
+| Check | Result |
+|---|---|
+| `GET /health` (first call started a container: startup config, pinned CA and secret validated) | 🟢 200 `{"status":"ok"}` |
+| Anonymous `/v1/session`, `POST /v1/jobs`, media; invalid bearer | 🟢 401 "Authentication required" |
+| Request from `https://evil.example` | 🟢 403 "Origin not allowed" |
+| Preflight from `https://renderlab.faresuniform.uk` | 🟢 200, allow-origin exactly that site, GET/POST only, no credentials |
+| Preflight from a foreign origin | 🟢 403 |
+| Headers | 🟢 `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` |
+| `/docs`, `/openapi.json` | 🟢 404 (not exposed) |
+
+Modal afterwards: 5 deployed apps (inference, history, auth-qualification, account-worker, api); 1 idle API container from these checks (60 s scale-down); no GPU containers. Dashboard now treats `renderlab-api` as a normal app.
 
 ## Sign-ups closed - 2026-12-09
 

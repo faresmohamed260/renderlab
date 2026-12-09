@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+The production API is live and every check that doesn't need a sign-in passed (signed-out refused, other websites refused, your site allowed); the signed-in checks are next and need you.
+
+- Deployed with owner go-ahead: `renderlab-api` `ap-yeEa0SsoMaaHyUPzuKJrvw` from clean main @ 87cdbdb (modal 1.4.2, PYTHONUTF8=1). URL `https://faresmohamed260-main--renderlab-api-api.us-east.modal.run`.
+- [Live checks](docs/architecture/AUTH-READINESS.md#b2-production-api-live-checks---2026-12-09): health 200; anonymous/invalid bearer 401; foreign origin 403; production-origin preflight 200 without credentials; foreign preflight 403; no-store/nosniff; docs 404.
+- Modal: 5 deployed apps, 1 idle API container (scales down), 0 GPU containers. `tools/status_data.py` NORMAL_APPS += renderlab-api.
+- Next: signed-in live checks with existing accounts (two-account isolation, one job + media, own-job delete, batch stop). Needs a small loopback QA page (production allows only the real site as origin, so the check runs server-side or from a page on that origin) — plan it with the owner. Then operational recovery runbook.
+
+## Earlier checkpoint - 2026-12-09 (sign-ups closed)
+
 New sign-ups are now off (your decision, until you say RenderLab is finished): a test sign-up was refused and no account was created; the production deploy is still waiting for your go.
 
 - Supabase dashboard (owner's signed-in browser pane): "Allow new users to sign up" off, saved and confirmed after reload; other switches unchanged. First save attempt missed the button (ref click landed off-target); second save worked.
