@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T6 is paused because the account used for T1-T5 has a made-up email with no inbox, so it can't receive the confirmation emails. Plan: run T6 and T7 on one of the three other test accounts, whose addresses are real Gmail inboxes (two have a password). The inbox-less account is a good candidate for the free purge proof (X1-X4).
+
+## Earlier checkpoint - 2026-12-09 (T5)
+
 T5 passed: removing the photo deleted it from storage (0 objects; `avatar_removed` event; page `photo_removed` true). T1-T5 are all done. Next: T6 email change, which needs the temporary Supabase redirect `http://localhost:8770/**` first.
 
 ## Earlier checkpoint - 2026-12-09 (T5 part 1)
