@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+Fixed the copy helper for the database connection value (key 4); you can run it again.
+
+- Owner hit `ConvertTo-SecureString: The input string ' ' was not in a correct format` on `-Field dsn`: the DPAPI hex file ends with CRLF. Helper now trims, decrypts with `ProtectedData.Unprotect` (CurrentUser) and handles UTF-16 or UTF-8 plaintext; prints only the shape (password length or "full connection string"). Optional `-Runtime` path for tests. Verified with synthetic DPAPI blobs in both encodings (correct libpq quoting); the real credential was not decrypted by the agent.
+- Next: owner reruns `-Field dsn`, finishes the secret; agent checks it exists (metadata only).
+
+## Earlier checkpoint - 2026-12-09 (secret guide)
+
 Setup guide for the production secret is ready: five values in the Modal dashboard, with a helper that copies each one to the clipboard without showing it.
 
 - New [owner steps](docs/architecture/PROTECTED-HOST-SETUP.md#production-secret-b2-owner-only) and `tools/copy-production-secret-value.ps1` (`-Field publishable|dsn|ca|clear`; Set-Clipboard only, never prints). Tested `publishable` and `clear` only; `dsn` decrypts the owner's DPAPI file and was not run by the agent.
