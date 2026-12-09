@@ -23,7 +23,7 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. IDs identify workstreams, not execution order.
 
-**11/15 milestones complete; 1 in progress; 3 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**12/15 milestones complete; 0 in progress; 3 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -35,14 +35,36 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A6 | App template system | 🟢 Complete | [Templates](A6-TEMPLATES.md) |
 | A7 | Account linking | 🟢 Complete | Database guard live and qualified end to end through real Google link/unlink; manual linking enabled. [Final evidence](#a7-final-google-link-and-unlink-qualification---2026-12-08) |
 | A8 | Google sign-in and MFA integration | 🟢 Complete | Google + TOTP live qualified: Google alone refused once 2-step is on, AAL2 allowed, MFA removal and account linking need AAL2. Production OAuth callback route moves to E2 (needs the frontend). [Evidence](#a8-google-and-mfa-live-qualification---2026-12-08) |
-| A9 | Account settings and management | 🟡 In progress | 1 — **All A9 parts built:** backup codes, devices, history ([part 1](#a9-part-1-account-security---2026-12-09), 32/32); profile, photo, email/password ([part 2](#a9-part-2-profile-photo-and-emailpassword-changes---2026-12-09), 33/33 + 11/11); deletion + export database ([part 3a](#a9-part-3a-account-deletion-and-data-export-database---2026-12-09), 39/39); cleanup/export worker ([part 3b](#a9-part-3b-cleanup-and-export-worker---2026-12-09), 18 offline + 12/12 live). ****Deployed 2026-12-09** (history, account worker, sign-in host; checks passed). Next: owner test session T1–T10 ([runbook](A9-LIVE-SESSION.md)) |
+| A9 | Account settings and management | 🟢 Complete | **Live qualified 2026-12-09** ([session result](#a9-live-session---2026-12-09), [runbook](A9-LIVE-SESSION.md)): backup codes, devices, profile/photo, email and password change, export download, delete/cancel and a full purge. T8 (require current password) deliberately left off until `/auth/confirm` exists (E2). |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
 | B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
-| B2 | Production API | ⚪ Remaining | 3 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
-| B3 | Media performance | ⚪ Remaining | 2 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
+| B2 | Production API | ⚪ Remaining | 2 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
+| B3 | Media performance | ⚪ Remaining | 1 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
 | E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
-| E2 | Production email and Stitch integration | ⚪ Remaining | 4 — Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
+| E2 | Production email and Stitch integration | ⚪ Remaining | 3 — **Must add `/auth/confirm`** (email links currently 404, found in A9 session). Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
 
+
+### A9 live session - 2026-12-09
+
+All owner tests passed on the deployed services (history, account worker, sign-in host). The owner signed in and typed every password and code; the agent checked the database after each step.
+
+| Test | Result |
+|---|---|
+| T1 sign in | 🟢 1 session + `signed_in` |
+| T2 2-step + 10 backup codes | 🟢 1 factor, aal2, 10 hashed codes |
+| T3 backup code | 🟢 2-step removed, all codes cleared by design, reuse refused |
+| T4 devices | 🟢 second browser signed out at once |
+| T5 name + photo | 🟢 replace kept 1 file; signed-out visitor and public URL refused; remove → 0 files |
+| T6 email change | 🟢 both confirmations → new address (links pasted, see gap below) |
+| T7 password change | 🟢 recent sign-in and emailed code; under 15 chars and same password refused |
+| T8 require current password | ⏸️ left off: reset links need `/auth/confirm` (E2) |
+| T9 export | 🟢 built by worker, ready 7 days, downloaded via owner-checked host link, zip opens |
+| T10 delete + cancel | 🟢 refused without a sign-in in the last 10 minutes; then locked at once and unlocked on cancel |
+| X purge | 🟢 job-free test account (owner-approved) deleted by one worker pass: account, identities, sessions, events, profile, exports gone; other 3 accounts and 7 receipts unchanged |
+
+**Gaps found:** email templates link to `renderlab.faresuniform.uk/auth/confirm`, which returns 404 (website retired) → owner pasted links into the QA page (`verifyOtp`). Must be built with E2. Alert emails (email/password changed) not confirmed by owner. A different signed-in user opening another's photo/export was covered by rolled-back and offline tests, not live.
+
+**Closeout:** QA relay stopped; its temporary Modal proxy token was revoked manually after a forced stop (0 left). Leftover test sessions signed out. Final: 3 users, 4 identities, 0 sessions, 0 factors, 0 objects, 1 export (expires 2026-12-16), 0 deletions, 7 receipts. Modal: inference, history, auth-qualification, account-worker deployed; 1 idle worker container scaling down. Security advisor: only the existing "leaked password protection" warning. **Owner still to do:** remove the temporary redirect `http://localhost:8770/**`.
 
 E1 code-based password recovery is complete in QA. E2 and final OAuth callback acceptance depend on actual frontend routes; preparatory backend work can precede integration. Immediate single-image cancellation is unsupported, not an implicitly approved feature. Historical native worker replacement and current creative-path interruption have passed; lost output is not regenerated. Existing authorization gates for paid or destructive live testing remain.
 
@@ -563,7 +585,7 @@ Migration `renderlab_account_lifecycle` ([reference copy](../../model-infra/acco
 | Export request | `renderlab_export_request()` / `renderlab_exports()`: recent sign-in; repeat requests return the in-progress one (idempotency, not a quota). | 🟢 DB qualified |
 | Export build (worker steps) | Claim, then complete only at the file's own path `exports/<user>/<export>.zip` with size + SHA-256; link valid exactly 7 days; hourly cron `renderlab-export-expiry` expires it; worker removes the file, then clears the reference. | 🟢 DB qualified |
 | Account snapshot | Account, profile, photo info, sign-in methods, 2-step factors (no secrets), backup codes left (count only), devices, security history, job receipts. No password hash, TOTP secret, code hashes or tokens. | 🟢 DB qualified |
-| Cleanup/export worker | Removes Modal history + R2 media, Storage photo, export files; builds the zip with original images. | 🟡 Built in part 3b, not deployed |
+| Cleanup/export worker | Removes Modal history + R2 media, Storage photo, export files; builds the zip with original images. | 🟢 Deployed 2026-12-09; live export + purge passed |
 
 **Evidence:**
 - [Rolled-back live suite](../../model-infra/qualification/account_lifecycle_test.sql): **39/39** on the first run against the applied migration.

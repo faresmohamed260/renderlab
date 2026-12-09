@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) | [Checklist](AUTH-READINESS.md) | [Handoff](../../HANDOFF.md) | [Host setup pattern](PROTECTED-HOST-SETUP.md)
 
-**Status (2026-12-09): 🟢 Prep done (P1–P4); session not run.** A9 is fully built (parts 1, 2, 3a, 3b). This single session proves it with real sign-ins, real Storage and R2 calls, and one real account deletion. Completing it moves A9 to 🟢, giving **12/15**.
+**Status (2026-12-09): 🟢 Session complete. All tests passed except T8 (deliberately deferred). See [results](AUTH-READINESS.md#a9-live-session---2026-12-09).** A9 is fully built (parts 1, 2, 3a, 3b). This single session proves it with real sign-ins, real Storage and R2 calls, and one real account deletion. Completing it moves A9 to 🟢, giving **12/15**.
 
 ```mermaid
 flowchart LR

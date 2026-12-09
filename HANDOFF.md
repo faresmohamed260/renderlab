@@ -4,6 +4,18 @@
 
 ## Current checkpoint - 2026-12-09
 
+A9 is complete (12/15): the full-deletion test passed, removing only the approved test account and leaving every other account and the 7 job receipts untouched; one small step remains for you: remove the temporary redirect URL in Supabase.
+- **X2:** the owner got into `+renderlab-qa` through a password-reset email (link pasted, `verifyOtp` recovery), then requested deletion; the account locked at once.
+- **X3:** the test-only admin step moved that one row's `requested_at`/`purge_after` back 8 days, keeping the 7-day check.
+- **X4:** one manual `account_worker_pass` returned `finished: true` with the history, storage and exports steps all done. The account's row, identities, sessions, events, profile, exports and deletion row are all 0. The other 3 accounts matched the before-snapshot, and the 7 receipts are intact.
+- **Closeout:** the relay was force-stopped, so its proxy token was revoked manually (`renderlab-a9-qa-733d2905`; 0 left; journaled). Leftover test sessions were signed out.
+- **Final:** 3 users, 4 identities, 0 sessions, 0 factors, 0 objects, 1 export, 0 deletions, 7 receipts, 27 events. The advisor shows only the existing leaked-password-protection warning. Modal has 4 deployed apps and 1 idle worker container.
+- **Follow-ups:** E2 must add `/auth/confirm`; T8 stays off until then; the owner has not confirmed the alert emails; the `548102c5` test account's email is still on the `+a9` address.
+
+Full results are in [AUTH-READINESS](docs/architecture/AUTH-READINESS.md#a9-live-session---2026-12-09). Next milestone: B3.
+
+## Earlier checkpoint - 2026-12-09 (reset path)
+
 The owner doesn't have the `+renderlab-qa` account's password, so we'll get in through "forgot password", which also tests the reset flow live. The test page (outside Git) gained an "Email me a reset link" button (`resetPasswordForEmail`, redirect back to the page). The reset link will hit the missing `/auth/confirm` page, so the owner pastes it into the existing paste-link box (`verifyOtp` type `recovery`), which signs the account in with a fresh sign-in. Then the owner requests deletion.
 
 ## Earlier checkpoint - 2026-12-09 (X1)
