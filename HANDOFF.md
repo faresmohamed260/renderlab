@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+The owner doesn't have the `+renderlab-qa` account's password, so we'll get in through "forgot password", which also tests the reset flow live. The test page (outside Git) gained an "Email me a reset link" button (`resetPasswordForEmail`, redirect back to the page). The reset link will hit the missing `/auth/confirm` page, so the owner pastes it into the existing paste-link box (`verifyOtp` type `recovery`), which signs the account in with a fresh sign-in. Then the owner requests deletion.
+
+## Earlier checkpoint - 2026-12-09 (X1)
+
 The owner approved permanently deleting the job-free test account `far…+renderlab-qa@gmail.com` for the purge proof (X1; owner: "Yes, delete it"). It has 0 jobs, 0 exports and 0 sessions. Waiting for the owner to sign in to it on the test page and request deletion (X2).
 
 ## Earlier checkpoint - 2026-12-09 (T10)
