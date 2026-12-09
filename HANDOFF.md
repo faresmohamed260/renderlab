@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+Email links work again: renderlab.faresuniform.uk/auth/confirm is now a small page with a Confirm button (password reset asks for the new password there), and the future UI plan now lists every screen it needs.
+
+- Vercel `renderlab`: preview `dpl_HbV5UMtG…` checked (headers, files) → production `dpl_97JfNFze…` promoted. Live: `/auth/confirm` 200 with `no-store`, CSP, `no-referrer`, frame deny; root placeholder unchanged; fake link → "Link expired" via real Supabase call; no console errors. Rollback `dpl_834qJpuC…`. Source in `site/` + branch `maintenance/placeholder-20261209`. [Runbook section](docs/architecture/OPERATIONS-RUNBOOK.md#website-and-email-link-page).
+- UI map: new 🔵 row "Email-link landing page" with all states (owner: future UI must cover it). E2 → 🟠 in progress.
+- Not yet tested: a real email link end to end (needs a real reset/email-change email and the owner typing the new password).
+- Next: owner live test (I send a reset email to the QA alias; owner clicks it and sets a password).
+
+## Earlier checkpoint - 2026-12-09 (E2 options)
+
 No change yet: you picked E2; the email links need a page on renderlab.faresuniform.uk, which today is only a Vercel "under development" placeholder, so I've asked how you want that page built before touching the site.
 
 - Facts: Supabase emails link to `https://renderlab.faresuniform.uk/auth/confirm?token_hash=…&type=…`; Vercel returns 404. Placeholder source is not in this repo (Vercel project only). Sign-ups are closed, so today this blocks email change and reset-by-link for the 3 existing users. AGENTS.md: no frontend architecture choice or deploy without owner authorization.

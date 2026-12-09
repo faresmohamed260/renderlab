@@ -118,6 +118,21 @@ Batches add `batch: {done, total}`; the stage is that of the first unfinished im
 
 Owner only: `modal app stop renderlab-api`. Effects: all `/v1` calls fail; submitted GPU work continues and settles into receipts; nothing is lost. Bring back with a redeploy from `main`, then rerun the anonymous [live checks](AUTH-READINESS.md#b2-production-api-live-checks---2026-12-09).
 
+
+## Website and email-link page
+
+`https://renderlab.faresuniform.uk` is Vercel project `renderlab` (team `faresmohamedsalah10-1681`). It serves only a static "Under development" page and, since 2026-12-09, the temporary email-link page `/auth/confirm`.
+
+| Item | Value |
+|---|---|
+| Source | [site/](../../site/vercel.json) in main (copy also on branch `maintenance/placeholder-20261209`) |
+| Live deployment | `dpl_97JfNFzebR7VVLjXSX7JHqBqu9m8` (promoted 2026-12-09) |
+| Roll back to | `dpl_834qJpuC54yFW7S8h4txo1Cc2EX2` (placeholder only) — promote it in Vercel |
+| How to deploy | Git pushes are cancelled by the project; upload the `site/` files as a preview deployment, check it, redeploy with target production, then promote |
+| Page behaviour | Reads `token_hash` + `type`, removes them from the address bar, verifies only after the user clicks **Confirm**; recovery asks for a new password (15+ chars) then signs out everywhere; tokens never stored |
+| Headers on `/auth/*` | `no-store`, `no-referrer`, frame deny, CSP: own scripts only, connects only to Supabase |
+| Live-checked | Page, headers and a fake link (correctly "Link expired"). A real email link is not yet tested |
+
 ## After any incident
 
 1. Modal closeout: app list + container list; stop only exact, owned, obsolete **ephemeral** apps.
