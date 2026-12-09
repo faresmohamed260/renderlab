@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+T10 passed and all owner tests are done. T8 was deferred on purpose.
+- **T10:** a fresh sign-in at 05:56, then a deletion request at 05:57 locked the account at once (`account_locked_at_once` true). Cancel unlocked it (`deletion_cancelled_account_unlocked` true). Database: 0 deletion rows, 1 session, and `deletion_requested` / `deletion_canceled` events recorded.
+- **Purge target changed:** the inbox-less `ren…` account owns all 7 existing job receipts, so it must NOT be purged (runbook: never touch those receipts; the free option needs a job-free account). The job-free candidates are the email-only `far…+renderlab-qa@gmail.com` account (0 jobs, 0 exports, 0 sessions) and the Google-only account.
+
+Waiting for the owner to name the account to lose (X1).
+
+## Earlier checkpoint - 2026-12-09 (T10 refusal)
+
 T10 retry was refused on purpose: deleting an account needs a sign-in from the last 10 minutes, and yours was from 05:39 (`caller_session(true)` checks the session's latest `mfa_amr_claims` time; the RPC returned 403). The safety rule works. The page now shows the reason, and two failed password sign-ins at 05:53 explain why there was no fresh sign-in. Next: the owner signs in again (latest password, or Google) and retries within 10 minutes.
 
 ## Earlier checkpoint - 2026-12-09 (T10 popup)
