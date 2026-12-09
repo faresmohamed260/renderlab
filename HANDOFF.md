@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+Decision recorded: the app stays on renderlab.faresuniform.uk, so B2 is unblocked; next is building a production mode for the API (code and offline tests only, no deploy).
+
+- Owner 2026-12-09: production domain `https://renderlab.faresuniform.uk`. Read-only check: DNS → Vercel, placeholder page "RenderLab — Under Development" (200), `/auth/confirm` 404 (E2).
+- Mapped QA-only gates in `auth_api.py` (creative actions, jobs, media limited to QA UUIDs; QA requires loopback origins) and `auth_host.py` (no browser origins, Modal proxy auth). Plan in the [B2 work list](docs/architecture/AUTH-READINESS.md#b2-production-api-work-list---2026-12-09).
+- Next: implement production mode in a separate host with offline tests; any public deploy needs a separate owner go-ahead.
+
+## Earlier checkpoint - 2026-12-09 (B2 blockers)
+
 No change: explained what blocks B2 (only the production web address needs the owner; the recovery runbook can start now).
 
 - Answer given from the [B2 work list](docs/architecture/AUTH-READINESS.md#b2-production-api-work-list---2026-12-09). No code, deploy or data changes.
