@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+Nothing changed: you asked whether the Account Settings audit covered interaction states (modals, confirmations, success/error messages, step-up prompts); it did not, and I confirmed the gap before starting. The first audit mapped visible elements and the re-audit only verified the 6 text fixes. Next: on the owner's go-ahead, audit every Account Settings action against its backend flow (confirm, re-auth/2FA prompt, emailed code, loading, success, each backend refusal) and add the missing states to the map plus a Stitch prompt.
+
+## Earlier checkpoint - 2026-12-09 (re-audit)
+
 All 6 design text fixes landed in Stitch and the dashboard map is updated: 36 covered, 9 backend missing, 9 UI missing. I re-audited read-only by diffing the new Stitch HTML against the first audit. Verified: 15-character password text and hint, recovery codes "Generate new codes" + one-time warning + Download .txt, 2FA setup panel (QR placeholder, key, 6-digit verify), deletion text with the 7-day wait + "Deletion scheduled" state + Cancel deletion, Apple removed, FLUX/Z-IMAGE removed from both pickers. Nothing else changed in the design. No milestone changed (12/15). Next: pick the next gap (sign-in/sign-up screens are the biggest UI-missing item) or resume B3.
 
 ## Earlier checkpoint - 2026-12-09 (Stitch prompt)
