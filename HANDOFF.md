@@ -4,7 +4,7 @@
 
 ## Current checkpoint - 2026-12-09
 
-T1 passed: you signed in on the test page, and the database shows exactly one session and a new `signed_in` event (aal1, 05:16 UTC; events 5→6). Next: T2 (2-step and backup codes).
+T1 passed: you signed in on the test page, and the database shows exactly one session and a new `signed_in` event (aal1, 05:16 UTC; events 5 to 6). Next: T2 (2-step and backup codes).
 
 ## Earlier checkpoint - 2026-12-09 (session started)
 
