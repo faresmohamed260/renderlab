@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+All 6 design text fixes landed in Stitch and the dashboard map is updated: 36 covered, 9 backend missing, 9 UI missing. I re-audited read-only by diffing the new Stitch HTML against the first audit. Verified: 15-character password text and hint, recovery codes "Generate new codes" + one-time warning + Download .txt, 2FA setup panel (QR placeholder, key, 6-digit verify), deletion text with the 7-day wait + "Deletion scheduled" state + Cancel deletion, Apple removed, FLUX/Z-IMAGE removed from both pickers. Nothing else changed in the design. No milestone changed (12/15). Next: pick the next gap (sign-in/sign-up screens are the biggest UI-missing item) or resume B3.
+
+## Earlier checkpoint - 2026-12-09 (Stitch prompt)
+
 A Stitch prompt for the design text fixes is ready for you to paste into Stitch; I did not edit Stitch. It is saved in [UI-BACKEND-MAP.md](docs/architecture/UI-BACKEND-MAP.md#stitch-prompt-design-text-fixes-2026-12-09). It covers: password minimum 15, recovery codes shown once ("Generate new codes"), a 2FA setup state with QR, deletion locks the account at once and deletes it after 7 days (with a cancel state), remove Apple, remove FLUX/Z-IMAGE. Backend facts checked in model-infra/account-lifecycle.sql (7-day purge). No milestone changed (12/15). Next: owner pastes the prompt in Stitch, then I re-audit and update the map.
 
 ## Earlier checkpoint - 2026-12-09 (UI map built)

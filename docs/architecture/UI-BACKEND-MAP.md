@@ -9,7 +9,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | 🔵 UI missing | The backend has it; the Stitch design has no screen for it yet |
 | ⚪ UI only | Pure front-end behaviour, so no backend is needed |
 
-**Audited:** 2026-12-09, read-only. Stitch project "MIGRATED COPY of RenderLab — Home (D6)", screen "RenderLab — Web App", last edited 2026-12-07. That one design holds five views: Home, Create Image, Edit Image, Library and Account Settings. Two older projects (Home D6, Explore D6) are earlier iterations and were not counted.
+**Audited:** 2026-12-09, read-only; re-audited the same day after the design text fixes (all 6 applied). Stitch project "MIGRATED COPY of RenderLab — Home (D6)", screen "RenderLab — Web App", last edited 2026-12-07. That one design holds five views: Home, Create Image, Edit Image, Library and Account Settings. Two older projects (Home D6, Explore D6) are earlier iterations and were not counted.
 
 **Re-audit** whenever Stitch changes. List the screens, read each one, then update the rows here. Never edit in Stitch.
 
@@ -28,8 +28,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Studio | Edit: source + reference images 1-4 | 🟢 Covered | edit-image, workflows `fibo-edit-1`…`4` | |
 | Studio | Edit: mask tools (brush, lasso, wand…) | 🟢 Covered | FIBO edit form `mask` | Drawing is UI-only; the backend takes the mask image |
 | Studio | Edit: "Auto-select subject" mask | 🟠 Backend missing | Could reuse BiRefNet | No mask-only endpoint yet |
-| Studio | Model picker: FIBO | 🟢 Covered | fibo-2 (Lite/Full) | |
-| Studio | Model picker: FLUX, Z-IMAGE | 🟠 Backend missing | Not in the registry | Remove from the design, or add models later (future scope) |
+| Studio | Model picker: FIBO only | 🟢 Covered | fibo-2 (Lite/Full) | FLUX/Z-IMAGE removed 2026-12-09 |
 | Studio | Output stage: download image | 🟢 Covered | `GET /v1/media/{run}/{file}` | |
 | Studio | Send to Edit / use as inspiration / reuse settings | 🟢 Covered | `app_get` returns inputs and outputs | Glue is UI-only |
 | Studio | Session history strip | 🟢 Covered | `GET /v1/jobs` | |
@@ -55,14 +54,13 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Account | Display name | 🟢 Covered | `renderlab_profile` / `renderlab_profile_update` | |
 | Account | Avatar upload / remove | 🟠 Backend missing | No avatar storage | |
 | Account | Change email | 🟢 Covered | Supabase Auth `updateUser` | Confirmation link needs `/auth/confirm` (E2) |
-| Account | Change password | 🟢 Covered | Supabase Auth (secure change ON) | Design says 12 characters; the backend requires 15, so the design text should change |
-| Account | 2-step verification on/off | 🟢 Covered | Supabase MFA (TOTP) | Turning on needs a QR enrolment step the design lacks |
-| Account | Recovery codes: view / copy / regenerate | 🟢 Covered | `renderlab_recovery_codes_generate` | Codes are shown once at creation, not viewable later; the design should change |
-| Account | Connected accounts: Google | 🟢 Covered | Identity link/unlink (A7) | |
-| Account | Connected accounts: Apple | 🟠 Backend missing | Out of scope (no Apple sign-in) | Remove from the design |
+| Account | Change password | 🟢 Covered | Supabase Auth (secure change ON) | 15-character minimum matches the design (fixed 2026-12-09) |
+| Account | 2-step verification on/off | 🟢 Covered | Supabase MFA (TOTP) | Setup panel with QR + 6-digit verify added 2026-12-09 |
+| Account | Recovery codes: generate / copy / download | 🟢 Covered | `renderlab_recovery_codes_generate` | Shown once at creation, as the design now says |
+| Account | Connected accounts: Google only | 🟢 Covered | Identity link/unlink (A7) | Apple removed 2026-12-09 |
 | Account | Devices & sessions + revoke + sign out everywhere | 🟢 Covered | `renderlab_sessions`, `_session_revoke`, `_sessions_revoke_others` | |
 | Account | Export personal data | 🟢 Covered | `renderlab_export_request` + account worker | |
-| Account | Delete account (type DELETE) | 🟢 Covered | `renderlab_account_deletion_request` | The backend schedules deletion with a grace period; it isn't instant |
+| Account | Delete account (type DELETE) + scheduled state + cancel | 🟢 Covered | `renderlab_account_deletion_request` / `_status` / `_cancel` | 7-day grace period, as the design now says |
 | Account | Preferences, Documentation, Send feedback | 🟠 Backend missing | Nothing behind them | Decide if needed |
 | Account | Sign out | 🟢 Covered | Supabase sign-out | |
 | Auth | Sign-in page (email + password, Google) | 🔵 UI missing | Supabase Auth, qualified | No screen in the design |
@@ -71,14 +69,13 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Auth | 2-step code prompt at sign-in + backup-code entry | 🔵 UI missing | Supabase MFA + `renderlab_recovery_code_use` | |
 | Auth | Re-confirm identity before risky actions | 🔵 UI missing | Recent sign-in rule (10 min) | Needed for deletion, 2-step removal |
 | Account | Security history (sign-ins, changes) | 🔵 UI missing | `renderlab_security_events` | |
-| Account | Pending deletion: status + cancel | 🔵 UI missing | `renderlab_account_deletion_status` / `_cancel` | |
 | Account | Past exports + download link | 🔵 UI missing | `renderlab_exports` + `/v1/account/exports/{id}/link` | |
 | Studio | Job states: cancel batch, recover stuck job | 🔵 UI missing | `/v1/jobs/{id}/cancel`, `/recover` | |
 | Studio | Generation error display | 🔵 UI missing | Job error states | The design shows only the success path |
 
 ## Stitch prompt: design text fixes (2026-12-09)
 
-The owner pastes this into Stitch. Agents never edit Stitch. Afterwards, re-audit and update the rows above.
+🟢 **Applied and verified** in the re-audit on 2026-12-09. Kept as a record. The owner pastes prompts like this into Stitch. Agents never edit Stitch. Afterwards, re-audit and update the rows above.
 
 ```text
 On the "RenderLab — Web App" screen, Account Settings view, make these content fixes only. Keep the layout, sizes, styling and every other component exactly as they are.
