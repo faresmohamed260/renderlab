@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change: you asked whether the reader design is enterprise practice; honest answer is it's a real pattern (read/write split) but a half-step, since big systems serve library reads from a database index, not by scanning files, so I recommended going to that standard instead.
+
+- Assessment: proposed `history_read` = read-replica / CQRS-lite (legitimate), but still scans `runs/*/meta.json` on a Modal Volume and starts a Node process per request; no paging/search. Standard: owner-scoped library index rows in Postgres (Supabase, already used for job receipts), written by the single writer via a transactional outbox/projection and reconciled from the files (files stay the source of truth); API reads Postgres directly with paging; images via private links (B3). This is also what U3 albums and U4 search/sort need, so the file reader would be throwaway.
+- Next: owner chooses: standard (database index) or the interim reader.
+
+## Earlier checkpoint - 2026-12-09 (P1 design proposed)
+
 P1 started: I studied how library reads work and proposed a design (a separate read-only library reader); waiting for your OK before building.
 
 - Source facts: `history_action` (1 container, no concurrency, up to 8 h) serves `list`, `get`, `file`, `app_get`, `app_catalog`, `app_validate`, `batch_get`. These paths are pure reads (Node `History.list/get/file` read `meta.json` and R2; `AppActions.record/_result` and `BatchStore.get` read only; `acknowledge_archive` only acts on run/recover).
