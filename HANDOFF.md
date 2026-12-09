@@ -4,6 +4,12 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change: I explained how enterprise systems usually split this (fast API + database for reads, a job queue feeding workers, files from storage); RenderLab already has several of these pieces, and the main difference is that library data lives behind the single writer.
+
+- Mapping given to owner: have — durable receipts in Postgres, idempotency keys, never-replay, R2 archive, owner scoping. Differ — history metadata in Modal Volume files behind one writer; media streamed through API→history; no worker lease/heartbeat (GPU loss detected by polling/timeouts); progress from file times, not worker events; no queue-depth alerts. Read path split (option B) is the step that moves toward the standard pattern. Awaiting owner direction.
+
+## Earlier checkpoint - 2026-12-09 (single writer options)
+
 No change: we're discussing the "one render at a time" finding; I recommend measuring it first, then letting library/media reads bypass the busy writer (renders would still take turns on the one GPU).
 
 - Facts (source): `renderlab-history.history_action` max 1 container, no concurrency, holds for a whole render (~80 s now). Every `/v1/actions` read (catalog, validate, list, get) and every media fetch goes through it, so they wait behind any running render. GPU (`Inference`) is also max 1 container (ComfyUI queue, 64 inputs), so renders take turns anyway; that part is a cost decision (more GPUs), not a bug.
