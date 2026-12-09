@@ -64,7 +64,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | Production secret | 🟢 Created | Owner created `renderlab-api-production-config` (main) 2026-12-09 18:52. Agent check, names only: exists, all 5 required keys present; values never read. |
 | Security review (code) | 🟢 Done, no blockers | See [B2 security review](#b2-public-endpoint-security-review---2026-12-09). |
 | Deploy | 🟢 Live 2026-12-09 | Owner go-ahead ("Yes, deploy it"). `renderlab-api` (`ap-yeEa0SsoMaaHyUPzuKJrvw`) from clean main @ 87cdbdb, security venv modal 1.4.2. URL `https://faresmohamed260-main--renderlab-api-api.us-east.modal.run`. See [live checks](#b2-production-api-live-checks---2026-12-09). |
-| Signed-in live checks | 🟠 Ready, needs owner sign-in | Local page `http://127.0.0.1:8772` (relay `auth-runtime/prod_b2_qa.py`, opt-in `RENDERLAB_PROD_QA=1`, journal `prod-b2-journal.jsonl`). Step 1: account A (`renderlab-qa@gmail.com`) one Lite image job, poll, private image. Step 2: account B (`+a9`) denied list/receipt/recover/delete/image/run/action, forged owner 400. Step 3: account A deletes that job; image 404, run hidden, repeat delete settles. Each step signs out and checks the token is refused. Single durable key; never resubmits. Batch stop not included (separate later check). |
+| Signed-in live checks | 🟢 Passed 2026-12-09 | Owner ran steps 1–3 on the local check page. See [signed-in results](#b2-signed-in-production-checks---2026-12-09). Batch stop not yet live-tested in production. |
 | Production media delivery | ⚪ Remaining | Owner-checked private image delivery at production scale (links B3, on hold). |
 | Operational recovery | ⚪ Remaining | Runbook for stuck/ambiguous jobs, worker failures, receipt store outage; uses existing `app_recover`, never replays. |
 | Deployment qualification | ⚪ Remaining | Deploy the production host, then live checks: health, anonymous denial, two-account isolation, submit/poll/media, restart. |
@@ -101,6 +101,19 @@ Anonymous/boundary checks against the deployed `renderlab-api`, no sign-in, no G
 | `/docs`, `/openapi.json` | 🟢 404 (not exposed) |
 
 Modal afterwards: 5 deployed apps (inference, history, auth-qualification, account-worker, api); 1 idle API container from these checks (60 s scale-down); no GPU containers. Dashboard now treats `renderlab-api` as a normal app.
+
+## B2 signed-in production checks - 2026-12-09
+
+Owner signed in on the local check page (relay `auth-runtime/prod_b2_qa.py`, journal `prod-b2-journal.jsonl`). One GPU job only.
+
+| Step | Result |
+|---|---|
+| 1 · Account A (`renderlab-qa`) | 🟢 Catalog + validation; one submit → 202 receipt `fda19363…`; same key again → same job (no second job); succeeded in ~2 min; own run readable; private PNG delivered (677,735 bytes, CORP same-origin); listed for owner |
+| 2 · Account B (`+a9`) | 🟢 Job absent from list; receipt, recover, delete, image → 404; run and action hidden; forged owner → 400 |
+| 3 · Account A deletes | 🟢 Delete 202 → status `deleted`; image 404; run hidden; repeat delete → 200 settled, no new work (first unscoped production deletion) |
+| Sign-out | 🟢 After every step the old token was refused (401) |
+| Database cross-check | 🟢 Exactly 1 job in the last hour, owned by account A; 2 attempt rows (run + delete) |
+| Modal closeout | 🟢 5 deployed apps; 0 GPU containers; 1 idle API container scaling down; relay stopped |
 
 ## Sign-ups closed - 2026-12-09
 

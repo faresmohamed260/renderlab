@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+All signed-in production checks passed: one image was made and delivered privately, a second account could not see or touch it, and deleting it worked.
+
+- [Results](docs/architecture/AUTH-READINESS.md#b2-signed-in-production-checks---2026-12-09): job `fda193639aaa472e9cafdecacdc6a229` (account A) succeeded in ~2 min; same key reused; B denied everywhere (404/hidden, forged owner 400); delete settled, image 404, repeat delete idempotent; signed-out tokens 401 after each step. DB: 1 job in the hour, 2 attempts (run + delete).
+- Modal closeout: 5 deployed apps, 0 GPU containers, 1 idle API container (scale-down); relay stopped.
+- B2 remaining: batch stop live check, operational recovery runbook, production media delivery (B3 on hold).
+- Next: write the operational recovery runbook (no owner input needed), then the batch stop check.
+
+## Earlier checkpoint - 2026-12-09 (check page ready)
+
 The signed-in production test page is ready at http://127.0.0.1:8772; you sign in for three short steps (make one image, a second account can't see it, delete it).
 
 - Relay `B:/homelab/renderlab-inference/auth-runtime/prod_b2_qa.py` + `prod_b2_qa.html/.js` (same pattern as the hosted QA relays; no proxy token, no token logging, loopback host/origin checks, opt-in `RENDERLAB_PROD_QA=1`). Plan `prod-b2-plan.json` holds one job key + one delete key; journal `prod-b2-journal.jsonl`.
