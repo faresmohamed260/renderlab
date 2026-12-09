@@ -50,11 +50,17 @@ def build_worker():
                                    env["R2_BUCKET_NAME"]), ref, scratch="/tmp")
 
 
-# One pass every 15 minutes; never concurrent with itself. Summaries carry IDs and counts only.
+# One pass a day (owner decision 2026-12-09: no 15-minute polling). Deletions are due after a 7-day grace period,
+# so daily is enough; exports wait up to 24 hours. Each pass drains its queue (bounded by DAILY_MAX_ITEMS and the
+# 1-hour timeout); never concurrent with itself. Summaries carry IDs and counts only.
+DAILY_SCHEDULE = "40 2 * * *"  # 02:40 UTC, clear of the 03:17 security-retention and hourly :23 export-expiry jobs
+DAILY_MAX_ITEMS = 200
+
+
 @app.function(image=image, secrets=secrets, cpu=1, memory=2048, timeout=3600,
-              max_containers=1, schedule=modal.Cron("*/15 * * * *"))
+              max_containers=1, schedule=modal.Cron(DAILY_SCHEDULE))
 def account_worker_pass():
-    return build_worker().run()
+    return build_worker().run(max_items=DAILY_MAX_ITEMS)
 
 
 # Download links for the trusted auth host (workspace-internal call, no web endpoint). The host checks ownership

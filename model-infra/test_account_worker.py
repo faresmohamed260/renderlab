@@ -300,6 +300,14 @@ class BoundaryTests(unittest.TestCase):
         self.assertIn("max_containers=1", src)
         self.assertIn('"psycopg[binary]==3.3.9"', src)
 
+    def test_scheduled_daily_and_drains_queue(self):
+        # Owner decision 2026-12-09: one daily pass, not every 15 minutes.
+        src = (HERE / "account_worker_app.py").read_text(encoding="utf-8")
+        self.assertIn('DAILY_SCHEDULE = "40 2 * * *"', src)
+        self.assertIn("schedule=modal.Cron(DAILY_SCHEDULE)", src)
+        self.assertNotIn("*/15", src)
+        self.assertIn("run(max_items=DAILY_MAX_ITEMS)", src)
+
 
 if __name__ == "__main__":
     unittest.main()
