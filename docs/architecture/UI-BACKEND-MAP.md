@@ -163,3 +163,22 @@ On the "RenderLab — Web App" screen, Account Settings view, add these missing 
 9. Delete account: after "Delete my account", go through "Confirm it's you". Then the user is signed out, with the message "Your account is locked and will be deleted on <date>."
 10. Locked-account screen: a full-page screen, outside the normal app, shown when signing in while deletion is pending. It shows only: "Your account is scheduled for deletion on <date>", a "Cancel deletion" button and "Sign out". Remove the "Deletion scheduled" card from the normal Account Settings page, because a locked account can't open the app.
 ```
+
+## Stitch prompt: sign-in, sign-up and reset screens (2026-12-09)
+
+⚪ **Waiting for the owner** to paste this into Stitch. It covers the four 🔵 Auth rows and the sign-out gap. It lists content and states only; layout and styling are Stitch's choice. Backend rules it follows: password at least 15 characters, sign-in blocked until the email is confirmed, 6-digit email codes, resend no sooner than 60 seconds, password reset signs out every device, a backup code at sign-in turns 2-step off, and messages must not reveal whether an email has an account.
+
+```text
+Add the signed-out screens to the "RenderLab — Web App" design, in the same visual style as the app. Keep every existing view as it is. These screens sit outside the app (no sidebar or app navigation).
+
+1. Sign in: email and password, "Sign in" button, "Continue with Google", a "Forgot password?" link and a "Create an account" link. Error states: "Email or password is incorrect" and, for an unconfirmed email, "Confirm your email first" with a "Send a new code" link. Busy state on the button ("Signing in…").
+2. Two-step check after sign-in (only when 2-step is on): "Enter the 6-digit code from your authenticator app", a "Verify" button, an invalid-code error, and a "Use a backup code instead" link. The backup-code version takes one code and warns: "Using a backup code turns off two-step verification. You can turn it on again in Account settings." After it succeeds, show a toast reminding the user to turn 2-step back on.
+3. Create account: name, email, password and confirm password, "Create account" button, "Continue with Google", and a "Sign in instead" link. Live checks: "At least 15 characters" and "Passwords match". Busy state ("Creating account…").
+4. Confirm your email: "We sent a 6-digit code to <email>". Code input, "Confirm" button, invalid or expired code error, and "Resend code" that is disabled with a countdown ("Resend in 60s"). Also a "Use a different email" link. After success, go into the app with a toast "Email confirmed".
+5. Email link landing (when the user opens the link from the email instead of typing the code): a simple screen "Confirm your RenderLab email" with one "Confirm email" button (the link must not confirm by itself), then success "Email confirmed. Continue to RenderLab" or error "This link has expired or was already used" with "Send a new code".
+6. Forgot password: email field and "Send reset code". Afterwards always show the same neutral message, whether or not the account exists: "If an account exists for <email>, we sent a 6-digit code." Then a code input with "Resend code" countdown.
+7. Set a new password (after the code is accepted): new password and confirm, with the same live checks (at least 15 characters, matching, different from the old password). Button "Save new password". Success: "Password changed. You've been signed out on all devices." with a "Sign in" button.
+8. Google sign-in return: a short "Signing you in with Google…" state, and an error state "Couldn't sign in with Google. Try again or use your email and password."
+9. Sign out: choosing "Sign out" from the account menu takes the user to the Sign in screen with a small notice "You've been signed out." instead of only showing a toast.
+10. The existing locked-account screen (deletion pending) and "Session expired" dialog stay as they are; signing in to a locked account goes to the locked-account screen.
+```

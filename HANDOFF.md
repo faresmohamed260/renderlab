@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+A Stitch prompt for the sign-in, sign-up and password-reset screens is ready for you to paste; nothing else changed. It is in [UI-BACKEND-MAP](docs/architecture/UI-BACKEND-MAP.md#stitch-prompt-sign-in-sign-up-and-reset-screens-2026-12-09) and covers the four UI-missing Auth rows plus the menu sign-out gap (10 items): sign in with errors and busy state, 2-step check with backup code (warns that a backup code turns 2-step off, matching T3), create account with 15-character checks, 6-digit email confirmation with 60 s resend countdown, email-link landing that needs an explicit Confirm click (E2 scanner rule), neutral forgot-password message (no account enumeration), new password then signed out everywhere (E1 behaviour), Google return and error, sign-out lands on sign-in. Map counts unchanged (🟢65 🟠9 🔵6 ⚪1) until the re-audit. No Stitch edits by the agent. Next: owner pastes the prompt, then read-only re-audit.
+
+## Earlier checkpoint - 2026-12-09 (interaction states re-audit)
+
 Both Stitch prompts landed: all 20 missing interaction states are now in the design, and only one small gap is left (menu Sign out shows a toast instead of going to the sign-in page). Read-only re-audit of screen node_296e70ae18d741399da5fd3ff43fa7c6: new panels (stage error cards, connection-lost state, library skeleton, email-pending notice, password email-code step, export preparing/ready/expired, Confirm it's you with 2-step and backup code, Session expired, Disable 2FA code dialog, full-page locked-account screen) plus script states (error toast variant, setButtonBusy spinners, batch Stop with kept count, Deleting overlay with failure toast, new-codes and Disconnect Google confirmations, fresh backup codes on enable). The in-settings Deletion scheduled card is gone. Map now 🟢65 🟠9 🔵6 ⚪1 in [UI-BACKEND-MAP](docs/architecture/UI-BACKEND-MAP.md). No Stitch edits by the agent. Next: owner continues in Stitch (sign-in/sign-up/reset screens are the largest remaining UI gap); backend NOW stays B3 (on hold), then B2, then E2.
 
 ## Earlier checkpoint - 2026-12-09 (interaction states audit)
