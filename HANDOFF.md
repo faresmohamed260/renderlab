@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+Setup guide for the production secret is ready: five values in the Modal dashboard, with a helper that copies each one to the clipboard without showing it.
+
+- New [owner steps](docs/architecture/PROTECTED-HOST-SETUP.md#production-secret-b2-owner-only) and `tools/copy-production-secret-value.ps1` (`-Field publishable|dsn|ca|clear`; Set-Clipboard only, never prints). Tested `publishable` and `clear` only; `dsn` decrypts the owner's DPAPI file and was not run by the agent.
+- Next: owner creates `renderlab-api-production-config`; agent then checks it exists (metadata only), then security review, then deploy go-ahead. Recovery runbook can be written meanwhile.
+
+## Earlier checkpoint - 2026-12-09 (production mode built)
+
 The production version of the API is built and tested on this PC (any signed-in user, only from renderlab.faresuniform.uk); it is not live, and going live needs a Modal secret from you, a security review and your go-ahead.
 
 - `auth_api.py`: `production=True` mode and `RENDERLAB_AUTH_MODE=production` runtime config with fail-closed guards. `production_host.py`: new Modal app `renderlab-api` (public ASGI, Supabase bearer only, fixed origin, publishable key only, pinned CA reused from `auth_host.normalize_ca_pem`). QA host `renderlab-auth-qualification` unchanged.
