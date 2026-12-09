@@ -39,6 +39,23 @@ What to do when something goes wrong in production. Written 2026-12-09 from the 
 
 **Recover** = `POST /v1/jobs/{id}/recover {"key": "<new stable recovery key>"}` by the job's owner. It calls `app_recover`, which inspects the original reservation and archive. It **never** calls `app_run`. Reusing the same recovery key is idempotent. Refused while the original is still `submitted` (poll instead) or within 60 s of an unconfirmed dispatch.
 
+## Progress stages
+
+`GET /v1/jobs/{id}` on a `submitted` job adds a read-only `progress` hint (source: `model-infra/job_progress.py`, approved by the owner 2026-12-09). It never wakes a GPU, never calls the history writer, never writes; if it cannot be read the receipt answer is returned without it.
+
+```json
+"progress": {"stage": "generating", "stageSince": "2026-12-09T17:16:11+00:00", "typicalSeconds": 46, "batch": null}
+```
+
+| Stage | Derived from | Usual time (`typicalSeconds`) | Example wording |
+|---|---|---|---|
+| `queued` | App action not yet reserved (history writer busy with another render) | — (depends on the render ahead) | "Waiting for the render ahead of yours to finish" |
+| `preparing` | App action reserved, no accepted GPU claim | 45 s (observed cold start, 2026-12-09) | "Preparing your inputs and starting a GPU · usually under a minute" |
+| `generating` | Accepted GPU claim, no terminal receipt | Warm GPU time per workflow/variant (A5) + 32 s cold model load (observed) | "Generating · usually about 46 s" |
+| `saving` | Terminal GPU receipt, archive not yet settled | 10 s (observed) | "Saving to your library" |
+
+Batches add `batch: {done, total}`; the stage is that of the first unfinished image. "Slow" in the UI = more than 2× `typicalSeconds` since `stageSince`; with no usual time, show the stage without a slow message. Typical values are single measurements: refine as production timings accumulate.
+
 ## Playbooks
 
 ### 1 · API down or erroring
@@ -111,3 +128,4 @@ Owner only: `modal app stop renderlab-api`. Effects: all `/v1` calls fail; submi
 | Production media delivery at scale (signed links / CDN) | ⚪ waits for B3 (on hold) |
 | Automated alerting on API 5xx / stuck jobs | ⚪ none; inspection is manual |
 | Abrupt GPU host loss before output | 🟠 handled as uncertain + recover; not live-proven |
+| One history writer (`renderlab-history`, max 1 container, no concurrency) holds for a whole render, so other users' library reads and new renders queue behind it | 🟠 found 2026-12-09 while building stages; not yet measured with two users. Shown honestly as `queued` |

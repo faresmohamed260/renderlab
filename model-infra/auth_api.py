@@ -443,6 +443,9 @@ def build_runtime():
                     transport=ModalTransport(history),require_management_schema=management)
     else:
         jobs = JobStore(job_db, ModalTransport(history)) if job_db else None
+    if jobs is not None and production:
+        from job_progress import Progress, VolumeReader
+        jobs.progress = Progress(VolumeReader())
     export_links = None
     if os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker":
         # Presigning happens inside the account worker app (it already holds R2); the host holds no R2 key.

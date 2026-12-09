@@ -103,6 +103,18 @@ class JobStore:
         return db.execute("""INSERT INTO attempts(job_id,operation,operation_key,phase,created)
             VALUES(?,?,?,'dispatching',?) RETURNING seq""",(jid,operation,key,self.clock())).fetchone()["seq"]
 
+    # Optional read-only stage reader (job_progress.Progress); never affects the receipt.
+    progress = None
+
+    def _with_progress(self, job, attempt):
+        value = self.view(job, attempt)
+        if self.progress is not None and attempt["operation"] == "run":
+            try:
+                value["progress"] = self.progress(job["owner"], job["action_key"], attempt["created"])
+            except Exception:
+                pass  # Progress is a hint; the durable receipt answer stands without it.
+        return value
+
     @staticmethod
     def view(job, attempt):
         phase = attempt["phase"]
@@ -193,7 +205,7 @@ class JobStore:
                     raise ValueError("Deletion tombstone or original run identity unconfirmed")
             except Pending:
                 if self.clock()-attempt["created"] < POLL_UNCERTAIN_AFTER:
-                    return self.view(job,attempt)
+                    return self._with_progress(job,attempt)
                 # Even a remote built-in TimeoutError can look like an empty
                 # poll. After the observation window, expose uncertainty, not
                 # a fabricated failure or another generation.

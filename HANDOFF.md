@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+Progress stages are built and tested (not deployed yet): a running job now reports "queued, preparing, generating or saving" with the usual time, and I found that one renderer at a time can make other users wait.
+
+- New `model-infra/job_progress.py` (read-only Modal Volume API reads of the committed app record, GPU claim, receipt, batch parent; route cached). `async_jobs.JobStore.status` adds `progress` only for a pending `run`; any error drops the hint, never the receipt. Wired only in production (`build_runtime`), mounted in `production_host.py`. Typical times: A5 warm GPU seconds + observed cold numbers from production job fda19363 (claim→receipt 46 s, ~45 s preparing, ~10 s saving). Read-only volume check on live data confirmed paths and file times.
+- Tests: `test_job_progress.py` 10 new; regression gate 258 model-infra tests OK. [Runbook stages](docs/architecture/OPERATIONS-RUNBOOK.md#progress-stages); UI map row now 🔵 (UI wording).
+- Finding: `renderlab-history.history_action` is max 1 container without concurrency and holds for a whole render, so other users' library reads and renders queue behind it. Not measured with two users yet. Listed in the runbook gaps; needs owner discussion.
+- Next: owner go-ahead to redeploy `renderlab-api` with stages, then a live check (one job, watch the stages). Then the single-writer discussion.
+
+## Earlier checkpoint - 2026-12-09 (stage proposal)
+
 You were right: a 10-minute "taking longer" message is far too slow and sounds clueless, so I replaced it with a proposal for informed progress (named stage + usual time); nothing built yet.
 
 - Owner 2026-12-09 feedback (saved to memory). [UI map](docs/architecture/UI-BACKEND-MAP.md) row changed to 🟠 backend missing: job status only says `submitted`; proposal adds a coarse `stage` (waiting for GPU / warming up / generating / saving) plus per-app typical durations, "slow" = ~2× usual for that stage. Today's production Lite image: ~1 min 44 s from submit to done (cold start included).
