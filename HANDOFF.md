@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The stage fix is live on the production API; step 4 is ready for a second watch, which must now show "generating" with no blank moments.
+
+- Owner go-ahead ("Yes, redeploy"): `renderlab-api` redeployed from clean main @ f962b37. Health 200, anonymous 401, foreign origin 403, preflight 200, openapi 404.
+- Check page relay restarted (background). Step 4 round 2: new key `stagesKey2`, round-tagged journal events; passes only if stages are in order, "generating" is seen and no poll lacks progress. One more small Lite GPU job.
+- Next: owner runs step 4; record, Modal closeout, stop relay; then the single history writer discussion.
+
+## Earlier checkpoint - 2026-12-09 (stage bug found)
+
 The live stage watch caught a bug: "preparing" and "saving" showed, but "generating" was blank for ~40 s; it is fixed and tested, waiting for your OK to redeploy.
 
 - Owner ran step 4: job `23548f1e8dfb4a18b7012148b6051828` succeeded; seen preparing → saving, 8 polls with no progress during generation. Cause: Modal `Volume.listdir` raises `modal.exception.NotFoundError` for a missing path (checked live), not `FileNotFoundError`. Fix in `job_progress.VolumeReader.mtime` + new test; 259 model-infra tests OK; live read-only check returns None for a missing receipt.
