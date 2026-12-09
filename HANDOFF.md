@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+Audit done against the seven standard patterns: we fully have "never do a job twice"; three are partial (queue/scaling, dead-worker detection, progress); three are missing (reads wait behind renders, images not served from storage, no alerts).
+
+- Owner rejected all single-writer options and asked for an audit only. [Enterprise gap audit](docs/architecture/ENTERPRISE-GAP-AUDIT.md) with file evidence; linked from docs/README. No code changed.
+- Also noted: Supabase Free has no point-in-time recovery; history metadata is files scanned by glob.
+- Next: owner decides what to do with the gaps.
+
+## Earlier checkpoint - 2026-12-09 (enterprise comparison)
+
 No change: I explained how enterprise systems usually split this (fast API + database for reads, a job queue feeding workers, files from storage); RenderLab already has several of these pieces, and the main difference is that library data lives behind the single writer.
 
 - Mapping given to owner: have — durable receipts in Postgres, idempotency keys, never-replay, R2 archive, owner scoping. Differ — history metadata in Modal Volume files behind one writer; media streamed through API→history; no worker lease/heartbeat (GPU loss detected by polling/timeouts); progress from file times, not worker events; no queue-depth alerts. Read path split (option B) is the step that moves toward the standard pattern. Awaiting owner direction.
