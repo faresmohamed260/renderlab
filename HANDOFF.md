@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T9 passed: you downloaded your export through the sign-in server's owner-checked link, and the zip opens. Page journal: the relay forwarded `POST /v1/account/exports/<id>/link` with status 200 and `export_download_link` was true. A live attempt to fetch another user's export was not tried; the offline endpoint tests cover it. Next: T10 delete and cancel.
+
+## Earlier checkpoint - 2026-12-09 (T9 half)
+
 T9 first half passed: the worker built your export zip in one manual pass, and it is ready to download for 7 days. Pass result `{exports: [{ready: true, size: 1316}]}`. Database: export `ready`, the artifact path matches `exports/<user>/<export>.zip`, expiry is exactly ready + 7 days (2026-12-16 05:48 UTC), and `export_requested` / `export_ready` were recorded. The account has 0 job receipts, so the zip is small with no history entries. Next: the owner downloads it through the host link and opens it.
 
 ## Earlier checkpoint - 2026-12-09 (T7)
