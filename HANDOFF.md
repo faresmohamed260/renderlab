@@ -4,6 +4,12 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change yet: you asked me to add the audit gaps to the dashboard to-do list and map them to existing items; I've proposed how and am waiting for your OK.
+
+- Proposal: image delivery merges into B3; progress events tie to U1; library reads tie to U3/U4; new rows for the rest (reads off the writer, queue visibility/scaling, dead-worker detection, alerts, backups). The dashboard parser accepts any capital-letter ID, so a new group needs no dashboard code change. Milestone count would grow from 25.
+
+## Earlier checkpoint - 2026-12-09 (gap audit)
+
 Audit done against the seven standard patterns: we fully have "never do a job twice"; three are partial (queue/scaling, dead-worker detection, progress); three are missing (reads wait behind renders, images not served from storage, no alerts).
 
 - Owner rejected all single-writer options and asked for an audit only. [Enterprise gap audit](docs/architecture/ENTERPRISE-GAP-AUDIT.md) with file evidence; linked from docs/README. No code changed.
