@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+The P1 timing test is ready for you: open http://127.0.0.1:8772 and run Step 6 with both account passwords.
+
+- Relay `auth-runtime/prod_b2_qa.py` (outside Git) gained step F (`/qa/f`, plan key `timingKey`): signs in A and B in one form, A submits one small Lite image (durable key, intent/receipt journal, never resubmitted), B's `list` and `app_catalog` are timed every ~3 s until the render ends; pass = all answers 200, slowest list < 5 s, A's new image in A's library at once, B never sees it. Backups `*.bak` kept beside the files.
+- Next: owner runs Step 6, then I check the journal, stop the relay and record the result.
+
+## Earlier checkpoint - 2026-12-09 (P1 live)
+
 P1 is live: the library index is in the database, filled with all 111 runs, and the API now reads the library from it instead of waiting on the busy writer.
 
 - Applied migration `renderlab_library_index_v1`; writer login created (DPAPI pattern, probe refusals pass) and Modal secret `renderlab-library-db`; deployed `renderlab-history` (+`history_inspect`, daily rebuild 03:10 UTC) and `renderlab-api`; first rebuild 111 runs / 33 owners. Index matched the writer list for a real account. [Evidence](docs/architecture/P1-LIBRARY-INDEX.md)
