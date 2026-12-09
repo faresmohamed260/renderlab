@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+The batch-stop check (the last B2 item) is ready on the test page as step 5; it needs your sign-in and runs one small 3-image batch.
+
+- Relay `prod_b2_qa.py` step 5 (`/qa/e`, key `batchKey`): submit a 3-image Lite batch once; watch progress until the first image is on the GPU (stage generating, 0 done); one cancel → 202 `stop_requested`, not confirmed; poll until `partial`; app_get parent: ≥1 succeeded, rest skipped with no job/run IDs; receipt runIds = kept images; kept image delivered. Never resubmits; reruns only watch. Anonymous checks 401 / invalid token refused; relay running in background.
+- Next: owner runs step 5; record, Modal closeout, stop relay; if it passes, B2 → 🟢.
+
+## Earlier checkpoint - 2026-12-09 (gaps on dashboard)
+
 The audit gaps are now on your dashboard to-do list as six new "P" items (12/31 overall), each linked to the items it overlaps; image delivery joined B3.
 
 - Checklist: P1 library reads (before U3/U4), P2 alerts, P3 dead-worker detection, P4 queue visibility/scaling, P5 progress events (feeds U1), P6 database backups (owner cost decision). B3 absorbs gap 6; B2 row refreshed (only the production batch-stop live check left); B2 "production media delivery" moved to B3. Order renumbered: B2 1 · B3 2 · E2 3 · P1–P5 4–8 · U1 9 · P6 10 · U2–U10 11–19.
