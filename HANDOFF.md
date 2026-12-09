@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+Prompt A (crop, rotate, resize) is in Stitch and mostly works; I'm fixing the last rotate bug. I also fixed a false dashboard warning and restarted your dashboard.
+
+- Stitch runs go through the WANDA bridge v2 route (conversation_send_message, poll, file_get) with before/after snapshots in B:/homelab/renderlab-stitch-snapshots/2026-12-09-series (v1 download_file returned "service unavailable" this afternoon). Every step so far: 86/86 asset refs, no element IDs or functions lost.
+- F3 (style leftovers) done. A applied: crop box with 8 handles, grid, dimming, ratios + swap, Apply/Cancel/Esc, clamped move/resize, straighten with auto-shrink, real size, upscale warning, output size by Save: all pass hands-on. A2 fixed rounding (5120 -> 3200), 24 px handles with resize cursors, pointer events. Rotate still wrong (picture not turned, off-centre): cause is translate(-50%,-50%) applied after rotate in applyStageZoom. A3 sent with the exact fix; also disables crop with no image.
+- Dashboard: the server had stopped (no auto-start by owner choice); restarted detached. "Unexpected app renderlab-account-worker" was a stale expected-app list in tools/status_data.py; added the owner-approved D2 worker (ap-LzoRbpIBOSnZQH6HkMI8qN). 8 dashboard tests pass (run from tools/).
+- Owner question: account worker runs every 15 min. Options given: hourly now (one-line change + redeploy), later daily + start-on-export-request with B2; no change without owner go-ahead.
+- Next: audit A3, then B, C, D, E (U10).
+
+## Earlier checkpoint - 2026-12-09 (v2 connector verified)
+
 The new "Google Stitch v2" connector works, so the old Stitch connector can be removed.
 
 - Owner-pasted result from a new Claude session: v2 connector project_get on projects/11783223975389654191 returned DESIGN_V2, private, owner, remixed; canvas_list returned the "RenderLab — Web App" SCREEN (screens/296e70ae18d741399da5fd3ff43fa7c6/index.html) and the DESIGN.md DESIGN_SYSTEM node. Matches my bridge results exactly; no errors.
