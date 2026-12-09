@@ -85,6 +85,8 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | States: studio | Failed generation on the stage (message + Retry) | 🟢 Covered | Job error state | Re-audit: Create and Edit stages, Try again + Edit settings |
 | States: studio | Input refused (file type, too large, bad size) | 🟢 Covered | `app_validate` refusals | Re-audit: dropzone hint + width/height error |
 | States: studio | Stop a running batch | 🟢 Covered | `/v1/jobs/{id}/cancel` | Re-audit: Stop pill; "Stopped. 2 of 4 images were finished and kept." |
+| States: studio | "Taking longer than usual. You can leave; it'll appear in your library." (after ~10 min still running) | 🔵 UI missing | Job stays `submitted` up to 9 h (queue or long GPU work); status polling is safe | Found 2026-12-09 ([runbook](OPERATIONS-RUNBOOK.md#2--a-job-looks-stuck)). Same hint on the Home "In progress" card |
+| States: studio | "We couldn't confirm this render" final state (+ Try again as a new render, user's choice) | 🔵 UI missing | Recover settles uncertain (rare) | Found 2026-12-09. Frontend calls recover automatically once on `needs_recovery`/`submission_unknown` (safe: never re-runs); this state only if that can't confirm |
 | States: studio | Interrupted job: "Checking…" then recovered or failed | 🟢 Covered | `/v1/jobs/{id}/recover` | Re-audit: "Connection lost. Checking on your render…"; no auto-retry |
 | States: library | Delete confirmation dialog | 🟢 Covered | | |
 | States: library | "Deleting…" pending, then gone or failed | 🟢 Covered | Async deletion receipt | Re-audit: overlay, then error toast on failure |

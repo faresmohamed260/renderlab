@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+Second runbook gap ("job stuck") reviewed from the user's side: two more missing screens added to the UI to-do list ("taking longer than usual" and "couldn't confirm this render").
+
+- Proposal recorded in the [UI map](docs/architecture/UI-BACKEND-MAP.md): the frontend calls recover automatically once when a job needs recovery (safe, never re-runs), so users never press a recover button. Nothing built; Stitch paused.
+- Next: GPU worker loss (third runbook topic), then the three gaps.
+
+## Earlier checkpoint - 2026-12-09 (API down review)
+
 Walking through the runbook gaps one at a time; for "API down" I found two missing screens (an "unavailable" banner and a library load error), now on the UI to-do list.
 
 - Owner asked how users perceive an API outage. Design covers in-flight renders ("Connection lost. Checking on your render…", no auto-retry) but has no app-wide outage message and no library load-failure state. Added both as 🔵 in the [UI map](docs/architecture/UI-BACKEND-MAP.md) for the next Stitch prompt (Stitch paused).
