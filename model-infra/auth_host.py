@@ -18,7 +18,7 @@ image = modal.Image.debian_slim(python_version="3.12").pip_install(
     "fastapi==0.137.2", "modal==1.4.2", "psycopg[binary]==3.3.9",
     "uvicorn==0.55.0",
 ).run_commands("pip check")
-for name in ("auth_boundary.py", "auth_api.py", "async_jobs.py", "postgres_jobs.py", "managed_batch.py"):
+for name in ("account_worker.py", "auth_boundary.py", "auth_api.py", "async_jobs.py", "postgres_jobs.py", "managed_batch.py"):
     image = image.add_local_file(root / name, "/root/" + name)
 
 secret = modal.Secret.from_name(

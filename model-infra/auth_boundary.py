@@ -130,6 +130,30 @@ class SupabaseIdentity:
             raise AuthUnavailable("Session validation unavailable")
         return result
 
+    def export_record(self, authorization, export_id):
+        """The caller's own export row via their own token (renderlab_exports RPC); None if not theirs."""
+        req = Request(f"https://{self.project_ref}.supabase.co/rest/v1/rpc/renderlab_exports",
+                      data=b"{}", headers={"Authorization": authorization,
+                      "apikey": self._key, "Content-Type": "application/json",
+                      "Accept": "application/json"}, method="POST")
+        try:
+            with self._open(req, timeout=8) as response:
+                if response.status != 200:
+                    raise AuthUnavailable("Export lookup unavailable")
+                raw = response.read(65537)
+                if len(raw) > 65536:
+                    raise AuthUnavailable("Export lookup unavailable")
+                rows = json.loads(raw)
+        except HTTPError as exc:
+            if exc.code in (401, 403):
+                raise AuthError("Authentication required") from None
+            raise AuthUnavailable("Export lookup unavailable") from None
+        except (URLError, OSError, ValueError, TypeError):
+            raise AuthUnavailable("Export lookup unavailable") from None
+        if not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows):
+            raise AuthUnavailable("Export lookup unavailable")
+        return next((r for r in rows if r.get("export_id") == export_id), None)
+
 
 
 # Exact native envelopes only; destructive operations withheld until recent-auth

@@ -4,6 +4,8 @@ import binascii
 import json
 import os
 import re
+import time
+from datetime import datetime
 from threading import BoundedSemaphore
 from urllib.parse import urlsplit
 
@@ -21,6 +23,16 @@ CREATIVE_ACTIONS = frozenset({"app_run", "app_recover"})
 MAX_BODY = 16 * 1024 * 1024
 MAX_MEDIA = 32 * 1024 * 1024
 RUN_ID = re.compile(r"\d{8}-\d{9}-[0-9a-f]{4}")
+EXPORT_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+
+def timestamp(value):
+    """PostgREST timestamptz (trimmed microseconds, offset) to epoch seconds; Python 3.10 safe."""
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,6}))?([+-]\d\d:\d\d|Z)", value)
+    if not m:
+        raise ValueError("Invalid timestamp")
+    zone = "+00:00" if m[3] == "Z" else m[3]
+    return datetime.fromisoformat(f"{m[1]}.{(m[2] or '').ljust(6, '0')}{zone}").timestamp()
 MEDIA_NAME = re.compile(r"(?:input|out)-[a-z0-9_-]+\.(?:png|jpe?g|webp)")
 MEDIA_TYPES = {"png": "image/png", "jpg": "image/jpeg",
                "jpeg": "image/jpeg", "webp": "image/webp"}
@@ -102,7 +114,7 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None):
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
     if job_store is not None and not qualified:
@@ -315,6 +327,29 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
         except Exception:
             return error(503,"Deletion not confirmed; inspect original receipt")
 
+    @app.post("/v1/account/exports/{export_id}/link")
+    async def export_link(request: Request, export_id: str):
+        # A9: short-lived download link for the caller's own ready export. Ownership comes from the
+        # caller's own renderlab_exports() row; the object path is derived from the verified identity.
+        try:
+            if export_links is None or not EXPORT_ID.fullmatch(export_id):
+                return error(404, "Export not found")
+            identity = await identity_for(request)
+            record = await run_in_threadpool(provider.export_record,
+                                             request.headers["authorization"], export_id)
+            expires = None
+            if record and record.get("state") == "ready" and isinstance(record.get("expires_at"), str):
+                expires = timestamp(record["expires_at"])
+            if expires is None or expires <= time.time():
+                return error(404, "Export not found")
+            ref = f"exports/{identity.user_id}/{export_id}.zip"
+            url = await run_in_threadpool(export_links, ref, expires)
+            return {"url": url, "expiresAt": record["expires_at"]}
+        except (AuthError, BadRequest) as exc:
+            return error(exc.status, str(exc))
+        except Exception:
+            return error(503, "Export link unavailable")
+
     @app.get("/v1/media/{run_id}/{filename}")
     async def media(request: Request, run_id: str, filename: str):
         try:
@@ -386,7 +421,16 @@ def build_runtime():
                     transport=ModalTransport(history),require_management_schema=management)
     else:
         jobs = JobStore(job_db, ModalTransport(history)) if job_db else None
+    export_links = None
+    if os.environ.get("RENDERLAB_EXPORT_R2_ACCOUNT_ID"):
+        # Separate read-only R2 token for presigning export downloads (never the media writer token).
+        from account_worker import R2Exports
+        export_links = R2Exports(os.environ["RENDERLAB_EXPORT_R2_ACCOUNT_ID"],
+                                 os.environ["RENDERLAB_EXPORT_R2_ACCESS_KEY_ID"],
+                                 os.environ["RENDERLAB_EXPORT_R2_SECRET_ACCESS_KEY"],
+                                 os.environ["RENDERLAB_EXPORT_R2_BUCKET_NAME"]).download_url
     return create_app(provider, None, invoke, allowed_origins=origins,
                       qualification_users=qualification_users, job_store=jobs,
                       management=management,cancel_batch=cancel_batch if management else None,
-                      deletion_enabled=deletion_enabled,deletion_job_ids=deletion_job_ids)
+                      deletion_enabled=deletion_enabled,deletion_job_ids=deletion_job_ids,
+                      export_links=export_links)

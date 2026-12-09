@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) | [Checklist](AUTH-READINESS.md) | [Handoff](../../HANDOFF.md) | [Host setup pattern](PROTECTED-HOST-SETUP.md)
 
-**Status (2026-12-09): 📝 Planned, not run.** A9 is fully built (parts 1, 2, 3a, 3b). This single session proves it with real sign-ins, real Storage and R2 calls, and one real account deletion. Completing it moves A9 to 🟢, giving **12/15**.
+**Status (2026-12-09): 🟢 Prep done (P1–P4); session not run.** A9 is fully built (parts 1, 2, 3a, 3b). This single session proves it with real sign-ins, real Storage and R2 calls, and one real account deletion. Completing it moves A9 to 🟢, giving **12/15**.
 
 ```mermaid
 flowchart LR
@@ -13,16 +13,16 @@ flowchart LR
   X --> C[🧹 Closeout<br/>agent]
 ```
 
-## 1. Prep — agent, before the session (no owner needed)
+## 1. Prep — agent, before the session ✅ done 2026-12-09
 
-| # | Item | Done when |
+| # | Item | Result |
 |---|---|---|
-| P1 | Export download endpoint on the trusted host: check ownership through the user's own `renderlab_exports()` (ready and not expired), then return a presigned R2 link that never outlives the 7-day expiry. | Offline tests pass |
-| P2 | Loopback QA page `a9_account_qa` (same pattern as A7/A8, outside Git under `auth-runtime`). It uses the publishable key only, has one button per flow below and writes a journal. | Page loads on `127.0.0.1`, no secrets in it |
-| P3 | Re-run the part 3a rolled-back suite (39 checks) against the current functions. | 39/39 |
-| P4 | Pre-flight: Modal app/container list, Supabase advisor, user/session/object counts recorded as the "before" baseline. | Baseline in journal |
+| P1 | `POST /v1/account/exports/{id}/link` on the trusted host ([auth_api.py](../../model-infra/auth_api.py)). It confirms the caller's own export is `ready` and unexpired using their own token (`renderlab_exports()`), derives the file path from the verified identity, and presigns a link that never outlives the 7-day expiry. It is off unless the host has a read-only R2 token (O3). A locked or signed-out account is refused. | 🟢 [7 offline tests](../../model-infra/test_export_link.py); 55 auth/worker tests pass |
+| P2 | Loopback QA page `auth-runtime/a9_account_qa.{py,html,js}` (outside Git), port 8770. It has one button per flow T1–T10 and uses the publishable key only. Passwords and codes are typed by the owner and never stored or logged; the journal records event names only. With `--host`, it creates one temporary Modal proxy token in memory, forwards only the export-link call and revokes the token on exit. | 🟢 loads, no console errors; wrong host and unsigned log posts refused (403); relay stopped |
+| P3 | Re-ran the part 3a rolled-back suite against the current functions. | 🟢 39/39 |
+| P4 | Baseline in `auth-runtime/a9-baseline.json`: 4 users, 5 identities, 0 sessions, 0 factors, 0 storage objects, 0 profiles, 0 codes, 0 deletion requests, 0 exports, 7 job receipts, 5 security events, worker role cannot log in; Modal 3 apps, 0 containers. | 🟢 recorded |
 
-## 2. Setup — owner (~10 min)
+## 2. Setup — owner (~15 min)
 
 Secret values never go in chat, Git or the QA page.
 
@@ -30,7 +30,8 @@ Secret values never go in chat, Git or the QA page.
 |---|---|---|
 | O1 | Supabase dashboard → **API keys** → create a new **secret key** named `renderlab-account-worker`. | Lets the worker remove profile photos through the Storage API (SQL deletes are blocked) |
 | O2 | Approve the worker role credential. **Either** the agent rotates `renderlab_account_worker` to LOGIN with a generated password stored DPAPI-encrypted under `auth-runtime` (the job-writer pattern), **or** you set it in the SQL editor. | Database access limited to the worker steps only |
-| O3 | [Modal Secrets](https://modal.com/secrets), environment `main`: create **`renderlab-account-worker`** with `RENDERLAB_SUPABASE_REF`, `RENDERLAB_SUPABASE_SECRET_KEY`, `RENDERLAB_ACCOUNT_WORKER_DSN`, `RENDERLAB_ACCOUNT_WORKER_DB_CA_PEM` (the same project CA as the auth host). | The worker reads these at run time |
+| O3 | Cloudflare R2 → create an API token with **Object Read only** on the media bucket. Add `RENDERLAB_EXPORT_R2_ACCOUNT_ID`, `RENDERLAB_EXPORT_R2_ACCESS_KEY_ID`, `RENDERLAB_EXPORT_R2_SECRET_ACCESS_KEY` and `RENDERLAB_EXPORT_R2_BUCKET_NAME` to the existing `renderlab-auth-qualification-config` secret. | The host can only sign download links; it cannot write or delete media |
+| O4 | [Modal Secrets](https://modal.com/secrets), environment `main`: create **`renderlab-account-worker`** with `RENDERLAB_SUPABASE_REF`, `RENDERLAB_SUPABASE_SECRET_KEY`, `RENDERLAB_ACCOUNT_WORKER_DSN`, `RENDERLAB_ACCOUNT_WORKER_DB_CA_PEM` (the same project CA as the auth host). | The worker reads these at run time |
 
 DSN format (placeholder, not a secret): `host=aws-1-eu-west-1.pooler.supabase.com port=5432 dbname=postgres user=renderlab_account_worker.rashyleshocuvpgcooxy password=… sslmode=verify-full`.
 
@@ -40,7 +41,7 @@ DSN format (placeholder, not a secret): `host=aws-1-eu-west-1.pooler.supabase.co
 |---|---|---|
 | D1 | `renderlab-history` with `account_purge` / `account_runs` (an additive change; existing actions are unchanged). | Existing `list`/`get` still answer; unknown actions still refused |
 | D2 | `renderlab-account-worker` (cron every 15 min, 1 container, no web endpoint). | One manual pass returns an empty summary; DB role check passes |
-| D3 | Protected auth host with the P1 download endpoint and the temporary localhost redirect for the QA page. | Anonymous access denied |
+| D3 | Protected auth host with the P1 download endpoint; add a temporary redirect for `http://localhost:8770/` for the QA page. | Anonymous access denied |
 
 ## 4. Test flows — owner signs in, agent verifies the database after each
 

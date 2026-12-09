@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+Prep for the A9 live session is done: the "download your export" link, the local test page, a re-check of all 39 deletion checks and a "before" snapshot are ready; the session itself still needs you.
+- **P1:** `POST /v1/account/exports/{id}/link` in `model-infra/auth_api.py`, with `SupabaseIdentity.export_record` in `auth_boundary.py`. It is owner-checked through the caller's own `renderlab_exports()` and the file path is derived from the verified identity. The link is presigned up to the 7-day expiry. It stays off until the host gets a read-only R2 token (new owner step O3). `auth_host.py` now ships `account_worker.py`. Tests: `test_export_link.py` (7); 55 auth/worker tests pass.
+- **P2:** loopback page `auth-runtime/a9_account_qa.{py,html,js}` (outside Git, port 8770) covers T1–T10. It loaded in the browser pane without console errors; wrong-host and origin-less posts were refused. The relay is stopped and no journal was written.
+- **P3:** part 3a suite re-run, 39/39.
+- **P4:** baseline in `auth-runtime/a9-baseline.json`: 4 users, 5 identities, 0 sessions/factors/objects/profiles/codes/deletions/exports, 7 receipts, 5 events, worker role cannot log in; Modal 3 apps, 0 containers.
+
+Nothing deployed and no settings changed. Next: the owner's setup O1–O4 and the three decisions in the [runbook](docs/architecture/A9-LIVE-SESSION.md), then deploys and tests.
+
+## Earlier checkpoint - 2026-12-09 (A9 live-session plan)
+
 The A9 live session is planned: a step-by-step runbook now lists what I prepare, what you set up (about 10 min) and what we test together; nothing was run or changed live. The [runbook](docs/architecture/A9-LIVE-SESSION.md) covers:
 - Agent prep, no owner needed: P1 host export-download endpoint, P2 loopback QA page, P3 re-run the 39-check part 3a suite, P4 baseline.
 - Owner setup: O1 Supabase secret key, O2 worker role credential, O3 `renderlab-account-worker` Modal secret.
