@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change: explained what blocks B2 (only the production web address needs the owner; the recovery runbook can start now).
+
+- Answer given from the [B2 work list](docs/architecture/AUTH-READINESS.md#b2-production-api-work-list---2026-12-09). No code, deploy or data changes.
+- Next: owner gives the production web address; meanwhile write the operational recovery runbook.
+
+## Earlier checkpoint - 2026-12-09 (export start reverted)
+
 The "start my export now" code is removed again: you chose Option 2 (daily only), so exports stay on the once-a-day run; B2 continues with the leaked-password review done and the production web address next.
 
 - Owner correction (2026-12-09): the on-demand export start was Option 1 and was built by mistake. Restored the six model-infra files to their state before ef5e842 (it was never deployed; the code stays in git history). Decision stands: exports and deletions only on the daily 02:40 UTC pass, UI copy "usually ready within 24 hours" is final.
