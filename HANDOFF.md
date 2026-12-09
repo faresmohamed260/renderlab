@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change: I explained three runbook situations in more detail and proposed how to close its three gaps; waiting for your choice.
+
+- Explained: API down, stuck job, GPU worker loss (proven case = controlled stop after output existed, BATCH-HARDENING run 20261203-192046148-0761).
+- Proposed: (1) production batch-stop check (small 3-image Lite batch, owner sign-in); (2) local status-dashboard "production health" card (API health + stuck-job counts via read-only SQL; no new service, no login/startup task); (3) early-kill GPU test on the protected QA host, not production (owner go-ahead; one GPU job). Nothing built.
+
+## Earlier checkpoint - 2026-12-09 (runbook)
+
 The production recovery runbook is written: what to do when the API is down, a job is stuck, a GPU worker dies, a secret breaks, the account worker fails, or an account is abused.
 
 - [docs/architecture/OPERATIONS-RUNBOOK.md](docs/architecture/OPERATIONS-RUNBOOK.md), linked from the docs dashboard and the B2 checklist row (now 🟢). Built from `async_jobs.py` (states, 9 h poll window, 60 s dispatch grace, recover never calls `app_run`), `auth_api.py`, `account_worker.py` and live evidence. One draft claim (worker "resumes from recorded step") was checked against code and corrected: each pass repeats idempotent steps; unsettled runs block a deletion.
