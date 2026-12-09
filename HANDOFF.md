@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+The signed-in production test page is ready at http://127.0.0.1:8772; you sign in for three short steps (make one image, a second account can't see it, delete it).
+
+- Relay `B:/homelab/renderlab-inference/auth-runtime/prod_b2_qa.py` + `prod_b2_qa.html/.js` (same pattern as the hosted QA relays; no proxy token, no token logging, loopback host/origin checks, opt-in `RENDERLAB_PROD_QA=1`). Plan `prod-b2-plan.json` holds one job key + one delete key; journal `prod-b2-journal.jsonl`.
+- Offline/anonymous test: page, SDK, config 200; no auth 401; foreign origin/host 403; invalid token stopped at production session check before any job; step 2 refuses before step 1. Journal holds these test lines (no dispatch).
+- Step 1 runs one small GPU job (create-image Lite, 1 image, 1024², 8 steps). Ambiguous submit → stop, never resubmit; re-running step 1 only polls.
+- Relay is running in the background for the owner. Idle API container from earlier checks gone (0 containers).
+- Next: owner runs steps 1–3; then record results, close Modal (apps/containers), stop relay. Batch stop and recovery runbook after.
+
+## Earlier checkpoint - 2026-12-09 (API deployed)
+
 The production API is live and every check that doesn't need a sign-in passed (signed-out refused, other websites refused, your site allowed); the signed-in checks are next and need you.
 
 - Deployed with owner go-ahead: `renderlab-api` `ap-yeEa0SsoMaaHyUPzuKJrvw` from clean main @ 87cdbdb (modal 1.4.2, PYTHONUTF8=1). URL `https://faresmohamed260-main--renderlab-api-api.us-east.modal.run`.
