@@ -50,6 +50,34 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(nxt, "sign in and verify both receipts.")
 
 
+UI_MAP = """# Map doc
+| Key | Meaning |
+|---|---|
+| 🟢 Covered | legend row is ignored |
+
+## Map
+| Area | UI element | Status | Backend | Note |
+|---|---|---|---|---|
+| Studio | Prompt box | 🟢 Covered | `app_run` | |
+| Library | Folders | 🟠 Backend missing | none | needs store |
+| Auth | Sign-in page | 🔵 UI missing | Supabase | |
+| Studio | Zoom | ⚪ UI only | | |
+"""
+
+
+class UiMapTests(unittest.TestCase):
+    def test_rows_only_from_map_section(self):
+        items = sd.parse_ui_map(UI_MAP)
+        self.assertEqual([i.state for i in items], ["covered", "backend_missing", "ui_missing", "ui_only"])
+        self.assertEqual(items[0].backend, "app_run")
+        self.assertEqual(items[1].note, "needs store")
+
+    def test_repository_map_parses(self):
+        items = sd.parse_ui_map(sd.UI_MAP.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(items), 20)
+        self.assertEqual({i.state for i in items}, {"covered", "backend_missing", "ui_missing", "ui_only"})
+
+
 class ArchitectureTests(unittest.TestCase):
     def test_box_status_rules(self):
         by_id = {"A1": "done", "A7": "todo", "B1b": "active"}

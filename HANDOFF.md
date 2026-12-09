@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The dashboard now has a UI-to-backend map: 36 Stitch features are covered, 11 need backend work, and 10 backend features have no screen yet. I made the read-only audit of the latest Stitch design ("RenderLab - Web App", 5 views: Home, Create, Edit, Library, Account) without editing Stitch. Results live in [UI-BACKEND-MAP.md](docs/architecture/UI-BACKEND-MAP.md); tools/status_data.py parses them (`parse_ui_map`, "UI map" summary line), the dashboard shows count cards plus lists, and 2 new tests pass (8 total).
+- **Backend missing (🟠):** folders, standalone uploads, storage meter (must not become a quota), notifications, avatar, preset/template galleries, auto-select-subject mask, FLUX/Z-IMAGE models, Apple sign-in (out of scope), Preferences/feedback/docs links.
+- **UI missing (🔵):** sign-in, sign-up/confirm, password reset, 2-step prompt + backup code, re-confirm identity, security history, pending deletion cancel, past exports, job cancel/recover, error states.
+- **Design text to fix:** password minimum 12 vs backend 15; recovery codes "View codes" (backend shows codes once); "Delete forever" (backend schedules deletion with grace period).
+- No milestone changed (12/15). Next: owner reviews the map; B3 stays on hold until the owner resumes it. Re-run the audit when Stitch changes.
+
+## Earlier checkpoint - 2026-12-09 (UI map requested)
+
 Nothing changed: you asked for a new dashboard section mapping the Stitch UI to the backend, and I confirmed my understanding before starting (B3 is on hold). Scope as understood: read-only audit of the current Stitch project (no edits to Stitch), an inventory of every UI element and backend capability in one version-controlled map, and a dashboard section generated from that map (not hard-coded) showing what's covered, what the backend still needs, and what the UI still lacks. Goal: a near drop-in export from Stitch to the repo. Waiting for the owner's go-ahead.
 
 ## Earlier checkpoint - 2026-12-09 (A9 complete)

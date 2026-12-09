@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHECKLIST = ROOT / "docs/architecture/AUTH-READINESS.md"
 HANDOFF = ROOT / "HANDOFF.md"
+UI_MAP = ROOT / "docs/architecture/UI-BACKEND-MAP.md"
 AUTH_RUNTIME = Path("B:/homelab/renderlab-inference/auth-runtime")
 MODAL_CLI = Path("B:/homelab/renderlab-inference/security-venv/Scripts/modal.exe")
 QA_PORTS = (8769, 3300)
@@ -104,6 +105,34 @@ def parse_handoff(markdown: str) -> tuple[str, str, str]:
     lead = re.split(r"(?<=\.)\s", para, 1)[0]
     nxt = re.search(r"Next:\s*(.+?\.)(?:\s|$)", para)
     return m.group(1), lead, nxt.group(1) if nxt else ""
+
+
+UI_STATES = (("🟢", "covered"), ("🟠", "backend_missing"), ("🔵", "ui_missing"), ("⚪", "ui_only"))
+
+
+@dataclass
+class UiItem:
+    area: str
+    element: str
+    state: str  # covered | backend_missing | ui_missing | ui_only
+    backend: str
+    note: str
+
+
+def parse_ui_map(markdown: str) -> list[UiItem]:
+    """Parse rows of the '## Map' table: | Area | UI element | Status | Backend | Note |."""
+    section = markdown.split("## Map", 1)
+    if len(section) < 2:
+        return []
+    out = []
+    for line in section[1].split("\n## ", 1)[0].splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 5:
+            continue
+        state = next((s for icon, s in UI_STATES if cells[2].startswith(icon)), None)
+        if state:
+            out.append(UiItem(cells[0], _strip_md(cells[1]), state, _strip_md(cells[3]), _strip_md(cells[4])))
+    return out
 
 
 def _run(cmd: list[str], timeout: int = 20) -> tuple[int, str]:
@@ -251,6 +280,9 @@ def summary(fetch: bool = False, include_modal: bool = False) -> str:
     lines.append(f"Latest update ({snap.checkpoint_date}): {snap.checkpoint_lead}")
     lines += [f"[{c.level}] {c.name}: {c.summary}" for c in snap.checks]
     lines += [f"Your move: {a}" for a in snap.actions] or ["Your move: nothing waiting"]
+    ui = parse_ui_map(UI_MAP.read_text(encoding="utf-8")) if UI_MAP.exists() else []
+    counts = {s: sum(i.state == s for i in ui) for _, s in UI_STATES}
+    lines.append("UI map: " + " ".join(f"{icon}{counts[s]}" for icon, s in UI_STATES))
     lines.append(f"Statuses: {' '.join(icon[m.status] + m.id for m in ms)}")
     return "\n".join(lines)
 

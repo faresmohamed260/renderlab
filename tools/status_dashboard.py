@@ -20,6 +20,12 @@ import architecture  # noqa: E402
 REPO_URL = "https://github.com/faresmohamed260/renderlab"
 STATUS_ICON = {"done": "🟢", "active": "🟠", "todo": "⚪"}
 STATUS_TEXT = {"done": "Complete", "active": "In progress", "todo": "Remaining"}
+UI_STATE = {
+    "covered": ("🟢", "Covered"),
+    "backend_missing": ("🟠", "Backend missing"),
+    "ui_missing": ("🔵", "UI missing"),
+    "ui_only": ("⚪", "UI only"),
+}
 LEVEL = {
     "ok": ("🟢", "OK", "#2e9d5b"),
     "warn": ("🟠", "Attention", "#d9822b"),
@@ -143,7 +149,30 @@ def dashboard():
     st.markdown(f'<div style="max-width:900px;margin:auto">{architecture.render(ms)}</div>',
                 unsafe_allow_html=True)
 
-    # 5. Master list
+    # 5. UI <-> backend map (from docs/architecture/UI-BACKEND-MAP.md)
+    st.write("")
+    st.markdown("#### 🧩 UI ↔ backend map (Stitch design)")
+    ui = sd.parse_ui_map(sd.UI_MAP.read_text(encoding="utf-8")) if sd.UI_MAP.exists() else []
+    if ui:
+        ucols = st.columns(len(UI_STATE))
+        for col, (state, (icon, label)) in zip(ucols, UI_STATE.items()):
+            col.markdown(f'<div class="card"><h4>{icon} {label}</h4>'
+                         f'<div class="big">{sum(i.state == state for i in ui)}</div></div>',
+                         unsafe_allow_html=True)
+        for state, (icon, label) in UI_STATE.items():
+            rows = [i for i in ui if i.state == state]
+            if not rows:
+                continue
+            with st.expander(f"{icon} {label} ({len(rows)})", expanded=state in ("backend_missing", "ui_missing")):
+                st.dataframe([{"Area": i.area, "UI element": i.element, "Backend": i.backend, "Note": i.note}
+                              for i in rows], hide_index=True, use_container_width=True)
+        st.markdown(f'<div class="muted">From <a href="{REPO_URL}/blob/main/docs/architecture/UI-BACKEND-MAP.md" '
+                    f'target="_blank">UI-BACKEND-MAP.md</a>, the read-only audit of the Stitch design.</div>',
+                    unsafe_allow_html=True)
+    else:
+        st.info("No UI map yet.")
+
+    # 6. Master list
     st.write("")
     st.markdown("#### 📋 Master to-do list")
     st.dataframe(
