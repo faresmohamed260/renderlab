@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+Stitch edits now work in your original project: the old API route doesn't support canvas projects, the newer v2 route does, and style fix F is applied there with nothing lost.
+
+- Cause: project 11783223975389654191 is a DESIGN_V2 canvas project (migrated). The v1 Stitch MCP endpoint (https://stitch.googleapis.com/mcp, used by the Claude connector and the WANDA bridge/SDK) can read it but answers "Precondition check failed" to edits. The v2 endpoint https://stitch.googleapis.com/mcp/v2 (same key) has canvas tools (canvas_list, file_get, conversation_send_message) and works. A plain update_project (title) via v1 succeeded, proving ownership was never the problem.
+- The temporary copy project 9497661806649555325 was deleted on the owner's request (get_project now 404).
+- Prompt F (plus the F2 leftovers) sent via v2 conversation_send_message with the screen and DESIGN.md nodes; edited in place. Audit vs the pre-sync snapshot: 90/90 images, all element IDs and script functions kept (scripts +20 chars). Fixed: Home grey cards/text, dropdown menu glass, viewer backdrop, 8px labels, 6px corners, warning/success colours. Leftovers: 17-19px titles in two Home rows, one album-menu 6px corner, several red shades.
+- Owner asked for a GPT prompt to switch the Stitch MCP setup (B:/homelab/stitch-mcp SDK/tunnel, bridge) to v2; given in chat.
+- Next: small F3 for the leftovers, then A, B, C, D, E (U10) one at a time via v2 with an audit after each.
+
+## Earlier checkpoint - 2026-12-09 (link to copy project)
+
 No change: I sent you the link to the new Stitch project (https://stitch.withgoogle.com/projects/9497661806649555325) and am waiting for your check before prompts A to E.
 
 ## Earlier checkpoint - 2026-12-09 (fresh Stitch project)
