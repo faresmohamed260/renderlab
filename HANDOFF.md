@@ -4,6 +4,21 @@
 
 ## Current checkpoint - 2026-12-09
 
+The A9 live session is planned: a step-by-step runbook now lists what I prepare, what you set up (about 10 min) and what we test together; nothing was run or changed live. The [runbook](docs/architecture/A9-LIVE-SESSION.md) covers:
+- Agent prep, no owner needed: P1 host export-download endpoint, P2 loopback QA page, P3 re-run the 39-check part 3a suite, P4 baseline.
+- Owner setup: O1 Supabase secret key, O2 worker role credential, O3 `renderlab-account-worker` Modal secret.
+- Deploys: history update, worker, host.
+- Tests T1–T10, all flows, owner signs in. Then a throw-away account purge (X1–X4), rollback rules and closeout.
+
+Open owner decisions:
+- Who sets the worker credential: the agent via the DPAPI job-writer pattern, or the owner.
+- Whether to prove job deletion with one small paid GPU run, or purge a job-free account.
+- When to run the session.
+
+No database, Modal or setting changes this turn. Next: P1–P4 prep (no owner needed), then the session.
+
+## Earlier checkpoint - 2026-12-09 (A9 part 3b)
+
 A9 is now fully built: the worker that deletes accounts and builds data-export zips is written and tested, but not deployed. All that remains for A9 is one live session with you. Part 3b adds:
 - `model-infra/account_purge.py`, wired into `history_action` as `account_purge` / `account_runs`. It covers every run of the account and uses only the existing safe delete paths. Unsettled runs are reported and never forced. Browser requests cannot reach these actions.
 - `model-infra/account_worker.py`, which runs the deletion steps (history, photo via Storage API, export files, finish) and builds the export zip. The zip holds the account snapshot plus each run's record, original inputs, outputs and the profile photo. It goes to private R2 with a hash-checked PUT, and links never outlive the 7-day expiry. It also cleans up expired exports.

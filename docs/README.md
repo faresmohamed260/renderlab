@@ -17,7 +17,7 @@
 | Security | [Remediation](architecture/SECURITY-REMEDIATION.md) |
 | Freefield comparison | [Post-A6 audit](architecture/FREEFIELD-COMPARISON.md) |
 | Frontend retirement | [Cleanup scope and evidence](architecture/FRONTEND-RETIREMENT.md) |
-| Account management | [Backend specification and auth foundation](architecture/ACCOUNT-SETTINGS.md) |
+| Account management | [Backend specification and auth foundation](architecture/ACCOUNT-SETTINGS.md) · [A9 live-session runbook](architecture/A9-LIVE-SESSION.md) |
 | Storage performance | [Optimization proposal (not implemented)](architecture/STORAGE-PERFORMANCE.md) |
 
 ![Creative app execution](visuals/creative-app-execution.svg)
