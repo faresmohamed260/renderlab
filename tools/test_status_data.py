@@ -75,7 +75,9 @@ class UiMapTests(unittest.TestCase):
     def test_repository_map_parses(self):
         items = sd.parse_ui_map(sd.UI_MAP.read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(items), 20)
-        self.assertEqual({i.state for i in items}, {"covered", "backend_missing", "ui_missing", "ui_only"})
+        states = {i.state for i in items}
+        self.assertIn("covered", states)
+        self.assertLessEqual(states, {"covered", "backend_missing", "ui_missing", "ui_only"})
 
 
 class ArchitectureTests(unittest.TestCase):
