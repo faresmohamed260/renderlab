@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The production secret is in place and the security review found no blockers; the public API is ready to deploy when you say go.
+
+- Secret `renderlab-api-production-config` verified by name only: `modal secret list` shows it (created 18:52), and `Secret.from_name(..., required_keys=5 keys).hydrate()` passed. Values never read.
+- [Security review](docs/architecture/AUTH-READINESS.md#b2-public-endpoint-security-review---2026-12-09): sign-in, locked/signed-out accounts, ownership, no replay, origin, secrets and input limits all fine. Owner awareness: open sign-up + no quotas = any confirmed account can start GPU jobs. Unscoped own-job deletion gets a live check after deploy.
+- Next: owner go-ahead to deploy `renderlab-api` (production_host.py) from main, then live checks (health, anonymous 401, foreign origin 403, preflight, two accounts, one job, own-job delete).
+
+## Earlier checkpoint - 2026-12-09 (helper fixed)
+
 Fixed the copy helper for the database connection value (key 4); you can run it again.
 
 - Owner hit `ConvertTo-SecureString: The input string ' ' was not in a correct format` on `-Field dsn`: the DPAPI hex file ends with CRLF. Helper now trims, decrypts with `ProtectedData.Unprotect` (CurrentUser) and handles UTF-16 or UTF-8 plaintext; prints only the shape (password length or "full connection string"). Optional `-Runtime` path for tests. Verified with synthetic DPAPI blobs in both encodings (correct libpq quoting); the real credential was not decrypted by the agent.

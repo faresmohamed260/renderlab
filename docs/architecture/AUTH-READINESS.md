@@ -61,10 +61,29 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | Leaked-password warning | 🟢 Reviewed | Supabase only offers it on the Pro plan; the organisation is on Free and billing changes are out of scope. Accepted risk, mitigated by the 15-character minimum, recent-sign-in + emailed code for password change, and 2-step sign-in. Advisor still shows 1 WARN (expected). Revisit only if the owner moves to Pro. |
 | Production domain and browser origins | 🟢 Decided | Owner 2026-12-09: keep **`https://renderlab.faresuniform.uk`** (same domain as before). Checked: DNS points to Vercel, which serves the "RenderLab — Under Development" placeholder (HTTP 200); `/auth/confirm` is still 404 (E2). Allowed browser origin for the API: exactly `https://renderlab.faresuniform.uk`; loopback stays for local QA only. Matches the Supabase Site URL already used in the email templates. |
 | Production API mode | 🟢 Code + tests, **not deployed** | `create_app(production=True)` in [auth_api.py](../../model-infra/auth_api.py): every signed-in user admitted; creative work only through durable receipts (`/v1/jobs`, same-key never runs twice, no auto-replay); synchronous `app_run` stays closed; batch stop and job deletion on (B1a/B1b qualified); refuses QA lists, scoped deletion, loopback/HTTP origins. New [production_host.py](../../model-infra/production_host.py): Modal app `renderlab-api`, public ASGI (no proxy auth, Supabase bearer only), origin fixed to `https://renderlab.faresuniform.uk`, publishable key only, same pinned DB CA, max 4 containers. QA host unchanged. [test_production_api.py](../../model-infra/test_production_api.py): 9 tests; 248 model-infra tests pass. |
-| Before going live | ⚪ Owner + review | (1) Owner creates Modal secret `renderlab-api-production-config` (Supabase ref, publishable key, receipt DB DSN/host/CA; same values as the QA secret minus the QA user list). (2) Security review of the public endpoint. (3) Note: with open sign-up and no quotas (owner decision 2026-12-08), any new account can start GPU jobs; the only limits are internal capacity (containers). (4) Owner go-ahead to deploy. |
+| Production secret | 🟢 Created | Owner created `renderlab-api-production-config` (main) 2026-12-09 18:52. Agent check, names only: exists, all 5 required keys present; values never read. |
+| Security review (code) | 🟢 Done, no blockers | See [B2 security review](#b2-public-endpoint-security-review---2026-12-09). |
+| Deploy + live checks | ⚪ Owner go-ahead | Deploy `renderlab-api` from main; then health, anonymous 401, foreign origin 403, allowed-origin preflight, two-account isolation, one submit/poll/media, own-job delete. |
 | Production media delivery | ⚪ Remaining | Owner-checked private image delivery at production scale (links B3, on hold). |
 | Operational recovery | ⚪ Remaining | Runbook for stuck/ambiguous jobs, worker failures, receipt store outage; uses existing `app_recover`, never replays. |
 | Deployment qualification | ⚪ Remaining | Deploy the production host, then live checks: health, anonymous denial, two-account isolation, submit/poll/media, restart. |
+
+## B2 public endpoint security review - 2026-12-09
+
+Code review of `production_host.py` + `auth_api.py` production mode + `auth_boundary.py`. No blockers.
+
+| Area | Finding |
+|---|---|
+| 🟢 Sign-in | Every request: Supabase verifies the bearer (`/auth/v1/user`), then claims checked (issuer, subject, role, audience, expiry). Anonymous and unconfirmed-email accounts refused. 2-step users must be AAL2. |
+| 🟢 Signed-out / locked accounts | `renderlab_session_active` per request: live session row, not banned, not deleted, and **no pending account deletion** (locked accounts refused). |
+| 🟢 Ownership | Owner comes only from the verified identity (`native_request`), never the request. Jobs, recovery, cancel, delete, media and export links are owner-scoped (tests: foreign → 404). |
+| 🟢 Duplicate/replay | Creative work only via durable receipts; same key never runs twice; changed payload 409; no automatic retry or replay. Synchronous `app_run` closed. |
+| 🟢 Browser boundary | Origin allowlist exactly `https://renderlab.faresuniform.uk`; other origins 403; CORS without credentials; `no-store`, `nosniff`; generic error messages. |
+| 🟢 Secrets | Host holds only the publishable key and the restricted job-writer role (pinned CA, verify-full). No R2 key, no Supabase secret key, no Modal proxy token in the browser. |
+| 🟢 Input limits | Strict JSON (no duplicate keys/NaN), 16 MB body cap, strict run/file name patterns, image signature check on media. |
+| 🟠 Cost exposure (owner awareness) | Sign-up is open and there are no usage quotas (owner decision 2026-12-08), so any confirmed account can start GPU jobs. Only internal capacity limits apply (API max 4 containers; GPU worker limits). Not changed. |
+| 🟠 Not yet live-tested | Unscoped own-job deletion in production (B1a was qualified with scoped synthetic jobs; same owner checks). Covered by the post-deploy live checks. |
+| 🟠 Housekeeping | Temporary Supabase redirect `http://localhost:8770/**` still present (owner item). |
 
 ## Paused work
 
