@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+A real password-reset email is waiting in your Gmail for the `+a9` test account; click its "Reset password" button and set a new password to finish the live test.
+
+- Not sent to `renderlab-qa@gmail.com`: it is an inbox-less account (we don't control that mailbox). Used `faresmohamed260+a9@gmail.com` (`548102c5…`, no 2-step, delivers to the owner's Gmail). `/recover` 200 at 19:29 UTC; email arrived; link = `https://renderlab.faresuniform.uk/auth/confirm?token_hash=<56 hex>&type=recovery&next=/settings/password` (page ignores `next`).
+- Finding: the email's logo `https://renderlab.faresuniform.uk/renderlab-mark.svg` is 404 since the site was retired (all branded emails show a broken image). Small fix: add the mark to `site/`.
+- Next: owner clicks the link → Confirm → new password; then I check Supabase (recovery used, password updated, sessions revoked) and record.
+
+## Earlier checkpoint - 2026-12-09 (confirm page live)
+
 Email links work again: renderlab.faresuniform.uk/auth/confirm is now a small page with a Confirm button (password reset asks for the new password there), and the future UI plan now lists every screen it needs.
 
 - Vercel `renderlab`: preview `dpl_HbV5UMtG…` checked (headers, files) → production `dpl_97JfNFze…` promoted. Live: `/auth/confirm` 200 with `no-store`, CSP, `no-referrer`, frame deny; root placeholder unchanged; fake link → "Link expired" via real Supabase call; no console errors. Rollback `dpl_834qJpuC…`. Source in `site/` + branch `maintenance/placeholder-20261209`. [Runbook section](docs/architecture/OPERATIONS-RUNBOOK.md#website-and-email-link-page).
