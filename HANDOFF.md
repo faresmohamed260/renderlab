@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+The owner approved permanently deleting the job-free test account `far…+renderlab-qa@gmail.com` for the purge proof (X1; owner: "Yes, delete it"). It has 0 jobs, 0 exports and 0 sessions. Waiting for the owner to sign in to it on the test page and request deletion (X2).
+
+## Earlier checkpoint - 2026-12-09 (T10)
+
 T10 passed and all owner tests are done. T8 was deferred on purpose.
 - **T10:** a fresh sign-in at 05:56, then a deletion request at 05:57 locked the account at once (`account_locked_at_once` true). Cancel unlocked it (`deletion_cancelled_account_unlocked` true). Database: 0 deletion rows, 1 session, and `deletion_requested` / `deletion_canceled` events recorded.
 - **Purge target changed:** the inbox-less `ren…` account owns all 7 existing job receipts, so it must NOT be purged (runbook: never touch those receipts; the free option needs a job-free account). The job-free candidates are the email-only `far…+renderlab-qa@gmail.com` account (0 jobs, 0 exports, 0 sessions) and the Google-only account.
