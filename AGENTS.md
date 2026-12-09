@@ -1,10 +1,10 @@
 # RenderLab project instructions
 
 - **Owner status dashboard: required on every message turn** (owner has ADHD; the dashboard is how they track and verify progress). The local read-only dashboard (tools/status-dashboard.ps1, http://127.0.0.1:8790) shows only what agents record, so before ending EVERY turn, with or without code changes:
-  1. Update the milestone table in docs/architecture/AUTH-READINESS.md (status emoji, remaining order, "X/15 milestones" line) whenever any milestone changed state, then run `python tools/architecture.py` to refresh the system map SVG (a CI test fails if it is stale). Add or relabel map boxes in tools/architecture.py when components are built or planned. Never hard-code status in the dashboard.
+  1. Update the milestone table in docs/architecture/AUTH-READINESS.md (status emoji, remaining order, "X/N milestones" line) whenever any milestone changed state, then run `python tools/architecture.py` to refresh the system map SVG (a CI test fails if it is stale). Add or relabel map boxes in tools/architecture.py when components are built or planned. Never hard-code status in the dashboard.
   2. Start HANDOFF.md "Current checkpoint" with a new paragraph. Its FIRST sentence is shown on the dashboard as "Latest update", so make it short, plain-language and owner-facing (what changed or that nothing changed). Technical detail follows it or goes in linked evidence.
   3. Run `python tools/status_data.py` (add `--live` to include git fetch and Modal) and check that the output matches reality. Fix the checklist/handoff, not the dashboard, if it does not.
-  4. End the reply with a compact visual status taken from that output: overall X/15, A/B/E counts, the NOW item, any 🔴/🟠 health, and "Your move" (or "nothing waiting on you"). Keep it short. Details belong behind links.
+  4. End the reply with a compact visual status taken from that output: overall X/N, A/B/E/U counts, the NOW item, any 🔴/🟠 health, and "Your move" (or "nothing waiting on you"). Keep it short. Details belong behind links.
 
 Read HANDOFF.md and docs/README.md before working. Follow docs/DOCUMENTATION.md for all project communication and documentation. Use docs/architecture/AUTH-READINESS.md as the single authoritative current release checklist; HANDOFF.md records the current checkpoint and historical evidence. Inspect actual git/live state; model-infra/QUALIFICATION.md contains detailed evidence. New owner decisions supersede older notes.
 

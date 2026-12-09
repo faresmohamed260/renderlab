@@ -109,7 +109,7 @@ def dashboard():
     done = sum(m.status == "done" for m in ms)
     active = sum(m.status == "active" for m in ms)
     total = len(ms) or 1
-    cols = st.columns([1.3, 1, 1, 1])
+    cols = st.columns([1.3] + [1] * len(sd.WORKSTREAMS))
     with cols[0]:
         st.markdown(
             f'<div class="card"><h4>Overall</h4><div class="big">{done} / {total}</div>'

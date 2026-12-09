@@ -29,7 +29,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Studio | Number of images (1-N) | 🟢 Covered | FIBO form `batch` (batch orchestration) | |
 | Studio | Edit: source + reference images 1-4 | 🟢 Covered | edit-image, workflows `fibo-edit-1`…`4` | |
 | Studio | Edit: mask tools (brush, lasso, wand…) | 🟢 Covered | FIBO edit form `mask` | Drawing is UI-only; the backend takes the mask image |
-| Studio | Edit: "Auto-select subject" mask | 🟠 Backend missing | Could reuse BiRefNet | No mask-only endpoint yet |
+| Studio | Edit: "Auto-select subject" mask | 🟠 Backend missing | Could reuse BiRefNet | Keep → **U6**; basic non-GPU edit tools → **U5** |
 | Studio | Model picker: FIBO only | 🟢 Covered | fibo-2 (Lite/Full) | FLUX/Z-IMAGE removed 2026-12-09 |
 | Studio | Output stage: download image | 🟢 Covered | `GET /v1/media/{run}/{file}` | |
 | Studio | Send to Edit / use as inspiration / reuse settings | 🟢 Covered | `app_get` returns inputs and outputs | Glue is UI-only |
@@ -45,16 +45,16 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Home | "In progress" cards | 🟢 Covered | `GET /v1/jobs` + job status | |
 | Home | "Recent work" grid | 🟢 Covered | `GET /v1/jobs` + media | |
 | Home | "Continue with" (last settings per app) | 🟢 Covered | Derived from `GET /v1/jobs` | |
-| Home | "Start from a template" / idea galleries (presets) | 🟠 Backend missing | No preset catalog | Backend templates are apps, not saved presets; could be static UI content |
-| Activity | Notifications panel (unread, mark read, clear) | 🟠 Backend missing | Job status only | No notification store or read state |
+| Home | "Start from a template" / idea galleries (presets) | 🟠 Backend missing | No preset catalog | Keep, **deferred** (owner): bigger future feature that will host future apps |
+| Activity | Notifications panel (unread, mark read, clear) | 🟠 Backend missing | Job status only | Keep → **U1** (in-app + browser push) |
 | Library | Renders list | 🟢 Covered | `GET /v1/jobs` | |
 | Library | Delete an item | 🟢 Covered | `POST /v1/jobs/{id}/delete` | Async deletion receipt |
-| Library | Search, sort, category chips | 🟠 Backend missing | Client-side filtering only | Fine for small libraries |
-| Library | Folders (new, rename, move, copy) | 🟠 Backend missing | No folders | Needs a folder store |
-| Library | Uploads section (standalone uploads) | 🟠 Backend missing | Uploads exist only inside jobs | |
-| Library | Workspace storage meter ("1.8 / 10 GB") | 🟠 Backend missing | No usage total | Must not become a quota (owner rule) |
+| Library | Search, sort, category chips | 🟠 Backend missing | Client-side filtering only | Keep → **U4** |
+| Library | Folders (new, rename, move, copy) | 🟠 Backend missing | No folders | Replace with **albums + favorites → U3** (Stitch redesign prompt below) |
+| Library | Uploads section (standalone uploads) | 🟠 Backend missing | Uploads exist only inside jobs | Keep → **U2** |
+| Library | Workspace storage meter ("1.8 / 10 GB") | 🟠 Backend missing | No usage total | **Remove from the design** (owner); Stitch prompt below |
 | Account | Display name | 🟢 Covered | `renderlab_profile` / `renderlab_profile_update` | |
-| Account | Avatar upload / remove | 🟠 Backend missing | No avatar storage | |
+| Account | Avatar upload / remove | 🟢 Covered | Private `avatars` bucket (A9, live qualified) | Earlier row was stale |
 | Account | Change email | 🟢 Covered | Supabase Auth `updateUser` | Confirmation link needs `/auth/confirm` (E2) |
 | Account | Change password | 🟢 Covered | Supabase Auth (secure change ON) | 15-character minimum matches the design (fixed 2026-12-09) |
 | Account | 2-step verification on/off | 🟢 Covered | Supabase MFA (TOTP) | Setup panel with QR + 6-digit verify added 2026-12-09 |
@@ -63,7 +63,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Account | Devices & sessions + revoke + sign out everywhere | 🟢 Covered | `renderlab_sessions`, `_session_revoke`, `_sessions_revoke_others` | |
 | Account | Export personal data | 🟢 Covered | `renderlab_export_request` + account worker | |
 | Account | Delete account (type DELETE) + scheduled state + cancel | 🟢 Covered | `renderlab_account_deletion_request` / `_status` / `_cancel` | 7-day grace period as the design says; but the scheduled card belongs on a locked-account screen (see States rows) |
-| Account | Preferences, Documentation, Send feedback | 🟠 Backend missing | Nothing behind them | Decide if needed |
+| Account | Preferences, Documentation, Send feedback | 🟠 Backend missing | Nothing behind them | Keep all → **U7** Preferences, **U8** feedback, **U9** docs link |
 | Account | Sign out | 🟢 Covered | Supabase sign-out | |
 | Auth | Sign-in page (email + password, Google) | 🟢 Covered | Supabase Auth, qualified | Re-audit: errors, unconfirmed-email state, Google return and error. Demo email is prefilled; clear it at integration |
 | Auth | Sign-up + email confirmation page | 🟢 Covered | Supabase Auth; `/auth/confirm` route (E2) | Re-audit: 15-character checks, 6-digit code, 60 s resend, link page needs a Confirm click |
@@ -182,3 +182,48 @@ Add the signed-out screens to the "RenderLab — Web App" design, in the same vi
 9. Sign out: choosing "Sign out" from the account menu takes the user to the Sign in screen with a small notice "You've been signed out." instead of only showing a toast.
 10. The existing locked-account screen (deletion pending) and "Session expired" dialog stay as they are; signing in to a locked account goes to the locked-account screen.
 ```
+
+## Owner decisions: backend-missing items (2026-12-09)
+
+Research for grouping (summary): Leonardo and Ideogram use **Collections**, Midjourney uses **folders** plus self-filling saved searches, Freepik uses **Projects**, Adobe Firefly **Boards** are free-form canvases, Runway uses move-only **folders** ([Leonardo](https://intercom.help/leonardo-ai/en/articles/9047341-collections), [Midjourney](https://docs.midjourney.com/hc/en-us/articles/33329462451469), [Firefly](https://helpx.adobe.com/firefly/web/access-your-files/organize-your-generations.html), [Freepik](https://www.freepik.com/ai/faq/projects), [Runway](https://help.runwayml.com/hc/en-us/articles/23998498329107-How-to-organize-assets), [Ideogram](https://docs.ideogram.ai/using-ideogram/ui-overview/pages-ui/library-page)). The owner chose albums + favorites.
+
+| Design item | Decision | Plan |
+|---|---|---|
+| Folders | 🔁 Replace with **albums + favorites** (one image in many albums; deleting an album keeps the images) | U3 + Stitch redesign |
+| Notifications | 🟢 Keep: in-app bell + browser push | U1 |
+| Storage meter | ❌ Remove from the design | Stitch prompt |
+| Standalone uploads | 🟢 Keep | U2 |
+| Profile photo | 🟢 Already built (A9) | Done |
+| Search and sort | 🟢 Keep | U4 |
+| Templates gallery | ⏸️ Keep, deferred: larger future feature | Later |
+| Auto-select subject | 🟢 Keep | U6 |
+| Basic edit tools (new) | 🟢 Crop, rotate, flip, resize + adjustments; Save asks copy or replace | U5 |
+| Preferences | 🟢 Studio defaults + notification settings | U7 |
+| Send feedback | 🟢 Stored privately + emailed to the owner | U8 |
+| Documentation | 🟢 Separate docs site, new tab | U9 |
+
+## Stitch prompt: Library albums, edit tools and settings (2026-12-09)
+
+⚪ **Waiting for the owner** to paste this into Stitch. Content and states only; layout and styling are Stitch's choice.
+
+```text
+On the "RenderLab — Web App" screen, make these changes. Keep everything else as it is and use the same visual style.
+
+Library
+1. Remove folders completely (new folder, rename, move, copy, folder cards and breadcrumbs). Replace them with Albums: create, rename and delete an album; "Add to album" from an image (an image can be in several albums, with checkboxes); "Remove from album". Deleting an album asks for confirmation and says "Images stay in your Library."
+2. Add Favorites: a heart on each image and a "Favorites" filter next to All, Uploads and Albums.
+3. Remove the "Workspace Storage 1.8 / 10 GB" meter and any storage wording.
+4. Keep search, sort and the Uploads section.
+
+Basic edit tools (no AI)
+5. Opening an image for editing offers simple tools: crop (free and 1:1, 4:5, 3:2, 16:9), rotate, flip, resize, and adjustments with sliders (brightness, contrast, exposure, saturation, warmth, sharpness), plus Reset and Undo.
+6. Save opens a choice: "Save as copy" (keeps the original) or "Replace original" (asks to confirm: "The original will be replaced. This can't be undone."). Show a busy state while saving.
+7. Keep the existing AI tools (including "Auto-select subject") separate from these basic tools.
+
+Notifications and settings
+8. Notifications: keep the bell panel. Add a one-time prompt "Get notified when your renders finish?" with "Turn on" and "Not now", and a state for when the browser has blocked notifications ("Notifications are blocked in your browser settings").
+9. Preferences page: Studio defaults (image size, number of images, output format, open the last-used app) and Notifications (on/off per event: render finished, render failed, batch stopped, export ready, account deletion reminders; and browser notifications on/off). Include a "Saved" confirmation.
+10. Send feedback: a dialog with a message field (required), an optional category (Bug, Idea, Other), "Send" with busy state, and a thank-you confirmation.
+11. Documentation: the menu link opens the help site in a new tab (show an external-link icon).
+```
+

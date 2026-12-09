@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Account specification](ACCOUNT-SETTINGS.md) | [Live evidence](AUTH-LIVE-QUALIFICATION.md)
 
-Updated 2026-12-08. **Single authoritative current release checklist.** The historical evidence below is retained, not active instruction. Public production and Stitch integration are not started.
+Updated 2026-12-09. **Single authoritative current release checklist.** The historical evidence below is retained, not active instruction. Public production and Stitch integration are not started.
 
 ## Current state
 
@@ -21,9 +21,9 @@ Updated 2026-12-08. **Single authoritative current release checklist.** The hist
 
 ## Active to-do list
 
-A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. IDs identify workstreams, not execution order.
+A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. U = UI features kept from the Stitch design audit (owner decisions 2026-12-09, [UI map](UI-BACKEND-MAP.md#owner-decisions-backend-missing-items-2026-12-09)). IDs identify workstreams, not execution order.
 
-**12/15 milestones complete; 0 in progress; 3 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**12/24 milestones complete; 0 in progress; 12 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -42,6 +42,15 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | B3 | Media performance | ⚪ Remaining | 1 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
 | E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
 | E2 | Production email and Stitch integration | ⚪ Remaining | 3 — **Must add `/auth/confirm`** (email links currently 404, found in A9 session). Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
+| U1 | Notifications | ⚪ Remaining | 4 — In-app bell (unread count, mark read, clear) plus browser push when the tab is in the background (permission asked, per-event switches in Preferences). Events: render finished/failed, batch stopped, export ready, deletion reminders. Needs a notification store and push subscriptions. |
+| U2 | Standalone uploads | ⚪ Remaining | 5 — Upload images to the Library outside a job; private R2 storage, owner-only access, same type/size limits and deletion safeguards as job media. |
+| U3 | Albums and favorites | ⚪ Remaining | 6 — Replaces folders. Named albums, one image in many albums, deleting an album never deletes images; favorite flag and filter. Needs the Stitch Library redesign. |
+| U4 | Library search and sort | ⚪ Remaining | 7 — Server-side search (prompt, app, date, type) and sort with paging, owner-scoped. |
+| U5 | Basic edit tools (no GPU) | ⚪ Remaining | 8 — In-browser crop, rotate, flip, resize and adjustments (brightness, contrast, exposure, saturation, warmth, sharpness). Save asks "Save as copy" or "Replace original"; replace keeps the original until the new file is verified and uses the protected deletion path. |
+| U6 | Auto-select subject | ⚪ Remaining | 9 — Subject mask for Edit, reusing the existing BiRefNet model; mask-only result, no automatic replay. |
+| U7 | Preferences | ⚪ Remaining | 10 — Studio defaults (size, image count, output format, last app) and notification settings (per event, push on/off). |
+| U8 | Send feedback | ⚪ Remaining | 11 — Feedback form stored privately (owner-only read) with a copy emailed to the owner through the existing Resend sender. |
+| U9 | Documentation link | ⚪ Remaining | 12 — Opens a separate docs site in a new tab; site and content are separate work. |
 
 
 ### A9 live session - 2026-12-09
