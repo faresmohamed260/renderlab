@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+Progress stages now work end to end on the live API: your second watch saw preparing, generating and saving in order, each close to its usual time, with no blank moments.
+
+- Round 2 job `0df50659a59f47df9eb79fd6273cc0f1`: preparing 32 s (usual 45), generating 34 s (usual 46), saving ~11 s (usual 10), succeeded; 0 polls without progress; signed-out token refused afterwards. [Evidence](docs/architecture/OPERATIONS-RUNBOOK.md#progress-stages).
+- Closeout: relay stopped; Modal 5 deployed apps; 1 inference + 1 API container in their idle windows (120 s / 60 s), production, not touched. This session ran 3 small Lite GPU jobs in production in total (fda19363 deleted; 23548f1e and 0df50659 kept in the QA account).
+- Next: discuss the single history writer (one render at a time blocks others), then remaining gaps: production batch stop, alerts (dashboard health card), early GPU loss test.
+
+## Earlier checkpoint - 2026-12-09 (stage fix deployed)
+
 The stage fix is live on the production API; step 4 is ready for a second watch, which must now show "generating" with no blank moments.
 
 - Owner go-ahead ("Yes, redeploy"): `renderlab-api` redeployed from clean main @ f962b37. Health 200, anonymous 401, foreign origin 403, preflight 200, openapi 404.

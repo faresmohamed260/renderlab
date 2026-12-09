@@ -54,7 +54,9 @@ What to do when something goes wrong in production. Written 2026-12-09 from the 
 | `generating` | Accepted GPU claim, no terminal receipt | Warm GPU time per workflow/variant (A5) + 32 s cold model load (observed) | "Generating · usually about 46 s" |
 | `saving` | Terminal GPU receipt, archive not yet settled | 10 s (observed) | "Saving to your library" |
 
-**Live watch 2026-12-09** (job `23548f1e…`, Lite, warm-ish GPU): `preparing` from 17:57:46 (~1 min 17 s), then **no stage for ~40 s while generating** (bug: Modal `listdir` reports a missing receipt as `modal.exception.NotFoundError`, not `FileNotFoundError`, so the reader errored and the hint was dropped as designed), then `saving` from 17:59:03, done 17:59:14. Fixed in source + test (`test_listdir_not_found_means_missing`), verified read-only against the live volume; **redeploy pending owner go-ahead**, then re-watch.
+**Live watch 2026-12-09** (job `23548f1e…`, Lite, warm-ish GPU): `preparing` from 17:57:46 (~1 min 17 s), then **no stage for ~40 s while generating** (bug: Modal `listdir` reports a missing receipt as `modal.exception.NotFoundError`, not `FileNotFoundError`, so the reader errored and the hint was dropped as designed), then `saving` from 17:59:03, done 17:59:14. Fixed in source + test (`test_listdir_not_found_means_missing`), verified read-only against the live volume.
+
+**Live watch round 2 2026-12-09** (after redeploy @ f962b37, job `0df50659…`): 🟢 `preparing` 18:05:43 (32 s; usual 45) → `generating` 18:06:15 (34 s; usual 46) → `saving` 18:06:49 (~11 s; usual 10) → succeeded 18:07:05. All stages in order, 0 polls without progress. Total ~80 s.
 
 Batches add `batch: {done, total}`; the stage is that of the first unfinished image. "Slow" in the UI = more than 2× `typicalSeconds` since `stageSince`; with no usual time, show the stage without a slow message. Typical values are single measurements: refine as production timings accumulate.
 
