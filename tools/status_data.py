@@ -22,7 +22,7 @@ UI_MAP = ROOT / "docs/architecture/UI-BACKEND-MAP.md"
 AUTH_RUNTIME = Path("B:/homelab/renderlab-inference/auth-runtime")
 MODAL_CLI = Path("B:/homelab/renderlab-inference/security-venv/Scripts/modal.exe")
 QA_PORTS = (8769, 3300)
-NORMAL_APPS = {"renderlab-inference", "renderlab-history", "renderlab-auth-qualification"}
+NORMAL_APPS = {"renderlab-inference", "renderlab-history", "renderlab-auth-qualification", "renderlab-account-worker"}
 
 WORKSTREAMS = {
     "A": "Core features & accounts",
