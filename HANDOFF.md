@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+The old Design System is gone, but the one you kept is probably the bare system I created (dark, Inter, 12px corners, cyan only), so the full style file still needs pasting in the Stitch website.
+
+- Owner (2026-12-09) deleted the old migrated "Design System" and kept the new one seen in the project. API check afterwards: `list_design_systems` for the project returns nothing; project-scoped `create_design_system` still fails ("precondition"). The kept system is most likely the global asset `assets/18338448625760047786` created earlier with basic settings only; its full style text could not be written by API.
+- Next: owner pastes `B:/homelab/renderlab-stitch-snapshots/2026-12-09-pre-sync/DESIGN.md` into that system in the Stitch website (or tells me to audit against the file now). Then audit the screen, report divergences, run prompts A-E/U10.
+
+## Earlier checkpoint - 2026-12-09 (project blocks Design System writes)
+
 Stitch blocks every Design System change in this project through its API, even for a brand-new system, so the style sync needs one step in the Stitch website.
 
 - Owner chose "create a new system" (2026-12-09). `create_design_system` with the project ID failed ("precondition"); without a project ID it succeeded as a global asset `assets/18338448625760047786` "RenderLab (synced 2026-12-09)" (dark, Inter, 12px corners, cyan seed only). Updating it in the project returned "invalid argument". Together with the earlier five failures, every project-scoped Design System write fails, so the cause is this migrated (remixed, DESIGN_V2) project, not the payload. No delete tool exists for the extra global asset; it is harmless and unused. The screen and the original Design System are unchanged.
