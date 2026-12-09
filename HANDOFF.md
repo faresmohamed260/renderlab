@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+I couldn't run the Stitch prompts myself: Stitch's API can read this project but refuses every change to it, so prompt F is ready for you to paste instead.
+
+- `edit_screens` with prompt F failed "Precondition check failed" through both the Stitch connector and the WANDA bridge (separate credential). Same error as every Design System write. Reads work; the owner's website edits work. Likely cause: the project is a migrated DESIGN_V2 remix ("MIGRATED COPY of RenderLab — Home (D6)"). Screen unchanged.
+- Workflow for this project: I write each prompt and audit after it; the owner pastes it in the Stitch website. Order: F, then A, B, C, D, E (U10). [Prompt F](docs/architecture/UI-BACKEND-MAP.md#audit-web-app-vs-design-system-2026-12-09).
+- Option to restore full API control: a fresh (non-migrated) Stitch project holding a copy of the screen; not done without the owner's OK because it moves the working canvas.
+
+## Earlier checkpoint - 2026-12-09 (Design System audit)
+
 The new Design System is in Stitch (I misread the API), and the screen audit against it is done: the screen mostly matches, and 6 small style differences are listed with a fix prompt ready.
 
 - Owner screenshot (2026-12-09) shows the "DESIGN.md" Design System on the canvas with the full synced style; the old migrated one is deleted. The Stitch API still lists no Design System and refuses writes (API gap, not a missing system).
