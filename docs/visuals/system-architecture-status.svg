@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 916" width="100%" font-family="Segoe UI, Inter, Arial, sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1036" width="100%" font-family="Segoe UI, Inter, Arial, sans-serif" role="img">
 <title>RenderLab system architecture and build status</title>
-<rect x="0" y="0" width="760" height="916" rx="18" fill="#2b2b2b"/>
+<rect x="0" y="0" width="760" height="1036" rx="18" fill="#2b2b2b"/>
 <text x="24" y="44" fill="#f0f6f2" font-size="20" font-weight="600">RenderLab system architecture</text>
 <text x="736" y="44" fill="#9aa4ad" font-size="12" text-anchor="end">Colors follow the release checklist</text>
 <rect x="24" y="72" width="712" height="186" rx="14" fill="none" stroke="#3d4a42" stroke-width="1"/>
@@ -9,6 +9,8 @@
 <text x="380.0" y="292" fill="#3fb950" font-size="12" letter-spacing="1" text-anchor="middle">PROTECTED API HOST · MODAL CPU</text>
 <rect x="40" y="562" width="680" height="112" rx="14" fill="none" stroke="#3d4a42" stroke-width="1"/>
 <text x="380.0" y="578" fill="#3fb950" font-size="12" letter-spacing="1" text-anchor="middle">MODAL · CPU</text>
+<rect x="24" y="868" width="712" height="100" rx="14" fill="none" stroke="#3d4a42" stroke-width="1"/>
+<text x="380.0" y="884" fill="#3fb950" font-size="12" letter-spacing="1" text-anchor="middle">PLATFORM GAPS · ENTERPRISE AUDIT 2026-12-09</text>
 <line x1="148" y1="150" x2="148" y2="186" stroke="#8b949e" stroke-width="1.2" stroke-dasharray="5 4"/>
 <line x1="380" y1="150" x2="380" y2="276" stroke="#8b949e" stroke-width="1.2"/>
 <line x1="612" y1="150" x2="612" y2="186" stroke="#8b949e" stroke-width="1.2"/>
@@ -69,11 +71,26 @@
 <text x="380.0" y="826" fill="#c6d4cb" font-size="12" text-anchor="middle">Weights · state · metadata</text>
 <rect x="504" y="782" width="216" height="58" rx="10" fill="#2b2b2b" stroke="#8b949e" stroke-width="1.4" stroke-dasharray="5 4"/>
 <text x="612.0" y="806" fill="#d0d7de" font-size="15" font-weight="600" text-anchor="middle">Media speed-ups</text>
-<text x="612.0" y="826" fill="#9aa4ad" font-size="12" text-anchor="middle">Thumbnails · cache · B3</text>
-<rect x="150" y="882" width="16" height="16" rx="4" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
-<text x="174" y="895" fill="#c6d4cb" font-size="13">Live and qualified</text>
-<rect x="340" y="882" width="16" height="16" rx="4" fill="#3d2f14" stroke="#d29922" stroke-width="1.4"/>
-<text x="364" y="895" fill="#c6d4cb" font-size="13">Partly done / being built</text>
-<rect x="530" y="882" width="16" height="16" rx="4" fill="#2b2b2b" stroke="#8b949e" stroke-width="1.4" stroke-dasharray="3 2"/>
-<text x="554" y="895" fill="#c6d4cb" font-size="13">Planned</text>
+<text x="612.0" y="826" fill="#9aa4ad" font-size="12" text-anchor="middle">Direct links · thumbnails · B3</text>
+<rect x="40" y="896" width="128" height="58" rx="10" fill="#2b2b2b" stroke="#8b949e" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="104.0" y="920" fill="#d0d7de" font-size="15" font-weight="600" text-anchor="middle">Library reads</text>
+<text x="104.0" y="940" fill="#9aa4ad" font-size="12" text-anchor="middle">P1 · skip the line</text>
+<rect x="178" y="896" width="128" height="58" rx="10" fill="#2b2b2b" stroke="#8b949e" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="242.0" y="920" fill="#d0d7de" font-size="15" font-weight="600" text-anchor="middle">Alerts</text>
+<text x="242.0" y="940" fill="#9aa4ad" font-size="12" text-anchor="middle">P2 · health · metrics</text>
+<rect x="316" y="896" width="128" height="58" rx="10" fill="#2b2b2b" stroke="#8b949e" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="380.0" y="920" fill="#d0d7de" font-size="15" font-weight="600" text-anchor="middle">Heartbeat</text>
+<text x="380.0" y="940" fill="#9aa4ad" font-size="12" text-anchor="middle">P3 · worker loss</text>
+<rect x="454" y="896" width="128" height="58" rx="10" fill="#2b2b2b" stroke="#8b949e" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="518.0" y="920" fill="#d0d7de" font-size="15" font-weight="600" text-anchor="middle">Queue &amp; events</text>
+<text x="518.0" y="940" fill="#9aa4ad" font-size="12" text-anchor="middle">P4 · P5 · progress</text>
+<rect x="592" y="896" width="128" height="58" rx="10" fill="#2b2b2b" stroke="#8b949e" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="656.0" y="920" fill="#d0d7de" font-size="15" font-weight="600" text-anchor="middle">DB backups</text>
+<text x="656.0" y="940" fill="#9aa4ad" font-size="12" text-anchor="middle">P6 · owner decision</text>
+<rect x="150" y="1002" width="16" height="16" rx="4" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
+<text x="174" y="1015" fill="#c6d4cb" font-size="13">Live and qualified</text>
+<rect x="340" y="1002" width="16" height="16" rx="4" fill="#3d2f14" stroke="#d29922" stroke-width="1.4"/>
+<text x="364" y="1015" fill="#c6d4cb" font-size="13">Partly done / being built</text>
+<rect x="530" y="1002" width="16" height="16" rx="4" fill="#2b2b2b" stroke="#8b949e" stroke-width="1.4" stroke-dasharray="3 2"/>
+<text x="554" y="1015" fill="#c6d4cb" font-size="13">Planned</text>
 </svg>

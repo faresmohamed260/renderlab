@@ -128,8 +128,8 @@ Owner only: `modal app stop renderlab-api`. Effects: all `/v1` calls fail; submi
 
 | Gap | Status |
 |---|---|
-| Production batch stop live check | ⚪ planned |
-| Production media delivery at scale (signed links / CDN) | ⚪ waits for B3 (on hold) |
-| Automated alerting on API 5xx / stuck jobs | ⚪ none; inspection is manual |
-| Abrupt GPU host loss before output | 🟠 handled as uncertain + recover; not live-proven |
-| One history writer (`renderlab-history`, max 1 container, no concurrency) holds for a whole render, so other users' library reads and new renders queue behind it | 🟠 found 2026-12-09 while building stages; not yet measured with two users. Shown honestly as `queued` |
+| Production batch stop live check | ⚪ planned (B2) |
+| Production media delivery at scale (signed links / CDN) | ⚪ [B3](AUTH-READINESS.md#active-to-do-list) (on hold) |
+| Automated alerting on API 5xx / stuck jobs | ⚪ [P2](AUTH-READINESS.md#active-to-do-list); inspection is manual until then |
+| Abrupt GPU host loss before output | 🟠 handled as uncertain + recover; not live-proven → [P3](AUTH-READINESS.md#active-to-do-list) |
+| One history writer (`renderlab-history`, max 1 container, no concurrency) holds for a whole render, so other users' library reads and new renders queue behind it | 🟠 found 2026-12-09 while building stages; not yet measured with two users. Shown honestly as `queued` → [P1/P4](AUTH-READINESS.md#active-to-do-list) |

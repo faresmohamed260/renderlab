@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import status_data as sd  # noqa: E402
 
 OUT = sd.ROOT / "docs/visuals/system-architecture-status.svg"
-W, H = 760, 860
+W, H = 760, 980
 
 # (x, y, w, h, title, subtitle, milestone IDs or "live")
 BOXES = [
@@ -34,13 +34,19 @@ BOXES = [
     (40, 702, 680, 58, "ComfyUI + Comfy API proxy · A10G", "FIBO · BiRefNet · Kandinsky ImageSR · max 1 worker · scale to zero", "live"),
     (40, 782, 216, 58, "Private R2", "Verified media bytes", "live"),
     (272, 782, 216, 58, "Modal volumes", "Weights · state · metadata", "live"),
-    (504, 782, 216, 58, "Media speed-ups", "Thumbnails · cache · B3", ["B3"]),
+    (504, 782, 216, 58, "Media speed-ups", "Direct links · thumbnails · B3", ["B3"]),
+    (40, 896, 128, 58, "Library reads", "P1 · skip the line", ["P1"]),
+    (178, 896, 128, 58, "Alerts", "P2 · health · metrics", ["P2"]),
+    (316, 896, 128, 58, "Heartbeat", "P3 · worker loss", ["P3"]),
+    (454, 896, 128, 58, "Queue & events", "P4 · P5 · progress", ["P4", "P5"]),
+    (592, 896, 128, 58, "DB backups", "P6 · owner decision", ["P6"]),
 ]
 # Section frames: (x, y, w, h, label)
 FRAMES = [
     (24, 72, 712, 186, "CLIENTS · IDENTITY"),
     (40, 276, 680, 164, "PROTECTED API HOST · MODAL CPU"),
     (40, 562, 680, 112, "MODAL · CPU"),
+    (24, 868, 712, 100, "PLATFORM GAPS · ENTERPRISE AUDIT 2026-12-09"),
 ]
 LINKS = [  # (x1, y1, x2, y2, follows status of box index)
     (148, 150, 148, 186, 0), (380, 150, 380, 276, 1), (612, 150, 612, 186, 2),

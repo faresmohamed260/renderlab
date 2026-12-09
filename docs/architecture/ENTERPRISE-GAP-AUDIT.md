@@ -2,6 +2,8 @@
 
 [Checklist](AUTH-READINESS.md) | [Operations runbook](OPERATIONS-RUNBOOK.md) | [Batch hardening](BATCH-HARDENING.md)
 
+**To-do mapping (owner OK 2026-12-09):** gap 1 → P1 · gap 2 → P4 · gap 4 → P3 · gap 5 → P5 (feeds U1) · gap 6 → B3 · gap 7 → P2 · backups → P6 · P1 comes before U3/U4. See the [active to-do list](AUTH-READINESS.md#active-to-do-list).
+
 Owner request: audit the current implementation against seven standard large-system patterns and list what is missing. This is an audit only: no options, no changes. Evidence is source as of commit `fcbf3fb` plus today's production runs.
 
 | # | Ideal | RenderLab today | Verdict |

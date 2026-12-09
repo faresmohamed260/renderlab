@@ -28,6 +28,7 @@ WORKSTREAMS = {
     "A": "Core features & accounts",
     "B": "Infrastructure & reliability",
     "E": "Email & integration",
+    "P": "Platform gaps (audit)",
     "U": "UI features (Stitch)",
 }
 STATUS_WORDS = (("complete", "done"), ("in progress", "active"), ("remaining", "todo"))

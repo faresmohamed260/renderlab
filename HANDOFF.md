@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The audit gaps are now on your dashboard to-do list as six new "P" items (12/31 overall), each linked to the items it overlaps; image delivery joined B3.
+
+- Checklist: P1 library reads (before U3/U4), P2 alerts, P3 dead-worker detection, P4 queue visibility/scaling, P5 progress events (feeds U1), P6 database backups (owner cost decision). B3 absorbs gap 6; B2 row refreshed (only the production batch-stop live check left); B2 "production media delivery" moved to B3. Order renumbered: B2 1 · B3 2 · E2 3 · P1–P5 4–8 · U1 9 · P6 10 · U2–U10 11–19.
+- System map: new "Platform gaps" row (P1–P6); runbook gaps and the audit link to their P items.
+- Next: B2 production batch-stop live check (owner sign-in + small GPU batch), then P1.
+
+## Earlier checkpoint - 2026-12-09 (mapping proposal)
+
 No change yet: you asked me to add the audit gaps to the dashboard to-do list and map them to existing items; I've proposed how and am waiting for your OK.
 
 - Proposal: image delivery merges into B3; progress events tie to U1; library reads tie to U3/U4; new rows for the rest (reads off the writer, queue visibility/scaling, dead-worker detection, alerts, backups). The dashboard parser accepts any capital-letter ID, so a new group needs no dashboard code change. Milestone count would grow from 25.
