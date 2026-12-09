@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T6 passed: after both pasted links were confirmed, the email switched to the new `+a9` address. Database: no pending change; the email identity now has the `+a9` address and the Google identity is unchanged; `email_changed` was recorded at 05:39. Page: `pasted_link_confirmed_email_change` true twice. The owner still needs to confirm the "email changed" alert arrived. Closeout: offer to switch the email back. Next: T7 (password change, both paths).
+
+## Earlier checkpoint - 2026-12-09 (email link gap)
+
 Found a real gap: the email confirmation links go to `renderlab.faresuniform.uk/auth/confirm`, which shows "page not found" because the website was retired, so for now nobody can confirm an email change, sign-up or reset by clicking the link.
 - **Evidence:** the owner's T6 link opened `https://renderlab.faresuniform.uk/auth/confirm?token_hash=pkce_…&type=…` and got a Vercel 404 (`NOT_FOUND`, fra1). Supabase logs show no `/verify` request, and the email change is still pending (`email_change_confirm_status` 0).
 - **Cause:** the custom email templates (E1) target a frontend route that no longer exists.
