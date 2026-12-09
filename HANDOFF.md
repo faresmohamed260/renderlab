@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T7 is half done: the change right after sign-in worked (`password_changed` at 05:41). The emailed-code change was refused only because the new password was under 15 characters (auth log: 422 "Password should be at least 15 characters"), so the length rule is confirmed live. The page now shows refusal reasons for the code path. Next: the owner retries with 15+ characters, getting a new code if needed.
+
+## Earlier checkpoint - 2026-12-09 (T6)
+
 T6 passed: after both pasted links were confirmed, the email switched to the new `+a9` address. Database: no pending change; the email identity now has the `+a9` address and the Google identity is unchanged; `email_changed` was recorded at 05:39. Page: `pasted_link_confirmed_email_change` true twice. The owner still needs to confirm the "email changed" alert arrived. Closeout: offer to switch the email back. Next: T7 (password change, both paths).
 
 ## Earlier checkpoint - 2026-12-09 (email link gap)
