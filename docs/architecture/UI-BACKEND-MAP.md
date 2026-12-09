@@ -313,8 +313,8 @@ I run these myself, **one at a time**, in the original Stitch project through St
 | # | Prompt | Status |
 |---|---|---|
 | A | Crop, rotate, straighten, resize | 🟢 Applied + verified 2026-12-09 (with fixes A2-A4) |
-| B | Adjustments, history, saving; wire Edit Image | 🟡 Running |
-| C | Library viewer | ⚪ Waiting for B |
+| B | Adjustments, history, saving; wire Edit Image | 🟢 Applied + verified 2026-12-09 |
+| C | Library viewer | ⏸️ Ready; waiting for Stitch's daily limit to reset |
 | D | Masking | ⚪ Waiting for C |
 | E | Layers (U10) | ⚪ Approved 2026-12-09, waiting for D |
 

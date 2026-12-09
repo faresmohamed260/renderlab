@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+Studio prompt B is done and checked (adjustments, undo/redo, before/after, saving, unsaved-edits warning, same tools in Edit Image); prompt C waits until tomorrow because Stitch's daily edit limit ran out.
+
+- B hands-on (snapshot B-after): 10 sliders incl. new Highlights/Shadows/Vignette with values and reset icons; double-click resets; Ctrl+Z / Ctrl+Shift+Z undo/redo; "\\" holds before/after; vignette overlay follows the slider; Save offers "Save as copy" / "Replace original" and shows "Saved to Library"; switching images with unsaved edits asks "Discard your edits?" and Discard resets; Edit Image opens the same Basic Edit panel from its hover toolbar. verify2: 86/86 asset refs, no IDs or functions lost, 33 IDs and 9 functions added.
+- Stitch refused prompt C: "Daily credit rate limit exceeded for conversational agent turns." Nothing was sent or changed (C-before snapshot only). Today used F3, A, A2, A3, A4, W, B.
+- Next: when the limit resets, run C (prompts/C.txt via run-step.ps1, v2), audit, then D, then E (U10).
+
+## Earlier checkpoint - 2026-12-09 (daily worker)
+
 The account worker now runs once a day instead of every 15 minutes, and the app says exports take up to 24 hours; crop, rotate and resize in the Studio are done and verified.
 
 - Owner decision (2026-12-09): option 2, daily. `account_worker_app.py`: `DAILY_SCHEDULE = "40 2 * * *"` (02:40 UTC), `run(max_items=200)`; new test `test_scheduled_daily_and_drains_queue`; 26 worker/export tests and check_regressions pass. Commit d07290b. Redeployed from main with the owner's go-ahead (security venv, modal 1.4.2; PYTHONUTF8=1 needed for the CLI's console output): same app `ap-LzoRbpIBOSnZQH6HkMI8qN`, history v2 at 16:43; one manual pass of the deployed function returned `{deletions: [], exports: [], expired: 0}`; live apps 4, containers 0 afterwards.
