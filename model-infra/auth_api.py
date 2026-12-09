@@ -422,13 +422,11 @@ def build_runtime():
     else:
         jobs = JobStore(job_db, ModalTransport(history)) if job_db else None
     export_links = None
-    if os.environ.get("RENDERLAB_EXPORT_R2_ACCOUNT_ID"):
-        # Separate read-only R2 token for presigning export downloads (never the media writer token).
-        from account_worker import R2Exports
-        export_links = R2Exports(os.environ["RENDERLAB_EXPORT_R2_ACCOUNT_ID"],
-                                 os.environ["RENDERLAB_EXPORT_R2_ACCESS_KEY_ID"],
-                                 os.environ["RENDERLAB_EXPORT_R2_SECRET_ACCESS_KEY"],
-                                 os.environ["RENDERLAB_EXPORT_R2_BUCKET_NAME"]).download_url
+    if os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker":
+        # Presigning happens inside the account worker app (it already holds R2); the host holds no R2 key.
+        def export_links(ref, expires_at):
+            return modal.Function.from_name("renderlab-account-worker", "export_download_link",
+                                            environment_name="main").remote(ref, expires_at)
     return create_app(provider, None, invoke, allowed_origins=origins,
                       qualification_users=qualification_users, job_store=jobs,
                       management=management,cancel_batch=cancel_batch if management else None,

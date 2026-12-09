@@ -117,3 +117,18 @@ class ExportRecordTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExportLinkWiringTests(unittest.TestCase):
+    def test_host_holds_no_r2_key_and_worker_presigns(self):
+        from pathlib import Path
+        here = Path(__file__).resolve().parent
+        api = (here / "auth_api.py").read_text(encoding="utf-8")
+        host = (here / "auth_host.py").read_text(encoding="utf-8")
+        app = (here / "account_worker_app.py").read_text(encoding="utf-8")
+        self.assertNotIn("R2_SECRET_ACCESS_KEY", api + host)
+        self.assertIn('"renderlab-account-worker", "export_download_link"', api)
+        self.assertIn('os.environ.setdefault("RENDERLAB_EXPORT_LINKS","worker")', host)
+        self.assertIn("def export_download_link(ref: str, expires_at: float) -> str:", app)
+        self.assertIn("secrets=[r2_secret]", app)
+        self.assertIn('required_keys=["RENDERLAB_SUPABASE_SECRET_KEY"]', app)

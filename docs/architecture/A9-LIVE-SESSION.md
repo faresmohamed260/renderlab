@@ -17,21 +17,21 @@ flowchart LR
 
 | # | Item | Result |
 |---|---|---|
-| P1 | `POST /v1/account/exports/{id}/link` on the trusted host ([auth_api.py](../../model-infra/auth_api.py)). It confirms the caller's own export is `ready` and unexpired using their own token (`renderlab_exports()`), derives the file path from the verified identity, and presigns a link that never outlives the 7-day expiry. It is off unless the host has a read-only R2 token (O3). A locked or signed-out account is refused. | 🟢 [7 offline tests](../../model-infra/test_export_link.py); 55 auth/worker tests pass |
+| P1 | `POST /v1/account/exports/{id}/link` on the trusted host (presigning moved to the worker app; see O3) ([auth_api.py](../../model-infra/auth_api.py)). It confirms the caller's own export is `ready` and unexpired using their own token (`renderlab_exports()`), derives the file path from the verified identity, and presigns a link that never outlives the 7-day expiry. A locked or signed-out account is refused. | 🟢 [7 offline tests](../../model-infra/test_export_link.py); 55 auth/worker tests pass |
 | P2 | Loopback QA page `auth-runtime/a9_account_qa.{py,html,js}` (outside Git), port 8770. It has one button per flow T1–T10 and uses the publishable key only. Passwords and codes are typed by the owner and never stored or logged; the journal records event names only. With `--host`, it creates one temporary Modal proxy token in memory, forwards only the export-link call and revokes the token on exit. | 🟢 loads, no console errors; wrong host and unsigned log posts refused (403); relay stopped |
 | P3 | Re-ran the part 3a rolled-back suite against the current functions. | 🟢 39/39 |
 | P4 | Baseline in `auth-runtime/a9-baseline.json`: 4 users, 5 identities, 0 sessions, 0 factors, 0 storage objects, 0 profiles, 0 codes, 0 deletion requests, 0 exports, 7 job receipts, 5 security events, worker role cannot log in; Modal 3 apps, 0 containers. | 🟢 recorded |
 
-## 2. Setup — owner (~15 min)
+## 2. Setup — owner (~3 min: O1 only)
 
 Secret values never go in chat, Git or the QA page.
 
 | # | Owner action | Why |
 |---|---|---|
-| O1 | Supabase dashboard → **API keys** → create a new **secret key** named `renderlab-account-worker`. | Lets the worker remove profile photos through the Storage API (SQL deletes are blocked) |
+| O1 | **The only owner step (~3 min).** Supabase dashboard → Project Settings → **API keys** → create a new **secret key** (name it `renderlab-account-worker`). Copy it straight into [Modal Secrets](https://modal.com/secrets), environment `main`: new custom secret **`renderlab-account-worker`** with one key, `RENDERLAB_SUPABASE_SECRET_KEY`. The agent may not handle secret keys, even with permission. | Lets the worker remove profile photos through the Storage API (SQL deletes are blocked) |
 | O2 | ✅ **Done 2026-12-09 (agent, owner-approved).** `renderlab_account_worker` can now log in (connection limit 3, 15 s statement timeout). The random 48-character password was generated on this PC, stored DPAPI-encrypted (`auth-runtime/account-worker-credential.dpapi`) and saved in Modal secret **`renderlab-account-worker-db`** (DSN + pinned CA). Only its SCRAM hash was sent to the database; the password never appeared in chat, Git or logs. Login probe over the pooler (verify-full) passed; the role was refused on `auth.users`, `storage.objects`, deletion/job tables and user RPCs. | Database access limited to the worker steps only |
-| O3 | Cloudflare R2 → create an API token with **Object Read only** on the media bucket. Add `RENDERLAB_EXPORT_R2_ACCOUNT_ID`, `RENDERLAB_EXPORT_R2_ACCESS_KEY_ID`, `RENDERLAB_EXPORT_R2_SECRET_ACCESS_KEY` and `RENDERLAB_EXPORT_R2_BUCKET_NAME` to the existing `renderlab-auth-qualification-config` secret. | The host can only sign download links; it cannot write or delete media |
-| O4 | [Modal Secrets](https://modal.com/secrets), environment `main`: create **`renderlab-account-worker`** with just `RENDERLAB_SUPABASE_REF` (`rashyleshocuvpgcooxy`) and `RENDERLAB_SUPABASE_SECRET_KEY` (the key from O1). The database part already exists. | The worker reads these at run time |
+| O3 | ✅ **No longer needed (2026-12-09).** Download links are now presigned inside the worker app (`export_download_link`, which already holds the R2 secret). The host calls it after its ownership check and holds no R2 key. | — |
+| O4 | ✅ **Merged into O1.** The project reference is in code (not a secret), and the database part is in `renderlab-account-worker-db`. | — |
 
 The database DSN is already stored in `renderlab-account-worker-db`; nothing to copy.
 
@@ -80,9 +80,10 @@ Use the existing test accounts (all test-only). The owner types every password a
 
 Record in the handoff and the [checklist](AUTH-READINESS.md): final Modal app/container list; stop the QA server; remove the temporary redirect while keeping the 2 production redirects; revoke the extra sessions; final users/sessions/objects/exports counts; advisor result; journal path. Then move A9 to 🟢 (12/15). Next milestones: B3 → B2 → E2.
 
-## Decisions needed from the owner
+## Decisions
 
-| Decision | Options |
+| Decision | Outcome |
 |---|---|
-| History purge proof (X4) | Purge an account with **no** jobs (free) **or** first run one small GPU job for it (paid, a few cents) to prove job deletion end to end |
-| When | Any time; about 45–60 min with you present for T1–T10 |
+| Worker credential (O2) | ✅ Agent created it (owner: "you create it") |
+| History purge proof (X4) | ✅ **Free option** (agent decided at owner's request, 2026-12-09): purge a test account with **no** jobs. No paid GPU run. Job deletion itself is covered by the existing qualified safe delete paths (B1a) and the offline purge tests. |
+| When | Owner's choice, after O1; about 45–60 min with the owner present for T1–T10 |

@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+Your remaining setup is down to one 3-minute step: create a Supabase secret key and paste it into one Modal secret. I removed the R2 key step and made the test decision; I'm not allowed to handle secret keys myself, even with permission.
+- O3 is removed. The new non-web Modal function `export_download_link` in `account_worker_app.py` presigns with the existing `renderlab-r2` secret. The host calls it after its own ownership check (`RENDERLAB_EXPORT_LINKS=worker`, set by `auth_host.py`) and holds no R2 key.
+- O4 is merged into O1. The owner secret `renderlab-account-worker` now needs only `RENDERLAB_SUPABASE_SECRET_KEY`; the project ref is a code constant.
+- Decision X4: free option, purging a job-free test account; no paid GPU run.
+
+Tests: 56 auth/worker tests pass, including a new wiring check that the host never sees R2 keys. Nothing deployed. Next: owner O1, then the session.
+
+## Earlier checkpoint - 2026-12-09 (worker login created)
+
 The worker's database login is set up: I created it as you approved, and the password exists only encrypted on this PC and in a Modal secret. Setup step O2 is done:
 - `renderlab_account_worker` is now LOGIN, connection limit 3, statement_timeout 15s.
 - The random password was generated locally by `auth-runtime/a9_worker_credential.py` and stored DPAPI-encrypted as `auth-runtime/account-worker-credential.dpapi`. Only its SCRAM-SHA-256 verifier was sent to the database, and the verifier file was deleted. The password was never displayed, committed or logged.
