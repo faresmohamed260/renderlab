@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+Progress stages are live on the production API; the test page has a new step 4 for you to watch them on one real job.
+
+- Owner go-ahead ("Yes, deploy it"): `renderlab-api` redeployed from clean main @ 55a6297. Re-check: health 200, anonymous 401, foreign origin 403, preflight 200, openapi 404.
+- Check page `http://127.0.0.1:8772` (relay running in background): step 4 signs in account A, submits one Lite job with its own key (`stagesKey` in `prod-b2-plan.json`), records every distinct stage until done, requires the order queued → preparing → generating → saving (subset allowed). Never resubmits; rerun only watches. Anonymous checks: 401 / invalid token refused.
+- Next: owner runs step 4; then record stages, Modal closeout, stop relay; then discuss the single history writer.
+
+## Earlier checkpoint - 2026-12-09 (stages built)
+
 Progress stages are built and tested (not deployed yet): a running job now reports "queued, preparing, generating or saving" with the usual time, and I found that one renderer at a time can make other users wait.
 
 - New `model-infra/job_progress.py` (read-only Modal Volume API reads of the committed app record, GPU claim, receipt, batch parent; route cached). `async_jobs.JobStore.status` adds `progress` only for a pending `run`; any error drops the hint, never the receipt. Wired only in production (`build_runtime`), mounted in `production_host.py`. Typical times: A5 warm GPU seconds + observed cold numbers from production job fda19363 (claim→receipt 46 s, ~45 s preparing, ~10 s saving). Read-only volume check on live data confirmed paths and file times.
