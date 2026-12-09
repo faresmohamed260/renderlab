@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+Layers is now milestone U10 and I own the Stitch loop, but Stitch refused every attempt to update the Design System through its API, so the sync is paused until you choose how to apply it.
+
+- Owner decisions (2026-12-09): layers → **U10** (flatten on save, no new backend); agents may run Stitch edits and Design System updates themselves, preserving the current screen style (AGENTS.md updated).
+- Snapshot before any change: `B:/homelab/renderlab-stitch-snapshots/2026-12-09-pre-sync/` (web-app.html, old Design System tokens, new DESIGN.md). Kept outside the repo because Stitch exports stay out of active source.
+- Style extracted from the live screen: near-black page with violet glow, dark glass panels rgba(16,20,29,0.75) + white/15 borders, single cyan #22d3ee accent with #001f25 text, 12px controls / 16px cards, Inter 11-14px UI. The old Design System still says slate #1e293b/#334155, 4px corners, 16px body, so it is badly out of date.
+- Stitch API results: `update_design_system` returned "invalid argument" 3 times (full theme, minimal theme, alternate asset name); `upload_design_md` succeeded (DESIGN.md node node_1035061767344076979); `create_design_system_from_design_md` failed once (precondition) and timed out once; the Design System is unchanged. The screen was not touched.
+- Next: owner chooses how to apply the DESIGN.md (Stitch UI import/paste, or a new separate design system created by API); then audit the screen against it, then prompts A-E/U10.
+
+## Earlier checkpoint - 2026-12-09 (edit tools audit)
+
 The new edit tools and viewer were audited hands-on and are mostly surface-level, so five smaller Stitch prompts (A-E) are ready to fix them one at a time.
 
 - Read-only audit (design served locally on 127.0.0.1:8771 and clicked through; server stopped afterwards): crop has no crop box, rotate doesn't swap the frame, resize numbers do nothing, the Edit Image "Adjust" panel has no code, the viewer can't pan when zoomed, delete closes the viewer, and the mask is wiped when the stage resizes. Preferences and feedback dialog are now in the design. Details: [audit table](docs/architecture/UI-BACKEND-MAP.md#audit-studio-edit-tools-and-library-viewer-2026-12-09).

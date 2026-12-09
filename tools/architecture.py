@@ -18,7 +18,7 @@ W, H = 760, 860
 
 # (x, y, w, h, title, subtitle, milestone IDs or "live")
 BOXES = [
-    (40, 92, 216, 58, "Stitch web app", "Stitch design · E2 · U1-U9", ["E2", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"]),
+    (40, 92, 216, 58, "Stitch web app", "Stitch design · E2 · U1-U10", ["E2", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10"]),
     (272, 92, 216, 58, "Trusted API clients", "Python · TypeScript · REST", "live"),
     (504, 92, 216, 58, "Email (Resend)", "Signup / recovery codes", ["E1", "E2"]),
     (40, 186, 332, 58, "Supabase Auth", "Email · Google · TOTP MFA", "live"),

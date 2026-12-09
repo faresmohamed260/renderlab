@@ -23,7 +23,7 @@ Updated 2026-12-09. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. U = UI features kept from the Stitch design audit (owner decisions 2026-12-09, [UI map](UI-BACKEND-MAP.md#owner-decisions-backend-missing-items-2026-12-09)). IDs identify workstreams, not execution order.
 
-**12/24 milestones complete; 0 in progress; 12 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**12/25 milestones complete; 0 in progress; 13 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -51,6 +51,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | U7 | Preferences | ⚪ Remaining | 10 — Studio defaults (size, image count, output format, last app) and notification settings (per event, push on/off). |
 | U8 | Send feedback | ⚪ Remaining | 11 — Feedback form stored privately (owner-only read) with a copy emailed to the owner through the existing Resend sender. |
 | U9 | Documentation link | ⚪ Remaining | 12 — Opens a separate docs site in a new tab; site and content are separate work. |
+| U10 | Layers | ⚪ Remaining | 13 — Layers panel in Edit Image (owner 2026-12-09): each generated edit becomes a layer with its mask; visibility, opacity, order, image layers you can move/resize. Save flattens to one image through the U5 save path; no layered-document storage. |
 
 
 ### A9 live session - 2026-12-09
