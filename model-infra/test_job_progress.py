@@ -102,6 +102,21 @@ class ProgressStages(unittest.TestCase):
         self.assertEqual(typical("generating", {"workflowId": "fibo-edit-4", "variant": "lite"}), 38 + COLD_MODEL_LOAD)
 
 
+class RealReaderMissingFiles(unittest.TestCase):
+    def test_listdir_not_found_means_missing(self):
+        import modal
+        from job_progress import VolumeReader
+        class Volume:
+            def listdir(self, path):
+                raise modal.exception.NotFoundError("No such file")
+            def read_file(self, path):
+                raise FileNotFoundError(path)
+        reader = VolumeReader.__new__(VolumeReader)
+        reader._volumes = {HISTORY_VOLUME: Volume(), INFERENCE_VOLUME: Volume()}
+        self.assertIsNone(reader.mtime(INFERENCE_VOLUME, "receipts/x.json"))
+        self.assertIsNone(reader.json(INFERENCE_VOLUME, "receipts/x.json"))
+
+
 class Transport:
     def __init__(self):
         self.spawned = []

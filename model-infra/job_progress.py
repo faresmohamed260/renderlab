@@ -75,9 +75,11 @@ class VolumeReader:
             return None
 
     def mtime(self, volume, path):
+        import modal
         try:
             entries = self._volumes[volume].listdir(path)
-        except FileNotFoundError:
+        except (FileNotFoundError, modal.exception.NotFoundError):
+            # listdir reports a missing path as modal's NotFoundError (read_file uses FileNotFoundError).
             return None
         return entries[0].mtime if len(entries) == 1 else None
 

@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The live stage watch caught a bug: "preparing" and "saving" showed, but "generating" was blank for ~40 s; it is fixed and tested, waiting for your OK to redeploy.
+
+- Owner ran step 4: job `23548f1e8dfb4a18b7012148b6051828` succeeded; seen preparing → saving, 8 polls with no progress during generation. Cause: Modal `Volume.listdir` raises `modal.exception.NotFoundError` for a missing path (checked live), not `FileNotFoundError`. Fix in `job_progress.VolumeReader.mtime` + new test; 259 model-infra tests OK; live read-only check returns None for a missing receipt.
+- Relay stopped. Modal: 5 deployed apps; 1 `renderlab-inference` container still up shortly after the job (expected idle window; production, not touched) — recheck.
+- Next: owner go-ahead to redeploy `renderlab-api`, then re-watch (needs a fresh stage key and one more small GPU job). Then single history writer discussion.
+
+## Earlier checkpoint - 2026-12-09 (stages deployed)
+
 Progress stages are live on the production API; the test page has a new step 4 for you to watch them on one real job.
 
 - Owner go-ahead ("Yes, deploy it"): `renderlab-api` redeployed from clean main @ 55a6297. Re-check: health 200, anonymous 401, foreign origin 403, preflight 200, openapi 404.
