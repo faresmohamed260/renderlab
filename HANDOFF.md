@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+Email styling (including the broken logo) is on the E2 list for a later stage, as you asked; nothing else changed.
+
+- Owner 2026-12-09: email styling is low priority. Recorded in the E2 row as ⏳ later stage. Remaining E2 work: Stitch screens for every email-link state, then the approved app integration (needs separate owner authorization).
+- Next: owner picks the next item (P1 library reads is the next active one; B3 on hold; Stitch C/D/E wait for the daily limit).
+
+## Earlier checkpoint - 2026-12-09 (reset link verified)
+
 The real reset email worked end to end: you clicked the link on your phone, set a new password, and every session was signed out; using the same link again is refused.
 
 - Supabase (`548102c5…`): `signed_in` 19:32:27 → `password_changed` 19:33:10; 0 sessions, 0 live refresh tokens; replaying the token → 403 `otp_expired`. [Evidence](docs/architecture/AUTH-READINESS.md#e2-email-link-page-live-test---2026-12-09).

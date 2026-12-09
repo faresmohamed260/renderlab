@@ -41,7 +41,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | B2 | Production API | 🟢 Complete | Live on `renderlab-api` 2026-12-09: security review, sign-ups closed, boundary + signed-in checks, [recovery runbook](OPERATIONS-RUNBOOK.md), progress stages, [batch stop](#b2-production-batch-stop---2026-12-09). Image delivery moved to B3; restart proven on the protected host only. [Work list](#b2-production-api-work-list---2026-12-09). |
 | B3 | Media performance | ⚪ Remaining (on hold) | 1 — Images straight from private R2 via short-lived owner-only links (not through the API and the busy history writer), thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. Absorbs audit gap 6. [Proposal](STORAGE-PERFORMANCE.md). |
 | E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
-| E2 | Production email and Stitch integration | 🟠 In progress | 2 — 🟢 temporary [`/auth/confirm` page](OPERATIONS-RUNBOOK.md#website-and-email-link-page) live 2026-12-09 (Confirm click, no libraries) · 🟢 [real reset email live-tested](#e2-email-link-page-live-test---2026-12-09) · ⚪ fix broken logo in emails (`/renderlab-mark.svg` 404) · ⚪ Stitch screens for every link state ([UI map](UI-BACKEND-MAP.md)) · ⚪ approved frontend, OAuth routes, mobile/desktop rendering, expiry/resend/replay, security notifications; end-to-end tests. |
+| E2 | Production email and Stitch integration | 🟠 In progress | 2 — 🟢 temporary [`/auth/confirm` page](OPERATIONS-RUNBOOK.md#website-and-email-link-page) live 2026-12-09 (Confirm click, no libraries) · 🟢 [real reset email live-tested](#e2-email-link-page-live-test---2026-12-09) · ⏳ email styling incl. broken logo (`/renderlab-mark.svg` 404) — later stage, low priority (owner 2026-12-09) · ⚪ Stitch screens for every link state ([UI map](UI-BACKEND-MAP.md)) · ⚪ approved frontend, OAuth routes, mobile/desktop rendering, expiry/resend/replay, security notifications; end-to-end tests. |
 | P1 | Library reads off the busy writer | ⚪ Remaining | 3 — Library list, run details, form checks and catalog must not wait behind a running render (today one history writer, 1 container, serves them all). Owner-scoped, read-only, no change to the durable write path. Before U3/U4. Audit gap 1. |
 | P2 | Alerts and monitoring | ⚪ Remaining | 4 — Owner is told when the API fails, jobs get stuck or need recovery, the account worker errors or the GPU errors; basic metrics (errors, latency, queue length). Absorbs runbook gap "no automatic alerts". Audit gap 7. |
 | P3 | Fast dead-worker detection | ⚪ Remaining | 5 — Detect a lost GPU/worker within about the expected render time (heartbeat/lease or deadline), not only when a new GPU starts or after 9 h; then recover, never replay. Absorbs runbook gap "GPU dies before any image exists" (qualify it). Follows B1b. Audit gap 4. |
@@ -149,7 +149,7 @@ Real password-reset email for the `+a9` test account (`548102c5…`, no 2-step).
 | New password saved | 🟢 19:33:10 UTC (`password_changed` event) |
 | Signed out everywhere | 🟢 0 sessions, 0 live refresh tokens |
 | Same link again | 🟢 refused (`403 otp_expired`) |
-| Email logo | 🟠 `/renderlab-mark.svg` is 404 on the placeholder site; every branded email shows a broken image |
+| Email logo | 🟠 `/renderlab-mark.svg` is 404 on the placeholder site; every branded email shows a broken image. Owner: email styling is low priority, later stage |
 
 ## Sign-ups closed - 2026-12-09
 
