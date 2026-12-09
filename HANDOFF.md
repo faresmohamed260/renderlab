@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T9 first half passed: the worker built your export zip in one manual pass, and it is ready to download for 7 days. Pass result `{exports: [{ready: true, size: 1316}]}`. Database: export `ready`, the artifact path matches `exports/<user>/<export>.zip`, expiry is exactly ready + 7 days (2026-12-16 05:48 UTC), and `export_requested` / `export_ready` were recorded. The account has 0 job receipts, so the zip is small with no history entries. Next: the owner downloads it through the host link and opens it.
+
+## Earlier checkpoint - 2026-12-09 (T7)
+
 T7 passed: both ways of changing the password work. Recent-sign-in change at 05:41; emailed-code change at 05:46 after two expected refusals (under 15 characters, then the same password). Two `password_changed` events. T8 ("require current password") is deferred with the setting left off, because the runbook only allows it once the forgot-password reset works end to end, and reset links currently hit the missing `/auth/confirm` page. Next: T9 export.
 
 ## Earlier checkpoint - 2026-12-09 (T7 retry)
