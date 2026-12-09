@@ -75,3 +75,23 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Account | Past exports + download link | 🔵 UI missing | `renderlab_exports` + `/v1/account/exports/{id}/link` | |
 | Studio | Job states: cancel batch, recover stuck job | 🔵 UI missing | `/v1/jobs/{id}/cancel`, `/recover` | |
 | Studio | Generation error display | 🔵 UI missing | Job error states | The design shows only the success path |
+
+## Stitch prompt: design text fixes (2026-12-09)
+
+The owner pastes this into Stitch. Agents never edit Stitch. Afterwards, re-audit and update the rows above.
+
+```text
+On the "RenderLab — Web App" screen, Account Settings view, make these content fixes only. Keep the layout, sizes, styling and every other component exactly as they are.
+
+1. Security > Change password: change the helper text to "Use a strong password with at least 15 characters." Add a small hint under the New password field: "At least 15 characters. Can't be the same as your current password."
+
+2. Security > Recovery codes: backup codes can only be seen once, when they are created. Replace the "View codes" button with "Generate new codes". Show the code list only in a just-generated state, with a warning above it: "Save these now. You won't be able to see them again, and generating new codes cancels the old ones." Keep "Copy all", and add "Download .txt" next to it. In the default state, show "Backup codes are set up" instead of the codes.
+
+3. Security > Two-factor authentication: next to the "Disable 2FA" state, add the off state too: a "Set up 2FA" button that opens a small panel with a QR code placeholder, a "Can't scan? Enter this key" text, a 6-digit code input and a "Verify and turn on" button.
+
+4. Danger zone: the account is locked at once and permanently deleted after 7 days, so it can still be cancelled. Change the description to "Your account is locked immediately and permanently deleted after 7 days. You can cancel during that time by signing in." Rename the "Delete forever" button to "Delete my account". Add a second state of this card: "Deletion scheduled for <date>", with a "Cancel deletion" button.
+
+5. Connected accounts: remove the Apple row. Keep Google only.
+
+6. Studio model picker (Create and Edit): remove the FLUX and Z-IMAGE options. Keep FIBO only.
+```

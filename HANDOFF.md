@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+A Stitch prompt for the design text fixes is ready for you to paste into Stitch; I did not edit Stitch. It is saved in [UI-BACKEND-MAP.md](docs/architecture/UI-BACKEND-MAP.md#stitch-prompt-design-text-fixes-2026-12-09). It covers: password minimum 15, recovery codes shown once ("Generate new codes"), a 2FA setup state with QR, deletion locks the account at once and deletes it after 7 days (with a cancel state), remove Apple, remove FLUX/Z-IMAGE. Backend facts checked in model-infra/account-lifecycle.sql (7-day purge). No milestone changed (12/15). Next: owner pastes the prompt in Stitch, then I re-audit and update the map.
+
+## Earlier checkpoint - 2026-12-09 (UI map built)
+
 The dashboard now has a UI-to-backend map: 36 Stitch features are covered, 11 need backend work, and 10 backend features have no screen yet. I made the read-only audit of the latest Stitch design ("RenderLab - Web App", 5 views: Home, Create, Edit, Library, Account) without editing Stitch. Results live in [UI-BACKEND-MAP.md](docs/architecture/UI-BACKEND-MAP.md); tools/status_data.py parses them (`parse_ui_map`, "UI map" summary line), the dashboard shows count cards plus lists, and 2 new tests pass (8 total).
 - **Backend missing (🟠):** folders, standalone uploads, storage meter (must not become a quota), notifications, avatar, preset/template galleries, auto-select-subject mask, FLUX/Z-IMAGE models, Apple sign-in (out of scope), Preferences/feedback/docs links.
 - **UI missing (🔵):** sign-in, sign-up/confirm, password reset, 2-step prompt + backup code, re-confirm identity, security history, pending deletion cancel, past exports, job cancel/recover, error states.
