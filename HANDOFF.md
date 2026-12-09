@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change: we're discussing the "one render at a time" finding; I recommend measuring it first, then letting library/media reads bypass the busy writer (renders would still take turns on the one GPU).
+
+- Facts (source): `renderlab-history.history_action` max 1 container, no concurrency, holds for a whole render (~80 s now). Every `/v1/actions` read (catalog, validate, list, get) and every media fetch goes through it, so they wait behind any running render. GPU (`Inference`) is also max 1 container (ComfyUI queue, 64 inputs), so renders take turns anyway; that part is a cost decision (more GPUs), not a bug.
+- Options put to owner: A keep (honest "queued"); B read path split (separate read-only history function, reload-only, several containers; writes stay single) ⭐; C/D restructure the writer (large, risky, no throughput gain with one GPU). First step: measure (account B opens the library during account A's render; one small GPU job).
+
+## Earlier checkpoint - 2026-12-09 (stages live-verified)
+
 Progress stages now work end to end on the live API: your second watch saw preparing, generating and saving in order, each close to its usual time, with no blank moments.
 
 - Round 2 job `0df50659a59f47df9eb79fd6273cc0f1`: preparing 32 s (usual 45), generating 34 s (usual 46), saving ~11 s (usual 10), succeeded; 0 polls without progress; signed-out token refused afterwards. [Evidence](docs/architecture/OPERATIONS-RUNBOOK.md#progress-stages).
