@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+P1 started: I studied how library reads work and proposed a design (a separate read-only library reader); waiting for your OK before building.
+
+- Source facts: `history_action` (1 container, no concurrency, up to 8 h) serves `list`, `get`, `file`, `app_get`, `app_catalog`, `app_validate`, `batch_get`. These paths are pure reads (Node `History.list/get/file` read `meta.json` and R2; `AppActions.record/_result` and `BatchStore.get` read only; `acknowledge_archive` only acts on run/recover).
+- Proposed: new `history_read` function in `renderlab-history`: same image and code, volume mounted **read-only**, reload before each request, allowlist of those 7 actions only, several containers (e.g. up to 4), no GPU. `auth_api` routes reads there; every write (`app_run`, recover, delete, account worker) stays on the single writer unchanged. Then: offline tests → deploy (owner go-ahead) → live two-account timing.
+- Next: owner OK on the design.
+
+## Earlier checkpoint - 2026-12-09 (email styling deferred)
+
 Email styling (including the broken logo) is on the E2 list for a later stage, as you asked; nothing else changed.
 
 - Owner 2026-12-09: email styling is low priority. Recorded in the E2 row as ⏳ later stage. Remaining E2 work: Stitch screens for every email-link state, then the approved app integration (needs separate owner authorization).

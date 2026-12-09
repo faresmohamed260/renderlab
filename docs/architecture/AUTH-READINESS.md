@@ -23,7 +23,7 @@ Updated 2026-12-09. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. P = platform gaps from the [enterprise gap audit](ENTERPRISE-GAP-AUDIT.md) (owner 2026-12-09). U = UI features kept from the Stitch design audit (owner decisions 2026-12-09, [UI map](UI-BACKEND-MAP.md#owner-decisions-backend-missing-items-2026-12-09)). IDs identify workstreams, not execution order.
 
-**13/31 milestones complete; 1 in progress; 17 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**13/31 milestones complete; 2 in progress; 16 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -42,7 +42,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | B3 | Media performance | ⚪ Remaining (on hold) | 1 — Images straight from private R2 via short-lived owner-only links (not through the API and the busy history writer), thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. Absorbs audit gap 6. [Proposal](STORAGE-PERFORMANCE.md). |
 | E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
 | E2 | Production email and Stitch integration | 🟠 In progress | 2 — 🟢 temporary [`/auth/confirm` page](OPERATIONS-RUNBOOK.md#website-and-email-link-page) live 2026-12-09 (Confirm click, no libraries) · 🟢 [real reset email live-tested](#e2-email-link-page-live-test---2026-12-09) · ⏳ email styling incl. broken logo (`/renderlab-mark.svg` 404) — later stage, low priority (owner 2026-12-09) · ⚪ Stitch screens for every link state ([UI map](UI-BACKEND-MAP.md)) · ⚪ approved frontend, OAuth routes, mobile/desktop rendering, expiry/resend/replay, security notifications; end-to-end tests. |
-| P1 | Library reads off the busy writer | ⚪ Remaining | 3 — Library list, run details, form checks and catalog must not wait behind a running render (today one history writer, 1 container, serves them all). Owner-scoped, read-only, no change to the durable write path. Before U3/U4. Audit gap 1. |
+| P1 | Library reads off the busy writer | 🟠 In progress | 3 — Library list, run details, form checks and catalog must not wait behind a running render (today one history writer, 1 container, serves them all). Owner-scoped, read-only, no change to the durable write path. Before U3/U4. Audit gap 1. |
 | P2 | Alerts and monitoring | ⚪ Remaining | 4 — Owner is told when the API fails, jobs get stuck or need recovery, the account worker errors or the GPU errors; basic metrics (errors, latency, queue length). Absorbs runbook gap "no automatic alerts". Audit gap 7. |
 | P3 | Fast dead-worker detection | ⚪ Remaining | 5 — Detect a lost GPU/worker within about the expected render time (heartbeat/lease or deadline), not only when a new GPU starts or after 9 h; then recover, never replay. Absorbs runbook gap "GPU dies before any image exists" (qualify it). Follows B1b. Audit gap 4. |
 | P4 | Queue visibility and scaling | ⚪ Remaining | 6 — Users see their place/wait in line; owner sees queue length. Scaling beyond 1 GPU / 1 writer is a later owner cost decision. No user quotas (owner 2026-12-08). Audit gap 2. |
