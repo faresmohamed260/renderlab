@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+Nothing changed: you asked for a new dashboard section mapping the Stitch UI to the backend, and I confirmed my understanding before starting (B3 is on hold). Scope as understood: read-only audit of the current Stitch project (no edits to Stitch), an inventory of every UI element and backend capability in one version-controlled map, and a dashboard section generated from that map (not hard-coded) showing what's covered, what the backend still needs, and what the UI still lacks. Goal: a near drop-in export from Stitch to the repo. Waiting for the owner's go-ahead.
+
+## Earlier checkpoint - 2026-12-09 (A9 complete)
+
 A9 is complete (12/15): the full-deletion test passed, removing only the approved test account and leaving every other account and the 7 job receipts untouched; one small step remains for you: remove the temporary redirect URL in Supabase.
 - **X2:** the owner got into `+renderlab-qa` through a password-reset email (link pasted, `verifyOtp` recovery), then requested deletion; the account locked at once.
 - **X3:** the test-only admin step moved that one row's `requested_at`/`purge_after` back 8 days, keeping the 7-day check.
