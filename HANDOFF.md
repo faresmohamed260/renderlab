@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The new "Google Stitch v2" connector works, so the old Stitch connector can be removed.
+
+- Owner-pasted result from a new Claude session: v2 connector project_get on projects/11783223975389654191 returned DESIGN_V2, private, owner, remixed; canvas_list returned the "RenderLab — Web App" SCREEN (screens/296e70ae18d741399da5fd3ff43fa7c6/index.html) and the DESIGN.md DESIGN_SYSTEM node. Matches my bridge results exactly; no errors.
+- Removing the old connector loses nothing needed: the old route stays reachable through the WANDA bridge (-Endpoint v1), e.g. for v1 download_file full-HTML snapshots with embedded images.
+- Next: small F3 for the style leftovers, then A, B, C, D, E (U10) one at a time via v2 with an audit after each.
+
+## Earlier checkpoint - 2026-12-09 (v2 connector not visible)
+
 I couldn't test the new "Google Stitch v2" connector yet: it isn't visible to this session, so the old Stitch connector should stay until it's confirmed.
 
 - session_connectors_status and the account connector list show only "Google Stitch" (id 1a1148a7…, URL https://stitch.googleapis.com, 18 v1 tools). No v2 connector row, enabled or disabled.
