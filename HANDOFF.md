@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change yet: you picked E2; the email links need a page on renderlab.faresuniform.uk, which today is only a Vercel "under development" placeholder, so I've asked how you want that page built before touching the site.
+
+- Facts: Supabase emails link to `https://renderlab.faresuniform.uk/auth/confirm?token_hash=…&type=…`; Vercel returns 404. Placeholder source is not in this repo (Vercel project only). Sign-ups are closed, so today this blocks email change and reset-by-link for the 3 existing users. AGENTS.md: no frontend architecture choice or deploy without owner authorization.
+- Recommended: tiny standalone confirm page (plain HTML, no libraries; user clicks "Confirm" so mail scanners can't use the link; calls Supabase verify directly; fixed redirect; no-cache) added to the existing placeholder site. Alternatives: wait for the full Stitch app, or switch emails to codes only.
+- Next: owner chooses.
+
+## Earlier checkpoint - 2026-12-09 (B2 complete)
+
 B2 is complete: stopping a batch works live in production (1 image kept, 2 skipped and never started), so the production API milestone is done (13/31).
 
 - Job `a432f2ce…`: stop pressed while the first image was generating; 202 stop_requested (unconfirmed), settled `partial`, parent 1 succeeded / 2 skipped with no job/run IDs, receipt runIds = kept image, PNG delivered. [Evidence](docs/architecture/AUTH-READINESS.md#b2-production-batch-stop---2026-12-09). Limitation: API restart proven on the protected host only.
