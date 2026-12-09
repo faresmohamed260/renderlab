@@ -4,6 +4,23 @@
 
 ## Current checkpoint - 2026-12-09
 
+Your key works: a read-only check from inside Modal confirmed the worker can reach Storage, the database, the image store and the history service. Nothing is deployed, and setup is complete. Owner O1 is done: Modal secret `renderlab-account-worker` exists with `RENDERLAB_SUPABASE_SECRET_KEY`, and `renderlab-account-worker-db` with its two keys.
+
+New read-only `preflight` function and local entrypoint in `model-infra/account_worker_app.py`, run with `modal run --env main model-infra/account_worker_app.py::main` using the security venv (modal 1.4.2). Every check passed:
+- secret key format;
+- Storage API accepts the key, and the avatars bucket is private;
+- DB login as the worker, 0 expired export files;
+- R2 presign builds;
+- `renderlab-history.history_action` found.
+
+The first attempt with the modal 1.7.0 qualification-cli venv was refused by Modal before building (`image builder 2024.10 no longer supported`); nothing ran.
+
+Closeout: temporary apps `ap-TZJt4aruBPCYXgalRg6ILy` (refused) and `ap-T0GIi7EsQKHd5jpeUwFw9l` (preflight) are both stopped with 0 tasks. Live: 3 deployed apps (inference, history, auth-qualification), 0 containers. No data changed.
+
+Next: with the owner's go-ahead, deploys D1–D3, then session tests T1–T10 and the free purge X1–X4.
+
+## Earlier checkpoint - 2026-12-09 (key name)
+
 Nothing changed: Supabase key names only allow lowercase letters, digits and underscores, so the secret key is named `renderlab_account_worker`. The Modal secret name `renderlab-account-worker` is unchanged. Waiting on owner O1.
 
 ## Earlier checkpoint - 2026-12-09 (setup reduced to one step)

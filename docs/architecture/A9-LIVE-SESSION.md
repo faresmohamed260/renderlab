@@ -22,13 +22,13 @@ flowchart LR
 | P3 | Re-ran the part 3a rolled-back suite against the current functions. | 🟢 39/39 |
 | P4 | Baseline in `auth-runtime/a9-baseline.json`: 4 users, 5 identities, 0 sessions, 0 factors, 0 storage objects, 0 profiles, 0 codes, 0 deletion requests, 0 exports, 7 job receipts, 5 security events, worker role cannot log in; Modal 3 apps, 0 containers. | 🟢 recorded |
 
-## 2. Setup — owner (~3 min: O1 only)
+## 2. Setup ✅ complete 2026-12-09
 
 Secret values never go in chat, Git or the QA page.
 
 | # | Owner action | Why |
 |---|---|---|
-| O1 | **The only owner step (~3 min).** Supabase dashboard → Project Settings → **API keys** → create a new **secret key** (name it `renderlab_account_worker`; Supabase allows only lowercase letters, digits and underscores). Copy it straight into [Modal Secrets](https://modal.com/secrets), environment `main`: new custom secret **`renderlab-account-worker`** with one key, `RENDERLAB_SUPABASE_SECRET_KEY`. The agent may not handle secret keys, even with permission. | Lets the worker remove profile photos through the Storage API (SQL deletes are blocked) |
+| O1 | ✅ **Done 2026-12-09 (owner).** Supabase secret key `renderlab_account_worker` is in Modal secret `renderlab-account-worker` (`RENDERLAB_SUPABASE_SECRET_KEY`). Read-only preflight from Modal passed: key format, Storage API accepted it, avatars bucket private, DB login as the worker, R2 presign, history function found. Temporary apps were stopped with 0 tasks. | Lets the worker remove profile photos through the Storage API |
 | O2 | ✅ **Done 2026-12-09 (agent, owner-approved).** `renderlab_account_worker` can now log in (connection limit 3, 15 s statement timeout). The random 48-character password was generated on this PC, stored DPAPI-encrypted (`auth-runtime/account-worker-credential.dpapi`) and saved in Modal secret **`renderlab-account-worker-db`** (DSN + pinned CA). Only its SCRAM hash was sent to the database; the password never appeared in chat, Git or logs. Login probe over the pooler (verify-full) passed; the role was refused on `auth.users`, `storage.objects`, deletion/job tables and user RPCs. | Database access limited to the worker steps only |
 | O3 | ✅ **No longer needed (2026-12-09).** Download links are now presigned inside the worker app (`export_download_link`, which already holds the R2 secret). The host calls it after its ownership check and holds no R2 key. | — |
 | O4 | ✅ **Merged into O1.** The project reference is in code (not a secret), and the database part is in `renderlab-account-worker-db`. | — |
