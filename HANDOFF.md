@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+Nothing changed: I explained what the "worker's database login" decision (setup step O2) means. Still waiting on owner setup O1–O4 and the three decisions in the [runbook](docs/architecture/A9-LIVE-SESSION.md).
+
+## Earlier checkpoint - 2026-12-09 (A9 live-session prep)
+
 Prep for the A9 live session is done: the "download your export" link, the local test page, a re-check of all 39 deletion checks and a "before" snapshot are ready; the session itself still needs you.
 - **P1:** `POST /v1/account/exports/{id}/link` in `model-infra/auth_api.py`, with `SupabaseIdentity.export_record` in `auth_boundary.py`. It is owner-checked through the caller's own `renderlab_exports()` and the file path is derived from the verified identity. The link is presigned up to the 7-day expiry. It stays off until the host gets a read-only R2 token (new owner step O3). `auth_host.py` now ships `account_worker.py`. Tests: `test_export_link.py` (7); 55 auth/worker tests pass.
 - **P2:** loopback page `auth-runtime/a9_account_qa.{py,html,js}` (outside Git, port 8770) covers T1–T10. It loaded in the browser pane without console errors; wrong-host and origin-less posts were refused. The relay is stopped and no journal was written.
