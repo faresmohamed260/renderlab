@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+The test session has started: the local test page is open and connected to the live sign-in server, which answered a signed-in health check; waiting for you to sign in (T1). The relay `auth-runtime/a9_account_qa.py` runs on localhost:8770 with one temporary Modal proxy token, which is revoked when the relay stops. Authorized `/health` returned 200 (closing the open D3 check). Two startup fixes were made in the relay (outside Git): the host check now accepts Modal's region label (`*.us-east.modal.run`), and the token is created with `modal.Workspace.from_context()`. Both failed attempts exited before any token was created; none were left over.
+
+## Earlier checkpoint - 2026-12-09 (deployed)
+
 The three A9 pieces are now live in the cloud (history service, account worker, sign-in host), and every after-deploy check passed; next is your test session T1–T10. Deploys were made with the owner's go-ahead ("Yes, deploy now") from `main` @ ec14380, using the security venv (modal 1.4.2):
 - **D1 `renderlab-history`:** `list` answers; `account_runs` for an unknown owner returns `[]`; unknown action, extra envelope field and bad owner refused.
 - **D2 `renderlab-account-worker`** (`ap-LzoRbpIBOSnZQH6HkMI8qN`, cron */15, max 1 container): a manual pass returned `{deletions: [], exports: [], expired: 0}`.
