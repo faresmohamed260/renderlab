@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+Stitch blocks every Design System change in this project through its API, even for a brand-new system, so the style sync needs one step in the Stitch website.
+
+- Owner chose "create a new system" (2026-12-09). `create_design_system` with the project ID failed ("precondition"); without a project ID it succeeded as a global asset `assets/18338448625760047786` "RenderLab (synced 2026-12-09)" (dark, Inter, 12px corners, cyan seed only). Updating it in the project returned "invalid argument". Together with the earlier five failures, every project-scoped Design System write fails, so the cause is this migrated (remixed, DESIGN_V2) project, not the payload. No delete tool exists for the extra global asset; it is harmless and unused. The screen and the original Design System are unchanged.
+- Reference style is ready: `B:/homelab/renderlab-stitch-snapshots/2026-12-09-pre-sync/DESIGN.md`.
+- Next: owner imports that DESIGN.md into the project's Design System in the Stitch website (or tells me to audit against the file now), then I audit the screen, report divergences, and run prompts A-E/U10.
+
+## Earlier checkpoint - 2026-12-09 (Design System sync blocked)
+
 Layers is now milestone U10 and I own the Stitch loop, but Stitch refused every attempt to update the Design System through its API, so the sync is paused until you choose how to apply it.
 
 - Owner decisions (2026-12-09): layers → **U10** (flatten on save, no new backend); agents may run Stitch edits and Design System updates themselves, preserving the current screen style (AGENTS.md updated).
