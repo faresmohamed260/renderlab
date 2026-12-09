@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+GPT's Stitch fix is confirmed: everything on your PC now uses the route that can edit your project by default, and all checks passed.
+
+- Verified in B:/homelab/stitch-mcp: Invoke-Stitch.ps1, sdk/mcp-stdio.mjs, Start-StitchTunnel.ps1 default to https://stitch.googleapis.com/mcp/v2; v1 only via -Endpoint v1 / STITCH_MCP_ENDPOINT=v1 / --endpoint=v1. Backups *.before-v2 for every changed file. tool-catalog.json regenerated (30 v2 tools); README-SDK.md explains V1 vs DESIGN_V2, polling and the misleading precondition error. HTTP timeout 600 s.
+- Live read-only tests: bridge default lists 30 tools incl. conversation_send_message; canvas_list shows the Web App screen and DESIGN.md; conversation IDLE; v1 opt-in still lists 18 tools; node sdk/test-stdio.mjs passes; tunnel-client running, /healthz live, /readyz ready. Key scan of changed files and logs: no API key found.
+- Still on the old route: the Stitch connector in Claude (claude.ai connector settings, owner-only). Not blocking: I use the bridge.
+- Next: small F3 for the style leftovers, then A, B, C, D, E (U10) one at a time via v2 with an audit after each.
+
+## Earlier checkpoint - 2026-12-09 (prompt F via v2)
+
 Stitch edits now work in your original project: the old API route doesn't support canvas projects, the newer v2 route does, and style fix F is applied there with nothing lost.
 
 - Cause: project 11783223975389654191 is a DESIGN_V2 canvas project (migrated). The v1 Stitch MCP endpoint (https://stitch.googleapis.com/mcp, used by the Claude connector and the WANDA bridge/SDK) can read it but answers "Precondition check failed" to edits. The v2 endpoint https://stitch.googleapis.com/mcp/v2 (same key) has canvas tools (canvas_list, file_get, conversation_send_message) and works. A plain update_project (title) via v1 succeeded, proving ownership was never the problem.
