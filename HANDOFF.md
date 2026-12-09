@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+P1 is complete: while account A rendered an image, account B's library kept opening in under 2 seconds, exactly as fast as when nothing was running.
+
+- Timing test (relay step F, job `4698a250…`): idle 1.84–1.95 s; 8 samples during queued/preparing/generating/saving all 200, slowest list 1.84 s, catalog 1.88 s; A's new run listed at once; B never saw it; signed-out tokens refused. No fallback used. New run row projected at completion (112 rows). [Evidence](docs/architecture/P1-LIBRARY-INDEX.md)
+- Closeout: relay stopped (backups `prod_b2_qa.*.bak` remain outside Git); 5 deployed apps, no ephemeral apps; 3 deployed-app containers scaling down.
+- Next: E2 (Stitch screens for /auth/confirm), then B3 (on hold) / P2 alerts.
+
+## Earlier checkpoint - 2026-12-09 (P1 timing relay ready)
+
 The P1 timing test is ready for you: open http://127.0.0.1:8772 and run Step 6 with both account passwords.
 
 - Relay `auth-runtime/prod_b2_qa.py` (outside Git) gained step F (`/qa/f`, plan key `timingKey`): signs in A and B in one form, A submits one small Lite image (durable key, intent/receipt journal, never resubmitted), B's `list` and `app_catalog` are timed every ~3 s until the render ends; pass = all answers 200, slowest list < 5 s, A's new image in A's library at once, B never sees it. Backups `*.bak` kept beside the files.

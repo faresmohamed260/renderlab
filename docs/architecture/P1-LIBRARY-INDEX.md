@@ -22,7 +22,7 @@ Owner decision 2026-12-09: build P1 the standard way, serving library reads from
 | API routing | [auth_api.py](../../model-infra/auth_api.py) production: list/get → index, catalog/validate → inspector, rest → writer | 🟢 tests |
 | Writer login | role made LOGIN, connection limit 3, 15 s statement timeout; password agent-generated, DPAPI copy only (`auth-runtime/library_writer_credential.py`, outside Git), Modal secret `renderlab-library-db` | 🟢 live |
 | Deploy + backfill | `renderlab-history` (adds `history_inspect`, `library_reconcile_daily` 03:10 UTC) and `renderlab-api` deployed; first rebuild done | 🟢 live |
-| Signed-in two-account timing | list while another account renders | ⚪ next |
+| Signed-in two-account timing | list while another account renders | 🟢 passed |
 
 ## Rules kept
 
@@ -42,7 +42,10 @@ Owner decision 2026-12-09: build P1 the standard way, serving library reads from
 | Inspector | 🟢 `app_catalog` 8 apps in 3.8 s (cold) without the writer |
 | API | 🟢 `/health` 200; unsigned `/v1/actions` 401 |
 | Supabase security advisor | 🟢 nothing new (only the earlier leaked-password-protection warning) |
-| Modal closeout | 🟢 5 deployed apps, no ephemeral apps; 1 idle API container |
+| Signed-in timing (job `4698a250…`, 20:56–20:58 UTC) | 🟢 B's list idle 1.95/1.84/1.86 s; during A's render (queued → preparing → generating → saving) 8 samples, all 200, slowest list 1.84 s, catalog 1.88 s; A's new run in A's list at once (1.86 s); B never saw it; 4 signed-out tokens refused |
+| Index kept current by the writer | 🟢 new run row `succeeded` projected 20:58:06 UTC at completion, no rebuild (112 rows) |
+| Fallback used | 🟢 none (no fallback lines in API logs, no deferred index writes in history logs) |
+| Modal closeout | 🟢 5 deployed apps, no ephemeral apps; after the timing test 3 containers of deployed apps scaling down, none stopped by me; relay stopped |
 
 ## Offline evidence
 
