@@ -148,3 +148,9 @@ Owner only: `modal app stop renderlab-api`. Effects: all `/v1` calls fail; submi
 | Automated alerting on API 5xx / stuck jobs | ⚪ [P2](AUTH-READINESS.md#active-to-do-list); inspection is manual until then |
 | Abrupt GPU host loss before output | 🟠 handled as uncertain + recover; not live-proven → [P3](AUTH-READINESS.md#active-to-do-list) |
 | One history writer (`renderlab-history`, max 1 container, no concurrency) holds for a whole render, so other users' library reads and new renders queue behind it | 🟠 found 2026-12-09 while building stages; not yet measured with two users. Shown honestly as `queued` → [P1/P4](AUTH-READINESS.md#active-to-do-list) |
+
+## Library index (P1)
+
+- Rows in `renderlab_library.runs` are a copy; the history volume is the truth. Rebuild any time: `history_action({"action":"library_reconcile"})` (also daily 03:10 UTC via `library_reconcile_daily`).
+- If the index is down, the API falls back to the writer automatically (slower, still correct).
+- Writer login: Modal secret `renderlab-library-db`; rotate with `auth-runtime/library_writer_credential.py` (outside Git). [Evidence](P1-LIBRARY-INDEX.md)

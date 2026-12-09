@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+P1 is live: the library index is in the database, filled with all 111 runs, and the API now reads the library from it instead of waiting on the busy writer.
+
+- Applied migration `renderlab_library_index_v1`; writer login created (DPAPI pattern, probe refusals pass) and Modal secret `renderlab-library-db`; deployed `renderlab-history` (+`history_inspect`, daily rebuild 03:10 UTC) and `renderlab-api`; first rebuild 111 runs / 33 owners. Index matched the writer list for a real account. [Evidence](docs/architecture/P1-LIBRARY-INDEX.md)
+- Closeout: 5 deployed apps, no ephemeral apps, 1 idle API container. Supabase advisor: nothing new.
+- Not done: signed-in two-account timing (needs an owner sign-in and one small GPU render).
+- Next: owner go-ahead for the timing test.
+
+## Earlier checkpoint - 2026-12-09 (P1 code done, not deployed)
+
 P1 is built and tested offline: the library will be read from a database index that the history writer keeps up to date, so it no longer waits behind renders; nothing is deployed yet.
 
 - [P1 library index](docs/architecture/P1-LIBRARY-INDEX.md): `library-index.sql` (schema `renderlab_library`, writer role NOLOGIN, API SELECT only), `library_index.py`, writer outbox/drain/daily rebuild in `history_app.py`, Node `History.projection` + `library_project`, `history_inspect` (no volume, 4×8), API routing with fallback. Tests: new 9 Python + 1 Node; full regression gate OK; Node 23/23.

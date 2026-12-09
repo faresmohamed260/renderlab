@@ -15,12 +15,14 @@ Owner decision 2026-12-09: build P1 the standard way, serving library reads from
 
 | Piece | Where | Status |
 |---|---|---|
-| Table, roles, row security | [library-index.sql](../../model-infra/library-index.sql): writer role `renderlab_library_writer` (write), API role `renderlab_job_writer` (SELECT only); no anon/authenticated access | 🟢 written · ⚪ not applied |
+| Table, roles, row security | [library-index.sql](../../model-infra/library-index.sql): writer role `renderlab_library_writer` (write), API role `renderlab_job_writer` (SELECT only); no anon/authenticated access | 🟢 applied 2026-12-09 (migration `renderlab_library_index_v1`) |
 | Index code | [library_index.py](../../model-infra/library_index.py): validated rows, upsert/delete, full rebuild, owner-scoped reads, fallback | 🟢 tests |
 | Writer projection + outbox | [history_app.py](../../model-infra/history_app.py) `outbox_add`, `library_drain`, `library_reconcile`; Node `History.projection` and `library_project` | 🟢 tests |
 | Stateless inspector | `history_inspect` (catalog, form checks) | 🟢 tests |
 | API routing | [auth_api.py](../../model-infra/auth_api.py) production: list/get → index, catalog/validate → inspector, rest → writer | 🟢 tests |
-| Deploy + backfill + live timing | migration, writer login secret `renderlab-library-db`, deploy history + API, run rebuild once, two-account timing | ⚪ needs owner go-ahead |
+| Writer login | role made LOGIN, connection limit 3, 15 s statement timeout; password agent-generated, DPAPI copy only (`auth-runtime/library_writer_credential.py`, outside Git), Modal secret `renderlab-library-db` | 🟢 live |
+| Deploy + backfill | `renderlab-history` (adds `history_inspect`, `library_reconcile_daily` 03:10 UTC) and `renderlab-api` deployed; first rebuild done | 🟢 live |
+| Signed-in two-account timing | list while another account renders | ⚪ next |
 
 ## Rules kept
 
@@ -28,6 +30,19 @@ Owner decision 2026-12-09: build P1 the standard way, serving library reads from
 - Deletion, recovery and archive checks still read the files, never the index.
 - Rows hold exactly what the library already returned (`owner` and `actionHash` excluded from the view); `status = deleting` stays hidden, as before.
 - Still on the writer in P1: images (`/v1/media`, moves with B3), `app_get`, `batch_get` (status/recovery reads).
+
+## Live evidence - 2026-12-09
+
+| Check | Result |
+|---|---|
+| Writer login probe | 🟢 logs in as `renderlab_library_writer`; refused: `auth.users`, job receipts, deletions, schema-version write, CREATE TABLE |
+| Grants | 🟢 API role SELECT only (no INSERT); `anon`/`authenticated` no access; 4 row policies |
+| First rebuild | 🟢 111 runs, 33 owners (99 hidden deleting), 20.6 s; no `owner`/`actionHash` inside any stored view |
+| Index vs writer | 🟢 one real account: 7 runs, same IDs and order as the writer's own `list` (writer took 9.0 s idle) |
+| Inspector | 🟢 `app_catalog` 8 apps in 3.8 s (cold) without the writer |
+| API | 🟢 `/health` 200; unsigned `/v1/actions` 401 |
+| Supabase security advisor | 🟢 nothing new (only the earlier leaked-password-protection warning) |
+| Modal closeout | 🟢 5 deployed apps, no ephemeral apps; 1 idle API container |
 
 ## Offline evidence
 
