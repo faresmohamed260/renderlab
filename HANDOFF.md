@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+B2 is complete: stopping a batch works live in production (1 image kept, 2 skipped and never started), so the production API milestone is done (13/31).
+
+- Job `a432f2ce…`: stop pressed while the first image was generating; 202 stop_requested (unconfirmed), settled `partial`, parent 1 succeeded / 2 skipped with no job/run IDs, receipt runIds = kept image, PNG delivered. [Evidence](docs/architecture/AUTH-READINESS.md#b2-production-batch-stop---2026-12-09). Limitation: API restart proven on the protected host only.
+- Closeout: relay stopped; Modal 5 deployed apps, 0 containers.
+- Next: B3 is on hold, so next active item is E2 (`/auth/confirm`, production email) or P1 — owner picks.
+
+## Earlier checkpoint - 2026-12-09 (batch-stop ready)
+
 The batch-stop check (the last B2 item) is ready on the test page as step 5; it needs your sign-in and runs one small 3-image batch.
 
 - Relay `prod_b2_qa.py` step 5 (`/qa/e`, key `batchKey`): submit a 3-image Lite batch once; watch progress until the first image is on the GPU (stage generating, 0 done); one cancel → 202 `stop_requested`, not confirmed; poll until `partial`; app_get parent: ≥1 succeeded, rest skipped with no job/run IDs; receipt runIds = kept images; kept image delivered. Never resubmits; reruns only watch. Anonymous checks 401 / invalid token refused; relay running in background.

@@ -128,7 +128,7 @@ Owner only: `modal app stop renderlab-api`. Effects: all `/v1` calls fail; submi
 
 | Gap | Status |
 |---|---|
-| Production batch stop live check | ⚪ planned (B2) |
+| Production batch stop live check | 🟢 passed 2026-12-09 ([evidence](AUTH-READINESS.md#b2-production-batch-stop---2026-12-09)) |
 | Production media delivery at scale (signed links / CDN) | ⚪ [B3](AUTH-READINESS.md#active-to-do-list) (on hold) |
 | Automated alerting on API 5xx / stuck jobs | ⚪ [P2](AUTH-READINESS.md#active-to-do-list); inspection is manual until then |
 | Abrupt GPU host loss before output | 🟠 handled as uncertain + recover; not live-proven → [P3](AUTH-READINESS.md#active-to-do-list) |

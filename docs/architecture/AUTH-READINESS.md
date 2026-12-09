@@ -23,7 +23,7 @@ Updated 2026-12-09. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. P = platform gaps from the [enterprise gap audit](ENTERPRISE-GAP-AUDIT.md) (owner 2026-12-09). U = UI features kept from the Stitch design audit (owner decisions 2026-12-09, [UI map](UI-BACKEND-MAP.md#owner-decisions-backend-missing-items-2026-12-09)). IDs identify workstreams, not execution order.
 
-**12/31 milestones complete; 1 in progress; 18 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**13/31 milestones complete; 0 in progress; 18 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -38,26 +38,26 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A9 | Account settings and management | 🟢 Complete | **Live qualified 2026-12-09** ([session result](#a9-live-session---2026-12-09), [runbook](A9-LIVE-SESSION.md)): backup codes, devices, profile/photo, email and password change, export download, delete/cancel and a full purge. T8 (require current password) deliberately left off until `/auth/confirm` exists (E2). |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
 | B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
-| B2 | Production API | 🟠 In progress | 1 — [B2 work list](#b2-production-api-work-list---2026-12-09): 🟢 security review · 🟢 sign-ups closed · 🟢 deployed (`renderlab-api`) · 🟢 boundary + signed-in live checks · 🟢 [recovery runbook](OPERATIONS-RUNBOOK.md) · 🟢 progress stages live · ⚪ production batch stop live check. Image delivery moved to B3. |
-| B3 | Media performance | ⚪ Remaining (on hold) | 2 — Images straight from private R2 via short-lived owner-only links (not through the API and the busy history writer), thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. Absorbs audit gap 6. [Proposal](STORAGE-PERFORMANCE.md). |
+| B2 | Production API | 🟢 Complete | Live on `renderlab-api` 2026-12-09: security review, sign-ups closed, boundary + signed-in checks, [recovery runbook](OPERATIONS-RUNBOOK.md), progress stages, [batch stop](#b2-production-batch-stop---2026-12-09). Image delivery moved to B3; restart proven on the protected host only. [Work list](#b2-production-api-work-list---2026-12-09). |
+| B3 | Media performance | ⚪ Remaining (on hold) | 1 — Images straight from private R2 via short-lived owner-only links (not through the API and the busy history writer), thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. Absorbs audit gap 6. [Proposal](STORAGE-PERFORMANCE.md). |
 | E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
-| E2 | Production email and Stitch integration | ⚪ Remaining | 3 — **Must add `/auth/confirm`** (email links currently 404, found in A9 session). Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
-| P1 | Library reads off the busy writer | ⚪ Remaining | 4 — Library list, run details, form checks and catalog must not wait behind a running render (today one history writer, 1 container, serves them all). Owner-scoped, read-only, no change to the durable write path. Before U3/U4. Audit gap 1. |
-| P2 | Alerts and monitoring | ⚪ Remaining | 5 — Owner is told when the API fails, jobs get stuck or need recovery, the account worker errors or the GPU errors; basic metrics (errors, latency, queue length). Absorbs runbook gap "no automatic alerts". Audit gap 7. |
-| P3 | Fast dead-worker detection | ⚪ Remaining | 6 — Detect a lost GPU/worker within about the expected render time (heartbeat/lease or deadline), not only when a new GPU starts or after 9 h; then recover, never replay. Absorbs runbook gap "GPU dies before any image exists" (qualify it). Follows B1b. Audit gap 4. |
-| P4 | Queue visibility and scaling | ⚪ Remaining | 7 — Users see their place/wait in line; owner sees queue length. Scaling beyond 1 GPU / 1 writer is a later owner cost decision. No user quotas (owner 2026-12-08). Audit gap 2. |
-| P5 | Live progress events | ⚪ Remaining | 8 — Workers report their own steps (and in-render progress); browser gets updates without constant polling. Builds on the live progress stages; the same events feed U1 notifications. Audit gap 5. |
-| P6 | Database backups | ⚪ Remaining (owner decision) | 10 — Point-in-time recovery for receipts and accounts; Supabase Free has none, needs a paid plan (owner's cost decision). Audit extra. |
-| U1 | Notifications | ⚪ Remaining | 9 — Uses P5 events. In-app bell (unread count, mark read, clear) plus browser push when the tab is in the background (permission asked, per-event switches in Preferences). Events: render finished/failed, batch stopped, export ready (also by email: exports are built once a day, so users may have left), deletion reminders. Needs a notification store and push subscriptions. |
-| U2 | Standalone uploads | ⚪ Remaining | 11 — Upload images to the Library outside a job; private R2 storage, owner-only access, same type/size limits and deletion safeguards as job media. |
-| U3 | Albums and favorites | ⚪ Remaining | 12 — Needs P1. Replaces folders. Named albums, one image in many albums, deleting an album never deletes images; favorite flag and filter. Needs the Stitch Library redesign. |
-| U4 | Library search and sort | ⚪ Remaining | 13 — Needs P1. Server-side search (prompt, app, date, type) and sort with paging, owner-scoped. |
-| U5 | Basic edit tools (no GPU) | ⚪ Remaining | 14 — In the Studio (Create and Edit), not a Library pop-up (owner 2026-12-09). In-browser crop, rotate, flip, resize and adjustments (brightness, contrast, exposure, saturation, warmth, sharpness). Save asks "Save as copy" or "Replace original"; replace keeps the original until the new file is verified and uses the protected deletion path. |
-| U6 | Auto-select subject | ⚪ Remaining | 15 — Subject mask for Edit, reusing the existing BiRefNet model; mask-only result, no automatic replay. |
-| U7 | Preferences | ⚪ Remaining | 16 — Studio defaults (size, image count, output format, last app) and notification settings (per event, push on/off). |
-| U8 | Send feedback | ⚪ Remaining | 17 — Feedback form stored privately (owner-only read) with a copy emailed to the owner through the existing Resend sender. |
-| U9 | Documentation link | ⚪ Remaining | 18 — Opens a separate docs site in a new tab; site and content are separate work. |
-| U10 | Layers | ⚪ Remaining | 19 — Layers panel in Edit Image (owner 2026-12-09): each generated edit becomes a layer with its mask; visibility, opacity, order, image layers you can move/resize. Save flattens to one image through the U5 save path; no layered-document storage. |
+| E2 | Production email and Stitch integration | ⚪ Remaining | 2 — **Must add `/auth/confirm`** (email links currently 404, found in A9 session). Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
+| P1 | Library reads off the busy writer | ⚪ Remaining | 3 — Library list, run details, form checks and catalog must not wait behind a running render (today one history writer, 1 container, serves them all). Owner-scoped, read-only, no change to the durable write path. Before U3/U4. Audit gap 1. |
+| P2 | Alerts and monitoring | ⚪ Remaining | 4 — Owner is told when the API fails, jobs get stuck or need recovery, the account worker errors or the GPU errors; basic metrics (errors, latency, queue length). Absorbs runbook gap "no automatic alerts". Audit gap 7. |
+| P3 | Fast dead-worker detection | ⚪ Remaining | 5 — Detect a lost GPU/worker within about the expected render time (heartbeat/lease or deadline), not only when a new GPU starts or after 9 h; then recover, never replay. Absorbs runbook gap "GPU dies before any image exists" (qualify it). Follows B1b. Audit gap 4. |
+| P4 | Queue visibility and scaling | ⚪ Remaining | 6 — Users see their place/wait in line; owner sees queue length. Scaling beyond 1 GPU / 1 writer is a later owner cost decision. No user quotas (owner 2026-12-08). Audit gap 2. |
+| P5 | Live progress events | ⚪ Remaining | 7 — Workers report their own steps (and in-render progress); browser gets updates without constant polling. Builds on the live progress stages; the same events feed U1 notifications. Audit gap 5. |
+| P6 | Database backups | ⚪ Remaining (owner decision) | 9 — Point-in-time recovery for receipts and accounts; Supabase Free has none, needs a paid plan (owner's cost decision). Audit extra. |
+| U1 | Notifications | ⚪ Remaining | 8 — Uses P5 events. In-app bell (unread count, mark read, clear) plus browser push when the tab is in the background (permission asked, per-event switches in Preferences). Events: render finished/failed, batch stopped, export ready (also by email: exports are built once a day, so users may have left), deletion reminders. Needs a notification store and push subscriptions. |
+| U2 | Standalone uploads | ⚪ Remaining | 10 — Upload images to the Library outside a job; private R2 storage, owner-only access, same type/size limits and deletion safeguards as job media. |
+| U3 | Albums and favorites | ⚪ Remaining | 11 — Needs P1. Replaces folders. Named albums, one image in many albums, deleting an album never deletes images; favorite flag and filter. Needs the Stitch Library redesign. |
+| U4 | Library search and sort | ⚪ Remaining | 12 — Needs P1. Server-side search (prompt, app, date, type) and sort with paging, owner-scoped. |
+| U5 | Basic edit tools (no GPU) | ⚪ Remaining | 13 — In the Studio (Create and Edit), not a Library pop-up (owner 2026-12-09). In-browser crop, rotate, flip, resize and adjustments (brightness, contrast, exposure, saturation, warmth, sharpness). Save asks "Save as copy" or "Replace original"; replace keeps the original until the new file is verified and uses the protected deletion path. |
+| U6 | Auto-select subject | ⚪ Remaining | 14 — Subject mask for Edit, reusing the existing BiRefNet model; mask-only result, no automatic replay. |
+| U7 | Preferences | ⚪ Remaining | 15 — Studio defaults (size, image count, output format, last app) and notification settings (per event, push on/off). |
+| U8 | Send feedback | ⚪ Remaining | 16 — Feedback form stored privately (owner-only read) with a copy emailed to the owner through the existing Resend sender. |
+| U9 | Documentation link | ⚪ Remaining | 17 — Opens a separate docs site in a new tab; site and content are separate work. |
+| U10 | Layers | ⚪ Remaining | 18 — Layers panel in Edit Image (owner 2026-12-09): each generated edit becomes a layer with its mask; visibility, opacity, order, image layers you can move/resize. Save flattens to one image through the U5 save path; no layered-document storage. |
 
 
 ## B2 production API work list - 2026-12-09
@@ -73,7 +73,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | Signed-in live checks | 🟢 Passed 2026-12-09 | Owner ran steps 1–3 on the local check page. See [signed-in results](#b2-signed-in-production-checks---2026-12-09). Batch stop not yet live-tested in production. |
 | Production media delivery | ➡️ Moved to B3 | Owner 2026-12-09: image delivery is tracked in B3 (audit gap 6). Pictures work today through the API (live-proven); direct links/CDN are B3. |
 | Operational recovery | 🟢 Runbook written 2026-12-09 | [Operations runbook](OPERATIONS-RUNBOOK.md): job states, API down, stuck job, GPU loss, batch stop, secret/DB credential, account worker, abuse, emergency shutdown. Uses existing `app_recover`, never replays. Written from code; not a drill. |
-| Deployment qualification | ⚪ Remaining | Deploy the production host, then live checks: health, anonymous denial, two-account isolation, submit/poll/media, restart. |
+| Deployment qualification | 🟢 Passed 2026-12-09 | Health, anonymous denial, two-account isolation, submit/poll/media, delete, progress stages and [batch stop](#b2-production-batch-stop---2026-12-09) live on `renderlab-api`. API restart was proven on the protected host 2026-12-08 (same Postgres receipt store and code path); not repeated on `renderlab-api`. |
 
 ## B2 public endpoint security review - 2026-12-09
 
@@ -120,6 +120,23 @@ Owner signed in on the local check page (relay `auth-runtime/prod_b2_qa.py`, jou
 | Sign-out | 🟢 After every step the old token was refused (401) |
 | Database cross-check | 🟢 Exactly 1 job in the last hour, owned by account A; 2 attempt rows (run + delete) |
 | Modal closeout | 🟢 5 deployed apps; 0 GPU containers; 1 idle API container scaling down; relay stopped |
+
+## B2 production batch stop - 2026-12-09
+
+Owner ran step 5 on the local check page (account A). One 3-image Lite batch, job `a432f2ce…`, submitted once.
+
+| Check | Result |
+|---|---|
+| Batch accepted (202) | 🟢 18:54:36 UTC |
+| First image on GPU before stop | 🟢 stage `generating`, 0/3 done (live progress) |
+| Stop request | 🟢 202 `stop_requested`, not confirmed early |
+| Batch settles | 🟢 `partial` in ~1 min |
+| First image kept, rest skipped | 🟢 1 succeeded · 2 skipped |
+| Skipped images never dispatched | 🟢 no job or run IDs |
+| Receipt lists exactly the kept image | 🟢 |
+| Kept image delivered | 🟢 PNG through `/v1/media` |
+
+Closeout: relay stopped; Modal 5 deployed apps, 0 running containers. Test job kept in the QA account.
 
 ## Sign-ups closed - 2026-12-09
 

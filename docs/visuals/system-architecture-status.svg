@@ -49,8 +49,8 @@
 <text x="598.0" y="354" fill="#c6d4cb" font-size="12" text-anchor="middle">Worker loss · queue</text>
 <rect x="64" y="384" width="314" height="40" rx="10" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
 <text x="221.0" y="409.0" fill="#f0f6f2" font-size="15" font-weight="600" text-anchor="middle">PostgreSQL receipts v2</text>
-<rect x="394" y="384" width="302" height="40" rx="10" fill="#3d2f14" stroke="#d29922" stroke-width="1.4"/>
-<text x="545.0" y="409.0" fill="#fbf3e2" font-size="15" font-weight="600" text-anchor="middle">Public production API · B2</text>
+<rect x="394" y="384" width="302" height="40" rx="10" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
+<text x="545.0" y="409.0" fill="#f0f6f2" font-size="15" font-weight="600" text-anchor="middle">Public production API · B2</text>
 <rect x="40" y="476" width="680" height="58" rx="10" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
 <text x="380.0" y="500" fill="#f0f6f2" font-size="15" font-weight="600" text-anchor="middle">Creative app layer</text>
 <text x="380.0" y="520" fill="#c6d4cb" font-size="12" text-anchor="middle">8 apps · 7 workflows · templates · durable batch</text>
