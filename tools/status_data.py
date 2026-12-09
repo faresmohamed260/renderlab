@@ -108,6 +108,28 @@ def parse_handoff(markdown: str) -> tuple[str, str, str]:
     return m.group(1), lead, nxt.group(1) if nxt else ""
 
 
+@dataclass
+class Pause:
+    item: str
+    since: str
+    why: str
+    resumes: str
+
+
+def parse_pauses(markdown: str) -> list[Pause]:
+    """Parse rows of the '## Paused work' table: | Item | Since | Why | Resumes when |."""
+    section = markdown.split("## Paused work", 1)
+    if len(section) < 2:
+        return []
+    out = []
+    for line in section[1].split("\n## ", 1)[0].splitlines():
+        cells = [_strip_md(c) for c in line.strip().strip("|").split("|")]
+        if len(cells) < 4 or not cells[0] or cells[0] in ("Item",) or set(cells[0]) <= set("-: "):
+            continue
+        out.append(Pause(*cells[:4]))
+    return out
+
+
 UI_STATES = (("🟢", "covered"), ("🟠", "backend_missing"), ("🔵", "ui_missing"), ("⚪", "ui_only"))
 
 
@@ -280,6 +302,8 @@ def summary(fetch: bool = False, include_modal: bool = False) -> str:
     lines.append("Next: " + " > ".join(f"{m.id}{'*' if m.status == 'active' else ''}" for m in upcoming))
     lines.append(f"Latest update ({snap.checkpoint_date}): {snap.checkpoint_lead}")
     lines += [f"[{c.level}] {c.name}: {c.summary}" for c in snap.checks]
+    lines += [f"Paused: {p.item} (since {p.since}; resumes when {p.resumes})"
+              for p in parse_pauses(CHECKLIST.read_text(encoding="utf-8"))]
     lines += [f"Your move: {a}" for a in snap.actions] or ["Your move: nothing waiting"]
     ui = parse_ui_map(UI_MAP.read_text(encoding="utf-8")) if UI_MAP.exists() else []
     counts = {s: sum(i.state == s for i in ui) for _, s in UI_STATES}

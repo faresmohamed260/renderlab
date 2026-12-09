@@ -38,6 +38,20 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(ms[2].stream, "B")
         self.assertEqual(ms[1].detail, "Keep linking disabled.")
 
+    def test_paused_work_table(self):
+        md = CHECKLIST + """
+## Paused work
+| Item | Since | Why | Resumes when |
+|---|---|---|---|
+| Stitch prompts C-E | 2026-12-09 | Stitch daily limit | Limit resets |
+
+## Other
+| X | y | z | w |
+"""
+        ps = sd.parse_pauses(md)
+        self.assertEqual([(p.item, p.resumes) for p in ps], [("Stitch prompts C-E", "Limit resets")])
+        self.assertEqual(sd.parse_pauses(CHECKLIST), [])
+
     def test_repository_checklist_parses(self):
         ms = sd.parse_checklist(sd.CHECKLIST.read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(ms), 10)

@@ -49,6 +49,8 @@ st.markdown(
                padding: 12px 16px; font-size: 1.05rem; margin-bottom: 6px;}
       .calm {border-left: 6px solid #2e9d5b; background: rgba(46,157,91,.10); border-radius: 10px;
              padding: 12px 16px; font-size: 1.05rem;}
+      .pause {border-left: 6px solid #5b7bd6; background: rgba(91,123,214,.10); border-radius: 10px;
+              padding: 10px 16px; margin-top: 6px;}
       .step {padding: 8px 12px; border-radius: 10px; margin-bottom: 6px; border: 1px solid rgba(128,128,128,.2);}
       .step.now {border: 2px solid #d9822b; background: rgba(217,130,43,.08);}
       .tag {font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: 6px;
@@ -99,6 +101,10 @@ def dashboard():
             st.markdown(f'<div class="action">👉 <b>Your move:</b> {escape(a)}</div>', unsafe_allow_html=True)
     else:
         st.markdown('<div class="calm">✅ <b>Nothing waiting on you.</b></div>', unsafe_allow_html=True)
+    for p in sd.parse_pauses(sd.CHECKLIST.read_text(encoding="utf-8")):
+        st.markdown(f'<div class="pause">⏸️ <b>Paused:</b> {escape(p.item)} <span class="muted">since {escape(p.since)}</span>'
+                    f'<br><span class="muted">Why: {escape(p.why)} · Resumes when: {escape(p.resumes)}</span></div>',
+                    unsafe_allow_html=True)
     if snap.checkpoint_lead:
         st.markdown(f'<div class="muted" style="margin-top:8px">📝 <b>Latest update</b> '
                     f'({escape(snap.checkpoint_date)}): {escape(snap.checkpoint_lead)}</div>',

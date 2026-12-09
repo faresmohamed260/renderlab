@@ -54,6 +54,14 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | U10 | Layers | ⚪ Remaining | 13 — Layers panel in Edit Image (owner 2026-12-09): each generated edit becomes a layer with its mask; visibility, opacity, order, image layers you can move/resize. Save flattens to one image through the U5 save path; no layered-document storage. |
 
 
+## Paused work
+
+Work stopped for an outside reason, shown on the dashboard. Remove the row when it resumes.
+
+| Item | Since | Why | Resumes when |
+|---|---|---|---|
+| Stitch prompts C (Library viewer), D (Masking), E (Layers, U10) | 2026-12-09 | Stitch refused prompt C: daily credit limit for agent edits used up (F3, A–A4, W, B ran today). Nothing sent or changed. | Stitch's daily limit resets; then run C, D, E one at a time with an audit after each ([UI map](UI-BACKEND-MAP.md)) |
+
 ### A9 live session - 2026-12-09
 
 All owner tests passed on the deployed services (history, account worker, sign-in host). The owner signed in and typed every password and code; the agent checked the database after each step.
