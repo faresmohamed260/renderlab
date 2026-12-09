@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+Found a real gap: the email confirmation links go to `renderlab.faresuniform.uk/auth/confirm`, which shows "page not found" because the website was retired, so for now nobody can confirm an email change, sign-up or reset by clicking the link.
+- **Evidence:** the owner's T6 link opened `https://renderlab.faresuniform.uk/auth/confirm?token_hash=pkce_…&type=…` and got a Vercel 404 (`NOT_FOUND`, fra1). Supabase logs show no `/verify` request, and the email change is still pending (`email_change_confirm_status` 0).
+- **Cause:** the custom email templates (E1) target a frontend route that no longer exists.
+- **Must fix before real users:** the future frontend (or a small trusted confirm route) must implement `/auth/confirm` with `verifyOtp({token_hash, type})`.
+- **For this session:** the test page (outside Git) gained a "paste a confirmation link" box. It accepts only https links from that site or the Supabase project, with an allowlisted type, and calls `verifyOtp` in-page. The token is never shown to the agent.
+
+Next: the owner pastes both T6 links.
+
+## Earlier checkpoint - 2026-12-09 (switching account)
+
 The owner chose to switch to a real-inbox test account for T6–T7; waiting for the owner to add the redirect URL, sign in with that account and start the email change. The inbox-less account is set aside for the purge proof.
 
 ## Earlier checkpoint - 2026-12-09 (T6 paused)
