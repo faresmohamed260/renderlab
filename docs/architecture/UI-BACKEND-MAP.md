@@ -274,9 +274,41 @@ Read-only. The design's HTML was served locally and clicked through in a browser
 
 Research references: [Photoshop selections for Generative Fill](https://helpx.adobe.com/photoshop/desktop/make-selections/refine-modify-selections/use-selections-for-generative-editing.html), [Krea edit](https://www.krea.ai/docs/features/edit), [Leonardo canvas editor](https://intercom.help/leonardo-ai/en/articles/8947028-edit-images-with-the-canvas-editor), [Layer.ai canvas](https://help.layer.ai/en/articles/11057272-introduction-to-the-canvas), [Lightroom web geometry](https://helpx.adobe.com/lightroom/web/edit-photos/crop-and-rotate/adjust-image-geometry.html).
 
+## Audit: Web App vs Design System (2026-12-09)
+
+The Design System was rebuilt from the live screen (DESIGN.md: dark glass, one cyan accent, 12px controls, 16px cards, Inter 10-14px in tools). Then the whole screen and its code were checked against it, token by token. Read-only; nothing changed in Stitch.
+
+**Overall: 🟢 the screen follows its own style well.** About 95% of colours, corners and text sizes are on the system. The differences cluster in a few places:
+
+| # | Where | Divergence | Fix |
+|---|---|---|---|
+| 1 | Home: In progress, Product ideas, Relighting looks, Start from a template, Continue with, Recent work | An older style: solid grey cards (#15171D, #1A1C22, #1D1B29), grey borders (#3A3D47), grey text (#C4C5CD, #9CA3AF), titles at 17-19px | Use glass cards, white/15 borders, #f5f5f7/#bbc9cd/#8e96a4 text, 13-14px titles |
+| 2 | Studio model and aspect-ratio dropdowns (Create and Edit) | Menu colour #11151E/95 instead of the menu glass rgba(20,22,27,0.94) | Use the menu glass |
+| 3 | Library viewer stage | Solid #090c12 instead of the glass/near-black backdrop | Use the overlay backdrop |
+| 4 | Edit Image reference slot labels | 8px text, below the 10px minimum | 10px |
+| 5 | Save choice buttons, Generate buttons, album menus | 6px corners (rounded-md) instead of 12px | 12px |
+| 6 | Status colours | Red, amber and green come from default Tailwind shades with varying strength; the Design System has no success or warning colour | Add success (#34d399) and warning (#fcd34d) to the Design System; use one strength each for text, fill (/15) and border (/35) |
+| ✅ | Google sign-in buttons (#131314, #8E918F, #E3E3E3) | Off-palette on purpose: Google's own dark button rules | Keep |
+| ✅ | Keyboard-key chips and skeleton text lines at 4px | Small elements; 12px would look wrong | Keep, and note it in the Design System |
+
+**Stitch API note:** the new Design System exists in the project (it shows as "DESIGN.md" on the canvas), but the API still lists no Design System and refuses writes. So item 6 (adding success and warning) has to be added in the Stitch website or through a screen edit.
+
+**Fix prompt F (style consistency)** goes first, before A-E, so the new tools are built on a consistent base:
+
+```text
+On the "RenderLab — Web App" screen, make the Home view and a few controls match the rest of the app's style. Change colours, corners and text sizes only; keep every layout, text, image and behaviour the same.
+
+1. Home sections "In progress", "Product ideas", "Relighting looks", "Start from a template", "Continue with" and "Recent work": use the same dark frosted glass cards as the Featured apps cards (rgba(16,20,29,0.75), strong blur, 1px white/15 border, white/30 on hover). Text colours: titles #F5F5F7, secondary #BBC9CD, meta #8E96A4. Card titles 13-14px semibold, not 17-19px.
+2. The model and aspect-ratio dropdown menus in Create Image and Edit Image: use the same menu glass as the account menu (rgba(20,22,27,0.94), blur 20px, white/12 border).
+3. Library image viewer: the image area uses the near-black overlay backdrop instead of a solid colour.
+4. Edit Image reference slot labels: 10px instead of 8px.
+5. Save-choice buttons, Generate buttons and album menu items: 12px corners.
+6. Status colours everywhere: errors #F87171 (text), red at 15% fill and 35% border; warnings #FCD34D with amber at 15% fill and 35% border; success #34D399.
+```
+
 ## Stitch prompt series A-E: edit tools, viewer, masking, layers (2026-12-09)
 
-Paste **one at a time**. I re-audit after each before the next goes in, which stops Stitch drifting. Content, behaviour and states only; layout and styling are Stitch's choice.
+I run these myself in Stitch (owner permission 2026-12-09), **one at a time**, after prompt F, and re-audit after each, which stops Stitch drifting. Content, behaviour and states only; layout and styling are Stitch's choice.
 
 | # | Prompt | Status |
 |---|---|---|
@@ -284,7 +316,7 @@ Paste **one at a time**. I re-audit after each before the next goes in, which st
 | B | Adjustments, history, saving; wire Edit Image | ⚪ Waiting for A |
 | C | Library viewer | ⚪ Waiting for B |
 | D | Masking | ⚪ Waiting for C |
-| E | Layers | ❓ Needs the owner's OK first (new scope) |
+| E | Layers (U10) | ⚪ Approved 2026-12-09, waiting for D |
 
 ### Prompt A: crop, rotate, straighten, resize
 

@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The new Design System is in Stitch (I misread the API), and the screen audit against it is done: the screen mostly matches, and 6 small style differences are listed with a fix prompt ready.
+
+- Owner screenshot (2026-12-09) shows the "DESIGN.md" Design System on the canvas with the full synced style; the old migrated one is deleted. The Stitch API still lists no Design System and refuses writes (API gap, not a missing system).
+- Audit (read-only, screen unchanged since the edit-tools audit): ~95% on-system. Divergences: Home sections in an older grey style, dropdown menu colour, viewer backdrop, 8px slot labels, 6px corners on a few buttons, status colours without success/warning tokens. Google buttons and 4px key chips are intentional. [Details](docs/architecture/UI-BACKEND-MAP.md#audit-web-app-vs-design-system-2026-12-09).
+- Next: on the owner's go-ahead, run prompt F (style consistency) in Stitch myself, re-audit, then A, B, C, D, E (U10) one at a time.
+
+## Earlier checkpoint - 2026-12-09 (old Design System deleted)
+
 The old Design System is gone, but the one you kept is probably the bare system I created (dark, Inter, 12px corners, cyan only), so the full style file still needs pasting in the Stitch website.
 
 - Owner (2026-12-09) deleted the old migrated "Design System" and kept the new one seen in the project. API check afterwards: `list_design_systems` for the project returns nothing; project-scoped `create_design_system` still fails ("precondition"). The kept system is most likely the global asset `assets/18338448625760047786` created earlier with basic settings only; its full style text could not be written by API.
