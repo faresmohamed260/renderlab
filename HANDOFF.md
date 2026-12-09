@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+The production version of the API is built and tested on this PC (any signed-in user, only from renderlab.faresuniform.uk); it is not live, and going live needs a Modal secret from you, a security review and your go-ahead.
+
+- `auth_api.py`: `production=True` mode and `RENDERLAB_AUTH_MODE=production` runtime config with fail-closed guards. `production_host.py`: new Modal app `renderlab-api` (public ASGI, Supabase bearer only, fixed origin, publishable key only, pinned CA reused from `auth_host.normalize_ca_pem`). QA host `renderlab-auth-qualification` unchanged.
+- Tests: new `test_production_api.py` (9: guards, any user submits via receipts, same-key no second dispatch, sync app_run closed, owner isolation incl. cancel/recover, media for signed-in users, anonymous 401, foreign origin 403, CORS preflight without credentials, host config/fixed settings, runtime refuses mixed config). check_regressions: 248 model-infra tests OK.
+- No deploy, no secret, no cloud change.
+- Next: operational recovery runbook (no owner input); owner creates the `renderlab-api-production-config` secret when ready; then security review and deploy go-ahead.
+
+## Earlier checkpoint - 2026-12-09 (domain decided)
+
 Decision recorded: the app stays on renderlab.faresuniform.uk, so B2 is unblocked; next is building a production mode for the API (code and offline tests only, no deploy).
 
 - Owner 2026-12-09: production domain `https://renderlab.faresuniform.uk`. Read-only check: DNS → Vercel, placeholder page "RenderLab — Under Development" (200), `/auth/confirm` 404 (E2).

@@ -114,10 +114,19 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None):
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None, production=False):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
-    if job_store is not None and not qualified:
+    # B2 production mode: every signed-in user is admitted, but creative work only through durable
+    # receipts (POST /v1/jobs). It never mixes with the QA allowlist, scoped deletion or loopback origins.
+    if production:
+        if qualified:
+            raise ValueError("Production mode excludes qualification users")
+        if job_store is None or not management or not callable(cancel_batch):
+            raise ValueError("Production requires durable receipts and native cancellation")
+        if deletion_job_ids is not None:
+            raise ValueError("Production deletion is not scoped")
+    elif job_store is not None and not qualified:
         raise ValueError("Job transport requires qualification users")
     if deletion_enabled is None:
         deletion_enabled=management
@@ -140,6 +149,12 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             raise ValueError("Explicit HTTPS or loopback origin required")
     if qualified and any(urlsplit(x).hostname not in ("localhost", "127.0.0.1", "::1") for x in origins):
         raise ValueError("Creative qualification requires loopback origins")
+    if production and (not origins or any(urlsplit(x).scheme != "https" or urlsplit(x).hostname in
+                                          ("localhost", "127.0.0.1", "::1") for x in origins)):
+        raise ValueError("Production requires explicit public HTTPS origins")
+
+    def admitted(identity):
+        return production or identity.user_id in qualified
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     if origins:
@@ -183,7 +198,7 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             payload = native_request(identity, body)
             mutation = payload["action"] in CREATIVE_ACTIONS
             if payload["action"] not in READ_ACTIONS and not (
-                    mutation and identity.user_id in qualified and job_store is None):
+                    mutation and admitted(identity) and job_store is None):
                 raise BadRequest("Action not enabled")
         except (AuthError, BadRequest) as exc:
             return error(exc.status, str(exc))
@@ -193,7 +208,7 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             return error(409, "Creative action in progress; inspect the original key")
         try:
             result = await run_in_threadpool(invoke, payload)
-            return {"result": media_view(result) if identity.user_id in qualified else result}
+            return {"result": media_view(result) if admitted(identity) else result}
         except Exception:
             if mutation:
                 return error(502, "Creative action not confirmed; inspect the original key before recovery")
@@ -210,7 +225,7 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
 
     async def job_identity(request):
         identity = await identity_for(request)
-        if job_store is None or identity.user_id not in qualified:
+        if job_store is None or not admitted(identity):
             raise JobMissing()
         return identity
 
@@ -354,7 +369,7 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
     async def media(request: Request, run_id: str, filename: str):
         try:
             identity = await identity_for(request)
-            if identity.user_id not in qualified:
+            if not admitted(identity):
                 return error(404, "Media not found")
             if not RUN_ID.fullmatch(run_id) or not MEDIA_NAME.fullmatch(filename):
                 return error(404, "Media not found")
@@ -394,16 +409,23 @@ def build_runtime():
         os.environ.get("RENDERLAB_AUTH_QUALIFICATION_USERS", "").split(",") if x.strip())
     job_db = os.environ.get("RENDERLAB_AUTH_JOB_DB")
     postgres_dsn = os.environ.get("RENDERLAB_AUTH_JOB_DSN")
+    auth_mode = os.environ.get("RENDERLAB_AUTH_MODE", "qualification")
+    if auth_mode not in ("qualification", "production"):
+        raise ValueError("Unsupported auth mode")
+    production = auth_mode == "production"
     if job_db and postgres_dsn:
         raise ValueError("Choose exactly one job receipt store")
-    if (job_db or postgres_dsn) and (not qualification_users or any(urlsplit(x).hostname not in
+    if production and (job_db or not postgres_dsn or qualification_users):
+        raise ValueError("Production requires shared PostgreSQL receipts and no qualification users")
+    if not production and (job_db or postgres_dsn) and (not qualification_users or any(urlsplit(x).hostname not in
                    ("localhost", "127.0.0.1", "::1") for x in origins)):
         raise ValueError("Job transport requires local qualification configuration")
     management_mode=os.environ.get("RENDERLAB_AUTH_JOB_MANAGEMENT","off")
-    if management_mode not in ("off","qualification","cancel_qualification"):
+    allowed_modes = ("production",) if production else ("off","qualification","cancel_qualification")
+    if management_mode not in allowed_modes:
         raise ValueError("Unsupported management mode")
     management=management_mode!="off"
-    deletion_enabled=management_mode=="qualification"
+    deletion_enabled=management_mode in ("qualification","production")
     deletion_scope=os.environ.get("RENDERLAB_AUTH_DELETION_JOB_IDS","")
     deletion_job_ids=tuple(x.strip() for x in deletion_scope.split(",")) if deletion_scope else None
     if deletion_job_ids is not None and not deletion_enabled:
@@ -431,4 +453,4 @@ def build_runtime():
                       qualification_users=qualification_users, job_store=jobs,
                       management=management,cancel_batch=cancel_batch if management else None,
                       deletion_enabled=deletion_enabled,deletion_job_ids=deletion_job_ids,
-                      export_links=export_links)
+                      export_links=export_links, production=production)
