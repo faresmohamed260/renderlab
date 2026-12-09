@@ -4,6 +4,17 @@
 
 ## Current checkpoint - 2026-12-09
 
+The three A9 pieces are now live in the cloud (history service, account worker, sign-in host), and every after-deploy check passed; next is your test session T1–T10. Deploys were made with the owner's go-ahead ("Yes, deploy now") from `main` @ ec14380, using the security venv (modal 1.4.2):
+- **D1 `renderlab-history`:** `list` answers; `account_runs` for an unknown owner returns `[]`; unknown action, extra envelope field and bad owner refused.
+- **D2 `renderlab-account-worker`** (`ap-LzoRbpIBOSnZQH6HkMI8qN`, cron */15, max 1 container): a manual pass returned `{deletions: [], exports: [], expired: 0}`.
+- **D3 `renderlab-auth-qualification`:** download endpoint on, host holds no R2 key; anonymous `/health` and link calls refused with 401. The authorized health check is not yet done; it happens at session start via the QA relay's temporary proxy token.
+
+Live afterwards: 4 deployed apps (inference, history, auth-qualification, account-worker). 1 idle worker container remained from the manual pass and will scale down. No data changed.
+
+Owner pre-step before T6/T7: add the temporary redirect `http://localhost:8770/**` in Supabase URL Configuration. Next: owner signs in on the QA page for T1–T10, then the free purge X1–X4.
+
+## Earlier checkpoint - 2026-12-09 (setup complete)
+
 Your key works: a read-only check from inside Modal confirmed the worker can reach Storage, the database, the image store and the history service. Nothing is deployed, and setup is complete. Owner O1 is done: Modal secret `renderlab-account-worker` exists with `RENDERLAB_SUPABASE_SECRET_KEY`, and `renderlab-account-worker-db` with its two keys.
 
 New read-only `preflight` function and local entrypoint in `model-infra/account_worker_app.py`, run with `modal run --env main model-infra/account_worker_app.py::main` using the security venv (modal 1.4.2). Every check passed:

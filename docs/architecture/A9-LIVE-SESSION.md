@@ -35,13 +35,13 @@ Secret values never go in chat, Git or the QA page.
 
 The database DSN is already stored in `renderlab-account-worker-db`; nothing to copy.
 
-## 3. Deploy — agent, with the owner's go-ahead
+## 3. Deploy ✅ done 2026-12-09 (owner: "Yes, deploy now")
 
 | # | Deploy | Check |
 |---|---|---|
-| D1 | `renderlab-history` with `account_purge` / `account_runs` (an additive change; existing actions are unchanged). | Existing `list`/`get` still answer; unknown actions still refused |
-| D2 | `renderlab-account-worker` (cron every 15 min, 1 container, no web endpoint). | One manual pass returns an empty summary; DB role check passes |
-| D3 | Protected auth host with the P1 download endpoint; add a temporary redirect for `http://localhost:8770/` for the QA page. | Anonymous access denied |
+| D1 | ✅ `renderlab-history` redeployed with `account_purge` / `account_runs`. | 🟢 `list` answers; `account_runs` for an unknown owner returns `[]`; an unknown action, an extra envelope field and a bad owner are all refused |
+| D2 | ✅ `renderlab-account-worker` deployed (cron every 15 min, 1 container, no web endpoint). | 🟢 manual pass returned `{deletions: [], exports: [], expired: 0}`; DB role check passed inside the pass |
+| D3 | ✅ `renderlab-auth-qualification` redeployed with the download endpoint (`RENDERLAB_EXPORT_LINKS=worker`; no R2 key on the host). **Before T6/T7, owner:** Supabase → Authentication → URL Configuration → add `http://localhost:8770/**` as a temporary redirect URL (remove at closeout). | 🟢 anonymous `/health` and download-link calls refused (401). An authorized health check runs at session start through the QA relay |
 
 ## 4. Test flows — owner signs in, agent verifies the database after each
 
