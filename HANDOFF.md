@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+Walking through the runbook gaps one at a time; for "API down" I found two missing screens (an "unavailable" banner and a library load error), now on the UI to-do list.
+
+- Owner asked how users perceive an API outage. Design covers in-flight renders ("Connection lost. Checking on your render…", no auto-retry) but has no app-wide outage message and no library load-failure state. Added both as 🔵 in the [UI map](docs/architecture/UI-BACKEND-MAP.md) for the next Stitch prompt (Stitch paused).
+- Next: owner decides on these, then gap discussion continues (stuck job, GPU loss, batch stop, alerts).
+
+## Earlier checkpoint - 2026-12-09 (gap options)
+
 No change: I explained three runbook situations in more detail and proposed how to close its three gaps; waiting for your choice.
 
 - Explained: API down, stuck job, GPU worker loss (proven case = controlled stop after output existed, BATCH-HARDENING run 20261203-192046148-0761).

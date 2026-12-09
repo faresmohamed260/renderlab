@@ -73,6 +73,8 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Auth | 2-step code prompt at sign-in + backup-code entry | 🟢 Covered | Supabase MFA + `renderlab_recovery_code_use` | Re-audit: warns a backup code turns 2-step off, reminder toast after |
 | Account | Security history (sign-ins, changes) | 🟢 Covered | Email alerts + devices list | Owner decision 2026-12-09: no history screen; `renderlab_security_events` stays backend-only (kept 1 year) |
 | States: app | Toast messages (≈49 across the app) | 🟢 Covered | | Success and error variants (re-audit) |
+| States: app | "RenderLab is temporarily unavailable" banner (API down / 5xx / network), auto-hides when back | 🔵 UI missing | `GET /health`; any 502/503/504 or network failure | Found 2026-12-09 ([runbook](OPERATIONS-RUNBOOK.md#1--api-down-or-erroring)). Sign-in keeps working (Supabase is separate), so users land in an app that can't load. Calm message, "your renders are safe", no data loss wording |
+| States: library | Library couldn't load (error + Try again instead of endless skeleton) | 🔵 UI missing | `GET /v1/jobs` fails | Found 2026-12-09 with the banner above |
 | States: app | Error vs success styling for messages | 🟢 Covered | Backend refusals | Re-audit: red error variant used for every refusal |
 | States: app | Busy state on buttons (Saving…, spinner, disabled) | 🟢 Covered | Every call is a network request | Re-audit: Saving…/Verifying…/Exporting…/Deleting…/Generating spinner |
 | States: app | Re-confirm identity dialog (password or Google, then 2-step code) | 🟢 Covered | Recent sign-in rule (10 min) + AAL2 | Re-audit: used before new backup codes and delete account; includes backup-code and wrong-password states |
