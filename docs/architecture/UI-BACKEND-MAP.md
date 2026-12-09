@@ -29,7 +29,8 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Studio | Number of images (1-N) | 🟢 Covered | FIBO form `batch` (batch orchestration) | |
 | Studio | Edit: source + reference images 1-4 | 🟢 Covered | edit-image, workflows `fibo-edit-1`…`4` | |
 | Studio | Edit: mask tools (brush, lasso, wand…) | 🟢 Covered | FIBO edit form `mask` | Drawing is UI-only; the backend takes the mask image |
-| Studio | Edit: "Auto-select subject" mask | 🟠 Backend missing | Could reuse BiRefNet | Keep → **U6**; basic non-GPU edit tools → **U5** |
+| Studio | Edit: "Auto-select subject" mask | 🟠 Backend missing | Could reuse BiRefNet | Keep → **U6** |
+| Studio | Basic edit tools (crop, rotate, flip, resize, adjustments) + Save copy/replace | 🟠 Backend missing | No save-edited-image path | **U5**. Design put them in a Library pop-up; owner wants them in the Studio (prompt below) |
 | Studio | Model picker: FIBO only | 🟢 Covered | fibo-2 (Lite/Full) | FLUX/Z-IMAGE removed 2026-12-09 |
 | Studio | Output stage: download image | 🟢 Covered | `GET /v1/media/{run}/{file}` | |
 | Studio | Send to Edit / use as inspiration / reuse settings | 🟢 Covered | `app_get` returns inputs and outputs | Glue is UI-only |
@@ -50,9 +51,9 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Library | Renders list | 🟢 Covered | `GET /v1/jobs` | |
 | Library | Delete an item | 🟢 Covered | `POST /v1/jobs/{id}/delete` | Async deletion receipt |
 | Library | Search, sort, category chips | 🟠 Backend missing | Client-side filtering only | Keep → **U4** |
-| Library | Folders (new, rename, move, copy) | 🟠 Backend missing | No folders | Replace with **albums + favorites → U3** (Stitch redesign prompt below) |
+| Library | Albums + favorites (replaced folders) | 🟠 Backend missing | No albums or favorites | **U3**; in the design since 2026-12-09 |
+| Library | Image viewer (open an image: large view, details, actions) | ⚪ UI only | Details come from `GET /v1/jobs` | Not in the design yet; owner asked for it 2026-12-09 (prompt below) |
 | Library | Uploads section (standalone uploads) | 🟠 Backend missing | Uploads exist only inside jobs | Keep → **U2** |
-| Library | Workspace storage meter ("1.8 / 10 GB") | 🟠 Backend missing | No usage total | **Remove from the design** (owner); Stitch prompt below |
 | Account | Display name | 🟢 Covered | `renderlab_profile` / `renderlab_profile_update` | |
 | Account | Avatar upload / remove | 🟢 Covered | Private `avatars` bucket (A9, live qualified) | Earlier row was stale |
 | Account | Change email | 🟢 Covered | Supabase Auth `updateUser` | Confirmation link needs `/auth/confirm` (E2) |
@@ -204,7 +205,7 @@ Research for grouping (summary): Leonardo and Ideogram use **Collections**, Midj
 
 ## Stitch prompt: Library albums, edit tools and settings (2026-12-09)
 
-⚪ **Waiting for the owner** to paste this into Stitch. Content and states only; layout and styling are Stitch's choice.
+🟡 **Partly applied** (re-audit 2026-12-09): 1-4, 5, 7, 8 and 11 done. Missing: the "can't be undone" confirmation in 6, the Preferences page (9) and the feedback dialog (10). Item 5 never said *where* the tools go, so Stitch built a separate Library pop-up. The follow-up prompt below fixes that.
 
 ```text
 On the "RenderLab — Web App" screen, make these changes. Keep everything else as it is and use the same visual style.
@@ -227,3 +228,25 @@ Notifications and settings
 11. Documentation: the menu link opens the help site in a new tab (show an external-link icon).
 ```
 
+## Stitch prompt: edit tools in the Studio, Library viewer, settings (2026-12-09)
+
+⚪ **Waiting for the owner** to paste this into Stitch. Content and states only; layout and styling are Stitch's choice.
+
+```text
+On the "RenderLab — Web App" screen, make these changes. Keep everything else as it is and use the same visual style.
+
+Basic edit tools move into the Studio
+1. Remove the separate "Edit Image" pop-up from the Library (the one with crop, rotate, flip, resize and adjustments) and its "Edit Image" item in the image menu.
+2. Put the same basic tools inside the Studio, in both Create Image and Edit Image. They work on the image currently shown on the stage (a finished render or an uploaded source). Tools: crop (free, 1:1, 4:5, 3:2, 16:9), rotate left/right, flip horizontal/vertical, resize (width, height, aspect lock), adjustment sliders (brightness, contrast, exposure, saturation, warmth, sharpness), Undo and Reset. Keep them clearly apart from the AI controls (prompt, model, Generate, "Auto-select subject").
+3. In Edit Image, the user can adjust the source image before generating.
+4. Save shows "Save as copy" (keeps the original) or "Replace original". "Replace original" asks to confirm: "The original will be replaced. This can't be undone." Show a busy state while saving and a "Saved to Library" confirmation.
+
+Library image viewer
+5. Clicking an image in the Library opens a full-size viewer: previous/next, zoom, close (Esc), and a details panel (prompt, model, size, date, album names).
+6. Viewer actions: Favorite, Add to album, Download, Open in Studio (opens Edit Image with this image as the source), Delete (with confirmation).
+7. States: loading, image failed to load (with "Try again"), and the last image (next is disabled).
+
+Settings still missing from the last change
+8. Preferences page: Studio defaults (image size, number of images, output format, open the last-used app) and Notifications (on/off per event: render finished, render failed, batch stopped, export ready, account deletion reminders; and browser notifications on/off). Include a "Saved" confirmation.
+9. Send feedback: a dialog with a message field (required), an optional category (Bug, Idea, Other), "Send" with busy state, and a thank-you confirmation.
+```

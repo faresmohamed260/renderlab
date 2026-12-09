@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+Stitch built most of the Library/settings prompt, but put the basic edit tools in a Library pop-up; a new prompt moves them into the Studio and adds a Library image viewer.
+
+- Re-audit (read-only, 2026-12-09): albums, favorites, meter removed, notification prompt and blocked state, docs link: done. Missing: Preferences page, feedback dialog, "can't be undone" confirmation. My item 5 never said where the tools go; that ambiguity was mine.
+- Owner direction: basic edit tools belong in the Studio (Create and Edit); the Library needs an image viewer. Map updated (albums row, viewer row ⚪, edit tools row, storage meter row removed); U5 note updated.
+- Next: owner pastes [the follow-up prompt](docs/architecture/UI-BACKEND-MAP.md#stitch-prompt-edit-tools-in-the-studio-library-viewer-settings-2026-12-09), then I re-audit. Backend order unchanged: B3 (on hold) → B2 → E2 → U1-U9.
+
+## Earlier checkpoint - 2026-12-09 (U1-U9 plan)
+
 Your decisions on the 9 design items are recorded: 9 new UI milestones (U1-U9) are in the plan, so the total is now 12/24, and a Stitch prompt for the Library albums, basic edit tools and settings is ready for you. Decisions ([UI map](docs/architecture/UI-BACKEND-MAP.md#owner-decisions-backend-missing-items-2026-12-09)): folders replaced by albums + favorites (U3, after research on Leonardo, Midjourney, Firefly, Freepik, Runway, Ideogram); notifications in-app + browser push (U1); storage meter removed from the design; standalone uploads (U2); search/sort (U4); basic non-GPU edit tools crop/rotate/flip/resize + adjustments with Save asking copy or replace (U5); auto-select subject (U6); Preferences = Studio defaults + notification settings (U7); feedback stored privately + emailed to owner (U8); Documentation opens a separate docs site (U9); templates gallery kept but deferred. Profile photo row was stale: already built and qualified in A9. Tooling: U workstream added to tools/status_data.py, dashboard columns follow the workstream count (AppTest render OK, 12 / 24), AGENTS.md now says X/N and A/B/E/U, architecture map box relabelled. Map now 🟢72 🟠8 🔵0 ⚪1. Next: owner pastes the [Library/edit/settings prompt](docs/architecture/UI-BACKEND-MAP.md#stitch-prompt-library-albums-edit-tools-and-settings-2026-12-09) into Stitch, then read-only re-audit; backend order stays B3 (on hold), B2, E2, then U1-U9.
 
 ## Earlier checkpoint - 2026-12-09 (no security history)
