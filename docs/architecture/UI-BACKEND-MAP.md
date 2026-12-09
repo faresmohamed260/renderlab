@@ -308,7 +308,7 @@ On the "RenderLab — Web App" screen, make the Home view and a few controls mat
 
 ## Stitch prompt series A-E: edit tools, viewer, masking, layers (2026-12-09)
 
-Paste **one at a time**, after prompt F; I re-audit after each, which stops Stitch drifting. (Stitch's API refuses all changes to this project, so I can't run them myself; see the handoff.) Content, behaviour and states only; layout and styling are Stitch's choice.
+I run these myself, **one at a time**, in the new API-editable Stitch project (9497661806649555325), and re-audit after each, which stops Stitch drifting. Prompt F: 🟢 applied 2026-12-09 with no lost images, IDs or scripts; small leftovers in follow-up F2 (see the handoff). Content, behaviour and states only; layout and styling are Stitch's choice.
 
 | # | Prompt | Status |
 |---|---|---|

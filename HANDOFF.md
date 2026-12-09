@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+A fresh Stitch project works: I copied the Web App screen into it unchanged and ran style fix F myself; please look at it in Stitch before I start the edit-tool prompts A to E.
+
+- New project 9497661806649555325 "RenderLab — Web App (API-editable)" (created through the API, not migrated) accepts edits. The old project 11783223975389654191 is untouched and stays as the reference.
+- Copy check: downloaded copy is byte-identical to the original (11,454,240 chars, sha256 754b1d70…). Design System in the new project updated to the synced RenderLab DESIGN.md (Inter, cyan accent).
+- Prompt F applied, result screen 249c86ca7c2045eea0080332c1fa2a07. Audit: all 90 images, every element ID and every script function kept; script code unchanged. Fixed: dropdown menu glass, 8px slot labels, viewer backdrop, Home card text and titles, status colours. Leftovers: Recent work cards built by script still grey, a few In progress thumbnail tiles, Generate/save buttons still 6px corners (script-rendered), viewer loading state.
+- Follow-up F2 for those leftovers was sent but the call timed out; it may still land as a new screen. list_screens returns nothing for this project (API quirk), so it must be checked in the Stitch website or by the result id.
+- Next: owner checks the new project; then F2 check, then A, B, C, D, E (U10) one at a time with an audit after each.
+
+## Earlier checkpoint - 2026-12-09 (Stitch API refuses writes)
+
 I couldn't run the Stitch prompts myself: Stitch's API can read this project but refuses every change to it, so prompt F is ready for you to paste instead.
 
 - `edit_screens` with prompt F failed "Precondition check failed" through both the Stitch connector and the WANDA bridge (separate credential). Same error as every Design System write. Reads work; the owner's website edits work. Likely cause: the project is a migrated DESIGN_V2 remix ("MIGRATED COPY of RenderLab — Home (D6)"). Screen unchanged.
