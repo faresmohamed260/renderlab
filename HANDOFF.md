@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change: you asked whether a security history list is normally shown to users; answered in chat (common at large services, optional here). Backend `renderlab_security_events` already returns the owner's last events (sign-ins, 2-step, backup codes, sessions, email, password, profile; kept 1 year). Map stays 🟢70 🟠9 🔵1 ⚪1. Next: owner decides whether to add it in Stitch.
+
+## Earlier checkpoint - 2026-12-09 (sign-in screens re-audit)
+
 The sign-in, sign-up and password-reset screens are now in the Stitch design (all 10 items verified), so only one screen is still missing from the design: a security history list in Account settings. Read-only re-audit of screen node_296e70ae18d741399da5fd3ff43fa7c6: new auth shell views (sign in with incorrect-password and unconfirmed-email states, 2-step with backup-code warning and turn-back-on reminder toast, create account with 15-character and match checks, 6-digit email confirmation with 60 s resend, email-link page with explicit Confirm click plus expired/used state, neutral forgot-password message, new password with signed-out-everywhere result, Google signing-in and error states); menu Sign out now opens sign-in with "You've been signed out."; signing in to a deletion-pending account still goes to the locked screen. Integration note: the sign-in email field is prefilled with a demo address (clear at export). Map now 🟢70 🟠9 🔵1 ⚪1 in [UI-BACKEND-MAP](docs/architecture/UI-BACKEND-MAP.md). No Stitch edits by the agent. Next: optional Stitch prompt for security history; the 9 backend-missing items need owner decisions; backend NOW stays B3 (on hold), then B2, then E2.
 
 ## Earlier checkpoint - 2026-12-09 (sign-in prompt ready)
