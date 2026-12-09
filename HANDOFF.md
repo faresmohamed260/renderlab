@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T7 passed: both ways of changing the password work. Recent-sign-in change at 05:41; emailed-code change at 05:46 after two expected refusals (under 15 characters, then the same password). Two `password_changed` events. T8 ("require current password") is deferred with the setting left off, because the runbook only allows it once the forgot-password reset works end to end, and reset links currently hit the missing `/auth/confirm` page. Next: T9 export.
+
+## Earlier checkpoint - 2026-12-09 (T7 retry)
+
 T7 code-path retry was refused again, this time because the new password matched the current one (auth log 05:44: 422 `same_password`). That is the expected rule. Next: the owner retries with a different 15+ character password.
 
 ## Earlier checkpoint - 2026-12-09 (T7 half)
