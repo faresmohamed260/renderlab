@@ -70,36 +70,36 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Auth | Forgot / reset password | 🔵 UI missing | Supabase recovery, qualified | |
 | Auth | 2-step code prompt at sign-in + backup-code entry | 🔵 UI missing | Supabase MFA + `renderlab_recovery_code_use` | |
 | Account | Security history (sign-ins, changes) | 🔵 UI missing | `renderlab_security_events` | |
-| States: app | Toast messages (≈40 across the app) | 🟢 Covered | | One neutral style for every toast |
-| States: app | Error vs success styling for messages | 🔵 UI missing | Backend refusals | Errors ("Password must be…") look identical to successes |
-| States: app | Busy state on buttons (Saving…, spinner, disabled) | 🔵 UI missing | Every call is a network request | Today every action succeeds instantly |
-| States: app | Re-confirm identity dialog (password or Google, then 2-step code) | 🔵 UI missing | Recent sign-in rule (10 min) + AAL2 | Needed before: delete account, turn off 2-step, cancel deletion, new backup codes |
-| States: app | "Session expired, sign in again" | 🔵 UI missing | Expired/revoked session returns 401 | Also after "Sign out everywhere" on another device |
+| States: app | Toast messages (≈49 across the app) | 🟢 Covered | | Success and error variants (re-audit) |
+| States: app | Error vs success styling for messages | 🟢 Covered | Backend refusals | Re-audit: red error variant used for every refusal |
+| States: app | Busy state on buttons (Saving…, spinner, disabled) | 🟢 Covered | Every call is a network request | Re-audit: Saving…/Verifying…/Exporting…/Deleting…/Generating spinner |
+| States: app | Re-confirm identity dialog (password or Google, then 2-step code) | 🟢 Covered | Recent sign-in rule (10 min) + AAL2 | Re-audit: used before new backup codes and delete account; includes backup-code and wrong-password states |
+| States: app | "Session expired, sign in again" | 🟢 Covered | Expired/revoked session returns 401 | Re-audit: dialog with Sign in button |
 | States: app | Sign out lands on the sign-in page | 🔵 UI missing | Supabase sign-out | Design only shows a toast |
 | States: studio | Generate disabled until prompt or image | 🟢 Covered | Form validation | Tooltip explains why |
 | States: studio | Progress (activity bar, progressive reveal, batch n/N) | 🟢 Covered | Job status | |
-| States: studio | Failed generation on the stage (message + Retry) | 🔵 UI missing | Job error state | Failures appear only as an Activity item |
-| States: studio | Input refused (file type, too large, bad size) | 🔵 UI missing | `app_validate` refusals | Show next to the field or dropzone |
-| States: studio | Stop a running batch | 🔵 UI missing | `/v1/jobs/{id}/cancel` | Only future images stop; finished ones stay |
-| States: studio | Interrupted job: "Checking…" then recovered or failed | 🔵 UI missing | `/v1/jobs/{id}/recover` | Never resubmit automatically |
+| States: studio | Failed generation on the stage (message + Retry) | 🟢 Covered | Job error state | Re-audit: Create and Edit stages, Try again + Edit settings |
+| States: studio | Input refused (file type, too large, bad size) | 🟢 Covered | `app_validate` refusals | Re-audit: dropzone hint + width/height error |
+| States: studio | Stop a running batch | 🟢 Covered | `/v1/jobs/{id}/cancel` | Re-audit: Stop pill; "Stopped. 2 of 4 images were finished and kept." |
+| States: studio | Interrupted job: "Checking…" then recovered or failed | 🟢 Covered | `/v1/jobs/{id}/recover` | Re-audit: "Connection lost. Checking on your render…"; no auto-retry |
 | States: library | Delete confirmation dialog | 🟢 Covered | | |
-| States: library | "Deleting…" pending, then gone or failed | 🔵 UI missing | Async deletion receipt | Deletion isn't instant |
+| States: library | "Deleting…" pending, then gone or failed | 🟢 Covered | Async deletion receipt | Re-audit: overlay, then error toast on failure |
 | States: library | Empty state | 🟢 Covered | | |
-| States: library | Loading placeholders | 🔵 UI missing | `GET /v1/jobs` | |
+| States: library | Loading placeholders | 🟢 Covered | `GET /v1/jobs` | Re-audit: skeleton grid |
 | States: account | Profile saved | 🟢 Covered | | |
-| States: account | Email change pending ("check both inboxes") | 🔵 UI missing | Supabase email change | Email only changes after the link is clicked |
+| States: account | Email change pending ("check both inboxes") | 🟢 Covered | Supabase email change | Re-audit: notice + Resend / Cancel change |
 | States: account | Password checks (15 chars, differs, match) | 🟢 Covered | | Client-side copies of backend rules |
-| States: account | Wrong current password + emailed code step | 🔵 UI missing | Secure password change | Code needed if last sign-in was over 24 h ago |
+| States: account | Wrong current password + emailed code step | 🟢 Covered | Secure password change | Re-audit: error + 6-digit email code step |
 | States: account | 2-step: turn on panel + wrong code | 🟢 Covered | Supabase MFA | |
-| States: account | 2-step: turn off asks for a code | 🔵 UI missing | AAL2 required | Today it turns off with one click |
-| States: account | 2-step just turned on: show backup codes | 🔵 UI missing | `renderlab_recovery_codes_generate` | Natural moment to create them |
-| States: account | New backup codes: confirm "old codes stop working" | 🔵 UI missing | Old codes are cancelled | Warning only appears after generating |
-| States: account | Disconnect Google: confirm + refusal | 🔵 UI missing | A7 guard | Refused if Google is the only way to sign in or 2-step isn't confirmed |
-| States: account | Connect Google: return from Google, success or error | 🔵 UI missing | OAuth callback (E2) | |
+| States: account | 2-step: turn off asks for a code | 🟢 Covered | AAL2 required | Re-audit: dialog with code or backup code |
+| States: account | 2-step just turned on: show backup codes | 🟢 Covered | `renderlab_recovery_codes_generate` | Re-audit: fresh codes shown on enable |
+| States: account | New backup codes: confirm "old codes stop working" | 🟢 Covered | Old codes are cancelled | Re-audit: confirm, then Confirm it's you |
+| States: account | Disconnect Google: confirm + refusal | 🟢 Covered | A7 guard | Re-audit: confirm dialog + only-sign-in-method error |
+| States: account | Connect Google: return from Google, success or error | 🟢 Covered | OAuth callback (E2) | Re-audit: success and error toasts |
 | States: account | Revoke device / sign out everywhere | 🟢 Covered | Session RPCs | No confirmation; acceptable |
-| States: account | Export: preparing (up to 15 min), ready + download, expired | 🔵 UI missing | `renderlab_exports` + link endpoint | Design only says "export started" |
-| States: account | Deletion requested: user is signed out, account locked | 🔵 UI missing | Lock blocks everything except status/cancel | Design keeps the app usable |
-| States: account | Signed in while deletion pending: lock screen with only "Cancel deletion" | 🔵 UI missing | `_status` / `_cancel` (needs recent sign-in) | Replaces the in-settings "scheduled" card |
+| States: account | Export: preparing (up to 15 min), ready + download, expired | 🟢 Covered | `renderlab_exports` + link endpoint | Re-audit: three states in the card |
+| States: account | Deletion requested: user is signed out, account locked | 🟢 Covered | Lock blocks everything except status/cancel | Re-audit: Confirm it's you, then signed-out dialog with lock date |
+| States: account | Signed in while deletion pending: lock screen with only "Cancel deletion" | 🟢 Covered | `_status` / `_cancel` (needs recent sign-in) | Re-audit: full-page lock screen; settings card removed |
 
 ## Stitch prompt: design text fixes (2026-12-09)
 
@@ -123,7 +123,7 @@ On the "RenderLab — Web App" screen, Account Settings view, make these content
 
 ## Stitch prompts: interaction states (2026-12-09)
 
-⚪ **Waiting for the owner** to paste these into Stitch, one at a time. They add missing states only. Keep the existing layout and components, and design the new states in the same style.
+🟢 **Applied and verified** in a read-only re-audit (2026-12-09): all 20 items are in the design. Still open: menu "Sign out" only shows a toast (not part of these prompts). They add missing states only. Keep the existing layout and components, and design the new states in the same style.
 
 ### Prompt 1: app-wide, Studio and Library
 
