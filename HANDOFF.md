@@ -4,7 +4,18 @@
 
 ## Current checkpoint - 2026-12-09
 
-Nothing changed: I explained what the "worker's database login" decision (setup step O2) means. Still waiting on owner setup O1–O4 and the three decisions in the [runbook](docs/architecture/A9-LIVE-SESSION.md).
+The worker's database login is set up: I created it as you approved, and the password exists only encrypted on this PC and in a Modal secret. Setup step O2 is done:
+- `renderlab_account_worker` is now LOGIN, connection limit 3, statement_timeout 15s.
+- The random password was generated locally by `auth-runtime/a9_worker_credential.py` and stored DPAPI-encrypted as `auth-runtime/account-worker-credential.dpapi`. Only its SCRAM-SHA-256 verifier was sent to the database, and the verifier file was deleted. The password was never displayed, committed or logged.
+- Modal secret `renderlab-account-worker-db` (DSN + pinned CA) was created in `main`, and both keys are confirmed.
+- Probe over the pooler (verify-full, pinned CA): logged in as the worker; `auth.users`, `storage.objects`, the deletion table, job receipts and `request_deletion` were all refused; nothing due and no export waiting (state unchanged).
+- `account_worker_app.py` now reads two secrets: `renderlab-account-worker-db` (done) and the owner's `renderlab-account-worker` (Supabase ref + secret key, not created yet).
+
+Rollback: `ALTER ROLE renderlab_account_worker NOLOGIN` and delete the secret. Still waiting on the owner: O1 (Supabase secret key), O3 (read-only R2 key), O4 (2-key Modal secret), the GPU-run decision and timing. Nothing deployed.
+
+## Earlier checkpoint - 2026-12-09 (no-change explanation)
+
+Nothing changed: I explained what the "worker's database login" decision (setup step O2) means.
 
 ## Earlier checkpoint - 2026-12-09 (A9 live-session prep)
 

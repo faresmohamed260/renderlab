@@ -1,7 +1,7 @@
 """A9 part 3b Modal app for the account deletion/export worker. NOT deployed yet.
 
-Deploy only after the owner provisions the `renderlab-account-worker` secret (dedicated NOLOGIN->LOGIN role
-credential, pinned database CA, Supabase secret key) during the A9 live session:
+Deploy only after both secrets exist: `renderlab-account-worker-db` (role login + pinned CA, created by the agent
+2026-12-09) and `renderlab-account-worker` (Supabase ref + secret key, created by the owner), during the A9 session:
     modal deploy model-infra/account_worker_app.py
 No public endpoint. History access goes through the existing single-writer history_action.
 """
@@ -22,9 +22,12 @@ for name in ("account_worker.py", "auth_host.py"):
 secrets = [
     modal.Secret.from_name("renderlab-r2", environment_name="main",
         required_keys=["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"]),
+    # Database login for role renderlab_account_worker (created 2026-12-09; password only in DPAPI + this secret).
+    modal.Secret.from_name("renderlab-account-worker-db", environment_name="main",
+        required_keys=["RENDERLAB_ACCOUNT_WORKER_DSN", "RENDERLAB_ACCOUNT_WORKER_DB_CA_PEM"]),
+    # Owner-provided Supabase secret key for Storage API photo removal.
     modal.Secret.from_name("renderlab-account-worker", environment_name="main",
-        required_keys=["RENDERLAB_SUPABASE_REF", "RENDERLAB_SUPABASE_SECRET_KEY",
-                       "RENDERLAB_ACCOUNT_WORKER_DSN", "RENDERLAB_ACCOUNT_WORKER_DB_CA_PEM"]),
+        required_keys=["RENDERLAB_SUPABASE_REF", "RENDERLAB_SUPABASE_SECRET_KEY"]),
 ]
 
 

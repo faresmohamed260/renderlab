@@ -1,6 +1,6 @@
 -- A9 part 3b account-worker database role (reference copy of remote migration renderlab_account_worker).
--- Requires account-lifecycle.sql. The role is NOLOGIN until the owner provisions its credential for the
--- Modal worker; it can only call the worker steps below (no table access, no Auth/Storage tables).
+-- Requires account-lifecycle.sql. Created NOLOGIN; on 2026-12-09 (owner-approved) switched to LOGIN, CONNECTION LIMIT 3,
+-- statement_timeout 15s, with a SCRAM verifier only (password generated locally, DPAPI + Modal secret). The role it can only call the worker steps below (no table access, no Auth/Storage tables).
 CREATE ROLE renderlab_account_worker NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 GRANT USAGE ON SCHEMA renderlab_private TO renderlab_account_worker;
 

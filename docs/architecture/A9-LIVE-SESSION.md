@@ -29,11 +29,11 @@ Secret values never go in chat, Git or the QA page.
 | # | Owner action | Why |
 |---|---|---|
 | O1 | Supabase dashboard → **API keys** → create a new **secret key** named `renderlab-account-worker`. | Lets the worker remove profile photos through the Storage API (SQL deletes are blocked) |
-| O2 | Approve the worker role credential. **Either** the agent rotates `renderlab_account_worker` to LOGIN with a generated password stored DPAPI-encrypted under `auth-runtime` (the job-writer pattern), **or** you set it in the SQL editor. | Database access limited to the worker steps only |
+| O2 | ✅ **Done 2026-12-09 (agent, owner-approved).** `renderlab_account_worker` can now log in (connection limit 3, 15 s statement timeout). The random 48-character password was generated on this PC, stored DPAPI-encrypted (`auth-runtime/account-worker-credential.dpapi`) and saved in Modal secret **`renderlab-account-worker-db`** (DSN + pinned CA). Only its SCRAM hash was sent to the database; the password never appeared in chat, Git or logs. Login probe over the pooler (verify-full) passed; the role was refused on `auth.users`, `storage.objects`, deletion/job tables and user RPCs. | Database access limited to the worker steps only |
 | O3 | Cloudflare R2 → create an API token with **Object Read only** on the media bucket. Add `RENDERLAB_EXPORT_R2_ACCOUNT_ID`, `RENDERLAB_EXPORT_R2_ACCESS_KEY_ID`, `RENDERLAB_EXPORT_R2_SECRET_ACCESS_KEY` and `RENDERLAB_EXPORT_R2_BUCKET_NAME` to the existing `renderlab-auth-qualification-config` secret. | The host can only sign download links; it cannot write or delete media |
-| O4 | [Modal Secrets](https://modal.com/secrets), environment `main`: create **`renderlab-account-worker`** with `RENDERLAB_SUPABASE_REF`, `RENDERLAB_SUPABASE_SECRET_KEY`, `RENDERLAB_ACCOUNT_WORKER_DSN`, `RENDERLAB_ACCOUNT_WORKER_DB_CA_PEM` (the same project CA as the auth host). | The worker reads these at run time |
+| O4 | [Modal Secrets](https://modal.com/secrets), environment `main`: create **`renderlab-account-worker`** with just `RENDERLAB_SUPABASE_REF` (`rashyleshocuvpgcooxy`) and `RENDERLAB_SUPABASE_SECRET_KEY` (the key from O1). The database part already exists. | The worker reads these at run time |
 
-DSN format (placeholder, not a secret): `host=aws-1-eu-west-1.pooler.supabase.com port=5432 dbname=postgres user=renderlab_account_worker.rashyleshocuvpgcooxy password=… sslmode=verify-full`.
+The database DSN is already stored in `renderlab-account-worker-db`; nothing to copy.
 
 ## 3. Deploy — agent, with the owner's go-ahead
 
@@ -71,7 +71,7 @@ Use the existing test accounts (all test-only). The owner types every password a
 
 ## 6. Safety and rollback
 
-- Stop the worker: `modal app stop renderlab-account-worker`, then set the role back to NOLOGIN. Nothing else depends on it.
+- Stop the worker: `modal app stop renderlab-account-worker`, then `ALTER ROLE renderlab_account_worker NOLOGIN`. Nothing else depends on it.
 - The history change is additive; if D1 misbehaves, redeploy the previous commit.
 - Never force an unsettled job, never resubmit, and never touch the 7 existing job receipts.
 - If any check fails, stop and record it; do not change data to make it pass.
@@ -84,6 +84,5 @@ Record in the handoff and the [checklist](AUTH-READINESS.md): final Modal app/co
 
 | Decision | Options |
 |---|---|
-| Worker credential (O2) | Agent rotates it into DPAPI storage **or** you set it yourself |
 | History purge proof (X4) | Purge an account with **no** jobs (free) **or** first run one small GPU job for it (paid, a few cents) to prove job deletion end to end |
 | When | Any time; about 45–60 min with you present for T1–T10 |
