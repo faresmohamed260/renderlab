@@ -66,7 +66,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | Deploy | 🟢 Live 2026-12-09 | Owner go-ahead ("Yes, deploy it"). `renderlab-api` (`ap-yeEa0SsoMaaHyUPzuKJrvw`) from clean main @ 87cdbdb, security venv modal 1.4.2. URL `https://faresmohamed260-main--renderlab-api-api.us-east.modal.run`. See [live checks](#b2-production-api-live-checks---2026-12-09). |
 | Signed-in live checks | 🟢 Passed 2026-12-09 | Owner ran steps 1–3 on the local check page. See [signed-in results](#b2-signed-in-production-checks---2026-12-09). Batch stop not yet live-tested in production. |
 | Production media delivery | ⚪ Remaining | Owner-checked private image delivery at production scale (links B3, on hold). |
-| Operational recovery | ⚪ Remaining | Runbook for stuck/ambiguous jobs, worker failures, receipt store outage; uses existing `app_recover`, never replays. |
+| Operational recovery | 🟢 Runbook written 2026-12-09 | [Operations runbook](OPERATIONS-RUNBOOK.md): job states, API down, stuck job, GPU loss, batch stop, secret/DB credential, account worker, abuse, emergency shutdown. Uses existing `app_recover`, never replays. Written from code; not a drill. |
 | Deployment qualification | ⚪ Remaining | Deploy the production host, then live checks: health, anonymous denial, two-account isolation, submit/poll/media, restart. |
 
 ## B2 public endpoint security review - 2026-12-09

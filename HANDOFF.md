@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The production recovery runbook is written: what to do when the API is down, a job is stuck, a GPU worker dies, a secret breaks, the account worker fails, or an account is abused.
+
+- [docs/architecture/OPERATIONS-RUNBOOK.md](docs/architecture/OPERATIONS-RUNBOOK.md), linked from the docs dashboard and the B2 checklist row (now 🟢). Built from `async_jobs.py` (states, 9 h poll window, 60 s dispatch grace, recover never calls `app_run`), `auth_api.py`, `account_worker.py` and live evidence. One draft claim (worker "resumes from recorded step") was checked against code and corrected: each pass repeats idempotent steps; unsettled runs block a deletion.
+- Paper runbook, not a drill. Gaps listed in it: production batch stop, B3 media, no automated alerting, abrupt host loss not live-proven.
+- Next: B2 production batch stop live check (needs owner sign-in and a small GPU batch), then decide whether B2 can close with media delivery left to B3.
+
+## Earlier checkpoint - 2026-12-09 (signed-in checks)
+
 All signed-in production checks passed: one image was made and delivered privately, a second account could not see or touch it, and deleting it worked.
 
 - [Results](docs/architecture/AUTH-READINESS.md#b2-signed-in-production-checks---2026-12-09): job `fda193639aaa472e9cafdecacdc6a229` (account A) succeeded in ~2 min; same key reused; B denied everywhere (404/hidden, forged owner 400); delete settled, image 404, repeat delete idempotent; signed-out tokens 401 after each step. DB: 1 job in the hour, 2 attempts (run + delete).
