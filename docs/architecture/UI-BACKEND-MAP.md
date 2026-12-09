@@ -11,6 +11,8 @@ What the Stitch design shows, and whether the backend already supports it. The s
 
 **Audited:** 2026-12-09, read-only; re-audited the same day after the design text fixes (all 6 applied). Stitch project "MIGRATED COPY of RenderLab — Home (D6)", screen "RenderLab — Web App", last edited 2026-12-07. That one design holds five views: Home, Create Image, Edit Image, Library and Account Settings. Two older projects (Home D6, Explore D6) are earlier iterations and were not counted.
 
+**Interaction states** audited 2026-12-09 across all views from the design's scripts (toasts, dialogs, hidden panels), compared with each backend flow. Rows start with "States:".
+
 **Re-audit** whenever Stitch changes. List the screens, read each one, then update the rows here. Never edit in Stitch.
 
 ## Map
@@ -60,18 +62,44 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Account | Connected accounts: Google only | 🟢 Covered | Identity link/unlink (A7) | Apple removed 2026-12-09 |
 | Account | Devices & sessions + revoke + sign out everywhere | 🟢 Covered | `renderlab_sessions`, `_session_revoke`, `_sessions_revoke_others` | |
 | Account | Export personal data | 🟢 Covered | `renderlab_export_request` + account worker | |
-| Account | Delete account (type DELETE) + scheduled state + cancel | 🟢 Covered | `renderlab_account_deletion_request` / `_status` / `_cancel` | 7-day grace period, as the design now says |
+| Account | Delete account (type DELETE) + scheduled state + cancel | 🟢 Covered | `renderlab_account_deletion_request` / `_status` / `_cancel` | 7-day grace period as the design says; but the scheduled card belongs on a locked-account screen (see States rows) |
 | Account | Preferences, Documentation, Send feedback | 🟠 Backend missing | Nothing behind them | Decide if needed |
 | Account | Sign out | 🟢 Covered | Supabase sign-out | |
 | Auth | Sign-in page (email + password, Google) | 🔵 UI missing | Supabase Auth, qualified | No screen in the design |
 | Auth | Sign-up + email confirmation page | 🔵 UI missing | Supabase Auth; `/auth/confirm` route (E2) | |
 | Auth | Forgot / reset password | 🔵 UI missing | Supabase recovery, qualified | |
 | Auth | 2-step code prompt at sign-in + backup-code entry | 🔵 UI missing | Supabase MFA + `renderlab_recovery_code_use` | |
-| Auth | Re-confirm identity before risky actions | 🔵 UI missing | Recent sign-in rule (10 min) | Needed for deletion, 2-step removal |
 | Account | Security history (sign-ins, changes) | 🔵 UI missing | `renderlab_security_events` | |
-| Account | Past exports + download link | 🔵 UI missing | `renderlab_exports` + `/v1/account/exports/{id}/link` | |
-| Studio | Job states: cancel batch, recover stuck job | 🔵 UI missing | `/v1/jobs/{id}/cancel`, `/recover` | |
-| Studio | Generation error display | 🔵 UI missing | Job error states | The design shows only the success path |
+| States: app | Toast messages (≈40 across the app) | 🟢 Covered | | One neutral style for every toast |
+| States: app | Error vs success styling for messages | 🔵 UI missing | Backend refusals | Errors ("Password must be…") look identical to successes |
+| States: app | Busy state on buttons (Saving…, spinner, disabled) | 🔵 UI missing | Every call is a network request | Today every action succeeds instantly |
+| States: app | Re-confirm identity dialog (password or Google, then 2-step code) | 🔵 UI missing | Recent sign-in rule (10 min) + AAL2 | Needed before: delete account, turn off 2-step, cancel deletion, new backup codes |
+| States: app | "Session expired, sign in again" | 🔵 UI missing | Expired/revoked session returns 401 | Also after "Sign out everywhere" on another device |
+| States: app | Sign out lands on the sign-in page | 🔵 UI missing | Supabase sign-out | Design only shows a toast |
+| States: studio | Generate disabled until prompt or image | 🟢 Covered | Form validation | Tooltip explains why |
+| States: studio | Progress (activity bar, progressive reveal, batch n/N) | 🟢 Covered | Job status | |
+| States: studio | Failed generation on the stage (message + Retry) | 🔵 UI missing | Job error state | Failures appear only as an Activity item |
+| States: studio | Input refused (file type, too large, bad size) | 🔵 UI missing | `app_validate` refusals | Show next to the field or dropzone |
+| States: studio | Stop a running batch | 🔵 UI missing | `/v1/jobs/{id}/cancel` | Only future images stop; finished ones stay |
+| States: studio | Interrupted job: "Checking…" then recovered or failed | 🔵 UI missing | `/v1/jobs/{id}/recover` | Never resubmit automatically |
+| States: library | Delete confirmation dialog | 🟢 Covered | | |
+| States: library | "Deleting…" pending, then gone or failed | 🔵 UI missing | Async deletion receipt | Deletion isn't instant |
+| States: library | Empty state | 🟢 Covered | | |
+| States: library | Loading placeholders | 🔵 UI missing | `GET /v1/jobs` | |
+| States: account | Profile saved | 🟢 Covered | | |
+| States: account | Email change pending ("check both inboxes") | 🔵 UI missing | Supabase email change | Email only changes after the link is clicked |
+| States: account | Password checks (15 chars, differs, match) | 🟢 Covered | | Client-side copies of backend rules |
+| States: account | Wrong current password + emailed code step | 🔵 UI missing | Secure password change | Code needed if last sign-in was over 24 h ago |
+| States: account | 2-step: turn on panel + wrong code | 🟢 Covered | Supabase MFA | |
+| States: account | 2-step: turn off asks for a code | 🔵 UI missing | AAL2 required | Today it turns off with one click |
+| States: account | 2-step just turned on: show backup codes | 🔵 UI missing | `renderlab_recovery_codes_generate` | Natural moment to create them |
+| States: account | New backup codes: confirm "old codes stop working" | 🔵 UI missing | Old codes are cancelled | Warning only appears after generating |
+| States: account | Disconnect Google: confirm + refusal | 🔵 UI missing | A7 guard | Refused if Google is the only way to sign in or 2-step isn't confirmed |
+| States: account | Connect Google: return from Google, success or error | 🔵 UI missing | OAuth callback (E2) | |
+| States: account | Revoke device / sign out everywhere | 🟢 Covered | Session RPCs | No confirmation; acceptable |
+| States: account | Export: preparing (up to 15 min), ready + download, expired | 🔵 UI missing | `renderlab_exports` + link endpoint | Design only says "export started" |
+| States: account | Deletion requested: user is signed out, account locked | 🔵 UI missing | Lock blocks everything except status/cancel | Design keeps the app usable |
+| States: account | Signed in while deletion pending: lock screen with only "Cancel deletion" | 🔵 UI missing | `_status` / `_cancel` (needs recent sign-in) | Replaces the in-settings "scheduled" card |
 
 ## Stitch prompt: design text fixes (2026-12-09)
 
@@ -91,4 +119,47 @@ On the "RenderLab — Web App" screen, Account Settings view, make these content
 5. Connected accounts: remove the Apple row. Keep Google only.
 
 6. Studio model picker (Create and Edit): remove the FLUX and Z-IMAGE options. Keep FIBO only.
+```
+
+## Stitch prompts: interaction states (2026-12-09)
+
+⚪ **Waiting for the owner** to paste these into Stitch, one at a time. They add missing states only. Keep the existing layout and components, and design the new states in the same style.
+
+### Prompt 1: app-wide, Studio and Library
+
+```text
+On the "RenderLab — Web App" screen, add these missing interaction states. Keep every existing layout and component as it is; design the new states in the same visual style.
+
+App-wide
+1. Toasts: add an error variant (red accent, error icon) and a success variant (check icon). Use the error variant for every validation or failure message, for example "Password must be at least 15 characters".
+2. Busy state: every action button that saves or sends something (Save changes, Save password, Generate, Verify and turn on, Export, Delete) shows a spinner and is disabled while working, e.g. "Saving…".
+3. "Confirm it's you" dialog, used before sensitive actions: title "Confirm it's you", text "For your security, sign in again to continue." Password field + "Continue" button, or "Continue with Google". If 2-step is on, a second step asks for the 6-digit code, with a "Use a backup code instead" link. Include a wrong-password error state.
+4. "Session expired" dialog: "You've been signed out. Sign in again to continue." with a "Sign in" button.
+
+Studio (Create and Edit)
+5. Failed result on the stage: an error card in place of the image, e.g. "Generation failed. The source image is larger than the 4K limit." with "Try again" and "Edit settings" buttons.
+6. Input refused: an inline error under the upload slot or dropzone, e.g. "PNG, JPG or WEBP up to 4K", and an error outline on invalid width/height.
+7. While a batch runs, a "Stop" button next to the progress. Text after stopping: "Stopped. 2 of 4 images were finished and kept."
+8. Interrupted job: a stage state "Connection lost. Checking on your render…" with a spinner, which ends either in the finished image or in the failed card from item 5. No automatic retry.
+
+Library
+9. After confirming delete, the item shows a "Deleting…" overlay until it disappears; if deletion fails, a toast "Couldn't delete. Try again."
+10. Loading placeholders (skeleton cards) for the grid while items load.
+```
+
+### Prompt 2: Account Settings
+
+```text
+On the "RenderLab — Web App" screen, Account Settings view, add these missing interaction states. Keep the layout and existing components; design the new states in the same style. The "Confirm it's you" dialog is the one added in the app-wide prompt.
+
+1. Email change: after saving a new email, show a notice under the field: "Check both inboxes. Your email changes after you click the link we sent to <new email>." Show the old email as still active, with a "Resend" and a "Cancel change" link.
+2. Change password: add a "Current password is incorrect" error state. Add a second step for when a code is required: "We sent a code to your email" with a 6-digit input and "Confirm".
+3. Turning 2-step off: "Disable 2FA" opens a dialog that asks for the 6-digit code from the authenticator app (or a backup code) before turning it off.
+4. Right after 2-step is turned on, show the new backup codes immediately, using the existing just-generated codes state.
+5. "Generate new codes" opens a confirmation first: "Generate new backup codes? Your current codes will stop working." with Cancel / Generate. It then goes through "Confirm it's you".
+6. Disconnect Google: a confirmation dialog "Disconnect Google? You'll sign in with your email and password." plus an error state "You can't disconnect Google because it's your only way to sign in. Set a password first."
+7. Connect Google: a returning state with a success toast, or an error toast "Couldn't connect Google. This Google account may already be linked to another RenderLab account."
+8. Export personal data: replace the single button with states: "Preparing your export… this can take up to 15 minutes" → "Your export is ready" with "Download (.zip)" and "Link expires Dec 16" → "Expired. Request a new export." Show the most recent export in this card.
+9. Delete account: after "Delete my account", go through "Confirm it's you". Then the user is signed out, with the message "Your account is locked and will be deleted on <date>."
+10. Locked-account screen: a full-page screen, outside the normal app, shown when signing in while deletion is pending. It shows only: "Your account is scheduled for deletion on <date>", a "Cancel deletion" button and "Sign out". Remove the "Deletion scheduled" card from the normal Account Settings page, because a locked account can't open the app.
 ```

@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+Interaction states for the whole app are now on the dashboard map: 9 already exist in the design and 21 are missing, and two Stitch prompts for the missing ones are ready for you. Method: read-only extraction of the design's scripts (about 40 toasts, 1 generic dialog, hidden panels), compared with each backend flow. Biggest finding: after a deletion request the backend locks the account (only status/cancel work), but the design keeps the app usable, so the design needs a locked-account screen instead. Other gaps: error/success toast styles, busy buttons, a "Confirm it's you" dialog (10-minute sign-in rule plus 2-step), session expired, stage failure/stop/interrupted states, async library delete, email-change pending, the emailed password code, 2FA-off code prompt, Google disconnect refusal, export preparing/ready/expired. Map now: 45 covered, 9 backend missing, 26 UI missing. Prompts: [UI-BACKEND-MAP.md](docs/architecture/UI-BACKEND-MAP.md#stitch-prompts-interaction-states-2026-12-09). No milestone changed (12/15). Next: owner pastes prompt 1, then prompt 2, into Stitch; then I re-audit.
+
+## Earlier checkpoint - 2026-12-09 (interaction gap confirmed)
+
 Nothing changed: you asked whether the Account Settings audit covered interaction states (modals, confirmations, success/error messages, step-up prompts); it did not, and I confirmed the gap before starting. The first audit mapped visible elements and the re-audit only verified the 6 text fixes. Next: on the owner's go-ahead, audit every Account Settings action against its backend flow (confirm, re-auth/2FA prompt, emailed code, loading, success, each backend refusal) and add the missing states to the map plus a Stitch prompt.
 
 ## Earlier checkpoint - 2026-12-09 (re-audit)
