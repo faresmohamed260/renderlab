@@ -81,9 +81,13 @@ Code review of `production_host.py` + `auth_api.py` production mode + `auth_boun
 | 🟢 Browser boundary | Origin allowlist exactly `https://renderlab.faresuniform.uk`; other origins 403; CORS without credentials; `no-store`, `nosniff`; generic error messages. |
 | 🟢 Secrets | Host holds only the publishable key and the restricted job-writer role (pinned CA, verify-full). No R2 key, no Supabase secret key, no Modal proxy token in the browser. |
 | 🟢 Input limits | Strict JSON (no duplicate keys/NaN), 16 MB body cap, strict run/file name patterns, image signature check on media. |
-| 🟠 Cost exposure (owner awareness) | Sign-up is open and there are no usage quotas (owner decision 2026-12-08), so any confirmed account can start GPU jobs. Only internal capacity limits apply (API max 4 containers; GPU worker limits). Not changed. |
+| 🟢 Cost exposure | **New sign-ups are off** (owner decision 2026-12-09, until the owner declares RenderLab finished), so only existing accounts can start GPU jobs. No usage quotas (owner decision 2026-12-08). |
 | 🟠 Not yet live-tested | Unscoped own-job deletion in production (B1a was qualified with scoped synthetic jobs; same owner checks). Covered by the post-deploy live checks. |
 | 🟠 Housekeeping | Temporary Supabase redirect `http://localhost:8770/**` still present (owner item). |
+
+## Sign-ups closed - 2026-12-09
+
+Owner decision: no new accounts until the owner declares RenderLab finished. Supabase → Authentication → Sign In / Providers → "Allow new users to sign up" **off** (saved, still off after reload; manual linking on, anonymous off, confirm email on: unchanged). Live check: `POST /auth/v1/signup` with an invented address → **422 `signup_disabled`** ("Signups not allowed for this instance"); database still 3 users, none created. This also blocks new Google accounts; existing accounts sign in as before (Supabase behaviour; not re-tested with a password). Re-enable only on the owner's word. UI: "Sign-ups are closed" state added to the [UI map](UI-BACKEND-MAP.md).
 
 ## Paused work
 

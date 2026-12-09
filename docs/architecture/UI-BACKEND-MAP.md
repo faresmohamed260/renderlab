@@ -68,6 +68,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Account | Sign out | 🟢 Covered | Supabase sign-out | |
 | Auth | Sign-in page (email + password, Google) | 🟢 Covered | Supabase Auth, qualified | Re-audit: errors, unconfirmed-email state, Google return and error. Demo email is prefilled; clear it at integration |
 | Auth | Sign-up + email confirmation page | 🟢 Covered | Supabase Auth; `/auth/confirm` route (E2) | Re-audit: 15-character checks, 6-digit code, 60 s resend, link page needs a Confirm click |
+| Auth | "Sign-ups are closed" state (sign-up form and new Google accounts) | 🔵 UI missing | Supabase returns `422 signup_disabled` ("Signups not allowed for this instance") since 2026-12-09 | Owner decision: new sign-ups off until the owner declares RenderLab finished. Add to next Stitch prompt: friendly closed message, keep Sign in available |
 | Auth | Forgot / reset password | 🟢 Covered | Supabase recovery, qualified | Re-audit: neutral "if an account exists" message, code, new password, signed out everywhere |
 | Auth | 2-step code prompt at sign-in + backup-code entry | 🟢 Covered | Supabase MFA + `renderlab_recovery_code_use` | Re-audit: warns a backup code turns 2-step off, reminder toast after |
 | Account | Security history (sign-ins, changes) | 🟢 Covered | Email alerts + devices list | Owner decision 2026-12-09: no history screen; `renderlab_security_events` stays backend-only (kept 1 year) |

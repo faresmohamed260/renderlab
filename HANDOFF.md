@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-09
 
+New sign-ups are now off (your decision, until you say RenderLab is finished): a test sign-up was refused and no account was created; the production deploy is still waiting for your go.
+
+- Supabase dashboard (owner's signed-in browser pane): "Allow new users to sign up" off, saved and confirmed after reload; other switches unchanged. First save attempt missed the button (ref click landed off-target); second save worked.
+- Check: `/auth/v1/signup` → 422 `signup_disabled`; SQL: 3 users, 0 created in the last hour. [Evidence](docs/architecture/AUTH-READINESS.md#sign-ups-closed---2026-12-09). Security review cost row now 🟢.
+- UI map: new 🔵 "Sign-ups are closed" state for the next Stitch prompt (Stitch paused until the daily limit resets).
+- Next: owner go-ahead to deploy `renderlab-api`.
+
+## Earlier checkpoint - 2026-12-09 (sign-up decision)
+
 No change yet: you asked to turn off new sign-ups before the production deploy; I've confirmed my understanding and am waiting for your OK to flip it.
 
 - Owner 2026-12-09: deploy on hold; first disable sign-up for new accounts (Supabase Auth "Allow new users to sign up" off), kept off until the owner declares RenderLab finished. Existing accounts keep signing in. Not changed yet (owner asked for confirmation first).
