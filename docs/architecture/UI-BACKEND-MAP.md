@@ -30,7 +30,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Studio | Edit: source + reference images 1-4 | 🟢 Covered | edit-image, workflows `fibo-edit-1`…`4` | |
 | Studio | Edit: mask tools (brush, lasso, wand…) | 🟢 Covered | FIBO edit form `mask` | Drawing is UI-only; the backend takes the mask image |
 | Studio | Edit: "Auto-select subject" mask | 🟠 Backend missing | Could reuse BiRefNet | Keep → **U6** |
-| Studio | Basic edit tools (crop, rotate, flip, resize, adjustments) + Save copy/replace | 🟠 Backend missing | No save-edited-image path | **U5**. Design put them in a Library pop-up; owner wants them in the Studio (prompt below) |
+| Studio | Basic edit tools (crop, rotate, flip, resize, adjustments) + Save copy/replace | 🟠 Backend missing | No save-edited-image path | **U5**. In the Studio since 2026-12-09, but shallow (no crop box, resize does nothing, Edit Image panel not wired); fix prompts A-B below |
 | Studio | Model picker: FIBO only | 🟢 Covered | fibo-2 (Lite/Full) | FLUX/Z-IMAGE removed 2026-12-09 |
 | Studio | Output stage: download image | 🟢 Covered | `GET /v1/media/{run}/{file}` | |
 | Studio | Send to Edit / use as inspiration / reuse settings | 🟢 Covered | `app_get` returns inputs and outputs | Glue is UI-only |
@@ -52,7 +52,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Library | Delete an item | 🟢 Covered | `POST /v1/jobs/{id}/delete` | Async deletion receipt |
 | Library | Search, sort, category chips | 🟠 Backend missing | Client-side filtering only | Keep → **U4** |
 | Library | Albums + favorites (replaced folders) | 🟠 Backend missing | No albums or favorites | **U3**; in the design since 2026-12-09 |
-| Library | Image viewer (open an image: large view, details, actions) | ⚪ UI only | Details come from `GET /v1/jobs` | Not in the design yet; owner asked for it 2026-12-09 (prompt below) |
+| Library | Image viewer (open an image: large view, details, actions) | ⚪ UI only | Details come from `GET /v1/jobs` | In the design since 2026-12-09; no pan when zoomed, fake prompt for uploads, delete closes it; fix prompt C below |
 | Library | Uploads section (standalone uploads) | 🟠 Backend missing | Uploads exist only inside jobs | Keep → **U2** |
 | Account | Display name | 🟢 Covered | `renderlab_profile` / `renderlab_profile_update` | |
 | Account | Avatar upload / remove | 🟢 Covered | Private `avatars` bucket (A9, live qualified) | Earlier row was stale |
@@ -64,7 +64,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Account | Devices & sessions + revoke + sign out everywhere | 🟢 Covered | `renderlab_sessions`, `_session_revoke`, `_sessions_revoke_others` | |
 | Account | Export personal data | 🟢 Covered | `renderlab_export_request` + account worker | |
 | Account | Delete account (type DELETE) + scheduled state + cancel | 🟢 Covered | `renderlab_account_deletion_request` / `_status` / `_cancel` | 7-day grace period as the design says; but the scheduled card belongs on a locked-account screen (see States rows) |
-| Account | Preferences, Documentation, Send feedback | 🟠 Backend missing | Nothing behind them | Keep all → **U7** Preferences, **U8** feedback, **U9** docs link |
+| Account | Preferences, Documentation, Send feedback | 🟠 Backend missing | Nothing behind them | Keep all → **U7** Preferences, **U8** feedback, **U9** docs link. All three in the design since 2026-12-09 |
 | Account | Sign out | 🟢 Covered | Supabase sign-out | |
 | Auth | Sign-in page (email + password, Google) | 🟢 Covered | Supabase Auth, qualified | Re-audit: errors, unconfirmed-email state, Google return and error. Demo email is prefilled; clear it at integration |
 | Auth | Sign-up + email confirmation page | 🟢 Covered | Supabase Auth; `/auth/confirm` route (E2) | Re-audit: 15-character checks, 6-digit code, 60 s resend, link page needs a Confirm click |
@@ -230,7 +230,9 @@ Notifications and settings
 
 ## Stitch prompt: edit tools in the Studio, Library viewer, settings (2026-12-09)
 
-⚪ **Waiting for the owner** to paste this into Stitch. Content and states only; layout and styling are Stitch's choice.
+🟡 **Applied but shallow** (re-audit below). Superseded by the edit-tools prompt series A-E.
+
+Original text, kept for the record: Content and states only; layout and styling are Stitch's choice.
 
 ```text
 On the "RenderLab — Web App" screen, make these changes. Keep everything else as it is and use the same visual style.
@@ -249,4 +251,112 @@ Library image viewer
 Settings still missing from the last change
 8. Preferences page: Studio defaults (image size, number of images, output format, open the last-used app) and Notifications (on/off per event: render finished, render failed, batch stopped, export ready, account deletion reminders; and browser notifications on/off). Include a "Saved" confirmation.
 9. Send feedback: a dialog with a message field (required), an optional category (Bug, Idea, Other), "Send" with busy state, and a thank-you confirmation.
+```
+
+## Audit: Studio edit tools and Library viewer (2026-12-09)
+
+Read-only. The design's HTML was served locally and clicked through in a browser, and its scripts were read. Only the design is judged here; real image processing comes later in U5.
+
+| Area | Finding | Severity |
+|---|---|---|
+| Crop | No crop box. A ratio button only changes the stage frame shape and centre-cuts the image. You can't drag, resize or reposition a crop area. "Free" just goes back to the original frame. | 🔴 |
+| Rotate | Rotates the picture inside the frame. With a 16:9 crop, +90° leaves a tilted image in a letterbox; the frame and size don't swap. No straighten (small angles). | 🔴 |
+| Resize | Width/height start at a fixed 1920 × 1440 whatever the image is. The lock assumes 4:3. Typing a number changes nothing on screen, and crop/rotate don't update it. | 🔴 |
+| Edit Image panel | The "Adjust" panel in Edit Image is a copy with **no code behind it**. Nothing on it works. | 🔴 |
+| Adjustments | Preview only (CSS filters). Sharpness is extra contrast, exposure is extra brightness, warmth is sepia. Values have no per-slider reset. | 🟠 |
+| History | Undo only, no Redo, no shortcuts. Edits are not tied to an image: switching images keeps the old settings. No unsaved-changes warning. | 🟠 |
+| Save | Copy / replace choice and the "can't be undone" confirmation exist ✅. The saved item only stores display filters, and the result size isn't shown. | 🟡 |
+| Viewer: zoom | Zoom scales from the centre only; dragging does nothing, so corners can't be inspected. No fit / 100% toggle, no zoom-at-cursor. The image opens small, with lots of empty space. | 🔴 |
+| Viewer: details | Uploads show a made-up prompt ("Uploaded source reference"). No seed, steps, negative prompt or source image; no copy prompt. | 🟠 |
+| Viewer: actions | Delete closes the viewer even if you cancel. Download is a toast only, with no format. No "reuse settings", no compare-with-source for edits, no rotation shown for edited items. | 🟠 |
+| Masking | Brush, eraser, lasso, rectangle, magic wand, auto-subject, invert, feather and opacity exist ✅. But the mask is drawn at screen size and is **wiped when the stage resizes** (opening the Adjust panel does that). No subtract mode for shapes, no wand tolerance, no brush hardness, no grow/shrink, and feather is a display blur only. | 🔴 |
+| Layers | None. | ⚪ proposal |
+
+Research references: [Photoshop selections for Generative Fill](https://helpx.adobe.com/photoshop/desktop/make-selections/refine-modify-selections/use-selections-for-generative-editing.html), [Krea edit](https://www.krea.ai/docs/features/edit), [Leonardo canvas editor](https://intercom.help/leonardo-ai/en/articles/8947028-edit-images-with-the-canvas-editor), [Layer.ai canvas](https://help.layer.ai/en/articles/11057272-introduction-to-the-canvas), [Lightroom web geometry](https://helpx.adobe.com/lightroom/web/edit-photos/crop-and-rotate/adjust-image-geometry.html).
+
+## Stitch prompt series A-E: edit tools, viewer, masking, layers (2026-12-09)
+
+Paste **one at a time**. I re-audit after each before the next goes in, which stops Stitch drifting. Content, behaviour and states only; layout and styling are Stitch's choice.
+
+| # | Prompt | Status |
+|---|---|---|
+| A | Crop, rotate, straighten, resize | ⚪ Ready |
+| B | Adjustments, history, saving; wire Edit Image | ⚪ Waiting for A |
+| C | Library viewer | ⚪ Waiting for B |
+| D | Masking | ⚪ Waiting for C |
+| E | Layers | ❓ Needs the owner's OK first (new scope) |
+
+### Prompt A: crop, rotate, straighten, resize
+
+```text
+On the "RenderLab — Web App" screen, improve the Studio's Basic Edit tools (the "Adjust" panel) in Create Image. Keep everything else as it is and use the same visual style. Change only the crop, rotate and resize behaviour.
+
+1. Crop mode: choosing Crop shows a crop box on top of the image with 8 drag handles (corners and edges), a rule-of-thirds grid while dragging, and a dimmed area outside the box. Drag inside the box to move it. The whole image stays visible while cropping.
+2. Ratio choices: Original, Free, 1:1, 4:5, 3:2, 16:9, plus a button to swap portrait/landscape. Picking a ratio resizes the box to the largest box of that ratio, centred; the user can still move it. Free lets each handle move on its own.
+3. "Apply" and "Cancel" buttons for crop mode, and Enter/Esc do the same. After Apply, the stage shows only the cropped image.
+4. Straighten: a slider from -45° to +45° (0 in the middle, double-click resets). The image turns and the crop box shrinks automatically so no empty corners show.
+5. Rotate -90°/+90° turns the whole image: the frame and the width/height swap. Flip horizontal/vertical mirrors the image.
+6. Resize shows the image's real size (for example 2560 × 1600) and updates after crop and rotate. The lock keeps the current crop's proportions. Typing a value shows the new output size under the fields ("Output: 1280 × 800 px"). If the size is larger than the image, show a warning: "Larger than the original; the image may look soft."
+7. Show the current output size near the Save button at all times.
+```
+
+### Prompt B: adjustments, history, saving, Edit Image
+
+```text
+On the "RenderLab — Web App" screen, continue improving the Studio's Basic Edit ("Adjust") panel. Keep everything else as it is, including the crop changes just made.
+
+1. Each adjustment slider (brightness, contrast, exposure, saturation, warmth, sharpness) shows its value, resets on double-click, and has a small reset icon when changed. Add "Highlights", "Shadows" and "Vignette" sliders.
+2. A "Before/after" button and holding the "\" key show the original while held.
+3. Undo and Redo buttons with Ctrl+Z and Ctrl+Shift+Z. A "Reset all" asks for confirmation when there are changes.
+4. Edits belong to the image on the stage. Switching to another image while there are unsaved edits asks: "Discard your edits?" with "Discard" and "Keep editing".
+5. Leaving the Studio with unsaved edits asks the same.
+6. Save keeps the "Save as copy" / "Replace original" choice and the "can't be undone" confirmation. The dialog also shows the result size and format, and a busy state, then "Saved to Library" with a "View" link.
+7. The same panel works in Edit Image, on the source image: the same tools, same states, same history. Add a third save option there: "Use as source" (applies the edits to the source image for the next generation, without saving to the Library).
+8. Opening or closing the panel must never clear a mask the user has drawn.
+```
+
+### Prompt C: Library viewer
+
+```text
+On the "RenderLab — Web App" screen, improve the Library image viewer. Keep everything else as it is.
+
+1. The image opens fitted to the available space (as large as possible). A "Fit" / "100%" toggle, zoom in/out, mouse-wheel zoom centred on the cursor, double-click to toggle Fit/100%, and drag to pan when zoomed in (cursor changes to a hand).
+2. A strip of small thumbnails of the current Library view; the current one is highlighted; click to jump. Previous/next and left/right arrow keys stay.
+3. The details panel can be hidden with a button and the "I" key. Details: prompt with a "Copy" button, negative prompt, model, seed, steps, size, aspect ratio, created date, albums as chips. For edited images: "Edited from" with a small thumbnail that opens the original. For uploads: show "Uploaded" and the file name instead of a prompt.
+4. Actions: Open in Studio, "Reuse settings" (opens Create Image with the same prompt and settings), Favorite, Add to album, Download (choose PNG, JPG or WebP), Delete.
+5. For edited images, a "Compare with original" slider.
+6. Delete asks for confirmation inside the viewer. Confirming moves to the next image (or closes if none are left); cancelling keeps the viewer open.
+7. Keyboard: Esc closes, F favorites, Delete asks to delete, +/- zoom, 0 fits. On touch: swipe for previous/next and pinch to zoom.
+8. States: a blurred thumbnail while the full image loads, "Couldn't load image" with "Try again", and the first/last image with previous/next disabled.
+```
+
+### Prompt D: masking
+
+```text
+On the "RenderLab — Web App" screen, improve the masking tools in Edit Image. Keep the current tools (brush, eraser, lasso, rectangle, magic wand, auto-select subject, invert, feather, opacity, pan) and the rest of the screen as they are.
+
+1. Add/Subtract mode for every tool: a toggle in the mask toolbar; holding Alt subtracts temporarily. The cursor shows + or -.
+2. Brush: size, hardness and a round cursor preview showing the size. "[" and "]" change the size.
+3. Add an ellipse tool next to rectangle. Holding Shift keeps a perfect circle/square.
+4. Magic wand: a tolerance slider and a "Contiguous" on/off switch.
+5. Auto-select: "Subject" and "Background" choices, with a busy state ("Finding subject…") and a "No subject found" message.
+6. Refine: Grow/Shrink (in pixels) and Feather. Feather changes the mask edge itself, and the preview shows the soft edge.
+7. View options: colour overlay, mask only (black and white), or hidden; and an overlay colour choice.
+8. The mask belongs to the image, not the screen: it stays in place when zooming, panning, resizing the window or opening any panel, and it follows crop, rotate and flip.
+9. A small "Mask covers 24% of the image" label, and an empty-mask state on Generate: "Paint the area to change, or use Auto-select."
+```
+
+### Prompt E: layers (needs the owner's OK)
+
+```text
+On the "RenderLab — Web App" screen, add a Layers panel to Edit Image. Keep everything else as it is.
+
+1. The source image is the bottom layer ("Background", locked by default).
+2. Every generated edit arrives as a new layer above, with its mask attached, so the user can hide it, lower its opacity or delete it without losing the original.
+3. Each layer: thumbnail, name (double-click to rename), show/hide eye, lock, opacity slider, and a menu with Duplicate, Merge down, Delete.
+4. Drag to reorder layers. The selected layer is highlighted.
+5. "Add image layer" from an upload or from the Library. A selected image layer can be moved, resized (corner handles, Shift keeps proportions) and rotated on the stage.
+6. Each layer can have its own mask; painting a mask with a layer selected masks that layer.
+7. Save flattens the visible layers into one image, with the copy/replace choice. Show "Layers are not saved; the result is one flat image." in the save dialog.
+8. States: one layer only (panel shows "Generate an edit to add layers"), a hidden selected layer ("This layer is hidden"), and the undo history covering layer changes.
 ```

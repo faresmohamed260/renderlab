@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The new edit tools and viewer were audited hands-on and are mostly surface-level, so five smaller Stitch prompts (A-E) are ready to fix them one at a time.
+
+- Read-only audit (design served locally on 127.0.0.1:8771 and clicked through; server stopped afterwards): crop has no crop box, rotate doesn't swap the frame, resize numbers do nothing, the Edit Image "Adjust" panel has no code, the viewer can't pan when zoomed, delete closes the viewer, and the mask is wiped when the stage resizes. Preferences and feedback dialog are now in the design. Details: [audit table](docs/architecture/UI-BACKEND-MAP.md#audit-studio-edit-tools-and-library-viewer-2026-12-09).
+- Prompts: A crop/rotate/straighten/resize, B adjustments/history/saving + wire Edit Image, C viewer, D masking, E layers. E is new scope and waits for the owner's OK; it flattens on save, so it needs no backend beyond U5.
+- Next: owner pastes [prompt A](docs/architecture/UI-BACKEND-MAP.md#prompt-a-crop-rotate-straighten-resize), I re-audit, then B, and so on. Owner decision pending: layers (E). Backend order unchanged.
+
+## Earlier checkpoint - 2026-12-09 (edit tools to Studio)
+
 Stitch built most of the Library/settings prompt, but put the basic edit tools in a Library pop-up; a new prompt moves them into the Studio and adds a Library image viewer.
 
 - Re-audit (read-only, 2026-12-09): albums, favorites, meter removed, notification prompt and blocked state, docs link: done. Missing: Preferences page, feedback dialog, "can't be undone" confirmation. My item 5 never said where the tools go; that ambiguity was mine.
