@@ -131,7 +131,7 @@ Owner only: `modal app stop renderlab-api`. Effects: all `/v1` calls fail; submi
 | How to deploy | Git pushes are cancelled by the project; upload the `site/` files as a preview deployment, check it, redeploy with target production, then promote |
 | Page behaviour | Reads `token_hash` + `type`, removes them from the address bar, verifies only after the user clicks **Confirm**; recovery asks for a new password (15+ chars) then signs out everywhere; tokens never stored |
 | Headers on `/auth/*` | `no-store`, `no-referrer`, frame deny, CSP: own scripts only, connects only to Supabase |
-| Live-checked | Page, headers and a fake link (correctly "Link expired"). A real email link is not yet tested |
+| Live-checked | Page, headers, fake link, and a [real reset email](AUTH-READINESS.md#e2-email-link-page-live-test---2026-12-09) end to end (2026-12-09) |
 
 ## After any incident
 

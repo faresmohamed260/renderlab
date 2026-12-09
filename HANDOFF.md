@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+The real reset email worked end to end: you clicked the link on your phone, set a new password, and every session was signed out; using the same link again is refused.
+
+- Supabase (`548102c5…`): `signed_in` 19:32:27 → `password_changed` 19:33:10; 0 sessions, 0 live refresh tokens; replaying the token → 403 `otp_expired`. [Evidence](docs/architecture/AUTH-READINESS.md#e2-email-link-page-live-test---2026-12-09).
+- Open: email logo `/renderlab-mark.svg` 404 (every branded email). Proposed fix: add the mark to `site/` and redeploy the placeholder.
+- Next: owner OK for the logo fix; then remaining E2 work is the Stitch app screens/integration.
+
+## Earlier checkpoint - 2026-12-09 (reset email sent)
+
 A real password-reset email is waiting in your Gmail for the `+a9` test account; click its "Reset password" button and set a new password to finish the live test.
 
 - Not sent to `renderlab-qa@gmail.com`: it is an inbox-less account (we don't control that mailbox). Used `faresmohamed260+a9@gmail.com` (`548102c5…`, no 2-step, delivers to the owner's Gmail). `/recover` 200 at 19:29 UTC; email arrived; link = `https://renderlab.faresuniform.uk/auth/confirm?token_hash=<56 hex>&type=recovery&next=/settings/password` (page ignores `next`).
