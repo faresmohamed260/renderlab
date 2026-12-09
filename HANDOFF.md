@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-09
 
+I couldn't test the new "Google Stitch v2" connector yet: it isn't visible to this session, so the old Stitch connector should stay until it's confirmed.
+
+- session_connectors_status and the account connector list show only "Google Stitch" (id 1a1148a7…, URL https://stitch.googleapis.com, 18 v1 tools). No v2 connector row, enabled or disabled.
+- Likely causes: connectors attach when a session starts (this one predates it), or the new connector still needs sign-in / switching on in the composer's + menu.
+- Next: owner switches it on or signs in, then a fresh session (or reconnect) runs read-only tests: tools list, project_get, canvas_list, conversation_list on 11783223975389654191.
+
+## Earlier checkpoint - 2026-12-09 (GPT v2 fix confirmed)
+
 GPT's Stitch fix is confirmed: everything on your PC now uses the route that can edit your project by default, and all checks passed.
 
 - Verified in B:/homelab/stitch-mcp: Invoke-Stitch.ps1, sdk/mcp-stdio.mjs, Start-StitchTunnel.ps1 default to https://stitch.googleapis.com/mcp/v2; v1 only via -Endpoint v1 / STITCH_MCP_ENDPOINT=v1 / --endpoint=v1. Backups *.before-v2 for every changed file. tool-catalog.json regenerated (30 v2 tools); README-SDK.md explains V1 vs DESIGN_V2, polling and the misleading precondition error. HTTP timeout 600 s.
