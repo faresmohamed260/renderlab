@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-09
 
+T10 retry was refused on purpose: deleting an account needs a sign-in from the last 10 minutes, and yours was from 05:39 (`caller_session(true)` checks the session's latest `mfa_amr_claims` time; the RPC returned 403). The safety rule works. The page now shows the reason, and two failed password sign-ins at 05:53 explain why there was no fresh sign-in. Next: the owner signs in again (latest password, or Google) and retries within 10 minutes.
+
+## Earlier checkpoint - 2026-12-09 (T10 popup)
+
 T10 first try did nothing: the page's "Are you sure?" popup (`confirm()`) is blocked in the app's browser pane, so no deletion was requested (0 deletion rows). The page now asks for a second click within 10 seconds instead. Two password sign-ins also failed, most likely with the pre-T7 password; the existing session is still active. Next: the owner retries T10.
 
 ## Earlier checkpoint - 2026-12-09 (T9)
