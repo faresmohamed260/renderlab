@@ -23,7 +23,7 @@ Updated 2026-12-09. **Single authoritative current release checklist.** The hist
 
 A = core app features and account backend. B = infrastructure and reliability. E = email/auth integration. U = UI features kept from the Stitch design audit (owner decisions 2026-12-09, [UI map](UI-BACKEND-MAP.md#owner-decisions-backend-missing-items-2026-12-09)). IDs identify workstreams, not execution order.
 
-**12/25 milestones complete; 0 in progress; 13 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
+**12/25 milestones complete; 1 in progress; 12 remaining.** Milestone count, not effort estimate. 🟢 Complete · 🟠 In progress · ⚪ Remaining. Complete means verified within the documented scope, not public release.
 
 | ID | Task | Status | Remaining order / acceptance |
 |---|---|---|---|
@@ -38,7 +38,7 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | A9 | Account settings and management | 🟢 Complete | **Live qualified 2026-12-09** ([session result](#a9-live-session---2026-12-09), [runbook](A9-LIVE-SESSION.md)): backup codes, devices, profile/photo, email and password change, export download, delete/cancel and a full purge. T8 (require current password) deliberately left off until `/auth/confirm` exists (E2). |
 | B1a | Media deletion and recovery | 🟢 Complete | [Final live evidence](#b1a-final-live-qualification) |
 | B1b | Execution reliability | 🟢 Complete | Worker interruption, live bounded retry and distinct-key queue/reconnect passed. Never auto-replay. [Final evidence](#b1b-final-live-queue-and-reconnect-qualification---2026-12-08) |
-| B2 | Production API | ⚪ Remaining | 2 — Approved server boundary/origins, production session/media delivery, operational recovery and deployment qualification; review leaked-password warning. |
+| B2 | Production API | 🟠 In progress | 2 — [B2 work list](#b2-production-api-work-list---2026-12-09): 🟢 leaked-password review · 🟢 on-demand export start (code + tests, not deployed) · ⚪ production domain/origins (owner) · ⚪ open the API to all signed-in users · ⚪ production media delivery · ⚪ operational recovery runbook · ⚪ deployment qualification. |
 | B3 | Media performance | ⚪ Remaining | 1 — Benchmark private direct transfers, thumbnails/previews, caching and lazy loading; preserve exact originals and ownership. [Proposal](STORAGE-PERFORMANCE.md). |
 | E1 | Password recovery codes | 🟢 Complete (QA) | [Live evidence](#e1-live-recovery-result--2026-12-07) |
 | E2 | Production email and Stitch integration | ⚪ Remaining | 3 — **Must add `/auth/confirm`** (email links currently 404, found in A9 session). Approved frontend, confirmation/recovery/OAuth routes, mobile/desktop rendering, existing SMTP/sender, expiry/resend/replay, tracking and security notifications; end-to-end tests. Last recorded site placeholder and confirmation/password routes 404. |
@@ -53,6 +53,18 @@ A = core app features and account backend. B = infrastructure and reliability. E
 | U9 | Documentation link | ⚪ Remaining | 12 — Opens a separate docs site in a new tab; site and content are separate work. |
 | U10 | Layers | ⚪ Remaining | 13 — Layers panel in Edit Image (owner 2026-12-09): each generated edit becomes a layer with its mask; visibility, opacity, order, image layers you can move/resize. Save flattens to one image through the U5 save path; no layered-document storage. |
 
+
+## B2 production API work list - 2026-12-09
+
+| Step | Status | Notes |
+|---|---|---|
+| Leaked-password warning | 🟢 Reviewed | Supabase only offers it on the Pro plan; the organisation is on Free and billing changes are out of scope. Accepted risk, mitigated by the 15-character minimum, recent-sign-in + emailed code for password change, and 2-step sign-in. Advisor still shows 1 WARN (expected). Revisit only if the owner moves to Pro. |
+| On-demand export start | 🟢 Code + tests | `POST /v1/account/exports/{id}/start` on the protected host: verifies the caller's own export is `requested`, then wakes the new exports-only worker function `export_pass` (`.spawn()`, no data passed). Other states return 200 without waking; foreign/missing 404; anonymous 401; wake failure 503 "will still be prepared within 24 hours". Daily pass stays the fallback; `claim_export` uses SKIP LOCKED so both can run. 41 tests pass. **Not deployed** (needs owner go-ahead). After deploy, the UI copy can say "usually ready in a few minutes". |
+| Production domain and browser origins | ⚪ Owner decision | The old site `renderlab.faresuniform.uk` is retired; the API needs the exact HTTPS origin(s) the Stitch app will be served from. Also needed by E2 (`/auth/confirm`). |
+| Open the API to all signed-in users | ⚪ Remaining | Today mutations and media are limited to the QA UUID allowlist with loopback origins. Remove the allowlist gate for production behind the approved origins, keeping owner checks, idempotency and no auto-replay. |
+| Production media delivery | ⚪ Remaining | Owner-checked private image delivery at production scale (links B3, on hold). |
+| Operational recovery | ⚪ Remaining | Runbook for stuck/ambiguous jobs, worker failures, receipt store outage; uses existing `app_recover`, never replays. |
+| Deployment qualification | ⚪ Remaining | Deploy the production host, then live checks: health, anonymous denial, two-account isolation, submit/poll/media, restart. |
 
 ## Paused work
 

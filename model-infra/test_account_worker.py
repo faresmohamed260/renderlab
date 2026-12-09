@@ -260,6 +260,15 @@ class WorkerTests(unittest.TestCase):
         import hashlib
         self.assertEqual((complete[3], complete[4]), (len(data), hashlib.sha256(data).hexdigest()))
 
+    def test_run_exports_builds_exports_only(self):
+        w = self.worker()
+        due_before = list(self.db.due)
+        result = w.run_exports(max_items=5)
+        self.assertEqual(len(result["exports"]), 1)
+        self.assertTrue(result["exports"][0]["ready"])
+        self.assertEqual(self.db.due, due_before)
+        self.assertNotIn("step", [c[0] for c in self.db.calls])
+
     def test_export_failure_marks_failed(self):
         w = self.worker(store=FakeStore(fail_put=True))
         self.assertFalse(w.export_once()["ready"])

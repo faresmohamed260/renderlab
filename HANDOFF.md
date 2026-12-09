@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+Backend B2 has started: "start my export now" is built and tested (not deployed yet), and the leaked-password warning is reviewed (Pro-plan only, accepted for now); the Stitch pause now shows on the dashboard.
+
+- Dashboard: new "Paused work" table in AUTH-READINESS, parsed by `status_data.parse_pauses` and shown as a blue ⏸️ card; test `test_paused_work_table` (9/9 dashboard tests). Commit 8a214df.
+- B2 on-demand export: `auth_api.py` route `POST /v1/account/exports/{id}/start`, `auth_host.py` `RENDERLAB_EXPORT_START=worker`, `account_worker.py` `run_exports`, `account_worker_app.py` `export_pass` (exports only, 1 container). Tests: 4 route tests, wiring test, `test_run_exports_builds_exports_only`; 41 worker/export/API tests and check_regressions pass. Not deployed.
+- Leaked-password protection: Supabase docs say Pro plan only; org plan is Free (read-only check). Recorded as accepted risk; no setting changed.
+- Waiting on owner: production domain/origins (blocks the rest of B2 and E2) and a go-ahead to deploy `renderlab-account-worker` + `renderlab-auth-qualification` with the export start.
+- Next: after the deploy OK, deploy both apps and check live (anonymous 401, own requested export wakes `export_pass`, worker builds it); then the operational recovery runbook (no owner input needed).
+
+## Earlier checkpoint - 2026-12-09 (Stitch B verified)
+
 Studio prompt B is done and checked (adjustments, undo/redo, before/after, saving, unsaved-edits warning, same tools in Edit Image); prompt C waits until tomorrow because Stitch's daily edit limit ran out.
 
 - B hands-on (snapshot B-after): 10 sliders incl. new Highlights/Shadows/Vignette with values and reset icons; double-click resets; Ctrl+Z / Ctrl+Shift+Z undo/redo; "\\" holds before/after; vignette overlay follows the slider; Save offers "Save as copy" / "Replace original" and shows "Saved to Library"; switching images with unsaved edits asks "Discard your edits?" and Discard resets; Edit Image opens the same Basic Edit panel from its hover toolbar. verify2: 86/86 asset refs, no IDs or functions lost, 33 IDs and 9 functions added.

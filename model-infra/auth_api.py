@@ -114,7 +114,7 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None):
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None, export_start=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
     if job_store is not None and not qualified:
@@ -350,6 +350,29 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
         except Exception:
             return error(503, "Export link unavailable")
 
+    @app.post("/v1/account/exports/{export_id}/start")
+    async def export_start_route(request: Request, export_id: str):
+        # B2 (owner decision 2026-12-09): start preparing the caller's own requested export now instead of
+        # waiting for the daily worker pass. Only wakes the worker; it never builds, claims or changes the row,
+        # so a repeated or failed call is harmless and the daily pass remains the fallback.
+        try:
+            if export_start is None or not EXPORT_ID.fullmatch(export_id):
+                return error(404, "Export not found")
+            await identity_for(request)
+            record = await run_in_threadpool(provider.export_record,
+                                             request.headers["authorization"], export_id)
+            if not record:
+                return error(404, "Export not found")
+            if record.get("state") != "requested":
+                return {"state": record.get("state"), "started": False}
+            await run_in_threadpool(export_start)
+            return JSONResponse({"state": "requested", "started": True}, status_code=202,
+                                headers={"Cache-Control": "no-store"})
+        except (AuthError, BadRequest) as exc:
+            return error(exc.status, str(exc))
+        except Exception:
+            return error(503, "Export start unavailable; it will still be prepared within 24 hours")
+
     @app.get("/v1/media/{run_id}/{filename}")
     async def media(request: Request, run_id: str, filename: str):
         try:
@@ -427,8 +450,14 @@ def build_runtime():
         def export_links(ref, expires_at):
             return modal.Function.from_name("renderlab-account-worker", "export_download_link",
                                             environment_name="main").remote(ref, expires_at)
+    export_start = None
+    if os.environ.get("RENDERLAB_EXPORT_START") == "worker":
+        # Fire-and-forget wake-up of the exports-only worker function; no data passes to it.
+        def export_start():
+            modal.Function.from_name("renderlab-account-worker", "export_pass",
+                                     environment_name="main").spawn()
     return create_app(provider, None, invoke, allowed_origins=origins,
                       qualification_users=qualification_users, job_store=jobs,
                       management=management,cancel_batch=cancel_batch if management else None,
                       deletion_enabled=deletion_enabled,deletion_job_ids=deletion_job_ids,
-                      export_links=export_links)
+                      export_links=export_links, export_start=export_start)
