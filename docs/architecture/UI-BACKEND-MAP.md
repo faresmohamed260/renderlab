@@ -65,17 +65,17 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Account | Delete account (type DELETE) + scheduled state + cancel | 🟢 Covered | `renderlab_account_deletion_request` / `_status` / `_cancel` | 7-day grace period as the design says; but the scheduled card belongs on a locked-account screen (see States rows) |
 | Account | Preferences, Documentation, Send feedback | 🟠 Backend missing | Nothing behind them | Decide if needed |
 | Account | Sign out | 🟢 Covered | Supabase sign-out | |
-| Auth | Sign-in page (email + password, Google) | 🔵 UI missing | Supabase Auth, qualified | No screen in the design |
-| Auth | Sign-up + email confirmation page | 🔵 UI missing | Supabase Auth; `/auth/confirm` route (E2) | |
-| Auth | Forgot / reset password | 🔵 UI missing | Supabase recovery, qualified | |
-| Auth | 2-step code prompt at sign-in + backup-code entry | 🔵 UI missing | Supabase MFA + `renderlab_recovery_code_use` | |
+| Auth | Sign-in page (email + password, Google) | 🟢 Covered | Supabase Auth, qualified | Re-audit: errors, unconfirmed-email state, Google return and error. Demo email is prefilled; clear it at integration |
+| Auth | Sign-up + email confirmation page | 🟢 Covered | Supabase Auth; `/auth/confirm` route (E2) | Re-audit: 15-character checks, 6-digit code, 60 s resend, link page needs a Confirm click |
+| Auth | Forgot / reset password | 🟢 Covered | Supabase recovery, qualified | Re-audit: neutral "if an account exists" message, code, new password, signed out everywhere |
+| Auth | 2-step code prompt at sign-in + backup-code entry | 🟢 Covered | Supabase MFA + `renderlab_recovery_code_use` | Re-audit: warns a backup code turns 2-step off, reminder toast after |
 | Account | Security history (sign-ins, changes) | 🔵 UI missing | `renderlab_security_events` | |
 | States: app | Toast messages (≈49 across the app) | 🟢 Covered | | Success and error variants (re-audit) |
 | States: app | Error vs success styling for messages | 🟢 Covered | Backend refusals | Re-audit: red error variant used for every refusal |
 | States: app | Busy state on buttons (Saving…, spinner, disabled) | 🟢 Covered | Every call is a network request | Re-audit: Saving…/Verifying…/Exporting…/Deleting…/Generating spinner |
 | States: app | Re-confirm identity dialog (password or Google, then 2-step code) | 🟢 Covered | Recent sign-in rule (10 min) + AAL2 | Re-audit: used before new backup codes and delete account; includes backup-code and wrong-password states |
 | States: app | "Session expired, sign in again" | 🟢 Covered | Expired/revoked session returns 401 | Re-audit: dialog with Sign in button |
-| States: app | Sign out lands on the sign-in page | 🔵 UI missing | Supabase sign-out | Design only shows a toast |
+| States: app | Sign out lands on the sign-in page | 🟢 Covered | Supabase sign-out | Re-audit: sign-in screen with "You've been signed out." |
 | States: studio | Generate disabled until prompt or image | 🟢 Covered | Form validation | Tooltip explains why |
 | States: studio | Progress (activity bar, progressive reveal, batch n/N) | 🟢 Covered | Job status | |
 | States: studio | Failed generation on the stage (message + Retry) | 🟢 Covered | Job error state | Re-audit: Create and Edit stages, Try again + Edit settings |
@@ -166,7 +166,7 @@ On the "RenderLab — Web App" screen, Account Settings view, add these missing 
 
 ## Stitch prompt: sign-in, sign-up and reset screens (2026-12-09)
 
-⚪ **Waiting for the owner** to paste this into Stitch. It covers the four 🔵 Auth rows and the sign-out gap. It lists content and states only; layout and styling are Stitch's choice. Backend rules it follows: password at least 15 characters, sign-in blocked until the email is confirmed, 6-digit email codes, resend no sooner than 60 seconds, password reset signs out every device, a backup code at sign-in turns 2-step off, and messages must not reveal whether an email has an account.
+🟢 **Applied and verified** in a read-only re-audit (2026-12-09): all 10 items are in the design. It covers the four Auth rows and the sign-out gap. It lists content and states only; layout and styling are Stitch's choice. Backend rules it follows: password at least 15 characters, sign-in blocked until the email is confirmed, 6-digit email codes, resend no sooner than 60 seconds, password reset signs out every device, a backup code at sign-in turns 2-step off, and messages must not reveal whether an email has an account.
 
 ```text
 Add the signed-out screens to the "RenderLab — Web App" design, in the same visual style as the app. Keep every existing view as it is. These screens sit outside the app (no sidebar or app navigation).
