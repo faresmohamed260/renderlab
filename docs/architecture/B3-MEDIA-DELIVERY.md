@@ -24,11 +24,32 @@ This is the usual pattern (S3/R2 presigned URLs, CloudFront signed URLs): the ap
 
 | Piece | What | Why |
 |---|---|---|
-| 1 · Signed links | `/v1/media/...` keeps its URL and checks; instead of streaming bytes it answers 302 to a presigned R2 GET (5 min, exact key, content-type and filename fixed in the signature). | Writer out of every image view; no 32 MB cap; full R2 speed. |
+| 1 · Signed links | `list`/`get` return ready-signed thumbnail/preview/original links for the whole page in one response (one index query, signing is local math, no network). `/v1/media/...` keeps its URL and checks and answers 302 to a presigned R2 GET (5 min, exact key, content-type and filename fixed in the signature). | Writer out of every image view; no per-image round trip (50 tiles = 1 request, not 50); no 32 MB cap. |
 | 2 · Read-only storage key | New R2 API token limited to object read on this bucket, used only by the API; the writer keeps its own read-write key. | Least privilege: the API can never change or delete media. |
-| 3 · Thumbnails + previews | When the writer archives an image it also stores WebP `thumb` (~256 px) and `preview` (~1280 px) beside the original (same run prefix, so deletion removes them). Recorded in the run view; one-off backfill for existing runs. Originals stay byte-exact. | Library grid ~30 KB per tile instead of full size. |
+| 3 · Thumbnails + previews | A separate, parallel `media_derive` function (not the single writer) makes WebP `thumb` (~256 px) and `preview` (~1280 px) after an image is archived and stores them beside the original (same run prefix, so deletion removes them). Deterministic names, idempotent, retried by a daily sweep; it records them in its own table `renderlab_library.derivatives` (own role) so the writer stays the only writer of run rows. Missing derivative → link to the original. Backfill for existing runs. Originals stay byte-exact. | Grid ~30 KB per tile; no extra work on the bottleneck. |
 | 4 · Caching | Signed responses carry `Cache-Control: private, max-age=300`; the browser reuses them until the link expires. | Repeat views are instant; nothing shared between users. |
+| 6 · API capacity | Reuse database connections inside each API container (today each read opens a new TLS connection, ~1.7 s); raise API `max_containers` 4 → 20 (scales to zero, CPU only). | Reads in tens of ms; 100 users polling fit comfortably. |
 | 5 · Paging | `list` gets a cursor (`before=<run id>`, 50 per page) on the P1 index. | Large libraries load the first screen fast; the UI lazy-loads the rest. |
+
+## Coupling and scale check (owner ask 2026-12-10)
+
+| Question | Answer |
+|---|---|
+| Loosely coupled? | 🟢 Image bytes: storage ↔ browser only. Permission: API + P1 index only. Thumbnails: own function, own table. The writer is not on any image path (fallback only if the index is down). |
+| Scales? | 🟢 Links are signed locally (no shared state); API scales out; R2 serves any volume; derivatives scale out. No new single point. |
+| 100 users at once? | 🟢 for browsing and images after B3 + item 6. 🔴 not for 100 renders at once: see below, outside B3. |
+
+### 100 users at once: whole system (measured config, 2026-12-10)
+
+| Part | Today | 100 users at once | Fix |
+|---|---|---|---|
+| Library list/details | P1 index | 🟢 | done |
+| Images | single writer, base64 | 🔴 wait behind renders | B3 |
+| API | 4 containers × 8 = 32 in flight; ~1.7 s per read | 🟠 saturates when 100 poll | B3 item 6 |
+| Submit/run | `history_action` max 1 container, no concurrency; each render holds it for the whole job (~45–90 s) | 🔴 renders strictly one after another: the 100th waits ~75 min | Parallel job runners: writer keeps short state updates, each render gets its own scalable runner (P4) |
+| GPU | `Inference` max 1 A10G (jobs run one at a time) | 🔴 same ~75 min | Raise GPU max containers (owner cost decision; scales to zero, no user quotas) (P4) |
+| Database | Supabase pooler | 🟢 with connection reuse | B3 item 6 |
+| Proof | none | — | 100-user load test (reads CPU-only; renders with a small GPU sample) (P4) |
 
 ## Rules kept
 

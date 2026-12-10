@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+I checked B3 and the whole system against "loosely coupled, scalable, 100 users at once": B3 passes after two tweaks, but 100 people rendering at the same time is blocked elsewhere (one writer and one GPU run renders strictly one at a time).
+
+- B3 tweaks: links returned in the list response (one request per page, not per tile); thumbnails by a separate parallel function with its own table (not the single writer); API connection reuse and max containers 4 → 20. [Design](docs/architecture/B3-MEDIA-DELIVERY.md#100-users-at-once-whole-system-measured-config-2026-12-10)
+- Found: `history_action` max_containers=1 without concurrency holds each render for the whole job; `Inference` max_containers=1 (A10G). 100 simultaneous renders → last waits ~75 min. Proposed home: P4 (parallel job runners, GPU max containers as an owner cost decision, 100-user load test).
+- Next: owner OK on tweaked B3 and on extending P4.
+
+## Earlier checkpoint - 2026-12-10 (B3 design proposed)
+
 B3 is started: I wrote up the standard way to deliver images (signed direct links from storage, thumbnails, caching, paging) and it is waiting for your OK; nothing is built yet.
 
 - [B3 design](docs/architecture/B3-MEDIA-DELIVERY.md): `/v1/media` keeps its checks but answers 302 to a 5-minute presigned R2 GET (owner check via the P1 index); new read-only R2 token for the API (owner creates it in Cloudflare); WebP thumb/preview written by the writer beside originals + backfill; `private, max-age=300`; cursor paging on `list`. Today: every image goes through the single writer as base64 (0.5 MB took 3.3 s).
