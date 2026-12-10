@@ -4,6 +4,9 @@
 
 ## Current checkpoint - 2026-12-10
 
+Nothing changed: you are creating the read-only storage key, and the settings on your screen were checked as correct (Object Read only, renderlab-media only, no IP filter because Modal's addresses change).
+
+
 Nothing changed: checked where the existing storage key is used. It is used only by the parts that must save or delete files, so no change is needed beyond adding the API's read-only key.
 
 - `renderlab-r2` (Read & Write) is used by: `history_app.py` (writer archive and run deletion, `media_derive`), `account_worker_app.py` (exports and account deletion), and the opt-in `qualify_*` scripts. The API (`production_host.py`) never had it; it gets `renderlab-r2-read` only.
