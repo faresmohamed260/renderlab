@@ -12,6 +12,7 @@ from html import escape
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import status_data as sd  # noqa: E402
@@ -90,6 +91,8 @@ def dashboard():
     qa, snap.actions = sd.qa_check()
     ms = snap.milestones
 
+    # Heartbeat for the page watchdog below (epoch seconds of this refresh).
+    st.markdown(f'<div id="rl-heartbeat" data-ts="{int(time.time())}" style="display:none"></div>', unsafe_allow_html=True)
     head_l, head_r = st.columns([3, 1])
     head_l.markdown("## 🧭 RenderLab status")
     head_r.markdown(f'<div class="muted" style="text-align:right;padding-top:14px">Updated {time.strftime("%H:%M:%S")} · auto every 60s</div>',
@@ -213,4 +216,17 @@ def dashboard():
                 unsafe_allow_html=True)
 
 
+# Page watchdog: if the tab stops receiving refreshes (PC sleep, dropped connection, server restart),
+# reload it so it never shows stale status. Fresh = heartbeat younger than 3 minutes.
+WATCHDOG = """<script>
+const top_ = window.parent;
+setInterval(() => {
+  const hb = top_.document.getElementById("rl-heartbeat");
+  const age = hb ? Date.now() / 1000 - Number(hb.dataset.ts) : Infinity;
+  if (age > 180) {
+    fetch(top_.location.origin + "/_stcore/health", {cache: "no-store"}).then(r => { if (r.ok) top_.location.reload(); }).catch(() => {});
+  }
+}, 30000);
+</script>"""
+components.html(WATCHDOG, height=0)
 dashboard()

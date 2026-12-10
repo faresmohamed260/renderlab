@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-09
 
+The status dashboard is back and now looks after itself: if it stops or hangs it restarts within about 30 seconds, and an open tab reloads itself when its data goes stale.
+
+- Cause: the server was still running but tied to the terminal window that started it, with no restart if it died or hung, and an open tab could sit on stale data after a sleep or dropped connection.
+- Fix: `tools/status-dashboard.ps1` now starts a hidden watchdog detached via WMI (not tied to any window or agent session) that restarts Streamlit on exit or 3 failed `/_stcore/health` checks (log `B:/homelab/renderlab-inference/dashboard-logs`, `-Stop` to stop); the page carries a heartbeat and reloads when it is over 3 minutes old. Also fixed the Modal tile label ("3 deployed apps" → actual count, 5).
+- Verified: killed Streamlit → back in 27 s on its own; forced a stale heartbeat → tab reloaded and showed fresh data. Status parser tests OK.
+- Not covered: a PC reboot (no login/startup task, owner decision 2026-12-08); run the script once after rebooting.
+- Next: E2 Stitch screens, then B3 (on hold) / P2.
+
+## Earlier checkpoint - 2026-12-10 (P1 coupling question)
+
 No change: answered whether P1 makes the system loosely coupled and scalable (reads yes; writes, images and visibility not yet; those are B3 and P2–P5).
 
 - Still coupled: every submit/cancel/delete/recover, images (`/v1/media`), `app_get`/`batch_get` go through the single writer (`max_containers=1`). GPU workers already scale separately.

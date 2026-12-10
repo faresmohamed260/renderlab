@@ -28,7 +28,7 @@
 
 [Authoritative release checklist](architecture/AUTH-READINESS.md) | [Live auth evidence](architecture/AUTH-LIVE-QUALIFICATION.md)
 
-**Live status dashboard (this PC only):** run [status-dashboard.ps1](../tools/status-dashboard.ps1) and open http://127.0.0.1:8790. It is read-only: milestones are parsed from the checklist, and git, CI, Modal and local test relays are checked live. Agents keep it accurate by updating the checklist; do not hard-code status in the dashboard.
+**Live status dashboard (this PC only):** run [status-dashboard.ps1](../tools/status-dashboard.ps1) once (after a reboot too); it opens http://127.0.0.1:8790. A hidden watchdog restarts it if it stops or stops answering, and an open tab reloads itself if its data is over 3 minutes old. `-Stop` stops both; log in `B:\homelabenderlab-inference\dashboard-logs`. It is read-only: milestones are parsed from the checklist, and git, CI, Modal and local test relays are checked live. Agents keep it accurate by updating the checklist; do not hard-code status in the dashboard.
 
 | Stage | Status |
 |---|---|

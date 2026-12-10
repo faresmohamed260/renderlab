@@ -237,7 +237,7 @@ def modal_check() -> Check:
     if containers:
         level = "warn" if level == "ok" else level
         notes.append("Containers running = GPU/CPU work in progress (costs money)")
-    return Check("Cloud (Modal)", level, summary, "; ".join(notes) or "Normal: 3 deployed apps, nothing running")
+    return Check("Cloud (Modal)", level, summary, "; ".join(notes) or f"Normal: {len(NORMAL_APPS)} deployed apps, nothing running")
 
 
 def _listening(port: int) -> bool:
