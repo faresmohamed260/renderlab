@@ -19,6 +19,16 @@ from history_child import run_history_child
 app = modal.App("renderlab-history")
 root = Path(__file__).resolve().parent.parent / "workflow-registry"
 state = modal.Volume.from_name("renderlab-history-state", create_if_missing=True, environment_name="main")
+_TIMING = {"commits": 0, "commit_s": 0.0}
+
+
+def _commit():
+    """Volume commit, timed (P4: group-commit measurement)."""
+    import time
+    t = time.monotonic()
+    state.commit()
+    _TIMING["commits"] += 1
+    _TIMING["commit_s"] += time.monotonic() - t
 image = (
     modal.Image.from_registry("node:22.12.0-bookworm-slim", add_python="3.12")
     .add_local_file(root / "package.json", "/registry/package.json", copy=True)
@@ -113,7 +123,7 @@ def library_drain(writer=None, project=library_project, commit=None, outbox=OUTB
     if not ids:return 0
     (writer or library_writer()).apply(project(ids))
     for rid in ids:(outbox/rid).unlink(missing_ok=True)
-    (commit or state.commit)()
+    (commit or _commit)()
     return len(ids)
 
 
@@ -122,7 +132,7 @@ def library_reconcile(writer=None, project=library_project, commit=None, outbox=
     pending = outbox_ids(outbox)
     count = (writer or library_writer()).replace_all(project(None))
     for rid in pending:(outbox/rid).unlink(missing_ok=True)
-    (commit or state.commit)()
+    (commit or _commit)()
     return {"runs": count, "outboxCleared": len(pending)}
 
 
@@ -248,7 +258,20 @@ def history_action(request: dict):
     if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_run_queued","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
     from creative_execution import AppActions
+    import time
+    _TIMING.update(commits=0, commit_s=0.0)
+    t0=time.monotonic()
     state.reload()
+    t_reload=time.monotonic()-t0
+    try:
+        return _history_action_body(request, AppActions, t0, t_reload)
+    finally:
+        if request.get("action") in ("app_run_queued","render_record"):
+            print(json.dumps({"writer_seconds":{"action":request["action"],"total":round(time.monotonic()-t0,2),
+                "reload":round(t_reload,2),"commits":_TIMING["commits"],"commit":round(_TIMING["commit_s"],2)}}),flush=True)
+
+
+def _history_action_body(request, AppActions, t0, t_reload):
     if request["action"]=="library_reconcile":
         if set(request)!={"action"}:raise ValueError("Invalid library envelope")
         return library_reconcile()
@@ -256,7 +279,7 @@ def history_action(request: dict):
         library_drain()
     except Exception as exc:  # index lag only; history stays authoritative
         print("library outbox drain deferred: "+type(exc).__name__)
-    actions=AppActions("/history",state.commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified,_queue_run)
+    actions=AppActions("/history",_commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified,_queue_run)
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
         def invoke(payload):
             return _batch_action(payload,directory) if payload["action"].startswith("batch_") else _history_action(payload,directory)
@@ -390,7 +413,7 @@ def _batch_action(request, recovery_directory):
     owner,key=request.get("owner"),request.get("key")
     owner_key(owner,key)
     state.reload()
-    store=BatchStore(Path("/history/batches"),state.commit)
+    store=BatchStore(Path("/history/batches"),_commit)
     def invoke(payload):
         return _history_action(payload,recovery_directory)
     def verify(owner,child):
@@ -454,7 +477,7 @@ def _history_action(request, recovery_directory):
         "RENDERLAB_HISTORY_DIR":"/history/runs"}
     # The small stdin/stdout checkpoint protocol keeps commit-before-submit and
     # commit-before-success explicit, rather than relying on a periodic flush.
-    result = run_history_child(request, env, state.commit, _library_before_commit, _library_after_commit)
+    result = run_history_child(request, env, _commit, _library_before_commit, _library_after_commit)
     acknowledge_archive(request,result)
     return result
 
@@ -487,7 +510,7 @@ def write_ack(job, ack, directory=Path("/history/acks"), commit=None):
             f.flush()
             os.fsync(f.fileno())
         tmp.replace(path)
-        (commit or state.commit)()
+        (commit or _commit)()
     finally:
         tmp.unlink(missing_ok=True)
 
@@ -516,7 +539,7 @@ def _queue_run(owner, key, payload, route, invoke, staged=None):
         from render_record import child_request
         env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
                "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
-        run_history_child(child_request(owner, key, task, "interrupted"), env, state.commit,
+        run_history_child(child_request(owner, key, task, "interrupted"), env, _commit,
                           _library_before_commit, _library_after_commit)
     return queue_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=settle_failed)
 
@@ -581,7 +604,7 @@ def record_render(owner, key, task, outcome):
             if status not in (200, 204, 404):
                 raise RuntimeError(f"Render cleanup failed ({status})")
         return record(owner, key, task, outcome, read,
-                      lambda request: run_history_child(request, env, state.commit, _library_before_commit,
+                      lambda request: run_history_child(request, env, _commit, _library_before_commit,
                                                         _library_after_commit),
                       write_ack, scratch,
                       recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
