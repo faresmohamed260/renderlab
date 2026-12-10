@@ -163,6 +163,8 @@ _FIELDS = {
     "app_run": {"request", "key"}, "app_get": {"key"}, "app_recover": {"key"},
     "list": set(), "get": {"id"}, "file": {"id", "file"}, "batch_get": {"key"},
 }
+# B3 paging: list may carry a cursor (run ID of the last item seen) and a page size (1-100).
+_OPTIONAL = {"list": {"before", "limit"}}
 _APP_REQUIRED = {"appId", "values", "files"}
 _APP_ALLOWED = _APP_REQUIRED | {"implementationId", "variant", "batchCount", "catalogRevision"}
 
@@ -172,8 +174,13 @@ def native_request(identity, body):
     if type(body) is not dict or not isinstance(body.get("action"), str):
         raise BadRequest("Invalid action envelope")
     fields = _FIELDS.get(body["action"])
-    if fields is None or set(body) != fields | {"action"}:
+    optional = _OPTIONAL.get(body["action"], set())
+    if fields is None or not fields | {"action"} <= set(body) <= fields | optional | {"action"}:
         raise BadRequest("Invalid action envelope")
+    if "before" in body and (not isinstance(body["before"], str) or not re.fullmatch(r"\d{8}-\d{9}-[0-9a-f]{4}", body["before"])):
+        raise BadRequest("Invalid page cursor")
+    if "limit" in body and (type(body["limit"]) is not int or not 1 <= body["limit"] <= 100):
+        raise BadRequest("Invalid page size")
     if "key" in fields and (not isinstance(body["key"], str) or not 1 <= len(body["key"]) <= 200 or not body["key"].strip()):
         raise BadRequest("Stable action key required")
     if "id" in fields and (not isinstance(body["id"], str) or not re.fullmatch(r"\d{8}-\d{9}-[0-9a-f]{4}", body["id"])):

@@ -32,7 +32,7 @@ image = (
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
-for name in ("library_index.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
+for name in ("library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
     image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
 for name in ("model.json","form.json","preparation.py"):
     for source in sorted((root/"models").glob("*/"+name)):
@@ -53,6 +53,10 @@ secrets = [
     modal.Secret.from_name("renderlab-library-db", environment_name="main",
         required_keys=["RENDERLAB_LIBRARY_DSN", "RENDERLAB_LIBRARY_DB_CA_PEM"]),
 ]
+media_secrets = [secrets[0],
+    # B3 media derivatives: login for role renderlab_media_writer (agent-generated, DPAPI copy only).
+    modal.Secret.from_name("renderlab-media-db", environment_name="main",
+        required_keys=["RENDERLAB_MEDIA_DSN", "RENDERLAB_MEDIA_DB_CA_PEM"])]
 PROJECT_REF = "rashyleshocuvpgcooxy"  # not a secret
 OUTBOX = Path("/history/library-outbox")
 _library_writer = None
@@ -294,6 +298,51 @@ def library_reconcile_daily():
     return history_action.remote({"action":"library_reconcile"})
 
 
+_media = None
+
+
+def media_parts():
+    """(MediaIndex, R2 signer) for this container."""
+    global _media
+    if _media is None:
+        from psycopg.conninfo import conninfo_to_dict
+        from auth_host import normalize_ca_pem
+        from library_index import connection_config
+        from media_derive import MEDIA_ROLE, MediaIndex
+        from r2_signing import Signer
+        with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", prefix="renderlab-db-ca-", suffix=".pem",
+                                         delete=False) as f:
+            f.write(normalize_ca_pem(os.environ["RENDERLAB_MEDIA_DB_CA_PEM"]))
+        dsn = os.environ["RENDERLAB_MEDIA_DSN"]
+        config = connection_config(dsn, PROJECT_REF, conninfo_to_dict(dsn).get("host", ""), f.name,
+                                   MEDIA_ROLE, "renderlab-media-derive")
+        env = os.environ
+        _media = (MediaIndex(config, MEDIA_ROLE, pool_size=2),
+                  Signer(env["R2_ACCOUNT_ID"], env["R2_BUCKET_NAME"], env["R2_ACCESS_KEY_ID"], env["R2_SECRET_ACCESS_KEY"]))
+    return _media
+
+
+# B3: thumbnails/previews in parallel, never on the single writer. No volume, no GPU.
+@app.function(image=image, secrets=media_secrets, cpu=1, memory=2048, timeout=600,
+              min_containers=0, max_containers=8, scaledown_window=60)
+@modal.concurrent(max_inputs=2)
+def media_derive(run_id: str):
+    from media_derive import derive
+    index, storage = media_parts()
+    return derive(run_id, index, storage)
+
+
+# B3: daily catch-up (missed spawns, not-yet-archived files, backfill) at 03:40 UTC.
+@app.function(image=image, secrets=media_secrets, cpu=0.25, memory=512, timeout=1800,
+              schedule=modal.Cron("40 3 * * *"))
+def media_derive_sweep(limit: int = 500):
+    index, _ = media_parts()
+    ids = index.missing(limit)
+    results = list(media_derive.map(ids, return_exceptions=True))
+    failed = sum(isinstance(r, Exception) for r in results)
+    return {"runs": len(ids), "made": sum(r.get("made", 0) for r in results if isinstance(r, dict)), "errors": failed}
+
+
 def batch_canceled(owner,key):
     from managed_batch import owner_key
     marker="batch-cancel/"+owner_key(owner,key)+".json"
@@ -419,6 +468,8 @@ def _history_action(request, recovery_directory):
                     try:
                         library_writer().apply([row])
                         (OUTBOX/rid).unlink(missing_ok=True)  # committed with the next checkpoint or drain
+                        if row.get("status")=="succeeded":
+                            media_derive.spawn(rid)  # B3: thumbnails off the writer; idempotent
                     except Exception as exc:
                         print("library index update deferred: "+type(exc).__name__)
             elif "result" in message:

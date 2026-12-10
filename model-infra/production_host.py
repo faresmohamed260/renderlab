@@ -24,7 +24,7 @@ image = modal.Image.debian_slim(python_version="3.12").pip_install(
     "fastapi==0.137.2", "modal==1.4.2", "psycopg[binary]==3.3.9",
     "uvicorn==0.55.0",
 ).run_commands("pip check")
-for name in ("auth_boundary.py", "auth_api.py", "async_jobs.py", "postgres_jobs.py", "managed_batch.py", "job_progress.py", "library_index.py",
+for name in ("auth_boundary.py", "auth_api.py", "async_jobs.py", "postgres_jobs.py", "managed_batch.py", "job_progress.py", "library_index.py", "r2_signing.py",
              "auth_host.py"):
     image = image.add_local_file(root / name, "/root/" + name)
 
@@ -35,6 +35,13 @@ secret = modal.Secret.from_name(
         "RENDERLAB_SUPABASE_REF", "RENDERLAB_SUPABASE_PUBLISHABLE_KEY", "RENDERLAB_AUTH_JOB_DSN",
         "RENDERLAB_AUTH_JOB_DB_HOST", "RENDERLAB_AUTH_JOB_DB_CA_PEM",
     ],
+)
+# B3: read-only R2 token (Object Read, this bucket only) used solely to sign short-lived image links.
+# The API still cannot write or delete media; the writer and account worker keep their own keys.
+r2_read = modal.Secret.from_name(
+    "renderlab-r2-read",
+    environment_name="main",
+    required_keys=["R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_READ_ACCESS_KEY_ID", "R2_READ_SECRET_ACCESS_KEY"],
 )
 
 
@@ -69,8 +76,8 @@ def validate_production_config(env):
 
 
 @app.function(image=image, cpu=1, memory=1024, timeout=120,
-              min_containers=0, max_containers=4, scaledown_window=60,
-              secrets=[secret])
+              min_containers=0, max_containers=20, scaledown_window=60,
+              secrets=[secret, r2_read])
 @modal.concurrent(max_inputs=8)
 @modal.asgi_app()
 def api():

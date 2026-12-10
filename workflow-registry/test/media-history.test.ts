@@ -381,6 +381,11 @@ test("P1 projection: every save reports its run, rows equal the library view and
     assert.equal(row.owner,"alice");assert.equal(row.status,"succeeded");
     assert.deepEqual(row.view,{...history.get(entry.id,"alice"),progress:null,queue:null,preview:null});
     assert.equal("owner" in row.view,false);assert.equal("actionHash" in row.view,false);
+    // B3: exact R2 keys for every archived file, same layout as the media store.
+    const files=[...row.view.inputs,...row.view.outputs].map((f:any)=>f.file);
+    assert.ok(row.view.outputs.length>=1);
+    assert.deepEqual(Object.keys(row.objects).sort(),files.sort());
+    for(const f of files)assert.equal(row.objects[f],"v1/history/"+entry.id+"/"+f);
     assert.deepEqual(history.projection(["20991231-000000000-abcd"]),[{id:"20991231-000000000-abcd",owner:null}]);
     const all=new History(dir,store).projection() as any[];
     assert.deepEqual(all.map(r=>r.id),[entry.id]);

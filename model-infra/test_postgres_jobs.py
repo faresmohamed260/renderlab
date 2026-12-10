@@ -48,6 +48,29 @@ class PostgresAdapterTests(unittest.TestCase):
             c.execute.assert_any_call("SELECT * FROM jobs WHERE owner=%s AND id=%s",("owner","id"))
         self.transport.spawn.assert_not_called()
 
+    def test_connections_reused_closed_on_error_and_rechecked_when_idle(self):
+        conns=[]
+        def make(**kw):
+            c=self.connection(); c.closed=False
+            c.close.side_effect=lambda: setattr(c,"closed",True)
+            conns.append(c); return c
+        with patch("psycopg.connect",side_effect=make) as connect:
+            s=PostgresJobStore(**self.params)
+            opened=connect.call_count
+            for _ in range(3):
+                with s.transaction() as db: db.execute("SELECT 1",())
+            self.assertEqual(connect.call_count,opened)  # warm connection reused, no new login
+            self.assertTrue(connect.call_args.kwargs["autocommit"])
+            with self.assertRaises(RuntimeError):
+                with s.transaction(): raise RuntimeError("boom")
+            self.assertTrue(conns[-1].closed)  # never reused after an error
+            with s.transaction() as db: db.execute("SELECT 1",())
+            self.assertEqual(connect.call_count,opened+1)
+            c,_=s._idle[0]; s._idle[0]=(c,0)  # idle long ago: pinged before reuse
+            c.execute.side_effect=OSError("dropped")
+            with s.transaction() as db: pass
+            self.assertEqual(connect.call_count,opened+2)
+
     def test_pooler_role_and_session_port(self):
         host="aws-0-eu-west-1.pooler.supabase.com"
         args={**self.params,"expected_host":host,"dsn":f"host={host} dbname=postgres user={ROLE}.{REF} password=synthetic sslmode=verify-full"}

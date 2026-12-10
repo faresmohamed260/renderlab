@@ -114,7 +114,7 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None, production=False):
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None, production=False, media_redirect=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
     # B2 production mode: every signed-in user is admitted, but creative work only through durable
@@ -371,11 +371,22 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             identity = await identity_for(request)
             if not admitted(identity):
                 return error(404, "Media not found")
-            if not RUN_ID.fullmatch(run_id) or not MEDIA_NAME.fullmatch(filename):
+            size = request.query_params.get("size", "original")
+            if not RUN_ID.fullmatch(run_id) or not MEDIA_NAME.fullmatch(filename) or size not in (
+                    "original", "preview", "thumb") or set(request.query_params) - {"size"}:
                 return error(404, "Media not found")
             payload = native_request(identity, {"action": "file", "id": run_id, "file": filename})
         except (AuthError, BadRequest) as exc:
             return error(exc.status, str(exc))
+        if media_redirect is not None:
+            # B3: owner-checked short-lived link straight to private R2; the bytes skip the API and the writer.
+            try:
+                url = await run_in_threadpool(media_redirect, identity.owner, run_id, filename, size)
+            except Exception:
+                url = None  # index unavailable: fall back to the original streaming path
+            if url:
+                return Response(status_code=302, headers={
+                    "Location": url, "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"})
         try:
             result = await run_in_threadpool(invoke, payload)
             if result is None:
@@ -446,10 +457,13 @@ def build_runtime():
     if jobs is not None and production:
         from job_progress import Progress, VolumeReader
         jobs.progress = Progress(VolumeReader())
+    media_redirect = None
     if production:
         # P1: library list/details from the database index; catalog and form checks on the
         # parallel inspector. Writes and everything else stay on the single history writer.
-        from library_index import LibraryReader, READER_ROLE, connection_config, reading_invoke
+        from library_index import (LibraryReader, MediaLinks, READER_ROLE, connection_config, media_redirect as
+                                   redirect_for, reading_invoke)
+        from r2_signing import Signer
         config = connection_config(postgres_dsn, ref, os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
                                    os.environ["RENDERLAB_AUTH_JOB_DB_CA"], READER_ROLE, "renderlab-library-reader")
         writer_invoke = invoke
@@ -458,7 +472,12 @@ def build_runtime():
                                             environment_name="main").remote(payload)
         def routed(payload):
             return inspect(payload) if payload.get("action") in ("app_catalog", "app_validate") else writer_invoke(payload)
-        invoke = reading_invoke(LibraryReader(config, READER_ROLE), routed)
+        reader = LibraryReader(config, READER_ROLE, pool_size=8)
+        # B3: read-only R2 token (object read, this bucket only); signing is local, no network.
+        links = MediaLinks(Signer(os.environ["R2_ACCOUNT_ID"], os.environ["R2_BUCKET_NAME"],
+                                  os.environ["R2_READ_ACCESS_KEY_ID"], os.environ["R2_READ_SECRET_ACCESS_KEY"]))
+        invoke = reading_invoke(reader, routed, links=links)
+        media_redirect = redirect_for(reader, links)
     export_links = None
     if os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker":
         # Presigning happens inside the account worker app (it already holds R2); the host holds no R2 key.
@@ -469,4 +488,4 @@ def build_runtime():
                       qualification_users=qualification_users, job_store=jobs,
                       management=management,cancel_batch=cancel_batch if management else None,
                       deletion_enabled=deletion_enabled,deletion_job_ids=deletion_job_ids,
-                      export_links=export_links, production=production)
+                      export_links=export_links, production=production, media_redirect=media_redirect)

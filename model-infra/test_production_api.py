@@ -83,6 +83,29 @@ class ProductionAppTests(unittest.TestCase):
         self.assertEqual((r.status_code, r.content), (200, PNG))
         self.assertEqual(self.native[-1]["owner"], f"supabase:{REF}:{B}")
 
+    def test_media_redirects_to_signed_link_without_the_writer(self):
+        calls = []
+        def redirect(owner, run_id, file, size):
+            calls.append((owner, run_id, file, size))
+            return "https://r2.example/signed" if owner.endswith(A) else None
+        c = self.client(media_redirect=redirect)
+        r = c.get(f"/v1/media/{RID}/out-1.png?size=thumb", headers=self.h("a"), follow_redirects=False)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r.headers["location"], "https://r2.example/signed")
+        self.assertIn("no-store", r.headers["cache-control"])
+        self.assertEqual(r.headers["referrer-policy"], "no-referrer")
+        self.assertEqual(calls[-1], (f"supabase:{REF}:{A}", RID, "out-1.png", "thumb"))
+        self.assertFalse(any(p["action"] == "file" for p in self.native))  # writer untouched
+        # Not the owner's (or not in the index yet): the original owner-checked path answers.
+        r = c.get(f"/v1/media/{RID}/out-1.png", headers=self.h("b"), follow_redirects=False)
+        self.assertEqual((r.status_code, r.content), (200, PNG))
+        for q in ("?size=huge", "?size=thumb&x=1"):
+            self.assertEqual(c.get(f"/v1/media/{RID}/out-1.png{q}", headers=self.h("a")).status_code, 404)
+        def broken(*a):
+            raise OSError("index down")
+        r = self.client(media_redirect=broken).get(f"/v1/media/{RID}/out-1.png", headers=self.h("a"), follow_redirects=False)
+        self.assertEqual(r.status_code, 200)
+
     def test_anonymous_and_foreign_origin_refused(self):
         c = self.client()
         self.assertEqual(c.post("/v1/jobs", json=REQ, headers={"Origin": PRODUCTION_ORIGIN}).status_code, 401)

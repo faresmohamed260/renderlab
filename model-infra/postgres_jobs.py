@@ -57,19 +57,51 @@ class PostgresJobStore(JobStore):
             if row is None or row["version"] not in ((2,) if require_management_schema else (1,2)):
                 raise RuntimeError("Job receipt schema is not qualified")
 
-    @contextmanager
-    def transaction(self):
+    POOL_SIZE = 8
+
+    def _open(self):
+        """New session: role and limits are checked/set once, then the connection is reused (B3 item 6)."""
         import psycopg
         from psycopg.rows import dict_row
 
-        with psycopg.connect(**self._config, row_factory=dict_row,
-                             prepare_threshold=None) as conn:
+        conn = psycopg.connect(**self._config, row_factory=dict_row, prepare_threshold=None, autocommit=True)
+        try:
+            conn.execute("SET search_path = pg_catalog, renderlab_jobs")
+            conn.execute("SET statement_timeout = '5000ms'")
+            conn.execute("SET lock_timeout = '3000ms'")
+            conn.execute("SET idle_in_transaction_session_timeout = '15s'")
+            role = conn.execute("SELECT current_user AS role").fetchone()
+            if role["role"] != ROLE:
+                raise RuntimeError("Unexpected database role")
+        except Exception:
+            conn.close()
+            raise
+        return conn
+
+    @contextmanager
+    def transaction(self):
+        import threading
+        if not hasattr(self, "_idle"):
+            self._idle, self._pool_lock = [], threading.Lock()
+        import time
+        with self._pool_lock:
+            conn, used = self._idle.pop() if self._idle else (None, 0)
+        if conn is not None and not conn.closed and time.monotonic() - used > 30:
+            try:  # the server may have dropped an idle session; never fail a request on that
+                conn.execute("SELECT 1")
+            except Exception:
+                conn.close()
+        if conn is None or conn.closed:
+            conn = self._open()
+        try:
             with conn.transaction():
-                conn.execute("SET LOCAL search_path = pg_catalog, renderlab_jobs")
-                conn.execute("SET LOCAL statement_timeout = '5000ms'")
-                conn.execute("SET LOCAL lock_timeout = '3000ms'")
-                role = conn.execute("SELECT current_user AS role").fetchone()
-                if role["role"] != ROLE:
-                    raise RuntimeError("Unexpected database role")
                 conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
                 yield _Connection(conn)
+        except BaseException:
+            conn.close()  # never reuse a connection after any error
+            raise
+        with self._pool_lock:
+            if len(self._idle) < self.POOL_SIZE and not conn.closed:
+                self._idle.append((conn, time.monotonic()))
+                return
+        conn.close()

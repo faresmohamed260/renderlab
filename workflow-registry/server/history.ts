@@ -656,14 +656,25 @@ export class History {
   }
 
   /** P1 library index rows for the trusted writer only: owner kept, view as the UI sees it (no live state). */
-  projection(ids?: string[]): ({ id: string; owner: string; status: string; view: ReturnType<History["view"]> } | { id: string; owner: null })[] {
+  projection(ids?: string[]): ({ id: string; owner: string; status: string; objects: Record<string, string>; view: ReturnType<History["view"]> } | { id: string; owner: null })[] {
     const pick = ids === undefined ? this.entries() : ids.map((id) => this.read(id));
-    const out: ({ id: string; owner: string; status: string; view: ReturnType<History["view"]> } | { id: string; owner: null })[] = [];
+    const out: ({ id: string; owner: string; status: string; objects: Record<string, string>; view: ReturnType<History["view"]> } | { id: string; owner: null })[] = [];
     (ids ?? []).forEach((id, i) => { if (!pick[i]) out.push({ id, owner: null }); });
     for (const e of pick) {
       if (!e) continue;
       const view = this.view(e);
-      out.push({ id: e.id, owner: e.owner, status: e.status, view: { ...view, progress: null, queue: null, preview: null } });
+      // B3: exact R2 key of every archived file (same layout as R2MediaStore), so the API can sign a link
+      // for that object without the writer. Shared-batch inputs without a checksum are left out (writer path).
+      const objects: Record<string, string> = {};
+      for (const f of [...e.inputs, ...e.outputs]) {
+        if (!/^(input|out)-[a-z0-9_-]+\.[a-z0-9]{1,5}$/.test(f.file)) continue;
+        if (e.sharedBatch && f.file.startsWith("input-")) {
+          const sha = (f as { sha256?: string }).sha256;
+          if (/^[a-f0-9]{64}$/.test(e.sharedBatch) && sha && /^[a-f0-9]{64}$/.test(sha))
+            objects[f.file] = "v1/batches/" + e.sharedBatch + "/" + sha + "-" + f.file;
+        } else objects[f.file] = "v1/history/" + e.id + "/" + f.file;
+      }
+      out.push({ id: e.id, owner: e.owner, status: e.status, objects, view: { ...view, progress: null, queue: null, preview: null } });
     }
     return out;
   }

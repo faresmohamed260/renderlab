@@ -1,8 +1,21 @@
-# B3 · Media delivery (design, pending owner OK) - 2026-12-10
+# B3 · Media delivery - 2026-12-10
 
 [Checklist](AUTH-READINESS.md#active-to-do-list) | [Gap audit](ENTERPRISE-GAP-AUDIT.md) (gap 6) | [Earlier proposal](STORAGE-PERFORMANCE.md) | [P1 index](P1-LIBRARY-INDEX.md)
 
-**Status: proposed, nothing built.** Owner resumed B3 on 2026-12-10 (it had been on hold).
+**Status: 🟢 code + offline tests · ⚪ not live.** Owner resumed B3 and approved this design on 2026-12-10.
+
+| Piece | Where | Status |
+|---|---|---|
+| Signing (AWS SigV4, matches AWS reference vectors) | [r2_signing.py](../../model-infra/r2_signing.py) | 🟢 tests |
+| Object keys per run, paging, signed links, redirect, connection reuse | [library_index.py](../../model-infra/library_index.py), Node `History.projection` | 🟢 tests |
+| Thumbnails/previews (own function, own role/table, deletion-safe) | [media_derive.py](../../model-infra/media_derive.py), `media_derive` + daily `media_derive_sweep` in [history_app.py](../../model-infra/history_app.py) | 🟢 tests |
+| API: `/v1/media` 302, `list` paging (`before`, `limit` ≤ 100), links in list/get, 20 containers | [auth_api.py](../../model-infra/auth_api.py), [auth_boundary.py](../../model-infra/auth_boundary.py), [production_host.py](../../model-infra/production_host.py) | 🟢 tests |
+| Job receipts: reused connections (role checked once, closed on any error, pinged after 30 s idle) | [postgres_jobs.py](../../model-infra/postgres_jobs.py) | 🟢 tests |
+| Additive migration (`runs.objects`, `derivatives`, role `renderlab_media_writer`; schema version stays 1) | [library-index-v2.sql](../../model-infra/library-index-v2.sql) | ⚪ needs owner approval (agent attempt blocked by permission check) |
+| Read-only R2 token → Modal secret `renderlab-r2-read` | Cloudflare + Modal dashboards | ⚪ owner |
+| Media login + secret `renderlab-media-db`, deploy history + API, rebuild, thumbnail backfill, live check | agent, after the two above | ⚪ |
+
+Offline: regression gate all OK (281 + 9 + 34 + 5 + 9 + 8), Node 23/23; new: 11 library/derive/signing tests, API redirect test, connection-reuse test.
 
 ## Today 🔴
 

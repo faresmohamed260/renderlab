@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-10
 
+B3 is built and tested offline (direct image links, thumbnails, paging, faster database reads), and P4 now carries the 100-users-at-once goal; going live needs two things from you.
+
+- Code: `r2_signing.py` (SigV4, AWS vectors pass), `library_index.py` (objects, paging, `MediaLinks`, `media_redirect`, connection reuse), `media_derive.py` + `media_derive`/`media_derive_sweep` (03:40 UTC), Node projection `objects`, API `/v1/media` 302 + `list` paging + links, API max_containers 20, `postgres_jobs` connection reuse. Gate OK, Node 23/23. [B3](docs/architecture/B3-MEDIA-DELIVERY.md)
+- P4 row extended (parallel runners, GPU max containers, 100-user load test) per owner 2026-12-10.
+- Blocked: agent `apply_migration` for `library-index-v2.sql` was denied by the permission check. Owner: approve it (or allow the tool) and create a read-only R2 token as Modal secret `renderlab-r2-read`.
+- Prepared outside Git: `auth-runtime/media_writer_credential.py` (create/probe/modal-secret for `renderlab_media_writer`).
+- Next: after both, media login + secret, deploy history then API, reconcile, sweep backfill, live check.
+
+## Earlier checkpoint - 2026-12-10 (B3 coupling/scale check)
+
 I checked B3 and the whole system against "loosely coupled, scalable, 100 users at once": B3 passes after two tweaks, but 100 people rendering at the same time is blocked elsewhere (one writer and one GPU run renders strictly one at a time).
 
 - B3 tweaks: links returned in the list response (one request per page, not per tile); thumbnails by a separate parallel function with its own table (not the single writer); API connection reuse and max containers 4 → 20. [Design](docs/architecture/B3-MEDIA-DELIVERY.md#100-users-at-once-whole-system-measured-config-2026-12-10)
