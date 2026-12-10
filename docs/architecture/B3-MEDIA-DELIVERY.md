@@ -2,7 +2,7 @@
 
 [Checklist](AUTH-READINESS.md#active-to-do-list) | [Gap audit](ENTERPRISE-GAP-AUDIT.md) (gap 6) | [Earlier proposal](STORAGE-PERFORMANCE.md) | [P1 index](P1-LIBRARY-INDEX.md)
 
-**Status: 🟢 thumbnails live · ⚪ API links wait on the read-only R2 key.** Owner resumed B3 and approved this design on 2026-12-10.
+**Status: 🟢 live (thumbnails, signed links, paging, 20 API containers) · ⚪ signed-in two-account check.** Owner resumed B3 and approved this design on 2026-12-10.
 
 | Piece | Where | Status |
 |---|---|---|
@@ -12,10 +12,12 @@
 | API: `/v1/media` 302, `list` paging (`before`, `limit` ≤ 100), links in list/get, 20 containers | [auth_api.py](../../model-infra/auth_api.py), [auth_boundary.py](../../model-infra/auth_boundary.py), [production_host.py](../../model-infra/production_host.py) | 🟢 tests |
 | Job receipts: reused connections (role checked once, closed on any error, pinged after 30 s idle) | [postgres_jobs.py](../../model-infra/postgres_jobs.py) | 🟢 tests |
 | Additive migration (`runs.objects`, `derivatives`, role `renderlab_media_writer`; schema version stays 1) | [library-index-v2.sql](../../model-infra/library-index-v2.sql) | 🟢 applied 2026-12-10 (owner allowed the tool) |
-| Read-only R2 token → Modal secret `renderlab-r2-read` | Cloudflare + Modal dashboards | ⚪ owner |
+| Read-only R2 token → Modal secret `renderlab-r2-read` (Object Read, renderlab-media only, no IP filter) | Cloudflare + Modal dashboards | 🟢 owner, 2026-12-10 |
 | Media login (limited role, probe: cannot write runs, read users/jobs or change schema) + secret `renderlab-media-db` | agent | 🟢 |
 | History deploy, index rebuild (112 runs, 11 with stored files), backfill sweep: 13 thumbs (avg 2.9 KB) + 2 previews, 0 errors; one run in 5.9 s | agent | 🟢 live |
-| API deploy (signed links, 302, paging, 20 containers) + live check | agent, after the R2 key | ⚪ |
+| Key probe (ephemeral `renderlab-r2-read-check`, stopped): signed GET 200 image/webp, expired link 403, PUT 403, DELETE 403 | agent | 🟢 |
+| API deploy (signed links, 302, paging, 20 containers); smoke: anonymous media/actions 401, 1 API container | agent | 🟢 live |
+| Signed-in check: two accounts, cross-owner refusal, link expiry, deletion, before/after timing | agent + owner sign-in | ⚪ next |
 
 Fix found live: the slim container had no CA bundle for R2 TLS; `r2_signing` now uses pinned `certifi`.
 

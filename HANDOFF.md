@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-10
 
+B3 is live: images now open through short-lived private links straight from storage, with thumbnails and paged library lists; one signed-in check with you remains.
+
+- Owner created Object Read key → secret `renderlab-r2-read`. Ephemeral probe (stopped): signed GET 200 (2146 B webp), expired 403, PUT 403, DELETE 403.
+- `renderlab-api` deployed (max_containers 20, read key, `r2_signing.py`). Smoke: anonymous `/v1/media` and `/v1/actions` 401.
+- Modal closeout: apps inference/history/auth-qualification/account-worker 0 tasks, api 1; containers 1 (renderlab-api). Nothing stopped besides the ephemeral probe ending.
+- Next: two-account signed-in check via the QA relay (owner signs in): links, cross-owner refusal, expiry, deletion, timing; then B3 🟢.
+
+## Earlier checkpoint - 2026-12-10 (B3 thumbnails live)
+
 Nothing changed: you are creating the read-only storage key, and the settings on your screen were checked as correct (Object Read only, renderlab-media only, no IP filter because Modal's addresses change).
 
 
