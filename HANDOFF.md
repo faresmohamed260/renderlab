@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+Writer measured over 12 live renders. Moving the clean-up out is a proven gain (about 0.9 s less per finished render). The biggest remaining delay is the first render after a quiet minute, which takes 5–18 s to start.
+
+- **Per render (median):** start ~9 s (reload 0.43, work 5.44, save 1.58, after save 1.50); save a finished render ~4.2 s (0.47 / 1.81 / 1.01 / 0.88). Clean-up hand-off 0.06 s vs clean-up 0.94 s. [Chart + table](docs/architecture/P4-PARALLEL-RENDERS.md#writer-measurement---2026-12-10), visual `docs/visuals/p4-writer-phases.svg`.
+- **Likely cause of slow first starts:** the writer container shuts down after 15 s idle (`scaledown_window=15`), so the warm worker is lost between bursts. Not yet proven.
+- **Evidence:** journals `measure-1..4.json` (12/12 succeeded, repeat-safe, deleted); timing lines `writer_group`, `render_record_seconds`, `render_cleanup_*` in the renderlab-history logs.
+- **Next:** test a longer writer idle window (small CPU-only idle cost) to confirm and fix slow first starts, or batches on the new path.
+
 Writer measurement in progress: round 1 of 4 is done. Early result: handing the R2 clean-up off now costs the writer 0.06 s instead of ~1 s per finished render.
 
 - **Round 1 (3 renders, `measure-1.json`, includes cold starts):** clean-up hand-off median 0.06 s; the clean-up itself, now in `render_cleanup`, takes 1.02 s. Recording item median 1.5 s, save 1.2 s, about 1.6 s still left after save per recording (not yet explained: library update / thumbnail spawn are candidates). Starts: first item 17 s (cold), save 3.1 s.

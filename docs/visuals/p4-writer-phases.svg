@@ -1,0 +1,21 @@
+<svg viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>History writer time per render by phase, median of 12 live renders</title>
+<desc>Start a render: reload 0.43 s, own work 5.44 s, save 1.58 s, after save 1.50 s. Save a finished render: reload 0.47 s, own work 1.81 s, save 1.01 s, after save 0.88 s. R2 clean-up: writer hand-off 0.06 s, clean-up in its own function 0.94 s.</desc>
+<g font-family="sans-serif">
+<text class="ts" x="20" y="24" font-size="12" fill="#666666">Median seconds per render, 12 live QA renders, 2026-12-10</text>
+<rect x="20" y="38" width="10" height="10" rx="2" fill="#257de0"/><text class="ts" x="34" y="47" font-size="12" fill="#666666">Reload</text>
+<rect x="100" y="38" width="10" height="10" rx="2" fill="#f47230"/><text class="ts" x="114" y="47" font-size="12" fill="#666666">Own work</text>
+<rect x="200" y="38" width="10" height="10" rx="2" fill="#00b894"/><text class="ts" x="214" y="47" font-size="12" fill="#666666">Save</text>
+<rect x="270" y="38" width="10" height="10" rx="2" fill="#f2a600"/><text class="ts" x="284" y="47" font-size="12" fill="#666666">After save</text>
+<text class="t" x="20" y="84" font-size="13" fill="#1a1a1a">Start a render</text>
+<rect x="20" y="92" width="26" height="22" fill="#257de0"/><rect x="48" y="92" width="326" height="22" fill="#f47230"/><rect x="376" y="92" width="95" height="22" fill="#00b894"/><rect x="473" y="92" width="90" height="22" rx="4" fill="#f2a600"/>
+<text class="ts" x="571" y="108" font-size="12" fill="#1a1a1a">8.95 s</text>
+<text class="t" x="20" y="148" font-size="13" fill="#1a1a1a">Save a finished render</text>
+<rect x="20" y="156" width="28" height="22" fill="#257de0"/><rect x="50" y="156" width="109" height="22" fill="#f47230"/><rect x="161" y="156" width="61" height="22" fill="#00b894"/><rect x="224" y="156" width="53" height="22" rx="4" fill="#f2a600"/>
+<text class="ts" x="285" y="172" font-size="12" fill="#1a1a1a">4.17 s</text>
+<text class="t" x="20" y="214" font-size="13" fill="#1a1a1a">R2 clean-up per finished render</text>
+<rect x="20" y="222" width="4" height="18" rx="2" fill="#6a4ce2"/><text class="ts" x="30" y="236" font-size="12" fill="#666666">Writer hand-off 0.06 s</text>
+<rect x="20" y="248" width="56" height="18" rx="4" fill="#888780"/><text class="ts" x="84" y="262" font-size="12" fill="#666666">Clean-up itself 0.94 s, now outside the writer</text>
+<text class="ts" x="20" y="292" font-size="11" fill="#878787">Own work for starts is skewed by the first render after an idle gap (5.4 to 17.7 s); later starts take about 2 s.</text>
+</g>
+</svg>

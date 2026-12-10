@@ -169,6 +169,27 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Writer measurement - 2026-12-10
+
+![History writer time per render by phase](../visuals/p4-writer-phases.svg)
+
+12 live QA renders (4 rounds of 3, about a minute apart; all verified, repeat-safe, deleted; journals `measure-1..4.json`). Medians per render, slowest in brackets:
+
+| Phase | Start a render | Save a finished render |
+|---|---|---|
+| Reload | 0.43 s (1.73) | 0.47 s (1.65) |
+| Own work | 5.44 s (17.69) | 1.81 s (5.41) |
+| Save (volume commit) | 1.58 s (3.37) | 1.01 s (3.08) |
+| After save | 1.50 s (5.33) | 0.88 s (2.70) |
+| **Total** | **~9 s** | **~4.2 s** |
+
+| Finding | Evidence |
+|---|---|
+| 🟢 R2 clean-up off the writer is a real gain | writer hand-off **0.06 s** (max 0.22) vs the clean-up itself **0.94 s** (now in `render_cleanup`): ~0.9 s less writer time per finished render |
+| 🟠 First start after an idle gap is slow | First start of each round 5.4–17.7 s, later starts ~2 s. Most likely the writer container shut down during the gap (`scaledown_window=15` s), losing the warm worker. Not yet proven |
+| ⚪ Still after the save | starts 1.5 s (queue hand-off + library update), recordings 0.9 s (library update + thumbnail start). Both touch shared state, so they stay under the lock for now |
+| ⚪ Save itself | 1.0–1.6 s per group (Modal volume commit); one per group, already shared |
+
 ### Post-save wait - 2026-12-10
 
 | Step | Result |

@@ -21,6 +21,7 @@
 | [Inference Lifecycle](inference-lifecycle.svg) | Engineering architecture / contract |
 | [Kandinsky Imagesr Qualification](kandinsky-imagesr-qualification.svg) | Historical qualification or comparison snapshot |
 | [P4 parallel renders](p4-parallel-renders.svg) | Built and deployed 2026-12-10; live canary passed (QA account); not on for real users yet |
+| [P4 writer phases](p4-writer-phases.svg) | Measured 2026-12-10: median writer time per render by phase (12 live QA renders) |
 | [Qualification Status](qualification-status.svg) | Historical qualification or comparison snapshot |
 | [Registry Flow](registry-flow.svg) | Engineering architecture / contract |
 | [Renderlab App Architecture](renderlab-app-architecture.svg) | Engineering architecture / contract |
