@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+The history step of each render is now much faster: ~3 s → 0.4 s, verified live on 6 QA renders. The writer's remaining wait is mostly saving and the clean-up after saving, which is the next thing to cut.
+
+- **Cause:** every history action started a new Node process and reloaded all TypeScript modules (~1.5–3 s). Compile cache didn't help.
+- **Fix:** warm Node worker per container (`model-infra/history_child.py`) for actions that finish before replying (stage, prepare, settling recover, get/list/file/delete, library projection). The long old-path GPU run and job polling stay one-shot. Workers are retired on any failure and after 200 actions.
+- **Evidence:** live QA ×2 (3 parallel renders each, verified, repeat-safe, deleted; `warm-child-1/2.json`): recording child 0.43 s (cold 1.27 s), staging 1.1–1.7 s (cold 3.9 s). Tests: Python 40/40, Node 25/25, gate green. New logs: `writer_group.reload/item_seconds`, `render_record_seconds`. [Details](docs/architecture/P4-PARALLEL-RENDERS.md#warm-history-worker---2026-12-10)
+- **Next:** move post-commit follow-ups (~2 s/group: queue publish, R2 cleanup, library index) off the writer lock; batches on the new path. Modal: history 3 / render 1 containers idling down (deployed apps, scale to zero); nothing stopped by me.
+
 Runs that never reached a GPU can now be deleted. The stuck QA test run was deleted live; runs that did reach a GPU keep the old, stricter rule.
 
 - **Rule:** `app_delete` of a `lost` run with no job requires proof it never started: the GPU gateway's durable record says *refused*, or there is no gateway record and no render-queue row 15 min after the run was created. Then it is settled as "Could not start. Try again." (trusted path only; callers can't send the flag) and deleted normally. Anything with a job, an accepted/unsure gateway record or a live queue row is unchanged.

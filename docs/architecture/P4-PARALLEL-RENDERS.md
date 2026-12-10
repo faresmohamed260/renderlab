@@ -169,6 +169,16 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Warm History worker - 2026-12-10
+
+| Question | Answer |
+|---|---|
+| Where did the ~3 s per run go? | Loading the Node/TypeScript modules (SDK, History, registry) for **every** action: ~1.5 s on this PC, more on Modal's 1 CPU. Node's compile cache did not help (measured) |
+| Fix ([history_child.py](../../model-infra/history_child.py)) | One **warm Node worker per container**, reused, for actions that finish all their work before replying: `render_stage`, `render_prepare`, settling recover (committed / canceled / interrupted / unstarted), `get`, `list`, `file`, `delete`, `library_project`. Each action still builds a fresh History from disk. Long GPU runs and job polling stay one-shot (no background work can outlive its action). A worker is retired on any failure/interruption and after 200 actions; ≤ 6 idle per configuration |
+| Measured (live, QA, 3 parallel renders ×2, verified, deleted) | History child in a recording: **~3 s → 0.43 s** (first in a container 1.27 s). Start staging: **3.9 s → 1.1–1.7 s**. Locally: 1.6 s first, then **0.05 s** per action |
+| Tests | Python 40/40 (classification, reuse, failure retires the worker, one-shot never reused, recycling), Node 25/25, gate green. Journals `warm-child-1.json`, `warm-child-2.json` |
+| What the writer still spends per group | reload ~0.8–1.3 s · item 0.7–2 s · commit 1.3–2 s · **~2 s after the commit** (follow-ups: queue publish, R2 cleanup, library index). Next cut: run those follow-ups outside the writer lock. Now logged per group (`reload`, `item_seconds`) and per recording (`render_record_seconds`) |
+
 ### Old-path 422 investigation - 2026-12-10
 
 | Question | Answer |
