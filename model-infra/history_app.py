@@ -275,7 +275,7 @@ def app_terminal_verified(owner,key,entry):
 @modal.concurrent(max_inputs=16)  # P4: inputs wait in-container so queued starts/recordings can group
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
-    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_run_queued","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record"} or {"batch_parent","creative"}&set(request):
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_run_queued","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record","render_cancel"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
     if request["action"] in GROUPED:
         return _writer.submit(request)  # one writer lock either way: never two writers at once
@@ -332,6 +332,12 @@ def _handle(request):
             if request["action"]=="account_runs":return export_inventory("/history",owner)
             return purge_owner("/history",owner,lambda rid:invoke({"action":"delete","owner":owner,"id":rid}),
                 lambda key:invoke({"action":"batch_delete","owner":owner,"key":key}))
+        if request["action"]=="render_cancel":
+            # P4: only batch_cancel sends this, after verifying the stored route and request hash.
+            if set(request)!={"action","owner","key"}:raise ValueError("Invalid render cancel envelope")
+            from managed_batch import owner_key
+            owner_key(request["owner"],request["key"])
+            return cancel_render(request["owner"],request["key"])
         if request["action"]=="render_record":
             # P4 M4: only the dispatcher sends this, after the render call ended. The task must be the
             # one derived from this owner and action key; outputs are verified against R2 checksums.
@@ -423,7 +429,7 @@ def batch_canceled(owner,key):
 
 # Independent, short control-plane call. Writes only the immutable cancellation
 # marker through the Volume API, never a run/parent or archive acknowledgment.
-@app.function(image=image,cpu=0.25,memory=256,timeout=60,max_containers=1,scaledown_window=5)
+@app.function(image=image,cpu=0.25,memory=256,timeout=110,max_containers=1,scaledown_window=5)
 def batch_cancel(owner:str,key:str,request_hash:str|None=None):
     import io
     from managed_batch import owner_key
@@ -433,6 +439,10 @@ def batch_cancel(owner:str,key:str,request_hash:str|None=None):
         from creative_execution import verified_cancel_route
         route=verified_cancel_route(record,owner,key,request_hash)
         if route["batchCount"]<=1:
+            # P4: a single render still waiting in the render queue can be canceled; anything else cannot.
+            queued=history_action.remote({"action":"render_cancel","owner":owner,"key":key})
+            if isinstance(queued,dict):
+                return queued
             return {"requested":False,"confirmed":False,"reason":"Single-image cancellation not supported"}
     parent=json.loads(b"".join(state.read_file("batches/"+pid+".json")))
     if parent.get("owner")!=owner or parent.get("key")!=key or parent.get("id")!=pid:
@@ -493,7 +503,7 @@ def _history_action(request, recovery_directory):
     if not isinstance(request, dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_prepare","batch_shared_delete","batch_shared_inspect","render_stage"}:
         raise ValueError("Unknown history action")
     request = dict(request)
-    for field in ("job_id","interrupted_job","committed_job","recovery_blocked"):
+    for field in ("job_id","interrupted_job","canceled_job","committed_job","recovery_blocked"):
         request.pop(field,None)
     owner = request.get("owner")
     if not isinstance(owner,str) or not owner.strip() or len(owner)>200:
@@ -620,6 +630,18 @@ def _prestage(owner, key, app_request):
     return prestage(owner, key, full_route, resolved["modelRequest"], queue, run_prepare, put, head)
 
 
+def cancel_render(owner, key):
+    """P4: cancel a single render that is still waiting in the render queue. A render that already
+    left the queue is never stopped (it finishes normally). None: this action is not a queued render.
+    Repeatable: if the queue row is canceled but history was not recorded yet, this records it."""
+    from queue_db import render_queue
+    from render_stage import cancel_queued_render
+    queue = render_queue()
+    if queue is None:
+        return None
+    return cancel_queued_render(owner, key, queue, lambda task: record_render(owner, key, task, "canceled"))
+
+
 def record_render(owner, key, task, outcome):
     """P4 recorder step on the single history writer. Reached only through history_action
     "render_record" (task checked against owner and key). No GPU contact."""
@@ -707,7 +729,14 @@ def render_wait(request: dict):
             if time.monotonic() - missing_since > 120:
                 return history_action.remote({"action": "app_recover", "owner": owner, "key": key})
             continue
-        if state_row["phase"] in ("settled", "canceled"):
+        if state_row["phase"] == "canceled":
+            view = history_action.remote({"action": "app_get", "owner": owner, "key": key})
+            if isinstance(view, dict) and view.get("status") in TERMINAL_APP:
+                return view
+            # Canceled in the queue but not yet recorded (cancel cut off): finish recording it.
+            history_action.remote({"action": "render_cancel", "owner": owner, "key": key})
+            return history_action.remote({"action": "app_get", "owner": owner, "key": key})
+        if state_row["phase"] == "settled":
             return history_action.remote({"action": "app_get", "owner": owner, "key": key})
 
 

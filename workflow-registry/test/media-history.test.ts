@@ -80,6 +80,12 @@ test("proven interruption settles the original run without GPU or another render
     const reopened=new History(dir,store);
     assert.equal(reopened.settleInterrupted(entry.id,"alice","gpu-job").status,"failed");
     assert.throws(()=>reopened.settleInterrupted(entry.id,"alice","other-job"),/identity mismatch/);
+    // P4: a render canceled while still queued settles as canceled, never as a failure.
+    const queued=await history.start(app,values,undefined,"alice");
+    const settler=new History(dir,store);
+    const canceled=settler.settleInterrupted(queued.id,"alice","queue-job",true);
+    assert.equal(canceled.status,"canceled");assert.equal(canceled.error?.message,"Canceled");
+    assert.equal(settler.settleInterrupted(queued.id,"alice","queue-job").status,"canceled");
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test("failed archive remains recoverable from the existing GPU job",async()=>{

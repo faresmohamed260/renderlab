@@ -123,6 +123,23 @@ def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None
     return True
 
 
+def cancel_queued_render(owner, key, queue, record_canceled):
+    """Cancel a single render still waiting in the render queue. A render that already left the queue
+    is never stopped (it finishes normally). None: this action has no queued render.
+    Repeatable: a row canceled earlier but not yet recorded in history is recorded now."""
+    task = task_for(owner, key)
+    row = queue.task_state(owner, key)
+    if row is None:
+        return None
+    if row["phase"] == "queued":
+        # Atomic against the dispatcher (same queue lock): only a still-queued row changes.
+        row = {"phase": "canceled"} if queue.cancel_queued(task, owner) else queue.task_state(owner, key)
+    if row is None or row["phase"] != "canceled":
+        return {"requested": False, "confirmed": False, "reason": "Render already started; it will finish"}
+    record_canceled(task)
+    return {"requested": True, "confirmed": False, "reason": "Queued render canceled before any GPU work"}
+
+
 RECORD_ENVELOPE = {"action", "owner", "key", "task", "outcome"}
 
 

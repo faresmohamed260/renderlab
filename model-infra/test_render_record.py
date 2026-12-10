@@ -183,7 +183,7 @@ class RecordTests(unittest.TestCase):
 
     def test_request_validation(self):
         for args in (("", "k", TASK, "failed"), ("a", "", TASK, "failed"), ("a", "k", "../x", "failed"),
-                     ("a", "k", TASK, "canceled"), ("a", "k", TASK, "succeeded")):
+                     ("a", "k", TASK, "lost"), ("a", "k", TASK, "succeeded")):
             with self.subTest(args), self.assertRaises(ValueError):
                 child_request(*args)
 

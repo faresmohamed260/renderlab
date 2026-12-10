@@ -224,6 +224,53 @@ class RenderAckTests(unittest.TestCase):
         self.assertFalse(verified_render_ack({**entry, "outputs": []}, task, {**ack, "outputs": []}))
 
 
+class CancelTests(unittest.TestCase):
+    class Q:
+        def __init__(self, phase, race=None):
+            self.phase, self.race, self.canceled = phase, race, []
+
+        def task_state(self, owner, key):
+            return None if self.phase is None else {"phase": self.phase}
+
+        def cancel_queued(self, task, owner):
+            if self.race:  # dispatcher took it first
+                self.phase = self.race
+                return False
+            self.canceled.append(task)
+            self.phase = "canceled"
+            return True
+
+    def test_queued_render_is_canceled_and_recorded(self):
+        from render_stage import cancel_queued_render
+        q, recorded = self.Q("queued"), []
+        out = cancel_queued_render("a", "k", q, recorded.append)
+        self.assertTrue(out["requested"])
+        self.assertEqual(q.canceled, [task_for("a", "k")])
+        self.assertEqual(recorded, [task_for("a", "k")])
+
+    def test_started_render_is_never_stopped(self):
+        from render_stage import cancel_queued_render
+        for q in (self.Q("submitted"), self.Q("settled"), self.Q("queued", race="dispatching")):
+            out = cancel_queued_render("a", "k", q, lambda t: self.fail("must not record"))
+            self.assertFalse(out["requested"])
+
+    def test_not_a_queued_render(self):
+        from render_stage import cancel_queued_render
+        self.assertIsNone(cancel_queued_render("a", "k", self.Q(None), lambda t: self.fail("no")))
+
+    def test_repeat_records_a_cancel_that_was_cut_off(self):
+        from render_stage import cancel_queued_render
+        recorded = []
+        self.assertTrue(cancel_queued_render("a", "k", self.Q("canceled"), recorded.append)["requested"])
+        self.assertEqual(recorded, [task_for("a", "k")])
+
+    def test_cancel_is_its_own_history_outcome(self):
+        from render_record import child_request, job_id
+        r = child_request("a", "k", task_for("a", "k"), "canceled")
+        self.assertEqual(r["canceled_job"], job_id(task_for("a", "k")))
+        self.assertNotIn("interrupted_job", r)
+
+
 class RoutingTests(unittest.TestCase):
     def test_only_canary_single_runs_go_to_the_waiter(self):
         from async_jobs import RoutingTransport

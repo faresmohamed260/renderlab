@@ -511,15 +511,16 @@ export class History {
     }
   }
 
-  /** Settle a proven worker interruption without contacting or resubmitting the GPU. */
-  settleInterrupted(id: string, owner: string, job: string) {
+  /** Settle a proven worker interruption without contacting or resubmitting the GPU.
+   * canceled: the render was canceled while still queued (it never reached a GPU). */
+  settleInterrupted(id: string, owner: string, job: string, canceled = false) {
     const entry = this.read(id, owner);
     if (!owner?.trim() || !entry || entry.deleted || entry.status === "deleting" || this.live.has(id))
       throw new Error("Run cannot be recovered");
     if (entry.job && entry.job !== job) throw new Error("Job identity mismatch");
     if (entry.status === "succeeded" || entry.status === "canceled") return this.view(entry);
     entry.job = job;
-    if (entry.status !== "failed") this.fail(entry, "Could not finish. Try again.");
+    if (entry.status !== "failed") this.fail(entry, canceled ? "Canceled" : "Could not finish. Try again.", canceled ? "canceled" : "failed");
     return this.view(entry);
   }
 

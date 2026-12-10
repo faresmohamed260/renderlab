@@ -82,6 +82,8 @@ async function main(){
     if(["succeeded","failed","canceled"].includes(existing.status))return existing;
     if(typeof request.job_id!=="string")return existing;
     if(request.interrupted_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id);
+    // P4: a render canceled while still queued (trusted render-queue recorder only; never reached a GPU).
+    if(request.canceled_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id,true);
     if(request.recovery_blocked)return existing;
     if(request.committed_job){
       // Only the trusted Python parent can supply verified local paths; it
