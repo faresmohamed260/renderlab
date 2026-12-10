@@ -62,36 +62,60 @@ def _wait_http(url, proc, timeout):
 
 @app.cls(image=image, gpu="A10G", cpu=4, memory=32768, volumes={"/models": models.read_only()},
          secrets=[render_secret], min_containers=0, max_containers=4, scaledown_window=300,
-         timeout=RENDER_TIMEOUT + 300, retries=0, restrict_modal_access=True)
+         timeout=RENDER_TIMEOUT + 300, retries=0, restrict_modal_access=True,
+         # Fast GPU start: Modal snapshots each container after ComfyUI has booted (start_comfy) and
+         # restores later containers from it instead of booting again.
+         enable_memory_snapshot=True, experimental_options={"enable_gpu_snapshot": True})
 @modal.concurrent(max_inputs=1)
 class Render:
     pool: str = modal.parameter()
     slots: int = modal.parameter(default=1)
 
-    @modal.enter()
-    def boot(self):
-        from r2_signing import Signer
-        from render_worker import POOL_ID, Slots
+    @modal.enter(snap=True)
+    def start_comfy(self):
+        """Captured in the snapshot: ComfyUI servers only. No secrets, no identity, nothing per container."""
+        from render_worker import POOL_ID
         if not POOL_ID.fullmatch(self.pool):
             raise ValueError("Invalid pool")
-        self.free = Slots(self.slots)
-        e = os.environ
-        self.r2 = Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_RENDER_ACCESS_KEY_ID"],
-                         e["R2_RENDER_SECRET_ACCESS_KEY"])
-        self.worker = e.get("MODAL_TASK_ID", "local")
+        t0 = time.monotonic()
         self.scratch = Path("/tmp/renderlab-render")
         shutil.rmtree(self.scratch, ignore_errors=True)
+        self._dirs()
         self.procs = []
         for slot in range(self.slots):
             d = self.scratch / str(slot)
-            for sub in ("input", "output", "user"):
-                (d / sub).mkdir(parents=True)
             self.procs.append(subprocess.Popen(
                 [sys.executable, COMFY + "/main.py", "--listen", "127.0.0.1", "--port", str(BASE_PORT + 2 * slot),
                  "--input-directory", str(d / "input"), "--output-directory", str(d / "output"),
                  "--user-directory", str(d / "user"), "--disable-auto-launch"], cwd=COMFY))
         for slot, proc in enumerate(self.procs):
             _wait_http(f"http://127.0.0.1:{BASE_PORT + 2 * slot}/system_stats", proc, 300)
+        print(json.dumps({"render_boot_seconds": round(time.monotonic() - t0, 2), "pool": self.pool}), flush=True)
+
+    def _dirs(self):
+        for slot in range(self.slots):
+            for sub in ("input", "output", "user"):
+                (self.scratch / str(slot) / sub).mkdir(parents=True, exist_ok=True)
+
+    @modal.enter(snap=False)
+    def attach(self):
+        """After every boot or restore: per-container secrets and identity, never taken from a snapshot."""
+        import uuid
+        from r2_signing import Signer
+        from render_worker import Slots
+        t0 = time.monotonic()
+        self._dirs()
+        for slot, proc in enumerate(self.procs):
+            _wait_http(f"http://127.0.0.1:{BASE_PORT + 2 * slot}/system_stats", proc, 60)
+        self.free = Slots(self.slots)
+        e = os.environ
+        self.r2 = Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_RENDER_ACCESS_KEY_ID"],
+                         e["R2_RENDER_SECRET_ACCESS_KEY"])
+        # O3 relies on a distinct worker per container. Restored containers share one snapshot, so the
+        # identity is made fresh here (os.urandom after restore), not only from the environment.
+        self.worker = e.get("MODAL_TASK_ID", "local") + "." + uuid.uuid4().hex[:12]
+        print(json.dumps({"render_attach_seconds": round(time.monotonic() - t0, 2), "pool": self.pool,
+                          "slots": self.slots}), flush=True)
         print(f"Render pool {self.pool}: {self.slots} slot(s) ready", flush=True)
 
     @modal.exit()

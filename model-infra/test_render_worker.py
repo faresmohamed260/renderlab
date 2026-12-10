@@ -119,6 +119,26 @@ class PoolAppBoundaryTests(unittest.TestCase):
                           "RENDERLAB_AUTH_JOB_DSN", "requires_proxy_auth", "web_server", "asgi_app"):
             self.assertNotIn(forbidden, src)
 
+    def test_snapshot_never_captures_secrets_or_identity(self):
+        """Fast GPU start: what runs before the memory snapshot is shared by every restored container."""
+        import ast
+        tree = ast.parse((Path(__file__).resolve().parent / "render_pool_app.py").read_text(encoding="utf-8"))
+        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Render")
+        methods = {f.name: f for f in cls.body if isinstance(f, ast.FunctionDef)}
+
+        def snap_flag(f):
+            for d in f.decorator_list:
+                if isinstance(d, ast.Call) and ast.unparse(d.func) == "modal.enter":
+                    return {k.arg: ast.unparse(k.value) for k in d.keywords}.get("snap")
+        self.assertEqual(snap_flag(methods["start_comfy"]), "True")
+        self.assertEqual(snap_flag(methods["attach"]), "False")
+        before = ast.unparse(methods["start_comfy"])
+        for forbidden in ("environ", "Signer", "MODAL_TASK_ID", "self.worker", "self.r2", "uuid", "Slots"):
+            self.assertNotIn(forbidden, before)
+        after = ast.unparse(methods["attach"])
+        for required in ("Signer", "self.worker", "uuid.uuid4()", "Slots"):
+            self.assertIn(required, after)
+
 
 if __name__ == "__main__":
     unittest.main()
