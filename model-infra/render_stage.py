@@ -48,21 +48,53 @@ def bundle(task, stage):
     return request, files
 
 
-def queue_run(owner, key, payload, route, invoke, queue, put_object):
+def prestage(owner, key, route, native, queue, run_prepare, put_object, head_object):
+    """Outside the writer (render waiter, many in parallel): prepare the run, build its graph and upload
+    its inputs. Returns {"prepared", "inputs"} for the writer, or None (the writer then stages itself).
+    Nothing here records a run or queues a task; a stop at any point leaves only unreferenced inputs."""
+    pool = route.get("modelId")
+    if route.get("batchCount") != 1 or not isinstance(pool, str) or not queue.has_pool(pool):
+        return None
+    task = task_for(owner, key)
+    if head_object(staged_key(task)) != 404:
+        return None  # already staged (or unknown): never touch inputs a queued task may use
+    out = run_prepare({**native, "creative": route, "action": "render_prepare", "owner": owner, "key": key})
+    if not isinstance(out, dict) or out.get("prepared") is None or not isinstance(out.get("stage"), dict):
+        return None
+    request, files = bundle(task, out["stage"])
+    for name, data, ctype in files:
+        put_object(staged_key(task, name), data, ctype)
+    return {"prepared": out["prepared"], "inputs": json.loads(request)["inputs"]}
+
+
+def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None, clock=None):
     """Queue one single (non-batch) app run when its model has a render pool. Returns False to use the
-    existing path (batches, models without a pool). Raises on failure after the run was recorded."""
+    existing path (batches, models without a pool). Raises on failure after the run was recorded.
+
+    staged: the waiter's prestage result. The writer then skips preparation and, when its own bundle
+    lists exactly the same inputs (name, checksum, size), skips uploading them."""
+    import time
+    clock = clock or time.monotonic
+    t0 = clock()
     pool = route.get("modelId")
     if route.get("batchCount") != 1 or not isinstance(pool, str) or not queue.has_pool(pool):
         return False
     task = task_for(owner, key)
+    if staged is not None:
+        payload = {**payload, "prepared": staged["prepared"]}
     out = invoke({**payload, "action": "render_stage", "owner": owner, "key": key})
+    t1 = clock()
     if not isinstance(out, dict) or not isinstance(out.get("entry"), dict) or not isinstance(out.get("stage"), dict):
         raise RuntimeError("Render staging unconfirmed")
     request, files = bundle(task, out["stage"])
-    for name, data, ctype in files:
-        put_object(staged_key(task, name), data, ctype)
+    if staged is None or staged.get("inputs") != json.loads(request)["inputs"]:
+        for name, data, ctype in files:
+            put_object(staged_key(task, name), data, ctype)
+    t2 = clock()
     put_object(staged_key(task), request, "application/json")  # last: the worker reads only this first
     queue.enqueue(job_id=job_id(task), owner=owner, pool=pool, input_ref=task, task_id=task, action_key=key)
+    print(json.dumps({"render_stage_seconds": {"record_and_graph": round(t1 - t0, 2), "inputs": round(t2 - t1, 2),
+                      "request_and_queue": round(clock() - t2, 2), "prestaged": staged is not None}}), flush=True)
     return True
 
 

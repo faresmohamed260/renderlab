@@ -20,7 +20,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from render_worker import EXT_TYPES, MAX_OUTPUT_BYTES, MAX_OUTPUTS, check_task, render_key
+from render_worker import EXT_TYPES, INPUT_NAME, MAX_OUTPUT_BYTES, MAX_OUTPUTS, check_task, render_key, staged_key
 
 OUTCOMES = {"succeeded", "failed", "interrupted"}
 # "lost": the render call itself failed (worker gone) or its start was uncertain. A complete manifest
@@ -146,18 +146,60 @@ def acknowledgment(task, owner, result):
             "outputs": outputs}
 
 
-def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch):
+def cleanup(task, read_object, delete_object):
+    """Remove a recorded task's staged and render objects (history keeps its own copies).
+
+    Best effort and repeatable: names come from the stored request and manifest, missing objects are
+    fine. The manifest goes last, so a half-finished cleanup still shows the render as finished."""
+    names = []
+    raw = read_object(staged_key(task))
+    if raw is not None:
+        try:
+            inputs = json.loads(raw).get("inputs", [])
+            names += [staged_key(task, i["name"]) for i in inputs
+                      if isinstance(i, dict) and isinstance(i.get("name"), str) and INPUT_NAME.fullmatch(i["name"])]
+        except (ValueError, AttributeError):
+            pass
+        names.append(staged_key(task))
+    raw = read_object(render_key(task, "manifest.json"))
+    if raw is not None:
+        try:
+            names += [o["key"] for o in json.loads(raw).get("outputs", [])
+                      if isinstance(o, dict) and isinstance(o.get("key"), str)
+                      and (m := OUT_KEY.fullmatch(o["key"])) and m.group(1) == task]
+        except (ValueError, AttributeError):
+            pass
+    names.append(render_key(task, "started.json"))
+    if raw is not None:
+        names.append(render_key(task, "manifest.json"))
+    for name in names:
+        delete_object(name)
+    return len(names)
+
+
+def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch, recorded=None, delete_object=None):
     """The whole recorder step. Returns the history run (unchanged if it was already terminal).
 
-    run_child(request) -> history result; write_ack(job, ack) persists durably; scratch: empty temp dir."""
-    committed = None
-    if outcome == LOST:
-        manifest = read_object(render_key(task, "manifest.json"))
-        outcome = "succeeded" if manifest is not None else "interrupted"
-    if outcome == "succeeded":
-        committed = materialize(task, read_object(render_key(task, "manifest.json")), read_object, scratch)
-    result = run_child(child_request(owner, key, task, outcome, committed))
-    ack = acknowledgment(task, owner, result)
-    if ack:
-        write_ack(ack["job_id"], ack)
+    run_child(request) -> history result; write_ack(job, ack) persists durably; scratch: empty temp dir.
+    recorded(job) -> True when this task's ack already exists: the run is final, its R2 objects may
+    already be gone, so the stored run is returned as is (a retry after a lost queue update).
+    delete_object(key): when given, the task's staged/render objects are removed after the ack."""
+    if recorded is not None and recorded(job_id(task)):
+        result = run_child({"action": "recover", "owner": owner, "key": key})
+    else:
+        committed = None
+        if outcome == LOST:
+            manifest = read_object(render_key(task, "manifest.json"))
+            outcome = "succeeded" if manifest is not None else "interrupted"
+        if outcome == "succeeded":
+            committed = materialize(task, read_object(render_key(task, "manifest.json")), read_object, scratch)
+        result = run_child(child_request(owner, key, task, outcome, committed))
+        ack = acknowledgment(task, owner, result)
+        if ack:
+            write_ack(ack["job_id"], ack)
+    if delete_object is not None and acknowledgment(task, owner, result):
+        try:
+            cleanup(task, read_object, delete_object)
+        except Exception as exc:  # leftovers cost storage only; the run is already final
+            print("render cleanup deferred: " + type(exc).__name__)
     return result

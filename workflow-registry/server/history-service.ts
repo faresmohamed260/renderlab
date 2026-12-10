@@ -102,8 +102,11 @@ async function main(){
     }
     return history.recover(existing.id,owner,await runner.jobs().get(request.job_id));
   }
-  if(action!=="run"&&action!=="batch_prepare"&&action!=="render_stage")throw new Error("Unknown history action");
-  if(existing){
+  if(action!=="run"&&action!=="batch_prepare"&&action!=="render_stage"&&action!=="render_prepare")throw new Error("Unknown history action");
+  // P4: render_prepare runs OUTSIDE the writer (render waiter, empty scratch history): it prepares and
+  // builds the staged graph but records nothing. Sources from earlier runs need the archive: the writer does those.
+  if(action==="render_prepare"&&(request.originals??[]).some((o:any)=>o.source))return {prepared:null,stage:null};
+  if(existing&&action!=="render_prepare"){
     if(JSON.stringify(existing.creative??null)!==JSON.stringify(request.creative??null))throw new Error("Creative action identity mismatch");
     return action==="render_stage"?{entry:existing,stage:null}:existing;
   }
@@ -146,6 +149,7 @@ async function main(){
     assertCreativeRoute(request.creative,prep.model_id,prep.workflow_id,request.variant);
   }
   if(action==="batch_prepare")return prep;
+  if(action==="render_prepare")return {prepared:prep,stage:runner.prepareStage(prep,request.variant,request.creative)};
   if(action==="render_stage")return runner.stagePreparedArchived(history,prep,owner,key,originals,request.variant,request.batch_parent,request.creative);
   return runner.runPreparedArchived(history,prep,owner,key,originals,request.variant,request.batch_parent,request.creative);
 }

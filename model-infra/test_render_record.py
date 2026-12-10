@@ -121,6 +121,42 @@ class RecordTests(unittest.TestCase):
         _, calls, _ = self.run_record("lost", result, store=Store())  # nothing in R2: interrupted
         self.assertEqual(calls[0]["interrupted_job"], job_id(TASK))
 
+    def test_cleanup_after_ack_and_safe_retry(self):
+        import json as _json
+        from render_worker import staged_key
+        store = Store({render_key(TASK, "manifest.json"): manifest_for(), render_key(TASK, "out-00.png"): PNG,
+                       render_key(TASK, "started.json"): b"{}", staged_key(TASK, "input-0.png"): PNG,
+                       staged_key(TASK): _json.dumps({"inputs": [{"name": "input-0.png"}]}).encode()})
+        acks, calls = {}, []
+
+        stored = {}
+
+        def child(request):
+            calls.append(request)
+            if "committed_job" not in request:
+                return stored["run"]  # existing final run, returned unchanged
+            stored["run"] = self.succeeded(request)
+            return stored["run"]
+        with tempfile.TemporaryDirectory() as d:
+            record("alice", "key-1", TASK, "succeeded", store.read, child, lambda job, ack: acks.update({job: ack}), d,
+                   recorded=lambda job: job in acks, delete_object=lambda k: store.pop(k, None))
+        self.assertEqual(dict(store), {})  # every staged/render object removed after the ack
+        # Retry after a lost queue update: objects are gone, the run is already final -> no error, no new ack.
+        with tempfile.TemporaryDirectory() as d:
+            out = record("alice", "key-1", TASK, "succeeded", store.read, child, lambda job, ack: self.fail("re-ack"),
+                         d, recorded=lambda job: job in acks, delete_object=lambda k: store.pop(k, None))
+        self.assertEqual(calls[-1], {"action": "recover", "owner": "alice", "key": "key-1"})
+        self.assertEqual(out["status"], "succeeded")
+
+    def test_no_cleanup_without_terminal_ack(self):
+        store = Store({render_key(TASK, "manifest.json"): manifest_for(), render_key(TASK, "out-00.png"): PNG})
+        deleted = []
+        with tempfile.TemporaryDirectory() as d:
+            record("alice", "key-1", TASK, "succeeded", store.read,
+                   lambda r: {"id": "r", "job": job_id(TASK), "status": "archive_pending", "outputs": []},
+                   lambda *a: None, d, delete_object=deleted.append)
+        self.assertEqual(deleted, [])
+
     def test_success_without_manifest_never_reaches_history(self):
         with self.assertRaises(RecordError):
             self.run_record("succeeded", self.succeeded, store=Store())

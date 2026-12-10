@@ -413,6 +413,10 @@ test("P4 stage records the run once and builds the submitted graph with staged i
     const bound=Object.values(first.stage!.graph as Record<string,any>).filter(n=>JSON.stringify(n.inputs??{}).includes("input-0.png"));
     assert.equal(bound.length,1);
     assert.equal((await history.file(first.entry!.id,"input-source.png","alice"))?.bytes.length,image.length);
+    // Outside the writer: same graph and staged inputs, nothing recorded.
+    const outside=runner.prepareStage(prep);
+    assert.deepEqual(outside,first.stage);
+    assert.equal(history.findAction("alice","other-action"),null);
     const again=await runner.stagePreparedArchived(new History(dir,store),prep,"alice","stage-action",originals);
     assert.equal(again.entry?.id,first.entry?.id);
     assert.equal(again.stage,null);  // never staged (or rendered) twice

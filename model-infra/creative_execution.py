@@ -157,7 +157,13 @@ class AppActions:
             resolved=resolve(request["request"],app_root=self.app_root,registry=self.registry)
             return {k:v for k,v in resolved.items() if k!="modelRequest"}
         queued=action=="app_run_queued"  # P4 M4: only the render waiter asks for the queue
-        if queued:action="app_run"
+        staged=request.get("staged") if queued else None
+        if queued:
+            action="app_run"
+            request={k:v for k,v in request.items() if k!="staged"}
+            check(staged is None or (isinstance(staged,dict) and set(staged)=={"prepared","inputs"}
+                                     and isinstance(staged["prepared"],dict) and isinstance(staged["inputs"],list)),
+                  "Invalid staged render")
         expected={"action","owner","key","request"} if action=="app_run" else {"action","owner","key"}
         if action=="app_delete":expected=expected|{"requestHash"}
         check(action in ("app_run","app_get","app_recover","app_delete") and set(request)==expected,"Invalid app action envelope")
@@ -218,7 +224,7 @@ class AppActions:
         # Commit before any actual preparation. No media or native payload persisted here.
         self._save(record)
         native=resolved["modelRequest"]
-        if queued and not children and self.queue_run and self.queue_run(owner,key,{**native,"creative":route},route,invoke):
+        if queued and not children and self.queue_run and self.queue_run(owner,key,{**native,"creative":route},route,invoke,staged):
             return self._result(record)
         invoke({"action":"batch_run" if children else "run","owner":owner,"key":key,**native,"creative":route})
         return self._result(record)

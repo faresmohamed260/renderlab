@@ -163,6 +163,17 @@ export class RenderLabRunner {
     return {graph,files,variant};
   }
 
+  /** P4: the staged graph for a prepared request, recording nothing (runs outside the writer). */
+  prepareStage(prep:Prepared,variant?:Variant,creative?:CreativeRoute) {
+    const {apps,problems}=loadRegistry();
+    if(problems.some(p=>p.severity==="error"))throw new Error("Invalid workflow registry");
+    const app=apps.find(a=>a.id===prep.workflow_id);
+    if(!app)throw new Error("Unknown workflow");
+    const stage=this.stageGraph(app,resolveValues(app,this.preparedValues(prep)),variant);
+    if(creative)assertCreativeRoute(creative,creative.modelId,app.id,stage.variant);
+    return stage;
+  }
+
   /** P4 M4: record the run (inputs archived, status "starting") and return its staged graph.
    * Nothing is submitted: the caller stages the graph in R2 and queues it. An existing action
    * returns its run and no graph (never stage or render the same action twice). */

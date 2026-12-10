@@ -11,7 +11,7 @@ from creative_apps import APP_ROOT, REGISTRY
 from creative_execution import AppActions, verified_render_ack
 from managed_batch import owner_key
 from render_record import job_id
-from render_stage import bundle, check_record_request, queue_run, task_for
+from render_stage import bundle, check_record_request, prestage, queue_run, task_for
 from render_worker import parse_bundle, staged_key
 
 PNG = b"\x89PNG-test"
@@ -66,6 +66,41 @@ class StageTests(unittest.TestCase):
         self.assertEqual(q.tasks, [{"job_id": job_id(task), "owner": "alice", "pool": "fibo-2", "input_ref": task,
                                     "task_id": task, "action_key": "k"}])
 
+    def test_prestage_outside_writer_then_writer_skips_same_inputs(self):
+        q, puts = FakeQueue(), []
+        route = {"modelId": "fibo-2", "batchCount": 1}
+        prep_calls = []
+        out = prestage("alice", "k", route, {"inputs": {}}, q,
+                       lambda r: prep_calls.append(r["action"]) or {"prepared": {"p": 1}, "stage": staged()["stage"]},
+                       lambda key, data, ctype: puts.append(key), lambda key: 404)
+        task = task_for("alice", "k")
+        self.assertEqual(prep_calls, ["render_prepare"])
+        self.assertEqual(puts, [staged_key(task, "input-0.png")])  # inputs only: nothing queued, no request.json
+        self.assertEqual(q.tasks, [])
+        writer_calls, writer_puts = [], []
+        self.assertTrue(queue_run("alice", "k", {"inputs": {}}, route, lambda p: writer_calls.append(p) or staged(), q,
+                                  lambda key, data, ctype: writer_puts.append(key), out))
+        self.assertEqual(writer_calls[0]["prepared"], {"p": 1})  # writer skips preparation
+        self.assertEqual(writer_puts, [staged_key(task)])  # same inputs: only request.json
+        self.assertEqual(len(q.tasks), 1)
+
+    def test_writer_uploads_when_prestaged_inputs_differ(self):
+        q, puts = FakeQueue(), []
+        other = {"prepared": {}, "inputs": [{"name": "input-0.png", "sha256": "0" * 64, "size": 1}]}
+        queue_run("a", "k", {}, {"modelId": "fibo-2", "batchCount": 1}, lambda p: staged(), q,
+                  lambda key, data, ctype: puts.append(key), other)
+        task = task_for("a", "k")
+        self.assertEqual(puts, [staged_key(task, "input-0.png"), staged_key(task)])
+
+    def test_prestage_never_touches_an_already_staged_task(self):
+        never = lambda *_: self.fail("must not prepare or upload")
+        self.assertIsNone(prestage("a", "k", {"modelId": "fibo-2", "batchCount": 1}, {}, FakeQueue(), never, never,
+                                   lambda key: 200))
+        self.assertIsNone(prestage("a", "k", {"modelId": "fibo-2", "batchCount": 2}, {}, FakeQueue(), never, never,
+                                   never))
+        self.assertIsNone(prestage("a", "k", {"modelId": "fibo-2", "batchCount": 1}, {}, FakeQueue(),
+                                   lambda r: {"prepared": None, "stage": None}, never, lambda key: 404))
+
     def test_existing_path_for_batches_and_models_without_pool(self):
         never = lambda *_: self.fail("must not stage")
         self.assertFalse(queue_run("a", "k", {}, {"modelId": "fibo-2", "batchCount": 2}, never, FakeQueue(), never))
@@ -93,7 +128,7 @@ class QueuedAppRunTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.queued, self.sent = [], []
 
-        def queue(owner, key, payload, route, invoke):
+        def queue(owner, key, payload, route, invoke, staged=None):
             self.queued.append((owner, key, route["modelId"]))
             self.save_run(owner, key, route)
             return True
@@ -116,6 +151,19 @@ class QueuedAppRunTests(unittest.TestCase):
         again = self.actions.handle({**self.request, "action": "app_run_queued"}, lambda p: self.fail("replayed"))
         self.assertEqual(again["status"], "starting")
         self.assertEqual(len(self.queued), 1)  # reserved action: never queued twice
+
+    def test_staged_envelope_reaches_queue_and_is_checked(self):
+        seen = []
+        self.actions.queue_run = lambda owner, key, payload, route, invoke, staged=None: seen.append(staged) or \
+            self.save_run(owner, key, route) or True
+        good = {"prepared": {"model_id": "fibo-2"}, "inputs": []}
+        self.actions.handle({**self.request, "action": "app_run_queued", "staged": good}, lambda p: self.fail("old"))
+        self.assertEqual(seen, [good])
+        with self.assertRaises(ValueError):
+            self.actions.handle({**self.request, "key": "action-2", "action": "app_run_queued", "staged": {"x": 1}},
+                                lambda p: self.fail("old"))
+        with self.assertRaises(ValueError):  # only the waiter's queued action may carry a staged render
+            self.actions.handle({**self.request, "key": "action-3", "staged": good}, lambda p: self.fail("old"))
 
     def test_plain_app_run_keeps_existing_path(self):
         sent = []

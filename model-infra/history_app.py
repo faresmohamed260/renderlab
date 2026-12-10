@@ -498,7 +498,7 @@ def _r2():
     return Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_ACCESS_KEY_ID"], e["R2_SECRET_ACCESS_KEY"])
 
 
-def _queue_run(owner, key, payload, route, invoke):
+def _queue_run(owner, key, payload, route, invoke, staged=None):
     """P4 M4: stage one app run and queue it (render_stage.queue_run). False: use the existing path."""
     from queue_db import render_queue
     from render_stage import queue_run
@@ -511,7 +511,41 @@ def _queue_run(owner, key, payload, route, invoke):
         status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
         if status != 200:
             raise RuntimeError(f"Staging write failed ({status})")
-    return queue_run(owner, key, payload, route, invoke, queue, put)
+    return queue_run(owner, key, payload, route, invoke, queue, put, staged)
+
+
+def _prestage(owner, key, app_request):
+    """Runs in the render waiter (no history volume): prepare + stage inputs in parallel with other users."""
+    from creative_routing import resolve
+    from queue_db import render_queue
+    from render_stage import prestage
+    queue = render_queue()
+    if queue is None:
+        return None
+    resolved = resolve(app_request, app_root=Path("/apps/creative"), registry=Path("/registry"))
+    from creative_execution import ROUTE_FIELDS
+    from managed_batch import digest
+    full_route = {k: resolved[k] for k in ROUTE_FIELDS}
+    full_route["requestHash"] = digest(app_request)
+    signer = _r2()
+    prep = modal.Function.from_name("renderlab-inference", "prepare_workflow", environment_name="main")
+
+    def put(object_key, data, ctype):
+        status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
+        if status != 200:
+            raise RuntimeError(f"Staging write failed ({status})")
+
+    def head(object_key):
+        return signer.request("HEAD", object_key, timeout=30)[0]
+
+    def run_prepare(request):
+        def no_write():
+            raise RuntimeError("Preparation cannot write history")
+        with tempfile.TemporaryDirectory(prefix="renderlab-prepare-") as scratch:
+            env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
+                   "RENDERLAB_PREP_URL": prep.get_web_url(), "RENDERLAB_HISTORY_DIR": scratch}
+            return run_history_child(request, env, no_write)
+    return prestage(owner, key, full_route, resolved["modelRequest"], queue, run_prepare, put, head)
 
 
 def record_render(owner, key, task, outcome):
@@ -535,10 +569,16 @@ def record_render(owner, key, task, outcome):
     env = {**e, "RENDERLAB_GPU_URL": "https://render-pools.invalid", "RENDERLAB_PREP_URL": "https://render-pools.invalid",
            "RENDERLAB_HISTORY_DIR": "/history/runs"}
     with tempfile.TemporaryDirectory(prefix="renderlab-record-") as scratch:
+        def delete(object_key):
+            status, _, _ = signer.request("DELETE", object_key, timeout=60)
+            if status not in (200, 204, 404):
+                raise RuntimeError(f"Render cleanup failed ({status})")
         return record(owner, key, task, outcome, read,
                       lambda request: run_history_child(request, env, state.commit, _library_before_commit,
                                                         _library_after_commit),
-                      write_ack, scratch)
+                      write_ack, scratch,
+                      recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
+                      delete_object=delete)
 
 
 @app.function(image=image,cpu=0.25,memory=512,timeout=60,scaledown_window=5)
@@ -553,9 +593,9 @@ def history_security_versions():
 TERMINAL_APP = {"succeeded", "failed", "canceled", "deleted", "deleting", "partial"}
 
 
-@app.function(image=image, cpu=0.25, memory=512, timeout=8*3600, min_containers=0, max_containers=4,
-    scaledown_window=60, secrets=queue_secrets)
-@modal.concurrent(max_inputs=200)
+@app.function(image=image, cpu=1, memory=4096, timeout=8*3600, min_containers=0, max_containers=10,
+    scaledown_window=60, secrets=secrets[:3]+queue_secrets)
+@modal.concurrent(max_inputs=40)
 def render_wait(request: dict):
     """The API spawns this instead of history_action for a canary owner's single app run, and polls it
     exactly like before: it returns the same app_get shape once the run is recorded. It holds no state:
@@ -564,7 +604,16 @@ def render_wait(request: dict):
     from queue_db import render_queue
     if not isinstance(request, dict) or request.get("action") != "app_run" or set(request) != {"action", "owner", "key", "request"}:
         raise ValueError("Invalid render wait envelope")
-    first = history_action.remote({**request, "action": "app_run_queued"})
+    staged = None
+    t0 = time.monotonic()
+    try:  # parallel part: preparation + input upload, off the single writer
+        staged = _prestage(request["owner"], request["key"], request["request"])
+    except Exception as exc:  # the writer stages instead; nothing was recorded or queued here
+        print("prestage skipped: " + type(exc).__name__, flush=True)
+    t1 = time.monotonic()
+    first = history_action.remote({**request, "action": "app_run_queued", **({"staged": staged} if staged else {})})
+    print(json.dumps({"render_wait_seconds": {"prestage": round(t1 - t0, 2), "writer": round(time.monotonic() - t1, 2),
+                      "prestaged": staged is not None}}), flush=True)
     if not isinstance(first, dict) or first.get("status") in TERMINAL_APP:
         return first
     queue = render_queue()
@@ -596,7 +645,7 @@ def _record_outcome(result, outcome):
 
 
 @app.function(image=image, cpu=0.25, memory=512, timeout=600, min_containers=0, max_containers=1,
-    scaledown_window=30, secrets=queue_secrets, schedule=modal.Period(minutes=1))
+    scaledown_window=5, secrets=queue_secrets, schedule=modal.Period(minutes=1))
 def render_dispatch():
     """One dispatcher at a time (max_containers=1 plus the queue's advisory lock). Each pass records
     finished calls, then starts queued tasks within the GPU budget. Exits when there is nothing to do;
