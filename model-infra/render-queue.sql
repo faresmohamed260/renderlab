@@ -1,0 +1,44 @@
+-- P4 parallel renders, M1: render queue tables (render_queue.py). DRAFT: NOT APPLIED.
+-- Apply only at M4 (API switch), with its own role and grants reviewed then.
+-- Additive: new tables only, in the existing private receipts schema. No user-facing grants.
+BEGIN;
+SELECT pg_advisory_xact_lock(726830094201);
+
+CREATE TABLE IF NOT EXISTS renderlab_jobs.render_pools (
+    id text PRIMARY KEY CHECK (id ~ '^[a-z0-9][a-z0-9-]{0,62}$'),
+    gpu text NOT NULL CHECK (gpu IN ('T4','L4','A10G','L40S','A100-40GB','A100-80GB','H100','H200','B200')),
+    max_gpus integer NOT NULL CHECK (max_gpus BETWEEN 0 AND 1000),
+    renders_per_gpu integer NOT NULL CHECK (renders_per_gpu BETWEEN 1 AND 8),
+    keep_warm_seconds integer NOT NULL CHECK (keep_warm_seconds BETWEEN 0 AND 3600)
+);
+CREATE TABLE IF NOT EXISTS renderlab_jobs.render_budget (
+    id integer PRIMARY KEY CHECK (id = 1),
+    max_gpus integer NOT NULL CHECK (max_gpus BETWEEN 0 AND 1000)
+);
+CREATE TABLE IF NOT EXISTS renderlab_jobs.render_tasks (
+    id text PRIMARY KEY,
+    job_id text NOT NULL UNIQUE,
+    owner text NOT NULL,
+    pool text NOT NULL REFERENCES renderlab_jobs.render_pools(id),
+    input_ref text NOT NULL,
+    phase text NOT NULL CHECK (phase IN ('queued','dispatching','submitted','rendered','settled','uncertain','canceled')),
+    call_id text,
+    outcome text CHECK (outcome IS NULL OR outcome IN ('succeeded','failed','canceled','interrupted')),
+    manifest text,
+    created double precision NOT NULL,
+    dispatched double precision,
+    finished double precision
+);
+CREATE INDEX IF NOT EXISTS render_tasks_queued ON renderlab_jobs.render_tasks (pool, created) WHERE phase = 'queued';
+CREATE INDEX IF NOT EXISTS render_tasks_active ON renderlab_jobs.render_tasks (pool) WHERE phase IN ('dispatching','submitted','uncertain');
+
+-- Owner decisions 2026-12-10: total 4 GPUs (D4); one pool per model (D10); keep warm 5 min (O1).
+INSERT INTO renderlab_jobs.render_budget VALUES (1, 4) ON CONFLICT (id) DO NOTHING;
+INSERT INTO renderlab_jobs.render_pools VALUES
+    ('fibo-2', 'A10G', 4, 1, 300),
+    ('birefnet', 'A10G', 4, 2, 300),
+    ('kandinsky-imagesr-2', 'A10G', 4, 1, 300)  -- renders per GPU: measure at M2
+ON CONFLICT (id) DO NOTHING;
+
+REVOKE ALL ON renderlab_jobs.render_pools, renderlab_jobs.render_budget, renderlab_jobs.render_tasks FROM PUBLIC, anon, authenticated;
+COMMIT;

@@ -11,7 +11,7 @@ from submission_keys import atomic_json
 def idle():
     active = json.loads(subprocess.check_output(
         [sys.executable, "-m", "modal", "container", "list", "--json"], encoding="utf-8"))
-    return not any(c.get("App Name") in {"renderlab-inference", "renderlab-history"} for c in active)
+    return not any(c.get("App Name",c.get("app_name")) in {"renderlab-inference", "renderlab-history"} for c in active)
 
 def read(volume, path):
     try:

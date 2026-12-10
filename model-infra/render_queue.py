@@ -1,0 +1,245 @@
+"""P4 parallel renders, M1: durable render queue and dispatcher (offline; not wired to users yet).
+
+Design: docs/architecture/P4-PARALLEL-RENDERS.md (owner accepted 2026-12-10, O1-O3).
+
+- The queue (tables below) is the single source of truth. Inputs are NOT stored here: a task holds
+  an opaque `input_ref` to staged inputs in private object storage (claim-check pattern).
+- One dispatcher at a time (callers run it from a max-1 function and, on Postgres, under an
+  advisory lock). It fills free slots only: per pool `max_gpus x renders_per_gpu`, and never more
+  GPUs in total than the budget N. Order is fair across owners (fewest running first, then oldest);
+  it decides who goes next and limits nobody (owner rule: no quotas).
+- Commit before submit: a task is committed as `dispatching` before the render call starts.
+  Any failure after that point makes the task `uncertain`; it is NEVER started again automatically.
+  Owner decision O3: a task returns to `queued` only when it is certain nothing started
+  (`NotStarted`, raised before any external call).
+- Workers never touch this database.
+
+SQL uses `?` placeholders (sqlite in tests; postgres_jobs._Connection translates to `%s`).
+"""
+import math
+import re
+import time
+import uuid
+from contextlib import contextmanager
+
+PHASES = ("queued", "dispatching", "submitted", "rendered", "settled", "uncertain", "canceled")
+ACTIVE = ("dispatching", "submitted")          # occupying a GPU slot
+OUTCOMES = ("succeeded", "failed", "canceled", "interrupted")
+POOL_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+GPU_TYPES = {"T4", "L4", "A10G", "L40S", "A100-40GB", "A100-80GB", "H100", "H200", "B200"}
+STALE_DISPATCH_SECONDS = 120    # a `dispatching` row older than this belonged to a dead dispatcher
+UNCERTAIN_HOLDS_SLOT_SECONDS = 3600  # an uncertain render may still be running; hold its slot this long
+
+SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS render_pools (
+        id TEXT PRIMARY KEY, gpu TEXT NOT NULL, max_gpus INTEGER NOT NULL CHECK (max_gpus >= 0),
+        renders_per_gpu INTEGER NOT NULL CHECK (renders_per_gpu BETWEEN 1 AND 8),
+        keep_warm_seconds INTEGER NOT NULL CHECK (keep_warm_seconds BETWEEN 0 AND 3600))""",
+    """CREATE TABLE IF NOT EXISTS render_budget (
+        id INTEGER PRIMARY KEY CHECK (id = 1), max_gpus INTEGER NOT NULL CHECK (max_gpus >= 0))""",
+    """CREATE TABLE IF NOT EXISTS render_tasks (
+        id TEXT PRIMARY KEY, job_id TEXT NOT NULL UNIQUE, owner TEXT NOT NULL,
+        pool TEXT NOT NULL REFERENCES render_pools(id), input_ref TEXT NOT NULL,
+        phase TEXT NOT NULL, call_id TEXT, outcome TEXT, manifest TEXT,
+        created REAL NOT NULL, dispatched REAL, finished REAL)""",
+)
+
+
+class NotStarted(Exception):
+    """Raised by a spawner ONLY before any external call was made: safe to queue again (O3)."""
+
+
+class QueueError(ValueError):
+    pass
+
+
+class RenderQueue:
+    def __init__(self, transaction, *, clock=time.time):
+        """`transaction` is a context manager factory yielding a connection with execute(sql, params)."""
+        self.transaction = transaction
+        self.clock = clock
+
+    def create_schema(self):
+        with self.transaction() as db:
+            for statement in SCHEMA:
+                db.execute(statement)
+
+    # ---- settings (owner-changeable without a deploy) ---------------------------------------
+    def set_budget(self, max_gpus):
+        if not isinstance(max_gpus, int) or isinstance(max_gpus, bool) or not 0 <= max_gpus <= 1000:
+            raise QueueError("Invalid GPU budget")
+        with self.transaction() as db:
+            db.execute("DELETE FROM render_budget WHERE id=1")
+            db.execute("INSERT INTO render_budget(id,max_gpus) VALUES(1,?)", (max_gpus,))
+
+    def set_pool(self, pool, *, gpu, max_gpus, renders_per_gpu, keep_warm_seconds):
+        if not isinstance(pool, str) or not POOL_ID.fullmatch(pool) or gpu not in GPU_TYPES:
+            raise QueueError("Invalid pool")
+        for value, low, high in ((max_gpus, 0, 1000), (renders_per_gpu, 1, 8), (keep_warm_seconds, 0, 3600)):
+            if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
+                raise QueueError("Invalid pool setting")
+        with self.transaction() as db:
+            if db.execute("SELECT id FROM render_pools WHERE id=?", (pool,)).fetchone():
+                db.execute("UPDATE render_pools SET gpu=?,max_gpus=?,renders_per_gpu=?,keep_warm_seconds=? WHERE id=?",
+                           (gpu, max_gpus, renders_per_gpu, keep_warm_seconds, pool))
+            else:
+                db.execute("INSERT INTO render_pools VALUES(?,?,?,?,?)",
+                           (pool, gpu, max_gpus, renders_per_gpu, keep_warm_seconds))
+
+    # ---- producer ---------------------------------------------------------------------------
+    def enqueue(self, *, job_id, owner, pool, input_ref):
+        """Idempotent per job: the same job never gets a second task."""
+        if not all(isinstance(v, str) and v and len(v) <= 256 for v in (job_id, owner, pool, input_ref)):
+            raise QueueError("Invalid task")
+        with self.transaction() as db:
+            old = db.execute("SELECT * FROM render_tasks WHERE job_id=?", (job_id,)).fetchone()
+            if old:
+                if old["owner"] != owner or old["pool"] != pool or old["input_ref"] != input_ref:
+                    raise QueueError("Job already queued with different identity")
+                return old["id"]
+            if not db.execute("SELECT id FROM render_pools WHERE id=?", (pool,)).fetchone():
+                raise QueueError("Unknown pool")
+            tid = uuid.uuid4().hex
+            db.execute("""INSERT INTO render_tasks(id,job_id,owner,pool,input_ref,phase,created)
+                VALUES(?,?,?,?,?,'queued',?)""", (tid, job_id, owner, pool, input_ref, self.clock()))
+            return tid
+
+    # ---- dispatcher -------------------------------------------------------------------------
+    def _occupying(self, db, now):
+        """Tasks that may be using a GPU right now: active ones, plus recent uncertain ones."""
+        return db.execute(f"""SELECT id, owner, pool FROM render_tasks
+            WHERE phase IN ({",".join("?" * len(ACTIVE))})
+               OR (phase='uncertain' AND COALESCE(dispatched, created) > ?)""",
+                          (*ACTIVE, now - UNCERTAIN_HOLDS_SLOT_SECONDS)).fetchall()
+
+    def plan(self, db, now):
+        """Choose queued tasks to start now. Pure decision inside one transaction."""
+        budget_row = db.execute("SELECT max_gpus FROM render_budget WHERE id=1").fetchone()
+        budget = budget_row["max_gpus"] if budget_row else 0
+        pools = {p["id"]: p for p in db.execute("SELECT * FROM render_pools").fetchall()}
+        running = {pid: 0 for pid in pools}
+        per_owner = {}
+        for row in self._occupying(db, now):
+            running[row["pool"]] = running.get(row["pool"], 0) + 1
+            per_owner[row["owner"]] = per_owner.get(row["owner"], 0) + 1
+
+        def gpus(pool_id, renders):
+            return math.ceil(renders / pools[pool_id]["renders_per_gpu"]) if renders else 0
+
+        queued = db.execute("SELECT id, owner, pool, created FROM render_tasks WHERE phase='queued' "
+                            "ORDER BY created, id").fetchall()
+        chosen = []
+        waiting = [t for t in queued if t["pool"] in pools]
+        while waiting:
+            # Fair order: owner with the fewest renders in progress first, then the oldest task.
+            waiting.sort(key=lambda t: (per_owner.get(t["owner"], 0), t["created"], t["id"]))
+            picked = None
+            for task in waiting:
+                pool = pools[task["pool"]]
+                after = running[task["pool"]] + 1
+                if after > pool["max_gpus"] * pool["renders_per_gpu"]:
+                    continue
+                used = sum(gpus(pid, n) for pid, n in running.items()) - gpus(task["pool"], running[task["pool"]])
+                if used + gpus(task["pool"], after) > budget:
+                    continue
+                picked = task
+                break
+            if picked is None:
+                break
+            waiting.remove(picked)
+            running[picked["pool"]] += 1
+            per_owner[picked["owner"]] = per_owner.get(picked["owner"], 0) + 1
+            chosen.append(picked["id"])
+        return chosen
+
+    def dispatch(self, spawn):
+        """One dispatcher pass. `spawn(task_row) -> call_id` starts the render on the task's pool.
+
+        Returns {"started": [...], "requeued": [...], "uncertain": [...]}."""
+        now = self.clock()
+        with self.transaction() as db:
+            # A dead dispatcher may have committed intent without recording a call: never re-run it.
+            db.execute("UPDATE render_tasks SET phase='uncertain' WHERE phase='dispatching' AND dispatched < ?",
+                       (now - STALE_DISPATCH_SECONDS,))
+            chosen = self.plan(db, now)
+            for tid in chosen:
+                db.execute("UPDATE render_tasks SET phase='dispatching', dispatched=? WHERE id=? AND phase='queued'",
+                           (now, tid))
+            rows = [db.execute("SELECT * FROM render_tasks WHERE id=?", (tid,)).fetchone() for tid in chosen]
+        report = {"started": [], "requeued": [], "uncertain": []}
+        for row in rows:  # intent is committed; now the external call
+            try:
+                call_id = spawn(row)
+                if not isinstance(call_id, str) or not call_id or len(call_id) > 256:
+                    raise ValueError("Invalid call ID")
+            except NotStarted:
+                with self.transaction() as db:
+                    db.execute("UPDATE render_tasks SET phase='queued', dispatched=NULL "
+                               "WHERE id=? AND phase='dispatching'", (row["id"],))
+                report["requeued"].append(row["id"])
+                continue
+            except Exception:
+                with self.transaction() as db:
+                    db.execute("UPDATE render_tasks SET phase='uncertain' WHERE id=? AND phase='dispatching'",
+                               (row["id"],))
+                report["uncertain"].append(row["id"])
+                continue
+            with self.transaction() as db:
+                db.execute("UPDATE render_tasks SET phase='submitted', call_id=? WHERE id=? AND phase='dispatching'",
+                           (call_id, row["id"]))
+            report["started"].append(row["id"])
+        return report
+
+    # ---- recorder side ----------------------------------------------------------------------
+    def mark_rendered(self, task_id, manifest_json):
+        with self.transaction() as db:
+            cur = db.execute("UPDATE render_tasks SET phase='rendered', manifest=? WHERE id=? AND phase='submitted'",
+                             (manifest_json, task_id))
+            return cur.rowcount == 1
+
+    def settle(self, task_id, outcome):
+        if outcome not in OUTCOMES:
+            raise QueueError("Invalid outcome")
+        with self.transaction() as db:
+            cur = db.execute("""UPDATE render_tasks SET phase='settled', outcome=?, finished=?
+                WHERE id=? AND phase IN ('submitted','rendered','uncertain')""", (outcome, self.clock(), task_id))
+            return cur.rowcount == 1
+
+    def cancel_queued(self, task_id, owner):
+        """Only a task that never left the queue can be canceled here; running ones go through the call."""
+        with self.transaction() as db:
+            cur = db.execute("""UPDATE render_tasks SET phase='canceled', outcome='canceled', finished=?
+                WHERE id=? AND owner=? AND phase='queued'""", (self.clock(), task_id, owner))
+            return cur.rowcount == 1
+
+    # ---- status -----------------------------------------------------------------------------
+    def position(self, task_id):
+        """Tasks ahead in the same pool (queued earlier) and renders running there; counts only."""
+        with self.transaction() as db:
+            task = db.execute("SELECT pool, created, phase FROM render_tasks WHERE id=?", (task_id,)).fetchone()
+            if task is None or task["phase"] != "queued":
+                return None
+            ahead = db.execute("""SELECT count(*) AS n FROM render_tasks WHERE pool=? AND phase='queued'
+                AND (created < ? OR (created = ? AND id < ?))""",
+                               (task["pool"], task["created"], task["created"], task_id)).fetchone()["n"]
+            running = db.execute(f"""SELECT count(*) AS n FROM render_tasks WHERE pool=?
+                AND phase IN ({",".join("?" * len(ACTIVE))})""", (task["pool"], *ACTIVE)).fetchone()["n"]
+        return {"ahead": int(ahead), "running": int(running)}
+
+
+@contextmanager
+def sqlite_transaction(path):
+    """Test/offline helper with the same semantics as the Postgres adapter."""
+    import sqlite3
+    db = sqlite3.connect(str(path), timeout=5, isolation_level=None)
+    db.row_factory = sqlite3.Row
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("BEGIN IMMEDIATE")
+        yield db
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+    finally:
+        db.close()

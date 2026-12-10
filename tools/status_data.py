@@ -229,9 +229,10 @@ def modal_check() -> Check:
     rc2, cont_out = _run([str(MODAL_CLI), "container", "list", "--json"], timeout=40)
     if rc or rc2:
         return Check("Cloud (Modal)", "unknown", "Modal not reachable")
-    apps = [a for a in json.loads(apps_out or "[]") if a.get("State") not in ("stopped",)]
+    # Modal 1.7.0 renamed the list JSON keys (State -> state, Description -> description).
+    apps = [a for a in json.loads(apps_out or "[]") if a.get("State", a.get("state")) not in ("stopped",)]
     containers = json.loads(cont_out or "[]")
-    names = {a.get("Description") for a in apps}
+    names = {a.get("Description", a.get("description")) for a in apps}
     extra = sorted(n for n in names if n not in NORMAL_APPS)
     missing = sorted(NORMAL_APPS - names)
     summary = f"{len(apps)} app(s) live, {len(containers)} container(s) running"
@@ -243,10 +244,13 @@ def modal_check() -> Check:
     if missing:
         level = "bad"
         notes.append("Missing: " + ", ".join(missing))
-    if containers:
+    # P4 D3 (owner 2026-12-10): one warm API container is the normal state, not work in progress.
+    warm = [c for c in containers if c.get("App Name", c.get("app_name")) == "renderlab-api"][:1]
+    busy = [c for c in containers if c not in warm]
+    if busy:
         level = "warn" if level == "ok" else level
         notes.append("Containers running = GPU/CPU work in progress (costs money)")
-    return Check("Cloud (Modal)", level, summary, "; ".join(notes) or f"Normal: {len(NORMAL_APPS)} deployed apps, nothing running")
+    return Check("Cloud (Modal)", level, summary, "; ".join(notes) or f"Normal: {len(NORMAL_APPS)} deployed apps, only the warm API server running")
 
 
 def _listening(port: int) -> bool:

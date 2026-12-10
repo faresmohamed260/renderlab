@@ -48,7 +48,7 @@ def main():
             pending=[path for path,open_claim in zip(paths,pool.map(outstanding,paths)) if open_claim]
         if pending!=[claim_name]:raise RuntimeError("Other or no unresolved claims; refuse worker stop")
         containers=json.loads(subprocess.check_output([sys.executable,"-m","modal","container","list","--env","main","--json"],text=True,encoding="utf-8"))
-        if not any(c["Container ID"]==worker and c["App Name"]=="renderlab-inference" for c in containers):raise RuntimeError("Exact inference worker not active")
+        if not any(c.get("Container ID",c.get("container_id"))==worker and c.get("App Name",c.get("app_name"))=="renderlab-inference" for c in containers):raise RuntimeError("Exact inference worker not active")
         # A completed job is not a valid interruption target.
         if read(claims,"receipts/"+claim["job_id"]+".json") or read(claims,"scratch-epoch.json")!=marker:raise RuntimeError("Synthetic job settled or worker changed")
         row["workerBefore"]=worker;row["epochBefore"]=marker["epoch"];row["soleOutstandingClaim"]=claim_name;row["stopRequested"]=True;save()

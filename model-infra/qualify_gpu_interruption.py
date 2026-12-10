@@ -64,8 +64,8 @@ def main():
     assert claim.get("scratch_epoch")
     # Preparation ran locally, so only the GPU class should run in this app.
     active = containers()
-    inference = [c for c in active if c.get("App Name")=="renderlab-inference"]
-    if len(inference)!=1 or any(c.get("App Name") not in {"renderlab-inference","renderlab-history"} for c in active):
+    inference = [c for c in active if c.get("App Name",c.get("app_name"))=="renderlab-inference"]
+    if len(inference)!=1 or any(c.get("App Name",c.get("app_name")) not in {"renderlab-inference","renderlab-history"} for c in active):
         raise RuntimeError("Cannot isolate synthetic worker; no stop performed")
     if read(state,"receipts/"+job+".json"):
         raise RuntimeError("Job already terminal; no stop performed")
@@ -76,10 +76,10 @@ def main():
         other=read(state,"submission-keys/"+name)
         if other and other.get("scratch_epoch")==claim["scratch_epoch"] and other.get("phase")!="refused":
             raise RuntimeError("Unrelated claim shares scratch epoch; no stop performed")
-    target = inference[0]["Container ID"]
+    target = inference[0].get("Container ID",inference[0].get("container_id"))
     print("Accepted job:",job,"epoch:",claim["scratch_epoch"],"target:",target,flush=True)
     # Confirm it is still the only inference worker immediately before stopping.
-    current=[c["Container ID"] for c in containers() if c.get("App Name")=="renderlab-inference"]
+    current=[c.get("Container ID",c.get("container_id")) for c in containers() if c.get("App Name",c.get("app_name"))=="renderlab-inference"]
     if current!=[target] or read(state,"receipts/"+job+".json"):
         raise RuntimeError("Target changed or completed; no stop performed")
     subprocess.run([sys.executable,"-m","modal","container","stop","--yes",target],check=True)

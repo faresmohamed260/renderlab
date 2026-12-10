@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [P4 scaling](P4-SCALING.md) · [Release checklist](AUTH-READINESS.md)
 
-**Status: 🟠 proposal, nothing built.** Owner asked for it on 2026-12-10 after decisions D4 and D7–D10 and the [GPU test](P4-SCALING.md#gpu-test-one-a10g-1-render-vs-2-at-once---2026-12-10-d9).
+**Status: 🟠 accepted 2026-12-10 (O1–O3 as recommended); building M0–M1.** Owner asked for it on 2026-12-10 after decisions D4 and D7–D10 and the [GPU test](P4-SCALING.md#gpu-test-one-a10g-1-render-vs-2-at-once---2026-12-10-d9).
 
 ![Parallel renders design](../visuals/p4-parallel-renders.svg)
 
@@ -80,7 +80,7 @@ Offloading to system memory stays on as a safety net and is recorded when it hap
 | M4 | API submits to the queue (switch), old path kept only to settle old jobs | Live QA checks (relay), recovery and deletion |
 | M5 | Load test with ~10-image render sample; retire old single-GPU path after every old job is settled and acknowledged | p95 targets, 0 errors, Modal closeout |
 
-## 6. Owner decisions needed
+## 6. Owner decisions (accepted 2026-12-10: all three recommendations)
 
 | # | Decision | Recommendation |
 |---|---|---|
@@ -89,3 +89,13 @@ Offloading to system memory stays on as a safety net and is recorded when it hap
 | O3 | Automatic retry only when certain nothing started | **Yes** (standard middle ground; anything uncertain still waits for the user) |
 
 Unchanged rules: no quotas or caps on users; Modal only; no custom quantization; private archive; never stop production deployments; qualification closeout checks Modal apps and containers.
+
+## Build progress
+
+| Step | Status | Evidence |
+|---|---|---|
+| M0 · Modal 1.7.0 list keys | 🟢 done 2026-12-10 | `inspect_scratch.py` (its idle check would otherwise always pass), `qualify_a5_batch`, `qualify_batch_hardening`, `qualify_concurrent_history`, `qualify_gpu_interruption`, dashboard Modal check (also: one warm API container is now "normal", D3) accept both old and new keys |
+| M1 · Queue + dispatcher | 🟢 offline 2026-12-10 | [`render_queue.py`](../../model-infra/render_queue.py), 14 tests in [`test_render_queue.py`](../../model-infra/test_render_queue.py): budget N never exceeded, 2 per GPU for BiRefNet, pools share N, pool caps, N and caps are settings, fair order (late light user not stuck; heavy user not limited), intent committed before the call, failed call → `uncertain` never re-run, `NotStarted` → queued again (O3), dead dispatcher → `uncertain`, uncertain holds its slot ≤ 1 h, idempotent enqueue, cancel/settle rules, queue position. Postgres tables drafted in [`render-queue.sql`](../../model-infra/render-queue.sql) (**not applied**; applied at M4 with its own role). Regression gate OK (303 + 9 + 34 + 5 + 10 + 8). |
+| M2 · GPU pools | ⚪ next | Needs the worker R2 key (O2, owner creates it) |
+
+**Inputs (decided in M1, standard claim-check pattern):** the queue never stores images or prompts; a task holds `input_ref`, a reference to the request staged in private R2 by the preparation step (which already has write access). The API keeps its read-only R2 key.

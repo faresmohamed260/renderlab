@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+You accepted O1–O3; the first two build steps are done offline: the old test scripts work with the new Modal version, and the new job queue with its fair, 4-GPU dispatcher is written and tested (nothing deployed or applied to the live database). Next you create one R2 key for the GPU workers.
+
+- [Build progress](docs/architecture/P4-PARALLEL-RENDERS.md#build-progress): `render_queue.py` + 14 tests; `render-queue.sql` drafted, not applied; M0 key fixes (incl. dashboard). Gate OK.
+- Waiting on owner: R2 token + Modal secret `renderlab-r2-render` (O2).
+- Next: M2 GPU pool class (isolated) + Kandinsky measurement.
+
+## Earlier checkpoint - 2026-12-10 (parallel-render design written)
+
 The full parallel-render design is written: a job queue, a dispatcher that fills up to 4 GPUs fairly, one GPU pool per model, and a short recorder step; three small decisions are waiting for you. Nothing built or run.
 
 - [Design](docs/architecture/P4-PARALLEL-RENDERS.md) + [diagram](docs/visuals/p4-parallel-renders.svg) (new, indexed). Build plan M0–M5 with proof per step.

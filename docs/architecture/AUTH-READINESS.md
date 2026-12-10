@@ -159,7 +159,7 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
-- **P4**: review the [parallel-render design](P4-PARALLEL-RENDERS.md) and answer O1–O3 (keep-warm time, worker R2 key, retry only when nothing started)
+- **P4**: create a new Cloudflare R2 API token for the GPU workers (Object Read & Write, bucket `renderlab-media` only) and save it in Modal as secret `renderlab-r2-render` with keys `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_RENDER_ACCESS_KEY_ID`, `R2_RENDER_SECRET_ACCESS_KEY` (decision O2; needed for M2)
 
 
 

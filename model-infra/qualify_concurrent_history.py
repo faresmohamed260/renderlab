@@ -50,7 +50,7 @@ def main():
     assert inspect()["status"]=="no_batch"
     print("PASS: zero containers and reclaimed scratch",flush=True)
     def gpu_off():
-        assert not any(c.get("App Name")=="renderlab-inference" for c in containers())
+        assert not any(c.get("App Name",c.get("app_name"))=="renderlab-inference" for c in containers())
     for req,result in ((b,a),(g,z)):
         for item in result["outputs"]:
             out=base64.b64decode(f.remote({"action":"file","owner":req["owner"],"id":result["id"],"file":item["file"]})["data_base64"])
