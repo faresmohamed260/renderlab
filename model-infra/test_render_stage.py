@@ -189,6 +189,10 @@ class PrestageBatchTests(unittest.TestCase):
             self.assertIsNone(prestage_batch("alice", "batch-1", route, native, queue, lambda r: self.fail("prepared"),
                                              REGISTRY))
         self.assertIsNone(prestage_batch("alice", "batch-1", self.route, self.native, q, lambda r: None, REGISTRY))
+        from managed_batch import child_key
+        q.tasks.append({"owner": "alice", "action_key": child_key("alice", "batch-1", 0)})  # already queued: repeat
+        self.assertIsNone(prestage_batch("alice", "batch-1", self.route, self.native, q, lambda r: self.fail("again"),
+                                         REGISTRY))
 
     def test_app_run_hands_staged_preparation_to_queue_batch(self):
         with tempfile.TemporaryDirectory() as tmp:

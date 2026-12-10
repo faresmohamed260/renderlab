@@ -76,6 +76,9 @@ def prestage_batch(owner, key, route, native, queue, run_prepare, registry):
     count = route.get("batchCount")
     if type(count) is not int or not 1 < count <= 4 or not isinstance(pool, str) or not queue.has_pool(pool):
         return None
+    from managed_batch import child_key
+    if queue.task_state(owner, child_key(owner, key, 0)) is not None:
+        return None  # already queued or finished: a repeat never prepares again
     if any(isinstance(o, dict) and o.get("source") for o in native.get("originals") or []):
         return None  # media from earlier runs needs the history archive: the writer prepares those
     mode, _, _ = capability(registry, native.get("model_id"), native.get("mode_id"))
