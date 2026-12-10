@@ -44,14 +44,32 @@ def verified_terminal(entry,name,claim,ack):
             and re.fullmatch(r"[0-9a-f]{64}",o["sha256"]) for o in outputs))
     except (ValueError,TypeError,KeyError):return False
 
+def verified_render_ack(entry,task,ack):
+    """P4: a render-queue run has no gateway claim. Its ack (written by the recorder after the run was
+    committed) must name this run, its derived task, its status and the exact checksum manifest."""
+    job=entry.get("job")
+    if not isinstance(job,str) or not re.fullmatch(r"[0-9a-fA-F-]{36}",job):return False
+    if not isinstance(ack,dict) or ack.get("source")!="render-queue" or ack.get("task")!=task:return False
+    if ack.get("job_id")!=job or ack.get("run_id")!=entry.get("id") or ack.get("status")!=entry.get("status"):return False
+    fields=("file","type","name","node","size_bytes","sha256")
+    try:
+        outputs=[{k:o.get(k) for k in fields} for o in entry.get("outputs")]
+        acked=[{k:o.get(k) for k in fields} for o in ack.get("outputs")]
+        return acked==outputs and (entry["status"]!="succeeded" or bool(outputs) and all(
+            type(o["size_bytes"])==int and o["size_bytes"]>0 and isinstance(o["sha256"],str)
+            and re.fullmatch(r"[0-9a-f]{64}",o["sha256"]) for o in outputs))
+    except (AttributeError,TypeError,KeyError):return False
+
 class AppActions:
-    def __init__(self, directory, commit, registry, app_root, claim_exists=lambda *_:False, terminal_verified=lambda *_:False):
+    def __init__(self, directory, commit, registry, app_root, claim_exists=lambda *_:False, terminal_verified=lambda *_:False, queue_run=None):
         self.root=Path(directory)
         self.commit=commit
         self.registry=Path(registry)
         self.app_root=Path(app_root)
         self.claim_exists=claim_exists
         self.terminal_verified=terminal_verified
+        # P4 M4: queue_run(owner,key,payload,route,invoke)->bool hands a single run to the render queue.
+        self.queue_run=queue_run
 
     def _read(self,path):
         try:return json.loads(path.read_text(encoding="utf-8"))
@@ -138,6 +156,8 @@ class AppActions:
             if action=="app_catalog":return catalog(self.app_root,self.registry)
             resolved=resolve(request["request"],app_root=self.app_root,registry=self.registry)
             return {k:v for k,v in resolved.items() if k!="modelRequest"}
+        queued=action=="app_run_queued"  # P4 M4: only the render waiter asks for the queue
+        if queued:action="app_run"
         expected={"action","owner","key","request"} if action=="app_run" else {"action","owner","key"}
         if action=="app_delete":expected=expected|{"requestHash"}
         check(action in ("app_run","app_get","app_recover","app_delete") and set(request)==expected,"Invalid app action envelope")
@@ -198,5 +218,7 @@ class AppActions:
         # Commit before any actual preparation. No media or native payload persisted here.
         self._save(record)
         native=resolved["modelRequest"]
+        if queued and not children and self.queue_run and self.queue_run(owner,key,{**native,"creative":route},route,invoke):
+            return self._result(record)
         invoke({"action":"batch_run" if children else "run","owner":owner,"key":key,**native,"creative":route})
         return self._result(record)

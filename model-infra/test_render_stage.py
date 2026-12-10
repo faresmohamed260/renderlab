@@ -1,0 +1,164 @@
+"""Offline tests for P4 M4 staging (render_stage.py) and the queued app run / render-queue proof."""
+import base64
+import copy
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from creative_apps import APP_ROOT, REGISTRY
+from creative_execution import AppActions, verified_render_ack
+from managed_batch import owner_key
+from render_record import job_id
+from render_stage import bundle, check_record_request, queue_run, task_for
+from render_worker import parse_bundle, staged_key
+
+PNG = b"\x89PNG-test"
+
+
+class FakeQueue:
+    def __init__(self, pools=("fibo-2",)):
+        self.pools, self.tasks = set(pools), []
+
+    def has_pool(self, pool):
+        return pool in self.pools
+
+    def enqueue(self, **task):
+        self.tasks.append(task)
+        return task["task_id"]
+
+
+def staged(graph=None, files=None):
+    return {"entry": {"id": "run-1", "status": "starting"},
+            "stage": {"graph": graph or {"9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "x"}}},
+                      "files": files if files is not None else
+                      [{"name": "input-0.png", "type": "image/png", "data_base64": base64.b64encode(PNG).decode()}]}}
+
+
+class StageTests(unittest.TestCase):
+    def test_task_is_derived_from_owner_and_key(self):
+        self.assertEqual(task_for("alice", "k"), task_for("alice", "k"))
+        self.assertNotEqual(task_for("alice", "k"), task_for("bob", "k"))
+        self.assertNotEqual(task_for("alice", "a\0b"), task_for("alice\0a", "b"))
+        self.assertRegex(task_for("alice", "k"), r"^[0-9a-f]{32}$")
+
+    def test_bundle_is_what_the_worker_accepts(self):
+        task = task_for("alice", "k")
+        request, files = bundle(task, staged()["stage"])
+        graph, inputs = parse_bundle(task, request)
+        self.assertEqual(inputs, [{"name": "input-0.png", "sha256": hashlib.sha256(PNG).hexdigest(), "size": len(PNG)}])
+        self.assertEqual(files, [("input-0.png", PNG, "image/png")])
+        for bad in ({"name": "../x.png", "type": "image/png", "data_base64": "eA=="},
+                    {"name": "input-0.png", "type": "image/jpeg", "data_base64": "eA=="},
+                    {"name": "input-0.png", "type": "image/png", "data_base64": ""}):
+            with self.assertRaises(ValueError):
+                bundle(task, staged(files=[bad])["stage"])
+
+    def test_queue_run_stages_inputs_then_request_then_queues(self):
+        q, puts, calls = FakeQueue(), [], []
+        route = {"modelId": "fibo-2", "batchCount": 1}
+        self.assertTrue(queue_run("alice", "k", {"inputs": {}}, route, lambda p: calls.append(p) or staged(), q,
+                                  lambda key, data, ctype: puts.append(key)))
+        task = task_for("alice", "k")
+        self.assertEqual(calls[0]["action"], "render_stage")
+        self.assertEqual(puts, [staged_key(task, "input-0.png"), staged_key(task)])  # request.json last
+        self.assertEqual(q.tasks, [{"job_id": job_id(task), "owner": "alice", "pool": "fibo-2", "input_ref": task,
+                                    "task_id": task, "action_key": "k"}])
+
+    def test_existing_path_for_batches_and_models_without_pool(self):
+        never = lambda *_: self.fail("must not stage")
+        self.assertFalse(queue_run("a", "k", {}, {"modelId": "fibo-2", "batchCount": 2}, never, FakeQueue(), never))
+        self.assertFalse(queue_run("a", "k", {}, {"modelId": "other", "batchCount": 1}, never, FakeQueue(), never))
+
+    def test_staging_failure_never_queues(self):
+        q = FakeQueue()
+        with self.assertRaises(RuntimeError):
+            queue_run("a", "k", {}, {"modelId": "fibo-2", "batchCount": 1}, lambda p: {"entry": {}, "stage": None}, q,
+                      lambda *_: None)
+        self.assertEqual(q.tasks, [])
+
+    def test_record_request_must_match_the_action(self):
+        good = {"action": "render_record", "owner": "alice", "key": "k", "task": task_for("alice", "k"), "outcome": "lost"}
+        self.assertEqual(check_record_request(dict(good)), good)
+        for change in ({"task": task_for("bob", "k")}, {"outcome": "succeeded?"}, {"extra": 1}):
+            with self.assertRaises(ValueError):
+                check_record_request({**good, **change})
+
+
+class QueuedAppRunTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.queued, self.sent = [], []
+
+        def queue(owner, key, payload, route, invoke):
+            self.queued.append((owner, key, route["modelId"]))
+            self.save_run(owner, key, route)
+            return True
+        self.actions = AppActions(self.root, lambda: None, REGISTRY, APP_ROOT, terminal_verified=lambda *_: False,
+                                  queue_run=queue)
+        self.request = {"action": "app_run", "owner": "alice", "key": "action-1",
+                        "request": {"appId": "create-image", "values": {"instruction": "A cube"}, "files": {}}}
+
+    def save_run(self, owner, key, route):
+        rid = "20261210-010203001-abcd"
+        d = self.root / "runs" / rid
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "meta.json").write_text(json.dumps({"id": rid, "owner": owner, "status": "starting", "job": None,
+            "actionHash": owner_key(owner, owner_key(owner, key)), "creative": copy.deepcopy(route)}), encoding="utf-8")
+
+    def test_only_the_waiter_queues(self):
+        result = self.actions.handle({**self.request, "action": "app_run_queued"}, lambda p: self.fail("old path"))
+        self.assertEqual(result["status"], "starting")
+        self.assertEqual(self.queued, [("alice", "action-1", "fibo-2")])
+        again = self.actions.handle({**self.request, "action": "app_run_queued"}, lambda p: self.fail("replayed"))
+        self.assertEqual(again["status"], "starting")
+        self.assertEqual(len(self.queued), 1)  # reserved action: never queued twice
+
+    def test_plain_app_run_keeps_existing_path(self):
+        sent = []
+        self.actions.handle(self.request, lambda p: sent.append(p["action"]))
+        self.assertEqual(sent, ["run"])
+        self.assertEqual(self.queued, [])
+
+
+class RenderAckTests(unittest.TestCase):
+    def test_render_queue_proof(self):
+        task = task_for("alice", "k")
+        out = {"file": "out-0.png", "type": "image", "name": "out.png", "node": "9", "size_bytes": 3, "sha256": "a" * 64}
+        entry = {"id": "run-1", "job": job_id(task), "status": "succeeded", "outputs": [out]}
+        ack = {"job_id": job_id(task), "task": task, "source": "render-queue", "status": "succeeded",
+               "run_id": "run-1", "outputs": [out]}
+        self.assertTrue(verified_render_ack(entry, task, ack))
+        for change in ({"task": task_for("bob", "k")}, {"source": "gateway"}, {"run_id": "run-2"},
+                       {"status": "failed"}, {"outputs": [{**out, "sha256": "b" * 64}]}):
+            self.assertFalse(verified_render_ack(entry, task, {**ack, **change}))
+        self.assertFalse(verified_render_ack({**entry, "outputs": []}, task, {**ack, "outputs": []}))
+
+
+class RoutingTests(unittest.TestCase):
+    def test_only_canary_single_runs_go_to_the_waiter(self):
+        from async_jobs import RoutingTransport
+        sent = []
+
+        class Fn:
+            def __init__(self, name):
+                self.name = name
+
+            def spawn(self, payload):
+                sent.append((self.name, payload["action"]))
+                return type("Call", (), {"object_id": "fc-1"})()
+        owner = "11111111-2222-3333-4444-555555555555"
+        t = RoutingTransport(lambda: Fn("history"), lambda: Fn("waiter"), [owner])
+        t.spawn({"action": "app_run", "owner": owner})
+        t.spawn({"action": "app_run", "owner": "66666666-2222-3333-4444-555555555555"})
+        t.spawn({"action": "app_recover", "owner": owner})
+        self.assertEqual(sent, [("waiter", "app_run"), ("history", "app_run"), ("history", "app_recover")])
+        with self.assertRaises(ValueError):
+            RoutingTransport(lambda: None, lambda: None, ["not-an-id"])
+
+
+if __name__ == "__main__":
+    unittest.main()

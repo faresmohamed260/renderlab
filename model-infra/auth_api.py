@@ -16,7 +16,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from auth_boundary import (AuthError, BadRequest, SupabaseIdentity,
                            authenticate_session, native_request, uuid_text)
-from async_jobs import JOB_ID, JobStore, JobConflict, JobMissing, ModalTransport
+from async_jobs import JOB_ID, JobStore, JobConflict, JobMissing, ModalTransport, RoutingTransport
 
 READ_ACTIONS = frozenset({"app_catalog", "app_validate", "app_get", "list", "get", "batch_get"})
 CREATIVE_ACTIONS = frozenset({"app_run", "app_recover"})
@@ -436,6 +436,12 @@ def build_runtime():
     def invoke(payload):
         return history().remote(payload)
 
+    def render_waiter():
+        return modal.Function.from_name("renderlab-history", "render_wait", environment_name="main")
+    # P4 M4 canary: listed account IDs use the render queue for single app runs (empty = nobody).
+    queue_owners = tuple(x.strip() for x in os.environ.get("RENDERLAB_RENDER_QUEUE_OWNERS", "").split(",") if x.strip())
+    transport = RoutingTransport(history, render_waiter, queue_owners) if queue_owners else ModalTransport(history)
+
     origins = tuple(x.strip() for x in os.environ.get("RENDERLAB_AUTH_ALLOWED_ORIGINS", "").split(",") if x.strip())
     qualification_users = tuple(x.strip() for x in
         os.environ.get("RENDERLAB_AUTH_QUALIFICATION_USERS", "").split(",") if x.strip())
@@ -472,9 +478,9 @@ def build_runtime():
         jobs = PostgresJobStore(dsn=postgres_dsn, project_ref=ref,
                     expected_host=os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
                     ca_file=os.environ["RENDERLAB_AUTH_JOB_DB_CA"],
-                    transport=ModalTransport(history),require_management_schema=management)
+                    transport=transport,require_management_schema=management)
     else:
-        jobs = JobStore(job_db, ModalTransport(history)) if job_db else None
+        jobs = JobStore(job_db, transport) if job_db else None
     if jobs is not None and production:
         from job_progress import Progress, VolumeReader
         jobs.progress = Progress(VolumeReader())

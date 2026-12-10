@@ -75,6 +75,9 @@ def validate_production_config(env):
     return pem
 
 
+# P4 M4 canary: account IDs whose single app runs use the render queue (RENDERLAB_RENDER_QUEUE_OWNERS,
+# comma-separated; empty = nobody). Changing it needs no code change, only new containers.
+render_rollout = modal.Secret.from_name("renderlab-render-rollout", environment_name="main")
 @app.function(image=image, cpu=1, memory=1024, timeout=120,
               min_containers=1, max_containers=6, scaledown_window=60,
               # P4 phase 4 (owner 2026-12-10): run next to the Supabase database (eu-west-1) and keep one
@@ -85,7 +88,7 @@ def validate_production_config(env):
               # routing region is fixed at a function's first deploy, hence the new function name and URL
               # https://faresmohamed260-main--renderlab-api.eu-west.modal.run (old `api` function retired).
               routing_region="eu-west",
-              secrets=[secret, r2_read])
+              secrets=[secret, r2_read, render_rollout])
 # P4 phase 1: 6 containers x (2 job + 2 library connections) = 24 database connections at most,
 # inside Supabase Free's 60. 8 requests per container so Modal adds containers before requests queue
 # for a database connection (load test 2026-12-10).

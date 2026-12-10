@@ -95,6 +95,24 @@ class RenderQueue:
                 db.execute("INSERT INTO render_pools VALUES(?,?,?,?,?)",
                            (pool, gpu, max_gpus, renders_per_gpu, keep_warm_seconds))
 
+    def has_pool(self, pool):
+        """Does this model have a render pool with at least one GPU allowed? (else: existing path)"""
+        with self.transaction() as db:
+            row = db.execute("SELECT max_gpus FROM render_pools WHERE id=?", (pool,)).fetchone()
+        return bool(row) and row["max_gpus"] > 0
+
+    def pool(self, pool):
+        with self.transaction() as db:
+            row = db.execute("SELECT * FROM render_pools WHERE id=?", (pool,)).fetchone()
+        return dict(row) if row else None
+
+    def busy(self):
+        """Any task the dispatcher still has to start, watch or record?"""
+        with self.transaction() as db:
+            row = db.execute("""SELECT count(*) AS n FROM render_tasks
+                WHERE phase IN ('queued','dispatching','submitted','rendered')""").fetchone()
+        return int(row["n"]) > 0
+
     # ---- producer ---------------------------------------------------------------------------
     def enqueue(self, *, job_id, owner, pool, input_ref, task_id=None, action_key=""):
         """Idempotent per job: the same job never gets a second task.

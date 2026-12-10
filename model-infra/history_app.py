@@ -34,7 +34,7 @@ image = (
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
-for name in ("history_child.py","render_record.py","render_worker.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
+for name in ("history_child.py","render_record.py","render_worker.py","render_stage.py","render_queue.py","queue_db.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
     image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
 for name in ("model.json","form.json","preparation.py"):
     for source in sorted((root/"models").glob("*/"+name)):
@@ -55,6 +55,9 @@ secrets = [
     modal.Secret.from_name("renderlab-library-db", environment_name="main",
         required_keys=["RENDERLAB_LIBRARY_DSN", "RENDERLAB_LIBRARY_DB_CA_PEM"]),
 ]
+# P4 M4: login for role renderlab_render_queue (render tables only; agent-generated, DPAPI copy only).
+queue_secrets = [modal.Secret.from_name("renderlab-render-queue", environment_name="main",
+        required_keys=["RENDERLAB_QUEUE_DSN", "RENDERLAB_QUEUE_DB_CA_PEM"])]
 media_secrets = [secrets[0],
     # B3 media derivatives: login for role renderlab_media_writer (agent-generated, DPAPI copy only).
     modal.Secret.from_name("renderlab-media-db", environment_name="main",
@@ -222,23 +225,27 @@ def acknowledge_archive(request, result, directory=Path("/history/acks"), commit
 
 
 def app_terminal_verified(owner,key,entry):
-    """Require existing accepted claim and exact committed ack; no GPU wake."""
-    from creative_execution import verified_terminal
+    """Require existing accepted claim and exact committed ack; no GPU wake.
+    P4: a render-queue run has no claim; its recorder ack must name the task derived from this action."""
+    from creative_execution import verified_terminal,verified_render_ack
     job=entry.get("job")
     if not isinstance(job,str) or not re.fullmatch(r"[0-9a-fA-F-]{36}",job):return False
     try:
-        name,claim=read_claim(owner,key)
         ack=json.loads((Path("/history/acks")/(job+".json")).read_text(encoding="utf-8"))
+        if isinstance(ack,dict) and ack.get("source")=="render-queue":
+            from render_stage import task_for
+            return verified_render_ack(entry,task_for(owner,key),ack)
+        name,claim=read_claim(owner,key)
         return verified_terminal(entry,name,claim,ack)
     except (OSError,ValueError,TypeError,KeyError):return False
 
 
 @app.function(image=image, cpu=1, memory=2048, timeout=8*3600,
     min_containers=0, max_containers=1, scaledown_window=15,
-    volumes={"/history":state}, secrets=secrets)
+    volumes={"/history":state}, secrets=secrets+queue_secrets)
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
-    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile"} or {"batch_parent","creative"}&set(request):
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_run_queued","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
     from creative_execution import AppActions
     state.reload()
@@ -249,7 +256,7 @@ def history_action(request: dict):
         library_drain()
     except Exception as exc:  # index lag only; history stays authoritative
         print("library outbox drain deferred: "+type(exc).__name__)
-    actions=AppActions("/history",state.commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified)
+    actions=AppActions("/history",state.commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified,_queue_run)
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
         def invoke(payload):
             return _batch_action(payload,directory) if payload["action"].startswith("batch_") else _history_action(payload,directory)
@@ -261,6 +268,12 @@ def history_action(request: dict):
             if request["action"]=="account_runs":return export_inventory("/history",owner)
             return purge_owner("/history",owner,lambda rid:invoke({"action":"delete","owner":owner,"id":rid}),
                 lambda key:invoke({"action":"batch_delete","owner":owner,"key":key}))
+        if request["action"]=="render_record":
+            # P4 M4: only the dispatcher sends this, after the render call ended. The task must be the
+            # one derived from this owner and action key; outputs are verified against R2 checksums.
+            from render_stage import check_record_request
+            r=check_record_request(request)
+            return record_render(r["owner"],r["key"],r["task"],r["outcome"])
         if request["action"].startswith("app_"):return actions.handle(request,invoke)
         if request["action"] in ("run","batch_run"):
             owner,key=request.get("owner"),request.get("key")
@@ -413,7 +426,7 @@ def _batch_action(request, recovery_directory):
     return delete_batch(owner,key,store,invoke,verify,remove_shared)
 
 def _history_action(request, recovery_directory):
-    if not isinstance(request, dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_prepare","batch_shared_delete","batch_shared_inspect"}:
+    if not isinstance(request, dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_prepare","batch_shared_delete","batch_shared_inspect","render_stage"}:
         raise ValueError("Unknown history action")
     request = dict(request)
     for field in ("job_id","interrupted_job","committed_job","recovery_blocked"):
@@ -479,9 +492,31 @@ def write_ack(job, ack, directory=Path("/history/acks"), commit=None):
         tmp.unlink(missing_ok=True)
 
 
+def _r2():
+    from r2_signing import Signer
+    e = os.environ
+    return Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_ACCESS_KEY_ID"], e["R2_SECRET_ACCESS_KEY"])
+
+
+def _queue_run(owner, key, payload, route, invoke):
+    """P4 M4: stage one app run and queue it (render_stage.queue_run). False: use the existing path."""
+    from queue_db import render_queue
+    from render_stage import queue_run
+    queue = render_queue()
+    if queue is None:
+        return False
+    signer = _r2()
+
+    def put(object_key, data, ctype):
+        status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
+        if status != 200:
+            raise RuntimeError(f"Staging write failed ({status})")
+    return queue_run(owner, key, payload, route, invoke, queue, put)
+
+
 def record_render(owner, key, task, outcome):
-    """P4 recorder step on the single history writer (M3). NOT reachable from history_action yet:
-    M4 calls it from the queue after checking the task row (owner, key, phase). No GPU contact."""
+    """P4 recorder step on the single history writer. Reached only through history_action
+    "render_record" (task checked against owner and key). No GPU contact."""
     from r2_signing import Signer
     from render_record import record
     e = os.environ
@@ -512,3 +547,99 @@ def history_security_versions():
     import sys
     return {"python":sys.version.split()[0],"Pillow":metadata.version("Pillow"),
             "aiohttp":next((d.version for d in metadata.distributions() if d.metadata["Name"].lower()=="aiohttp"),None)}
+
+
+# ---- P4 M4: render queue waiter and dispatcher (no volume: they never write history themselves) ----
+TERMINAL_APP = {"succeeded", "failed", "canceled", "deleted", "deleting", "partial"}
+
+
+@app.function(image=image, cpu=0.25, memory=512, timeout=8*3600, min_containers=0, max_containers=4,
+    scaledown_window=60, secrets=queue_secrets)
+@modal.concurrent(max_inputs=200)
+def render_wait(request: dict):
+    """The API spawns this instead of history_action for a canary owner's single app run, and polls it
+    exactly like before: it returns the same app_get shape once the run is recorded. It holds no state:
+    if it is lost, the run still finishes and app_get/app_recover read the same history."""
+    import time
+    from queue_db import render_queue
+    if not isinstance(request, dict) or request.get("action") != "app_run" or set(request) != {"action", "owner", "key", "request"}:
+        raise ValueError("Invalid render wait envelope")
+    first = history_action.remote({**request, "action": "app_run_queued"})
+    if not isinstance(first, dict) or first.get("status") in TERMINAL_APP:
+        return first
+    queue = render_queue()
+    owner, key = request["owner"], request["key"]
+    try:
+        render_dispatch.spawn()  # start now instead of waiting for the minute schedule
+    except Exception as exc:
+        print("dispatch kick deferred: " + type(exc).__name__)
+    missing_since = time.monotonic()
+    while True:
+        time.sleep(3)
+        state_row = queue.task_state(owner, key)
+        if state_row is None:
+            # Existing path (no pool) or staging stopped before the task was queued: history decides.
+            if time.monotonic() - missing_since > 120:
+                return history_action.remote({"action": "app_recover", "owner": owner, "key": key})
+            continue
+        if state_row["phase"] in ("settled", "canceled"):
+            return history_action.remote({"action": "app_get", "owner": owner, "key": key})
+
+
+def _record_outcome(result, outcome):
+    status = result.get("status") if isinstance(result, dict) else None
+    if status == "succeeded":
+        return "succeeded"
+    if status in ("failed", "canceled"):
+        return "failed" if outcome == "failed" else "interrupted"
+    raise RuntimeError("Recorder result not terminal")
+
+
+@app.function(image=image, cpu=0.25, memory=512, timeout=600, min_containers=0, max_containers=1,
+    scaledown_window=30, secrets=queue_secrets, schedule=modal.Period(minutes=1))
+def render_dispatch():
+    """One dispatcher at a time (max_containers=1 plus the queue's advisory lock). Each pass records
+    finished calls, then starts queued tasks within the GPU budget. Exits when there is nothing to do;
+    the waiter kicks it on new work and the schedule catches anything left (e.g. uncertain tasks)."""
+    import time
+    from queue_db import render_queue
+    from render_queue import CallPending
+    queue = render_queue()
+    if queue is None:
+        return {"configured": False}
+    Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
+    Render.hydrate()  # fails here, before any task is marked dispatching
+
+    def poll(call_id):
+        try:
+            return modal.FunctionCall.from_id(call_id).get(timeout=0)
+        except (TimeoutError, modal.exception.TimeoutError) as exc:
+            if type(exc) in (TimeoutError, modal.exception.TimeoutError):
+                raise CallPending() from None
+            raise  # expired output or execution timeout: lost, R2 evidence decides
+
+    def spawn(row):
+        pool = queue.pool(row["pool"])
+        n = pool["renders_per_gpu"]
+        cls = (Render.with_options(gpu=pool["gpu"], scaledown_window=pool["keep_warm_seconds"])
+               .with_concurrency(max_inputs=n))
+        return cls(pool=pool["id"], slots=n).render.spawn(row["id"]).object_id
+
+    def record(row, outcome):
+        result = history_action.remote({"action": "render_record", "owner": row["owner"], "key": row["action_key"],
+                                        "task": row["id"], "outcome": outcome})
+        return _record_outcome(result, outcome)
+
+    totals = {"recorded": 0, "started": 0, "uncertain": 0, "deferred": 0}
+    deadline = time.monotonic() + 540
+    while time.monotonic() < deadline:
+        collected = queue.collect(poll, record)
+        started = queue.dispatch(spawn)
+        for name, values in (("recorded", collected["recorded"]), ("deferred", collected["deferred"]),
+                             ("started", started["started"]), ("uncertain", started["uncertain"])):
+            totals[name] += len(values)
+        if not queue.busy():
+            break
+        time.sleep(2)
+    print("render dispatch: " + json.dumps(totals), flush=True)
+    return totals

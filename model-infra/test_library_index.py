@@ -166,7 +166,7 @@ class OutboxTests(unittest.TestCase):
 
     def test_writer_only_and_inspector_cannot_write(self):
         src = Path(self.h.__file__).read_text(encoding="utf-8")
-        self.assertIn('"library_reconcile"} or', src)
+        self.assertIn('"library_reconcile","render_record"} or', src)
         self.assertIn('if set(request)!={"action"}:raise ValueError("Invalid library envelope")', src)
         self.assertIn('def no_write():raise RuntimeError("Inspection cannot write")', src)
         inspector = src.split("def history_inspect", 1)[0].rsplit("@app.function", 1)[1]
