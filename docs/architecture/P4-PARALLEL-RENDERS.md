@@ -175,7 +175,7 @@ Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts
 |---|---|
 | QA account `548102c5…` added to `renderlab-render-rollout`, API restarted | 🟢 health 200, anonymous 401 |
 | **Bug found before any signed-in run:** signed-in owners reach the backend as `supabase:<project>:<account id>`, the list held bare IDs, so a listed account would never have been routed | 🟢 fixed (`RoutingTransport.listed`), tests added, API redeployed |
-| Signed-in render through the real API ([p4_signed_in_check.py](../../model-infra/qualification/p4_signed_in_check.py), local page, owner signs in) | ⏳ waiting for the owner's sign-in |
+| Signed-in render through the real API ([p4_signed_in_check.py](../../model-infra/qualification/p4_signed_in_check.py), local page, owner signed in) | 🟢 owner signed in as QA; `POST /v1/jobs` 202 → API receipt `succeeded` in **79 s**; prestaged in the waiter, 1 group save (0.85 s), birefnet pool; run job = derived task; 1+1 file checksums match; deleted via `app_delete`; R2 0 objects left; journal `m4-signed-in-1.json` |
 
 ## M2 results - 2026-12-10
 

@@ -4,6 +4,12 @@
 
 ## Current checkpoint - 2026-12-10
 
+The signed-in check passed: your QA account's render went through the real API on the new parallel path and finished in 79 seconds, and the test run and its temporary files were cleaned up.
+
+- **Evidence:** `m4-signed-in-1.json` (outside Git). Owner signed in as QA `548102c5…` on the local page; `POST /v1/jobs` 202; receipt `succeeded` 79 s; waiter prestaged, writer group of 1 (1 commit 0.85 s), birefnet pool; run job = derived task; 1 input + 1 output checksums match; `app_delete` → deleted; R2 0 objects left. [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#signed-in-rollout---2026-12-10)
+- **Closeout:** local page stopped (port 8773 refuses), tab closed. Modal: history 4 tasks (writer/waiter/dispatcher idle windows), render 1 (keep-warm) plus 1 old render task shown "stopping" by Modal itself, api 1, others 0. Nothing stopped by me.
+- **Still open for P4:** cancel of a still-queued render, batches on the new path, then widen the rollout list (owner decision).
+
 The QA account is now on the new render path, and a hidden bug that would have kept every listed account off it is fixed; the signed-in check is waiting for you to sign in on the local test page.
 
 - **Listed:** `renderlab-render-rollout` = QA `548102c5…`; API redeployed twice (health 200, anon 401).
