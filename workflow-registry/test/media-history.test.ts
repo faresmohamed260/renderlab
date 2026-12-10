@@ -192,6 +192,30 @@ test("shared runner fails closed after ambiguous submission and does not resend"
 });
 
 
+test("a definite GPU proxy refusal is a clean failure, never an uncertain run",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const runner=Object.create(RenderLabRunner.prototype) as RenderLabRunner;
+    const refuse=(code:string,httpStatus:number)=>async()=>{throw Object.assign(new Error("refused"),{code,httpStatus});};
+    const history=new History(dir,store);
+    let tries=0;
+    runner.submit=(async()=>{tries++;return refuse("missing_asset",422)();}) as any;
+    const refused=await runner.runArchived(history,app.id,values,"alice","refused");
+    assert.equal(refused?.status,"failed");assert.equal(refused?.error?.message,"Could not start. Try again.");
+    assert.equal(tries,2);  // O3: one retry, only because nothing started
+    tries=0;runner.submit=(async()=>{tries++;if(tries===1)return refuse("missing_asset",422)();return job() as any;}) as any;
+    assert.equal((await runner.runArchived(history,app.id,values,"alice","retried"))?.status,"succeeded");
+    tries=0;runner.submit=(async()=>{tries++;return refuse("invalid_workflow",422)();}) as any;
+    assert.equal((await runner.runArchived(history,app.id,values,"alice","invalid"))?.status,"failed");
+    assert.equal(tries,1);  // other refusals: no retry
+    // A reused key may mean an earlier attempt exists: stays uncertain (recover, never resubmit).
+    runner.submit=refuse("idempotency_key_reuse",422) as any;
+    assert.equal((await runner.runArchived(history,app.id,values,"alice","reused"))?.status,"lost");
+    runner.submit=refuse("queue_full",429) as any;
+    assert.equal((await runner.runArchived(history,app.id,values,"alice","busy"))?.status,"lost");
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
 test("durable checkpoint failure prevents submission and deleted actions cannot resurrect",async()=>{
   const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
   try{

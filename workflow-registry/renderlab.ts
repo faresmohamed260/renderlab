@@ -31,6 +31,17 @@ export function protectedFetch(base: string, creds: Credentials, transport: type
   };
 }
 
+/** comfy-api-proxy refusals that prove no job was created (the claim is released before answering).
+ * Not here on purpose: idempotency_key_reuse (an earlier attempt may exist), 409/429/5xx, network errors. */
+const DEFINITE_REFUSALS=new Set(["invalid_workflow","workflow_format_ui","missing_asset","hash_mismatch","blob_not_found","invalid_request"]);
+export function definiteRefusal(error:unknown):{status:number;code:string}|null{
+  const e=error as {httpStatus?:unknown;code?:unknown}|null;
+  if(!e||typeof e!=="object")return null;
+  if((e.httpStatus===400||e.httpStatus===422)&&typeof e.code==="string"&&DEFINITE_REFUSALS.has(e.code))
+    return {status:e.httpStatus,code:e.code};
+  return null;
+}
+
 export class RenderLabRunner {
   private readonly runner: Runner;
   private readonly prepOrigin: string;
@@ -116,9 +127,26 @@ export class RenderLabRunner {
     const entry=await history.start(app,resolved,undefined,owner,variant,{actionKey:key,originals,sharedBatch,creative});
     let job;
     try {
-      job=await this.submit(workflowId,resolved,key,undefined,variant);
-    }catch{
-      // A network error can be ambiguous. Never resubmit with a fresh key.
+      try {
+        job=await this.submit(workflowId,resolved,key,undefined,variant);
+      }catch(first){
+        // Owner decision O3: retry automatically only when the render certainly never started.
+        // missing_asset: the GPU container changed between the input upload and the job (nothing
+        // was accepted, the key was released); one retry re-uploads inputs with the same key.
+        if(definiteRefusal(first)?.code!=="missing_asset")throw first;
+        console.error("render submit refused: {\"code\":\"missing_asset\"}, retrying once with the same key");
+        job=await this.submit(workflowId,resolved,key,undefined,variant);
+      }
+    }catch(error){
+      const refusal=definiteRefusal(error);
+      // Diagnostic code only (no payload, no credentials): the GPU proxy's own error code.
+      console.error("render submit refused: "+JSON.stringify(refusal??{code:"uncertain"}));
+      if(refusal){
+        // The GPU proxy answered and accepted nothing (no job exists): a new try is safe.
+        history.fail(entry,"Could not start. Try again.","failed");
+        return history.get(entry.id,owner);
+      }
+      // A network error (or a reused key) can be ambiguous. Never resubmit with a fresh key.
       history.fail(entry,"Submission outcome uncertain; recover by original action key","lost");
       return history.get(entry.id,owner);
     }
