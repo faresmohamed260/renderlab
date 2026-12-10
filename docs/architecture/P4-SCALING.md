@@ -1,0 +1,48 @@
+# P4 · Scaling and speed (100 users at once) - design, 2026-12-10
+
+**Status: 🟠 design proposed, pending owner OK. Nothing built or changed.**
+
+Goal (owner 2026-12-10): 100 users at once. Acceptance, measured as p95 under a 100-user load test: library list < 0.5 s · thumbnail < 0.3 s · job status check < 0.5 s · 100 simultaneous signed-in users with 0 errors. Enterprise-level performance = P4 + [P2](AUTH-READINESS.md) (measurement and alerts) + P5 (push updates).
+
+## Where time and capacity go today (measured or read from code)
+
+| # | Bottleneck | Evidence | Effect with 100 users |
+|---|---|---|---|
+| 1 | 🔴 Database connections | Supabase Free `max_connections` = 60 (13 in use). API can now open up to 20 containers × (8 job + 8 library) = 320. `renderlab_job_writer` has no connection limit. | Under load the API could use up every connection and starve the writer and account worker. Low risk today (tiny traffic); must be fixed first. |
+| 2 | 🔴 Status checks queue behind one lock | `PostgresJobStore.transaction()` takes one global `pg_advisory_xact_lock` for every call, reads included (`status`, `list_jobs`). | 100 users polling run one at a time. |
+| 3 | 🟠 Sign-in check per request | `SupabaseIdentity.authenticate` calls `/auth/v1/user` every request: 0.35–0.44 s even for refused requests (API logs). Project signs tokens with ES256 (public JWKS available). | Adds ~0.4 s to every call. |
+| 4 | 🟠 Distance | API in us-east; database in eu-west-1. List executes ~1 s server-side. | Several Atlantic round trips per request. |
+| 5 | 🟠 Cold starts | API `min_containers=0`; logs show 7.4 s total vs 2.6 s execution on a cold request. | First user after a quiet spell waits. |
+| 6 | 🔴 Renders one after another | `history_action` is max 1 container and holds it for the whole render (it runs the Node history child, which calls the GPU). | 100th render waits ~75 min. |
+| 7 | 🔴 One GPU | `Inference` max_containers 1 (A10G). | Same ~75 min. |
+| 8 | ⚪ No place in line | Users see stages, not their position; owner sees no queue length. | No expectation of wait. |
+
+## Proposed plan (each phase is its own change, tested, then deployed)
+
+| Phase | Change | Fixes | Cost | Risk |
+|---|---|---|---|---|
+| **1 · Safety first** | Connection budget: smaller pools (2 job + 2 library per container), `renderlab_job_writer` CONNECTION LIMIT 40, leaving room for writer/worker/media roles. | #1 | none | low |
+| **2 · Fast reads** | Status/list reads without the global lock (writes keep it; reads are single snapshots). Library list: one query, no per-request schema check after the first. | #2 | none | low; offline tests + live check |
+| **3 · Local sign-in check** | Verify the token signature locally with Supabase's public ES256 keys (cached; refreshed on unknown key). Sign-out: confirm the session is still active at most every **30 s** per session (cached), instead of every request. | #3 | none | 🟡 owner trade-off: sign-out can take up to 30 s to apply |
+| **4 · Near the data + warm** | Run the API in Modal's EU region next to the database; keep **1 warm API container**. | #4, #5 | small fixed monthly CPU cost (1 small container 24/7) | 🟡 API address may change; owner approves the move |
+| **5 · Parallel renders** | Writer keeps only short durable steps (reserve, commit, record result). Each render runs in its own scalable **render runner** (CPU, max N) that calls the GPU and archives to R2, then hands the result back to the writer. Same keys, same commit-before-submit, never replay. | #6 | CPU only while rendering | 🔴 largest change: touches B1b durability; needs offline tests + live interruption qualification |
+| **6 · More GPUs** | `Inference` max_containers 1 → **N** (scales to zero; pay only while rendering). | #7 | owner picks N | 🟡 cost: N GPUs can run at once |
+| **7 · Place in line** | Status includes position and estimated wait; dashboard shows queue length. | #8 | none | low |
+| **8 · Proof** | Load test: reads CPU-only from Modal (EU + US), 100 concurrent signed-in sessions; render sample of ~10 small images. Report p95 per target. | acceptance | small GPU sample | needs test accounts |
+
+## Owner decisions
+
+| # | Decision | Options | Recommendation |
+|---|---|---|---|
+| D1 | Sign-out delay | instant (keep today's call, ~0.4 s/request) · **up to 30 s** · up to 60 s | **30 s**: standard for token-based APIs; sign-out still blocks all new sessions immediately |
+| D2 | API region | stay us-east · **move to EU (next to database)** | **EU**: biggest single speed gain; users are mostly in/near Europe/Middle East |
+| D3 | Warm API container | none · **1 warm** | **1 warm**: removes cold starts for the first user |
+| D4 | GPU max containers (N) | 2 · 4 · 8 · 10 | **4 to start**: 100 renders finish in ~20 min instead of ~75; raise after the load test |
+| D5 | Load-test accounts | 2 QA accounts × 50 sessions · create ~10 test accounts (sign-ups stay closed; created by admin) | **2 × 50**: no new accounts; still 100 simultaneous signed-in sessions |
+| D6 | Supabase plan | stay Free · paid compute | **stay Free** for now; decide after the load test (phase 1 keeps us inside 60 connections) |
+
+Unchanged rules: no user quotas or caps (owner 2026-12-08); private archive; owner checks; durable keys; never auto-replay; production deployments never stopped.
+
+## Build order (after OK)
+
+1 → 2 → 3 → 4 (CPU-only, fast wins, each with a before/after timing) → 5 + 6 (parallel renders, qualified with a small GPU sample) → 7 → 8 (load test against the targets).

@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+P4 has started with a design for your OK: eight measured bottlenecks, an eight-phase plan, and six decisions only you can make. Nothing has been built or changed yet.
+
+- [P4 design](docs/architecture/P4-SCALING.md). New findings: Supabase Free max_connections 60 vs API potential 320 pooled connections (job writer role unlimited); every job status/list read takes the global advisory lock; JWKS is ES256 (local verification possible without secrets).
+- Decisions D1–D6: sign-out delay, API region, warm container, GPU max N, load-test accounts, Supabase plan.
+- Next: owner answers D1–D6, then phase 1 (connection budget) first.
+
+## Earlier checkpoint - 2026-12-10 (B3 complete, P4 targets)
+
 P4 now has clear speed targets you approved: library under 0.5 s, thumbnails under 0.3 s, status checks under 0.5 s, and 100 users at once with no errors.
 
 - AUTH-READINESS P4 row: acceptance targets (p95 under a 100-user load test) and "enterprise-level = P4 + P2 + P5" recorded (owner 2026-12-10).
