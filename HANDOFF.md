@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+Runs that never reached a GPU can now be deleted. The stuck QA test run was deleted live; runs that did reach a GPU keep the old, stricter rule.
+
+- **Rule:** `app_delete` of a `lost` run with no job requires proof it never started: the GPU gateway's durable record says *refused*, or there is no gateway record and no render-queue row 15 min after the run was created. Then it is settled as "Could not start. Try again." (trusted path only; callers can't send the flag) and deleted normally. Anything with a job, an accepted/unsure gateway record or a live queue row is unchanged.
+- **Correction:** the same-key `missing_asset` retry added in the previous step was removed before any live use (the gateway refuses any reused key); refusals simply fail cleanly.
+- **Evidence:** Python 21/21, Node 19/19 + suite 25/25, gate green, history redeployed. Live: `p4-cancel-69f0…` `lost` → deleted, tombstone verified (journal `m4-cancel-1.json`). [Details](docs/architecture/P4-PARALLEL-RENDERS.md#old-path-422-investigation---2026-12-10)
+- **Next:** batches on the new path; per-run History child (~3 s). No Modal work left running by me.
+
 The old render path is not broken: the 422 was a one-off where the GPU container changed between uploading the image and starting the job. Such refusals now show "Could not start. Try again." and are retried once automatically, instead of getting stuck as "uncertain".
 
 - **Evidence:** same request from this PC accepted (diagnostic job canceled immediately); through the writer afterwards: succeeded 48 s, checksums match, deleted (`old-path-1.json`). The refused job hit a container that started at 18:51:10 with no prepare/upload logged there → proxy 422, almost certainly `missing_asset` (body not recorded, inferred).
