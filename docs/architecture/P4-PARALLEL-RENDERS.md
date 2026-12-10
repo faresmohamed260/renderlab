@@ -169,6 +169,16 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Old-path 422 investigation - 2026-12-10
+
+| Question | Answer |
+|---|---|
+| Is the old GPU path broken? | 🟢 **No.** Same request from this PC: accepted (diagnostic job canceled at once). Through the writer afterwards: **succeeded in 48 s**, checksums match, deleted (`old-path-1.json`) |
+| What happened? | The refused job reached a GPU container that had just started (18:51:10) and had received **no** model prepare or input upload, unlike a normal submission (prepare → asset check → upload → job). The proxy refuses such a job with 422, almost certainly `missing_asset`. Likely the single old GPU container was replaced (idle shut-down edge) between upload and submit. The original body was not recorded, so the code is inferred |
+| Our defect | A definite proxy refusal was recorded as "submission outcome uncertain" (`lost`): wrong message, and the run can never be settled |
+| Fix ([renderlab.ts](../../workflow-registry/renderlab.ts)) | Definite refusals (`invalid_workflow`, `missing_asset`, `workflow_format_ui`, `hash_mismatch`, `blob_not_found`, `invalid_request` with 400/422) → **failed "Could not start. Try again."**. `missing_asset` → **one automatic retry, same key** (O3: the render certainly never started). `idempotency_key_reuse`, 429, 5xx, network → still `lost` (never resubmitted). Proxy error code logged to the writer log. Node tests 19/19 history, 25/25 suite |
+| Still open | Runs that failed or were lost **without a job** can't be deleted by `app_delete` (needs a job ack). The earlier QA run `p4-cancel-69f0…` stays `lost` |
+
 ### Cancel while queued - 2026-12-10
 
 `POST /v1/jobs/{id}/cancel` (existing endpoint → `batch_cancel`) now also works for a **single render that is still waiting in the render queue**. A render that already left the queue is never stopped; it finishes normally.

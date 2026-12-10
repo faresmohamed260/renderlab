@@ -4,6 +4,12 @@
 
 ## Current checkpoint - 2026-12-10
 
+The old render path is not broken: the 422 was a one-off where the GPU container changed between uploading the image and starting the job. Such refusals now show "Could not start. Try again." and are retried once automatically, instead of getting stuck as "uncertain".
+
+- **Evidence:** same request from this PC accepted (diagnostic job canceled immediately); through the writer afterwards: succeeded 48 s, checksums match, deleted (`old-path-1.json`). The refused job hit a container that started at 18:51:10 with no prepare/upload logged there → proxy 422, almost certainly `missing_asset` (body not recorded, inferred).
+- **Fix (`workflow-registry/renderlab.ts`):** definite proxy refusals → failed "Could not start. Try again."; `missing_asset` → one retry with the same key (owner decision O3); key reuse / 429 / 5xx / network stay `lost`, never resubmitted; proxy code logged. Tests: Node history 19/19, suite 25/25; gate green; history redeployed. [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#old-path-422-investigation---2026-12-10)
+- **Still open:** job-less failed/lost runs can't be deleted via `app_delete` (QA `p4-cancel-69f0…` stays `lost`). Batches on the new path. Modal: history 2, inference 1 (idle window after the check), api 1, render 0. Nothing stopped by me.
+
 You can now cancel a render that is still waiting in the queue; renders that already started are never stopped and simply finish. Testing also found that the old fallback path refused a background-removal request, which needs a look.
 
 - **Built:** `batch_cancel` → `render_cancel` (writer) → `cancel_queued` (only while `queued`) → history settles **canceled** (new `canceled_job`, trusted recorder only; stripped from callers) → ack + R2 cleanup. Waiter finishes a cut-off cancel. Tests: Python + Node (history 18/18), gate green.
