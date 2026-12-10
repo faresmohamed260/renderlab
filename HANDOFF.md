@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+Fixed a dashboard crash: the Modal health check failed when a test app had no name yet (seen during the GPU tests). The system map now also shows the new GPU render pools as "being built".
+
+- `tools/status_data.py` `modal_check`: an unnamed app is shown by its ID instead of crashing; regression test `ModalCheckTests` in `tools/test_status_data.py`.
+- `tools/architecture.py`: GPU row split into the live single worker and "GPU render pools · P4" (amber); [P4 diagram](docs/visuals/p4-parallel-renders.svg) relabelled from "proposal (not built)" to "accepted · being built", Kandinsky 1 render per GPU (measured).
+- Next: M3 recorder.
+
+
 Progress check only, nothing changed: the dashboard shows the M2 result, and both CI checks passed on the M2 commit (aa53b97). Next: M3 recorder.
 
 

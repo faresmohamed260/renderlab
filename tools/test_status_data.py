@@ -119,5 +119,22 @@ class ArchitectureTests(unittest.TestCase):
                          "Run python tools/architecture.py to refresh the committed SVG")
 
 
+class ModalCheckTests(unittest.TestCase):
+    def test_unnamed_app_does_not_crash(self):
+        """A test app that is starting or stopping can be listed with no name (dashboard crash 2026-12-10)."""
+        import json
+        apps = [{"app_id": "ap-x", "description": None, "state": "ephemeral"}] + [
+            {"app_id": f"ap-{n}", "description": n, "state": "deployed"} for n in sd.NORMAL_APPS]
+        real_run, real_exists = sd._run, sd.MODAL_CLI
+        try:
+            sd._run = lambda cmd, timeout=0: (0, json.dumps(apps if "app" in cmd else []))
+            sd.MODAL_CLI = Path(__file__)
+            check = sd.modal_check()
+        finally:
+            sd._run, sd.MODAL_CLI = real_run, real_exists
+        self.assertEqual(check.level, "warn")
+        self.assertIn("ap-x", check.detail)
+
+
 if __name__ == "__main__":
     unittest.main()

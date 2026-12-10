@@ -20,7 +20,7 @@
 | [Freefield Post A6 Comparison](freefield-post-a6-comparison.svg) | Historical qualification or comparison snapshot |
 | [Inference Lifecycle](inference-lifecycle.svg) | Engineering architecture / contract |
 | [Kandinsky Imagesr Qualification](kandinsky-imagesr-qualification.svg) | Historical qualification or comparison snapshot |
-| [P4 parallel renders](p4-parallel-renders.svg) | Proposed architecture, not implementation (2026-12-10) |
+| [P4 parallel renders](p4-parallel-renders.svg) | Accepted design, being built: GPU pools qualified 2026-12-10, not live yet |
 | [Qualification Status](qualification-status.svg) | Historical qualification or comparison snapshot |
 | [Registry Flow](registry-flow.svg) | Engineering architecture / contract |
 | [Renderlab App Architecture](renderlab-app-architecture.svg) | Engineering architecture / contract |

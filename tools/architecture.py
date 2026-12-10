@@ -31,7 +31,7 @@ BOXES = [
     (40, 476, 680, 58, "Creative app layer", "8 apps · 7 workflows · templates · durable batch", ["A1", "A2", "A3", "A4", "A5", "A6"]),
     (64, 600, 304, 58, "Model preparation", "Model-owned inputs", "live"),
     (392, 600, 304, 58, "Managed history", "Durable run / recovery · archive", "live"),
-    (40, 702, 680, 58, "ComfyUI + Comfy API proxy · A10G", "FIBO · BiRefNet · Kandinsky ImageSR · max 1 worker · scale to zero", "live"),
+    (40, 702, 332, 58, "ComfyUI GPU worker · A10G (live path)", "FIBO · BiRefNet · Kandinsky · max 1 worker", "live"),
     (40, 782, 216, 58, "Private R2", "Verified media bytes", "live"),
     (272, 782, 216, 58, "Modal volumes", "Weights · state · metadata", "live"),
     (504, 782, 216, 58, "Media speed-ups", "Direct links · thumbnails · B3", ["B3"]),
@@ -40,6 +40,8 @@ BOXES = [
     (316, 896, 128, 58, "Heartbeat", "P3 · worker loss", ["P3"]),
     (454, 896, 128, 58, "Queue & events", "P4 · P5 · progress", ["P4", "P5"]),
     (592, 896, 128, 58, "DB backups", "P6 · owner decision", ["P6"]),
+    # Appended (not inserted) so LINKS box indexes stay valid.
+    (388, 702, 332, 58, "GPU render pools · P4", "One pool per model · up to N GPUs · not live yet", ["P4"]),
 ]
 # Section frames: (x, y, w, h, label)
 FRAMES = [
@@ -52,7 +54,7 @@ LINKS = [  # (x1, y1, x2, y2, follows status of box index)
     (148, 150, 148, 186, 0), (380, 150, 380, 276, 1), (612, 150, 612, 186, 2),
     (206, 244, 206, 276, 3), (380, 440, 380, 476, 5), (216, 534, 216, 562, 10),
     (544, 534, 544, 562, 10), (216, 674, 216, 702, 11), (544, 674, 544, 702, 12),
-    (148, 760, 148, 782, 13), (380, 760, 380, 782, 13), (612, 760, 612, 782, 16),
+    (148, 760, 148, 782, 13), (300, 760, 300, 782, 13), (612, 760, 612, 782, 16),
 ]
 STYLE = {  # fill, stroke, title, subtitle, dash
     "done": ("#1f3a28", "#2ea043", "#f0f6f2", "#c6d4cb", ""),

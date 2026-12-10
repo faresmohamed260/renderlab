@@ -232,7 +232,9 @@ def modal_check() -> Check:
     # Modal 1.7.0 renamed the list JSON keys (State -> state, Description -> description).
     apps = [a for a in json.loads(apps_out or "[]") if a.get("State", a.get("state")) not in ("stopped",)]
     containers = json.loads(cont_out or "[]")
-    names = {a.get("Description", a.get("description")) for a in apps}
+    # A starting or stopping test app can have no name yet; show its ID instead of crashing.
+    names = {a.get("Description", a.get("description")) or a.get("App ID", a.get("app_id")) or "(unnamed app)"
+             for a in apps}
     extra = sorted(n for n in names if n not in NORMAL_APPS)
     missing = sorted(NORMAL_APPS - names)
     summary = f"{len(apps)} app(s) live, {len(containers)} container(s) running"
