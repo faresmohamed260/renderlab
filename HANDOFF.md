@@ -4,6 +4,12 @@
 
 ## Current checkpoint - 2026-12-10
 
+A European entry point exists in newer Modal and cuts each request from Egypt from about 257 ms to 107 ms (tested with a throwaway app, now stopped); upgrading needs your choice because it would rebuild the GPU image, and GPU work is on hold.
+
+- [Findings and options A/B/C](docs/architecture/P4-SCALING.md#european-entry-point-modal-upgrade-check---2026-12-10). Probe `renderlab-p4-routing-probe` deployed with client 1.7.0 + builder 2025.06 (scratch venv), measured, stopped (`ap-5vcEZpLQe7aoGJG5R4ttbt`, 0 tasks). Modal now: 1 container (renderlab-api).
+- No code or pins changed.
+
+
 Load test run 2 had no errors, and the server now answers within the targets (list 0.21 s, status 0.35 s for 95% of requests); measured from your PC it is still 1.1–2.0 s, because requests enter Modal in the US and the test ran from one home PC.
 
 - [Load test evidence](docs/architecture/P4-SCALING.md#load-test---2026-12-10-100-sessions-2-accounts--50-60-s-reads-only-from-the-owners-pc-in-egypt). 2,782 requests, 0 errors; API scaled to 4 containers.

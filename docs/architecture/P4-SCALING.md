@@ -85,3 +85,21 @@ Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local
 - Between runs: reads cut from ~8 database round trips to 1–2 (single statements, one-trip snapshot), 8 requests per container; Modal scaled the API to 4 containers under load.
 - **Server meets both targets. End-to-end from Egypt does not**, for two reasons outside the server: (1) Modal 1.4.2 has no routing-region option, so every request enters at us-east and crosses the Atlantic twice before reaching the EU container; (2) all 100 users ran in one Python process on one home PC, which inflates p95 (thumbnails from Cloudflare show the same pattern: p50 0.11 s, p95 1.38 s).
 - Next to close the gap: Modal client upgrade (1.4.2 → 1.7.0) if it offers an EU entry point (dependency + security review), then rerun the load test from an independent EU load generator as well as the PC.
+
+## European entry point: Modal upgrade check - 2026-12-10
+
+| Question | Finding |
+|---|---|
+| Does a newer Modal offer it? | 🟢 Yes: `routing_region="eu-west"` (Dublin) on `@app.function`, Modal client ≥ 1.4.3, **Public Beta**. Verified in client 1.7.0 (`App.function` has `routing_region`). |
+| Does it help? | 🟢 Measured from the owner's PC with a throwaway app (`renderlab-p4-routing-probe`, stopped): `/health` p50 **257 ms → 107 ms** (p95 263 → 111 ms) per request. |
+| Address change? | 🟠 Yes: new endpoint `…eu-west.modal.run`, and routing can only be set on a function's first deploy, so the API needs a new function (new URL); the old one can be retired after switching. |
+| Breaking changes 1.4.2 → 1.7.0 for our code? | 🟢 None in the APIs we use (checked: function/cls options, secrets, volumes, Function/Cls lookup, FunctionCall, images; no `@app.cls __init__`, no `Volume.delete`, all images Python 3.12). |
+| Catch | 🔴 Client 1.7.0 refuses image builder 2024.10 (ours). Moving to builder 2025.06 rebuilds every image on next deploy, including the GPU inference image, which then needs GPU requalification (GPU work is on hold). |
+
+**Options**
+
+| | Option | Gain | Cost / risk |
+|---|---|---|---|
+| A | API-only upgrade now: deploy `renderlab-api` with client 1.7.0 + builder 2025.06 + EU entry; other apps stay on 1.4.2 until the GPU work resumes | ~150 ms per request now | Temporary exception to "same pins everywhere" (CI would test the API with 1.7.0); new API URL |
+| B | Upgrade everything together when GPU phases resume | Same gain, one clean upgrade | Waits for GPU work |
+| C | Stay | none | ~150 ms extra per request from Egypt |

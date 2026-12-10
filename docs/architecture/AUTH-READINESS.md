@@ -159,6 +159,8 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
+- **P4**: choose how to get the European entry point (A: API-only Modal upgrade now · B: with the GPU work later · C: stay) — [options](P4-SCALING.md#european-entry-point-modal-upgrade-check---2026-12-10)
+
 
 
 ## Paused work
