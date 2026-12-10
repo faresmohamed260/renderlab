@@ -70,7 +70,7 @@ class OutputTests(unittest.TestCase):
                                  "4": {"images": [{"filename": "a.png", "subfolder": "sub", "type": "output"},
                                                   {"filename": "t.png", "subfolder": "", "type": "temp"}]}}}
             files = output_files(entry, d)
-            self.assertEqual([f.name for f in files], ["a.png", "b.png"])
+            self.assertEqual([(n, f.name) for n, f in files], [("4", "a.png"), ("9", "b.png")])
             with self.assertRaises(BundleError):
                 output_files({"outputs": {"1": {"images": [{"filename": "../../x.png", "subfolder": "",
                                                             "type": "output"}]}}}, d)
@@ -79,10 +79,11 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(output_name(0, "/x/ComfyUI_0001_.png"), ("out-00.png", "image/png"))
         with self.assertRaises(BundleError):
             output_name(0, "/x/a.exe")
-        m = manifest(TASK, "fibo-2", [(render_key(TASK, "out-00.png"), "image/png", b"abc")],
+        m = manifest(TASK, "fibo-2", [(render_key(TASK, "out-00.png"), "image/png", b"abc", "9", "x_00001_.png")],
                      started=1.0, completed=2.0, worker="ta-1")
         self.assertEqual(m["outputs"][0]["sha256"], hashlib.sha256(b"abc").hexdigest())
         self.assertEqual(m["status"], "succeeded")
+        self.assertEqual((m["outputs"][0]["node"], m["outputs"][0]["name"]), ("9", "x_00001_.png"))
 
 
 class StartRecordTests(unittest.TestCase):

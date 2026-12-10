@@ -1,0 +1,157 @@
+"""P4 parallel renders, M3: the recorder (short steps; no GPU, no waiting).
+
+After a GPU pool finished a render, the recorder turns its R2 manifest into a durable history run,
+reusing the existing, reviewed history writer path (Node `recover` with trusted committed outputs):
+
+  1. read v1/renders/<task>/manifest.json, check its identity and limits;
+  2. stream every output from R2 into a private temp folder, checking size and SHA-256;
+  3. hand the verified files to the history writer, which archives them under v1/history/<run>/,
+     verifies the copy, marks the run succeeded and emits the library row (thumbnails follow);
+  4. write the archive acknowledgment (`/history/acks/<job>.json`) only after the run is terminal.
+
+A failed or interrupted render is settled without any GPU contact. Every step is safe to repeat:
+a terminal run is returned unchanged, files are re-verified, the acknowledgment is rewritten with the
+same content. Nothing here ever starts a render. Design: docs/architecture/P4-PARALLEL-RENDERS.md
+"""
+import hashlib
+import json
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+from render_worker import EXT_TYPES, MAX_OUTPUT_BYTES, MAX_OUTPUTS, check_task, render_key
+
+OUTCOMES = {"succeeded", "failed", "interrupted"}
+OUT_KEY = re.compile(r"v1/renders/([0-9a-f]{32})/out-[0-9]{2}\.(png|jpg|jpeg|webp)")
+NODE = re.compile(r"[A-Za-z0-9_:.-]{1,64}")
+NAME = re.compile(r"[A-Za-z0-9_.-]{1,128}")
+SHA = re.compile(r"[0-9a-f]{64}")
+JOB = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+MAX_MANIFEST_BYTES = 256 * 1024
+MAX_TOTAL_BYTES = 256 * 1024 * 1024
+
+
+class RecordError(ValueError):
+    """Evidence is missing or inconsistent: keep the run as it is, never guess or re-render."""
+
+
+def job_id(task):
+    """History job ID for a render task: the same 128-bit ID in UUID form (reversible, no table)."""
+    return str(uuid.UUID(hex=check_task(task)))
+
+
+def task_of(job):
+    if not isinstance(job, str) or not JOB.fullmatch(job):
+        raise RecordError("Invalid job ID")
+    return uuid.UUID(job).hex
+
+
+def _iso(value):
+    if type(value) not in (int, float) or not 0 < value < 4102444800:
+        raise RecordError("Invalid manifest time")
+    return datetime.fromtimestamp(value, timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def materialize(task, manifest_bytes, read_object, destination):
+    """Verified committed-job evidence for the history writer, from a pool's R2 manifest.
+
+    read_object(key) -> bytes, or None when the object is missing."""
+    check_task(task)
+    if not isinstance(manifest_bytes, (bytes, bytearray)) or len(manifest_bytes) > MAX_MANIFEST_BYTES:
+        raise RecordError("Manifest missing or too large")
+    try:
+        m = json.loads(manifest_bytes)
+    except ValueError:
+        raise RecordError("Manifest is not JSON") from None
+    if not isinstance(m, dict) or m.get("version") != 1 or m.get("task") != task or m.get("status") != "succeeded":
+        raise RecordError("Manifest identity mismatch")
+    rows = m.get("outputs")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_OUTPUTS:
+        raise RecordError("Manifest outputs invalid")
+    started, completed = _iso(m.get("started")), _iso(m.get("completed"))
+    if m["completed"] < m["started"]:
+        raise RecordError("Manifest times invalid")
+    seen, total, verified = set(), 0, []
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict) or set(row) != {"key", "contentType", "size", "sha256", "node", "name"}:
+            raise RecordError("Manifest output invalid")
+        key, ctype, size, sha = row["key"], row["contentType"], row["size"], row["sha256"]
+        match = OUT_KEY.fullmatch(key) if isinstance(key, str) else None
+        if not match or match.group(1) != task or key in seen:
+            raise RecordError("Output outside this task")
+        seen.add(key)
+        if ctype != EXT_TYPES[match.group(2)]:
+            raise RecordError("Output type mismatch")
+        if type(size) is not int or not 0 < size <= MAX_OUTPUT_BYTES or not isinstance(sha, str) or not SHA.fullmatch(sha):
+            raise RecordError("Output checksum invalid")
+        if not isinstance(row["node"], str) or not NODE.fullmatch(row["node"]) \
+                or not isinstance(row["name"], str) or not NAME.fullmatch(row["name"]):
+            raise RecordError("Output identity invalid")
+        total += size
+        if total > MAX_TOTAL_BYTES:
+            raise RecordError("Outputs exceed limit")
+        data = read_object(key)
+        if data is None:
+            raise RecordError("Output missing in R2")
+        if len(data) != size or hashlib.sha256(data).hexdigest() != sha:
+            raise RecordError("Output checksum mismatch")
+        target = Path(destination) / str(index)
+        with target.open("xb") as f:
+            f.write(data)
+        verified.append({"name": row["name"], "type": "image", "node_id": row["node"], "content_type": ctype,
+                         "size_bytes": size, "sha256": sha, "local_file": str(target)})
+    return {"id": job_id(task), "status": "succeeded", "started_at": started, "completed_at": completed,
+            "outputs": verified}
+
+
+def child_request(owner, key, task, outcome, committed=None):
+    """History-writer request. Built only here, by the trusted recorder: never from caller input."""
+    if not isinstance(owner, str) or not owner.strip() or len(owner) > 200:
+        raise RecordError("Trusted owner required")
+    if not isinstance(key, str) or not 1 <= len(key) <= 200:
+        raise RecordError("Stable action key required")
+    if outcome not in OUTCOMES:
+        raise RecordError("Unknown render outcome")
+    job = job_id(task)
+    request = {"action": "recover", "owner": owner, "key": key, "job_id": job}
+    if outcome == "succeeded":
+        if not isinstance(committed, dict) or committed.get("id") != job:
+            raise RecordError("Committed evidence required")
+        request["committed_job"] = committed
+    else:
+        # Settles as failed ("Could not finish. Try again.") without contacting any GPU.
+        request["interrupted_job"] = job
+    return request
+
+
+def acknowledgment(task, owner, result):
+    """Exact archive acknowledgment for a terminal run recorded from this task, else None."""
+    if not isinstance(result, dict):
+        return None
+    job, status = result.get("job"), result.get("status")
+    if job != job_id(task) or status not in ("succeeded", "failed", "canceled"):
+        return None
+    if result.get("owner") not in (None, owner):
+        raise RecordError("Owner mismatch")
+    outputs = result.get("outputs") or []
+    if status == "succeeded" and (not outputs or any(
+            type(o.get("size_bytes")) is not int or o["size_bytes"] <= 0 or not SHA.fullmatch(str(o.get("sha256", "")))
+            for o in outputs)):
+        raise RecordError("Archive checksum manifest missing")
+    return {"job_id": job, "task": task, "source": "render-queue", "status": status, "run_id": result.get("id"),
+            "outputs": outputs}
+
+
+def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch):
+    """The whole recorder step. Returns the history run (unchanged if it was already terminal).
+
+    run_child(request) -> history result; write_ack(job, ack) persists durably; scratch: empty temp dir."""
+    committed = None
+    if outcome == "succeeded":
+        committed = materialize(task, read_object(render_key(task, "manifest.json")), read_object, scratch)
+    result = run_child(child_request(owner, key, task, outcome, committed))
+    ack = acknowledgment(task, owner, result)
+    if ack:
+        write_ack(ack["job_id"], ack)
+    return result

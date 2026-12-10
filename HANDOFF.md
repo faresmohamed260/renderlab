@@ -4,6 +4,12 @@
 
 ## Current checkpoint - 2026-12-10
 
+M3 is done: finished renders from the new GPU pools are now saved to history by a "recorder" step, checked live with a real render (saved, verified, repeated safely, deleted). Nothing is connected to users yet; M4 (switch-over) is next.
+
+- [M3 results](docs/architecture/P4-PARALLEL-RENDERS.md#m3-results---2026-12-10): recorder reuses the existing history writer; isolated live check all green; R2 and Modal clean.
+- Next: M4 switch-over (API → queue, staged inputs, queue tables with their own role, recorder wired with queue checks). Needs a production deploy of the API/history apps: ask the owner before deploying.
+
+
 Fixed a dashboard crash: the Modal health check failed when a test app had no name yet (seen during the GPU tests). The system map now also shows the new GPU render pools as "being built".
 
 - `tools/status_data.py` `modal_check`: an unnamed app is shown by its ID instead of crashing; regression test `ModalCheckTests` in `tools/test_status_data.py`.

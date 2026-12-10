@@ -1,0 +1,169 @@
+"""Offline tests for the P4 recorder (render_record.py) and the shared history-child protocol."""
+import hashlib
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from render_record import (RecordError, acknowledgment, child_request, job_id, materialize, record, task_of)
+from render_worker import render_key
+
+TASK = "0123456789abcdef0123456789abcdef"
+OTHER = "f" * 32
+PNG = b"\x89PNG fake output"
+
+
+def manifest_for(task=TASK, outputs=None, **over):
+    outputs = outputs if outputs is not None else [
+        {"key": render_key(task, "out-00.png"), "contentType": "image/png", "size": len(PNG),
+         "sha256": hashlib.sha256(PNG).hexdigest(), "node": "6", "name": "r-x_00001_.png"}]
+    m = {"version": 1, "task": task, "pool": "birefnet", "status": "succeeded", "worker": "ta-1",
+         "started": 1765000000.0, "completed": 1765000003.5, "outputs": outputs}
+    m.update(over)
+    return json.dumps(m).encode()
+
+
+class Store(dict):
+    def read(self, key):
+        return self.get(key)
+
+
+class MaterializeTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.store = Store({render_key(TASK, "out-00.png"): PNG})
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_verified_committed_job(self):
+        c = materialize(TASK, manifest_for(), self.store.read, self.dir)
+        self.assertEqual(c["id"], job_id(TASK))
+        self.assertEqual(c["started_at"], "2025-12-06T05:46:40Z")
+        out = c["outputs"][0]
+        self.assertEqual((out["node_id"], out["type"], out["content_type"], out["size_bytes"]), ("6", "image", "image/png", len(PNG)))
+        self.assertEqual(Path(out["local_file"]).read_bytes(), PNG)
+
+    def test_job_id_round_trip(self):
+        self.assertEqual(task_of(job_id(TASK)), TASK)
+        self.assertRegex(job_id(TASK), r"^[0-9a-fA-F-]{36}$")  # format the deletion guard expects
+
+    def test_rejects_bad_evidence(self):
+        good = json.loads(manifest_for())["outputs"][0]
+        cases = {
+            "missing manifest": None,
+            "not json": b"{",
+            "other task": manifest_for(task=OTHER),
+            "not succeeded": manifest_for(status="failed"),
+            "no outputs": manifest_for(outputs=[]),
+            "key of other task": manifest_for(outputs=[{**good, "key": render_key(OTHER, "out-00.png")}]),
+            "path escape": manifest_for(outputs=[{**good, "key": f"v1/renders/{TASK}/../x.png"}]),
+            "type mismatch": manifest_for(outputs=[{**good, "contentType": "image/jpeg"}]),
+            "extra field": manifest_for(outputs=[{**good, "owner": "x"}]),
+            "bad node": manifest_for(outputs=[{**good, "node": "../6"}]),
+            "duplicate": manifest_for(outputs=[good, good]),
+            "wrong size": manifest_for(outputs=[{**good, "size": len(PNG) + 1}]),
+            "wrong hash": manifest_for(outputs=[{**good, "sha256": "0" * 64}]),
+            "time order": manifest_for(completed=1.0),
+        }
+        for label, raw in cases.items():
+            with self.subTest(label), tempfile.TemporaryDirectory() as d, self.assertRaises(RecordError):
+                materialize(TASK, raw, self.store.read, d)
+
+    def test_missing_object(self):
+        with self.assertRaises(RecordError):
+            materialize(TASK, manifest_for(), Store().read, self.dir)
+
+
+class RecordTests(unittest.TestCase):
+    def run_record(self, outcome, result, store=None):
+        calls, acks = [], []
+
+        def child(request):
+            calls.append(request)
+            return result(request) if callable(result) else result
+        with tempfile.TemporaryDirectory() as d:
+            out = record("alice", "key-1", TASK, outcome, (store if store is not None else Store({
+                render_key(TASK, "manifest.json"): manifest_for(), render_key(TASK, "out-00.png"): PNG})).read,
+                child, lambda job, ack: acks.append((job, ack)), d)
+        return out, calls, acks
+
+    def succeeded(self, request):
+        c = request["committed_job"]
+        return {"id": "20261210-120000000-abcd", "job": c["id"], "status": "succeeded",
+                "outputs": [{"file": "out-01.png", "size_bytes": o["size_bytes"], "sha256": o["sha256"]} for o in c["outputs"]]}
+
+    def test_success_records_and_acknowledges(self):
+        out, calls, acks = self.run_record("succeeded", self.succeeded)
+        self.assertEqual(calls[0]["action"], "recover")
+        self.assertEqual(calls[0]["job_id"], job_id(TASK))
+        self.assertNotIn("interrupted_job", calls[0])
+        self.assertEqual(acks[0][0], job_id(TASK))
+        self.assertEqual(acks[0][1]["source"], "render-queue")
+        self.assertEqual(acks[0][1]["task"], TASK)
+        self.assertEqual(out["status"], "succeeded")
+
+    def test_failed_and_interrupted_settle_without_gpu(self):
+        for outcome in ("failed", "interrupted"):
+            result = {"id": "20261210-120000000-abcd", "job": job_id(TASK), "status": "failed", "outputs": []}
+            _, calls, acks = self.run_record(outcome, result)
+            self.assertEqual(calls[0]["interrupted_job"], job_id(TASK))
+            self.assertNotIn("committed_job", calls[0])
+            self.assertEqual(acks[0][1]["status"], "failed")
+
+    def test_success_without_manifest_never_reaches_history(self):
+        with self.assertRaises(RecordError):
+            self.run_record("succeeded", self.succeeded, store=Store())
+
+    def test_no_ack_until_terminal(self):
+        for result in (None, {"id": "r", "job": job_id(TASK), "status": "archive_pending", "outputs": []},
+                       {"id": "r", "job": job_id(OTHER), "status": "succeeded", "outputs": []}):
+            _, _, acks = self.run_record("interrupted", result)
+            self.assertEqual(acks, [])
+
+    def test_success_ack_needs_checksums(self):
+        with self.assertRaises(RecordError):
+            acknowledgment(TASK, "alice", {"id": "r", "job": job_id(TASK), "status": "succeeded", "outputs": [{"file": "x"}]})
+
+    def test_request_validation(self):
+        for args in (("", "k", TASK, "failed"), ("a", "", TASK, "failed"), ("a", "k", "../x", "failed"),
+                     ("a", "k", TASK, "canceled"), ("a", "k", TASK, "succeeded")):
+            with self.subTest(args), self.assertRaises(ValueError):
+                child_request(*args)
+
+
+FAKE_CHILD = r"""
+import {readSync,writeSync} from "node:fs";
+let buf=Buffer.alloc(0);
+function line(){for(;;){const i=buf.indexOf(10);if(i>=0){const l=buf.subarray(0,i).toString().replace(/\r$/,"");buf=buf.subarray(i+1);return l;}
+  const b=Buffer.alloc(4096);let n;
+  try{n=readSync(0,b,0,4096,null);}catch(e){if(e.code==="EAGAIN")continue;throw e;}  // Windows pipes only
+  if(!n)throw new Error("closed");buf=Buffer.concat([buf,b.subarray(0,n)]);}}
+const request=JSON.parse(line());
+writeSync(1,JSON.stringify({checkpoint:true,library:{id:"run-1",status:"succeeded"}})+"\n");
+if(line()!=="committed")process.exit(3);
+writeSync(1,JSON.stringify({result:{echo:request.action}})+"\n");
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class ChildProtocolTests(unittest.TestCase):
+    def test_commit_before_ack_and_hooks(self):
+        from history_child import run_history_child
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "server").mkdir()
+            (Path(d) / "server" / "history-service.ts").write_text(FAKE_CHILD, encoding="utf-8")
+            (Path(d) / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+            order = []
+            result = run_history_child({"action": "recover"}, dict(os.environ), lambda: order.append("commit"),
+                                       lambda row: order.append(("before", row["id"])),
+                                       lambda row: order.append(("after", row["id"])), cwd=d)
+        self.assertEqual(result, {"echo": "recover"})
+        self.assertEqual(order, [("before", "run-1"), "commit", ("after", "run-1")])
+
+
+if __name__ == "__main__":
+    unittest.main()

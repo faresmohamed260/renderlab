@@ -1,8 +1,8 @@
-# P4 · Parallel renders design (proposal)
+# P4 · Parallel renders design (accepted, being built)
 
 [Dashboard](../README.md) · [Handoff](../../HANDOFF.md) · [P4 scaling](P4-SCALING.md) · [Release checklist](AUTH-READINESS.md)
 
-**Status: 🟠 accepted 2026-12-10 (O1–O3 as recommended); building M0–M1.** Owner asked for it on 2026-12-10 after decisions D4 and D7–D10 and the [GPU test](P4-SCALING.md#gpu-test-one-a10g-1-render-vs-2-at-once---2026-12-10-d9).
+**Status: 🟠 accepted 2026-12-10 (O1–O3 as recommended); M0–M3 built, M4 (switch-over) next.** Owner asked for it on 2026-12-10 after decisions D4 and D7–D10 and the [GPU test](P4-SCALING.md#gpu-test-one-a10g-1-render-vs-2-at-once---2026-12-10-d9).
 
 ![Parallel renders design](../visuals/p4-parallel-renders.svg)
 
@@ -97,7 +97,8 @@ Unchanged rules: no quotas or caps on users; Modal only; no custom quantization;
 | M0 · Modal 1.7.0 list keys | 🟢 done 2026-12-10 | `inspect_scratch.py` (its idle check would otherwise always pass), `qualify_a5_batch`, `qualify_batch_hardening`, `qualify_concurrent_history`, `qualify_gpu_interruption`, dashboard Modal check (also: one warm API container is now "normal", D3) accept both old and new keys |
 | M1 · Queue + dispatcher | 🟢 offline 2026-12-10 | [`render_queue.py`](../../model-infra/render_queue.py), 14 tests in [`test_render_queue.py`](../../model-infra/test_render_queue.py): budget N never exceeded, 2 per GPU for BiRefNet, pools share N, pool caps, N and caps are settings, fair order (late light user not stuck; heavy user not limited), intent committed before the call, failed call → `uncertain` never re-run, `NotStarted` → queued again (O3), dead dispatcher → `uncertain`, uncertain holds its slot ≤ 1 h, idempotent enqueue, cancel/settle rules, queue position. Postgres tables drafted in [`render-queue.sql`](../../model-infra/render-queue.sql) (**not applied**; applied at M4 with its own role). Regression gate OK (303 + 9 + 34 + 5 + 10 + 8). |
 | M2 · GPU pools | 🟢 live-qualified 2026-12-10 (isolated, not wired to users) | See [M2 results](#m2-results---2026-12-10) |
-| M3 · Recorder | ⚪ next | |
+| M3 · Recorder | 🟢 live-checked 2026-12-10 (isolated history folder, not wired to users) | See [M3 results](#m3-results---2026-12-10) |
+| M4 · Switch-over | ⚪ next | API → queue, preparation stages inputs, queue tables applied with their own role |
 
 **Inputs (decided in M1, standard claim-check pattern):** the queue never stores images or prompts; a task holds `input_ref`, a reference to the request staged in private R2 by the preparation step (which already has write access). The API keeps its read-only R2 key.
 
@@ -117,3 +118,33 @@ Code: [`render_pool_app.py`](../../model-infra/render_pool_app.py) (Modal app `r
 2. **Modal moves an input to a new container when its container is stopped mid-render, even with `retries=0`.** That would re-run a started render (against O3). The worker now writes `v1/renders/<task>/started.json` (its container ID) before any GPU work; a moved input that finds another worker's start record returns `interrupted` without rendering. A job stopped *before* it started (container still booting) is simply run on the new container, which O3 allows.
 
 Modal closeout: every `renderlab-render` run is an ephemeral app, all stopped (0 tasks); containers now: `renderlab-api` 1 (warm, D3). Early attempts that failed before any render: image build order, module not in the container, Modal 1.7.0 `container stop` needs `--yes`; one test stopped an idle container (inconclusive, no re-run); fixed by stopping the container named in the start record.
+
+## M3 results - 2026-12-10
+
+**The recorder reuses the existing, reviewed history writer.** It does not have its own saving code: it turns a pool's R2 manifest into the same "verified committed outputs" evidence the writer already accepts on recovery, then the writer archives, verifies, marks the run and emits the library row (thumbnails follow from the same hooks).
+
+| Piece | File | What it does |
+|---|---|---|
+| Recorder | [`render_record.py`](../../model-infra/render_record.py) | Manifest identity + limits, stream each output from R2 with size/SHA-256 check, build the writer request, write the acknowledgment only for a terminal run. Job ID = task ID in UUID form (deletion guard format). Failed/interrupted renders settle without any GPU |
+| Writer protocol | [`history_child.py`](../../model-infra/history_child.py) | Commit-before-acknowledge checkpoint loop, now shared by the old path and the recorder (refactor, same order: outbox → commit → library → thumbnails) |
+| Entry point | `history_app.record_render` | Runs on the single history writer. **Not reachable from `history_action` yet**: M4 calls it after checking the queue row (owner, key, phase) |
+| Worker | `render_worker.py` | Manifest now also records each output's workflow node and original name (the writer only archives declared output nodes) |
+
+Tests: 11 offline in [`test_render_record.py`](../../model-infra/test_render_record.py) (evidence rejection cases, idempotent repeat, no ack before terminal, commit order of the protocol). Regression gate 324 + 9 + 34 + 5 + 11 + 8 OK.
+
+**Live check** ([`qualify_render_record.py`](../../model-infra/qualify_render_record.py), isolated: real Node writer in a throwaway history folder, real R2 archive, real BiRefNet render on the M2 pool, synthetic owner):
+
+| Step | Result |
+|---|---|
+| Run created before render (input archived) | 🟢 `starting` |
+| Render on `birefnet` pool | 🟢 succeeded |
+| Recorded | 🟢 run `succeeded`, history job ID = task, `out-01.png` |
+| Archived output read back through the writer | 🟢 hash equals the render manifest |
+| Recorded again | 🟢 identical result, nothing changed |
+| Acknowledgment | 🟢 written (`source: render-queue`, succeeded, right run) |
+| Deleted through the normal deletion guard | 🟢 accepted; R2 history objects gone |
+| Second run recorded as `interrupted` | 🟢 `failed`, "Could not finish. Try again.", no GPU; deleted |
+
+8 durable checkpoints. Cleanup: all test objects removed; a read-only listing found **0** objects under `v1/staged/`, `v1/renders/`, `qualification/` and today's 14:xx UTC history runs. Modal: every run stopped; only the warm API container. Two attempts failed before results (image missing two modules; one remote error Modal could not return; it is now caught and returned as text).
+
+**Left for M4 (not covered here):** library index + thumbnails with the production database (same hooks as today), queue row check before recording, `app_get` terminal verification for queue-recorded runs (today it checks the old gateway claim), cancel of a still-queued task.

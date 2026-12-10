@@ -14,6 +14,8 @@ from pathlib import Path
 
 import modal
 
+from history_child import run_history_child
+
 app = modal.App("renderlab-history")
 root = Path(__file__).resolve().parent.parent / "workflow-registry"
 state = modal.Volume.from_name("renderlab-history-state", create_if_missing=True, environment_name="main")
@@ -32,7 +34,7 @@ image = (
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
-for name in ("library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
+for name in ("history_child.py","render_record.py","render_worker.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
     image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
 for name in ("model.json","form.json","preparation.py"):
     for source in sorted((root/"models").glob("*/"+name)):
@@ -215,18 +217,7 @@ def acknowledge_archive(request, result, directory=Path("/history/acks"), commit
                 raise RuntimeError("Archive checksum manifest missing")
     ack = {"job_id":job,"claim":name,"epoch":claim.get("scratch_epoch"),
         "status":status,"run_id":result["id"],"outputs":outputs}
-    directory.mkdir(parents=True,exist_ok=True)
-    path = directory/(job+".json")
-    tmp = directory/(job+"."+uuid.uuid4().hex+".tmp")
-    try:
-        with tmp.open("w",encoding="utf-8") as f:
-            json.dump(ack,f,separators=(",",":"))
-            f.flush()
-            os.fsync(f.fileno())
-        tmp.replace(path)
-        (commit or state.commit)()
-    finally:
-        tmp.unlink(missing_ok=True)
+    write_ack(job, ack, directory, commit)
     return True
 
 
@@ -450,41 +441,70 @@ def _history_action(request, recovery_directory):
         "RENDERLAB_HISTORY_DIR":"/history/runs"}
     # The small stdin/stdout checkpoint protocol keeps commit-before-submit and
     # commit-before-success explicit, rather than relying on a periodic flush.
-    proc = subprocess.Popen(["node","--experimental-strip-types","server/history-service.ts"],
-        cwd="/registry",env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,encoding="utf-8",bufsize=1)
+    result = run_history_child(request, env, state.commit, _library_before_commit, _library_after_commit)
+    acknowledge_archive(request,result)
+    return result
+
+
+def _library_before_commit(row):
+    if row:
+        outbox_add(row["id"])
+
+
+def _library_after_commit(row):
+    if not row:
+        return
     try:
-        proc.stdin.write(json.dumps(request,ensure_ascii=False)+"\n")
-        proc.stdin.flush()
-        for line in proc.stdout:
-            message = json.loads(line)
-            if message.get("checkpoint"):
-                row = message.get("library")
-                rid = row.get("id") if isinstance(row,dict) else None
-                if rid:outbox_add(rid)
-                state.commit()
-                proc.stdin.write("committed\n")
-                proc.stdin.flush()
-                if rid:
-                    try:
-                        library_writer().apply([row])
-                        (OUTBOX/rid).unlink(missing_ok=True)  # committed with the next checkpoint or drain
-                        if row.get("status")=="succeeded":
-                            media_derive.spawn(rid)  # B3: thumbnails off the writer; idempotent
-                    except Exception as exc:
-                        print("library index update deferred: "+type(exc).__name__)
-            elif "result" in message:
-                if proc.wait()!=0:
-                    raise RuntimeError("History child failed")
-                result = message["result"]
-                acknowledge_archive(request,result)
-                return result
-            else:
-                raise RuntimeError("History action failed; inspect durable state before retry")
-        raise RuntimeError("History child terminated before acknowledgment")
+        library_writer().apply([row])
+        (OUTBOX/row["id"]).unlink(missing_ok=True)  # committed with the next checkpoint or drain
+        if row.get("status")=="succeeded":
+            media_derive.spawn(row["id"])  # B3: thumbnails off the writer; idempotent
+    except Exception as exc:
+        print("library index update deferred: "+type(exc).__name__)
+
+
+def write_ack(job, ack, directory=Path("/history/acks"), commit=None):
+    """Atomic, durable archive acknowledgment file (same format path as acknowledge_archive)."""
+    directory.mkdir(parents=True,exist_ok=True)
+    path = directory/(job+".json")
+    tmp = directory/(job+"."+uuid.uuid4().hex+".tmp")
+    try:
+        with tmp.open("w",encoding="utf-8") as f:
+            json.dump(ack,f,separators=(",",":"))
+            f.flush()
+            os.fsync(f.fileno())
+        tmp.replace(path)
+        (commit or state.commit)()
     finally:
-        if proc.poll() is None:
-            proc.kill()
-        proc.wait()
+        tmp.unlink(missing_ok=True)
+
+
+def record_render(owner, key, task, outcome):
+    """P4 recorder step on the single history writer (M3). NOT reachable from history_action yet:
+    M4 calls it from the queue after checking the task row (owner, key, phase). No GPU contact."""
+    from r2_signing import Signer
+    from render_record import record
+    e = os.environ
+    signer = Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_ACCESS_KEY_ID"], e["R2_SECRET_ACCESS_KEY"])
+
+    def read(object_key):
+        status, body, _ = signer.request("GET", object_key, timeout=60)
+        if status == 404:
+            return None
+        if status != 200:
+            raise RuntimeError(f"Render archive unavailable ({status})")
+        return body
+
+    state.reload()
+    # The recorder never contacts a GPU: the writer only needs syntactically valid origins.
+    env = {**e, "RENDERLAB_GPU_URL": "https://render-pools.invalid", "RENDERLAB_PREP_URL": "https://render-pools.invalid",
+           "RENDERLAB_HISTORY_DIR": "/history/runs"}
+    with tempfile.TemporaryDirectory(prefix="renderlab-record-") as scratch:
+        return record(owner, key, task, outcome, read,
+                      lambda request: run_history_child(request, env, state.commit, _library_before_commit,
+                                                        _library_after_commit),
+                      write_ack, scratch)
+
 
 @app.function(image=image,cpu=0.25,memory=512,timeout=60,scaledown_window=5)
 def history_security_versions():

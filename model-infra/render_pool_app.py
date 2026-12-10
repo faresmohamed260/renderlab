@@ -168,14 +168,14 @@ class Render:
                 return {"version": 1, "task": task, "pool": self.pool, "status": "failed", "worker": self.worker,
                         "error": "render_failed"}
             outputs = []
-            for index, path in enumerate(output_files(entry, work / "output")):
+            for index, (node, path) in enumerate(output_files(entry, work / "output")):
                 data = path.read_bytes()
                 if len(data) > MAX_OUTPUT_BYTES:
                     raise BundleError("Output too large")
                 name, ctype = output_name(index, path)
                 key = render_key(task, name)
                 self._put(key, data, ctype)
-                outputs.append((key, ctype, data))
+                outputs.append((key, ctype, data, node, path.name))
             if not outputs:
                 return {"version": 1, "task": task, "pool": self.pool, "status": "failed", "worker": self.worker,
                         "error": "no_outputs"}

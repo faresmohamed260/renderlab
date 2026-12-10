@@ -125,7 +125,10 @@ def start_decision(status, body, worker):
 
 
 def output_files(history_entry, output_dir):
-    """Files ComfyUI reports for a finished prompt, confined to output_dir, in a stable order."""
+    """(node_id, path) for each file ComfyUI reports, confined to output_dir, in a stable order.
+
+    The node ID is kept because the history writer only archives outputs of the app's declared
+    output nodes (never a preview), exactly as on the single-GPU path."""
     root = Path(output_dir).resolve()
     found = []
     for node_id in sorted((history_entry or {}).get("outputs", {}), key=str):
@@ -135,18 +138,21 @@ def output_files(history_entry, output_dir):
             path = (root / image.get("subfolder", "") / image["filename"]).resolve()
             if root not in path.parents:
                 raise BundleError("Output outside the scratch directory")
-            found.append(path)
+            found.append((str(node_id), path))
     if len(found) > MAX_OUTPUTS:
         raise BundleError("Too many outputs")
     return found
 
 
 def manifest(task, pool, outputs, *, started, completed, worker):
-    """outputs: list of (key, content_type, bytes). The recorder re-checks every hash against R2."""
+    """outputs: list of (key, content_type, bytes, node_id, comfy_filename).
+
+    The recorder re-checks every hash against R2 before anything reaches history."""
     return {"version": 1, "task": check_task(task), "pool": pool, "status": "succeeded", "worker": worker,
             "started": started, "completed": completed,
             "outputs": [{"key": key, "contentType": ctype, "size": len(data),
-                         "sha256": hashlib.sha256(data).hexdigest()} for key, ctype, data in outputs]}
+                         "sha256": hashlib.sha256(data).hexdigest(), "node": node, "name": name}
+                        for key, ctype, data, node, name in outputs]}
 
 
 def output_name(index, path):
