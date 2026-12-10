@@ -696,7 +696,18 @@ def render_cleanup(task: str):
         status, _, _ = signer.request("DELETE", object_key, timeout=60)
         if status not in (200, 204, 404):
             raise RuntimeError(f"Render cleanup failed ({status})")
-    return cleanup(task, read, delete)
+    import time
+    t = time.monotonic()
+    n = cleanup(task, read, delete)
+    print(json.dumps({"render_cleanup_seconds": round(time.monotonic() - t, 2), "objects": n}), flush=True)
+    return n
+
+
+def _cleanup_handoff(task):
+    import time
+    t = time.monotonic()
+    render_cleanup.spawn(task)
+    print(json.dumps({"render_cleanup_handoff_seconds": round(time.monotonic() - t, 2)}), flush=True)
 
 
 def record_render(owner, key, task, outcome):
@@ -745,7 +756,7 @@ def record_render(owner, key, task, outcome):
         try:
             return record(owner, key, task, outcome, read, child, write_ack, scratch,
                           recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
-                          delete_object=delete, defer=_group.after, cleanup_later=lambda t: render_cleanup.spawn(t))
+                          delete_object=delete, defer=_group.after, cleanup_later=_cleanup_handoff)
         finally:
             print(json.dumps({"render_record_seconds": {**{k: round(v, 2) for k, v in spent.items()},
                                                         "total": round(time.monotonic() - started, 2)}}), flush=True)
