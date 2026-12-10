@@ -332,7 +332,8 @@ def _handle(request):
         def invoke(payload):
             if payload["action"]!="render_stage":
                 _group.stop_deferring()  # anything but queue staging may reach a GPU: save everything first
-            return _batch_action(payload,directory) if payload["action"].startswith("batch_") else _history_action(payload,directory)
+            batch=payload["action"] in ("batch_run","batch_get","batch_archive_inspect","batch_recover","batch_delete")
+            return _batch_action(payload,directory) if batch else _history_action(payload,directory)
         if request["action"] in ("account_purge","account_runs"):
             # A9 account deletion/export worker only: exact envelope, existing safe delete paths.
             from account_purge import check_owner,purge_owner,export_inventory
@@ -522,7 +523,8 @@ def _batch_action(request, recovery_directory):
         if not parent:raise ValueError("Unknown batch")
         return invoke({"action":"batch_shared_inspect","owner":owner,"batch_parent":parent["id"],"runs":[c["runId"] for c in parent["children"] if c["runId"]]})
     if request["action"]=="batch_recover":return recover_batch(owner,key,store,invoke)
-    return delete_batch(owner,key,store,invoke,verify,remove_shared)
+    if request["action"]=="batch_delete":return delete_batch(owner,key,store,invoke,verify,remove_shared)
+    raise ValueError("Unknown batch action")  # never fall through to deletion
 
 def _history_action(request, recovery_directory):
     if not isinstance(request, dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_prepare","batch_shared_delete","batch_shared_inspect","render_stage"}:
@@ -654,8 +656,8 @@ def _queue_batch(owner, key, payload, route, invoke):
                          settle_failed=_settle_failed(owner, ckey), defer=_group.after):
             raise RuntimeError("Render pool unavailable for batch child")
 
-    def prepare(p):
-        return invoke({**p, "action": "batch_prepare", "owner": owner, "key": key})
+    def prepare(p):  # CPU preparation only (no GPU); straight to the history child, like run_batch
+        return _history_action({**p, "action": "batch_prepare", "owner": owner, "key": key}, None)
     queue_batch({**payload, "owner": owner, "key": key}, Path("/registry"), BatchStore(Path("/history/batches"), _commit),
                 stage_child, prepare, batch_canceled)
     return True
