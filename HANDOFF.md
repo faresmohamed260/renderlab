@@ -4,6 +4,9 @@
 
 ## Current checkpoint - 2026-12-10
 
+Your R2 token form for the GPU workers is filled in correctly (Object Read & Write, renderlab-media only, forever, no IP filter); next you create it and save the Modal secret. Nothing else changed.
+
+
 You opened Cloudflare's R2 API Tokens page; I pointed you to "Create Account API token" for the GPU workers' key. Nothing else changed.
 
 
