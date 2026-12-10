@@ -2,9 +2,9 @@
 #   .\status-dashboard.ps1          start it (if not already up) in the background, then open it
 #   .\status-dashboard.ps1 -Stop    stop the dashboard and its watchdog
 # The watchdog runs hidden and detached (closing a terminal or agent session does not stop it). It restarts
-# Streamlit whenever it exits or stops answering /_stcore/health. No login/startup task (owner decision
-# 2026-12-08): after a reboot, run this script once. Dedicated venv; the pinned security venv is never modified.
-param([switch]$Stop, [switch]$Supervise, [switch]$NoBrowser)
+# Streamlit whenever it exits or stops answering /_stcore/health. Login start (owner decision
+# 2026-12-10, replacing "no startup task" from 2026-12-08): -InstallAutoStart adds a login task; -RemoveAutoStart removes it. Dedicated venv; the pinned security venv is never modified.
+param([switch]$Stop, [switch]$Supervise, [switch]$NoBrowser, [switch]$InstallAutoStart, [switch]$RemoveAutoStart)
 $ErrorActionPreference = 'Stop'
 $port = 8790
 $url = "http://127.0.0.1:$port"
@@ -28,6 +28,28 @@ function Get-Ours {
 function Stop-Tree([int]$id) {
     Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" | ForEach-Object { Stop-Tree $_.ProcessId }
     try { Stop-Process -Id $id -Force -ErrorAction Stop } catch {}
+}
+
+$taskName = 'RenderLab status dashboard'
+if ($InstallAutoStart) {
+    # Owner decision 2026-12-10: start the dashboard at login (this user only, no admin, no window, no browser tab).
+    $pwsh = (Get-Process -Id $PID).Path
+    $action = New-ScheduledTaskAction -Execute 'conhost.exe' -WorkingDirectory $PSScriptRoot `
+        -Argument "--headless `"$pwsh`" -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -NoBrowser"
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
+    $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
+    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal `
+        -Description 'Starts the local RenderLab status dashboard (http://127.0.0.1:8790) at login. Remove: status-dashboard.ps1 -RemoveAutoStart' -Force | Out-Null
+    Write-Log "auto-start installed"
+    "Auto-start installed: the dashboard starts when you log in."
+    return
+}
+if ($RemoveAutoStart) {
+    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+    Write-Log "auto-start removed"
+    "Auto-start removed."
+    return
 }
 
 if ($Stop) {
@@ -78,7 +100,8 @@ if (-not (Get-Ours | Where-Object { $_.CommandLine -like '*-Supervise*' })) {
         Start-Sleep 2
     }
     $pwsh = (Get-Process -Id $PID).Path
-    $cmd = "`"$pwsh`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Supervise"
+    # conhost --headless: no window at all (a plain hidden start is handed to Windows Terminal, which shows one).
+    $cmd = "conhost.exe --headless `"$pwsh`" -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Supervise"
     $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = $PSScriptRoot }
     if ($r.ReturnValue -ne 0) { throw "Could not start the dashboard watchdog (code $($r.ReturnValue))" }
     Write-Log "watchdog started (pid $($r.ProcessId))"

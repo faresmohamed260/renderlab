@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+The dashboard now starts by itself when you log in, and the terminal window it had opened on your desktop is gone.
+
+- Window: the watchdog launch had been handed to Windows Terminal, which showed a window; now launched through `conhost.exe --headless`, so no window. Verified 0 visible console windows.
+- Auto-start (owner decision 2026-12-10, replacing the 2026-12-08 "no startup task" for the dashboard only): per-user logon scheduled task `RenderLab status dashboard` (no admin, limited, hidden, no browser tab); `status-dashboard.ps1 -RemoveAutoStart` removes it. Test: stopped the dashboard, ran the task → up in 7 s, no window.
+- Next: E2 Stitch screens, then B3 (on hold) / P2.
+
+## Earlier checkpoint - 2026-12-10 (dashboard watchdog)
+
 The status dashboard is back and now looks after itself: if it stops or hangs it restarts within about 30 seconds, and an open tab reloads itself when its data goes stale.
 
 - Cause: the server was still running but tied to the terminal window that started it, with no restart if it died or hung, and an open tab could sit on stale data after a sleep or dropped connection.
