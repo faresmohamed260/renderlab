@@ -607,6 +607,8 @@ def render_dispatch():
     queue = render_queue()
     if queue is None:
         return {"configured": False}
+    if not queue.busy():
+        return {"idle": True}  # the minute schedule costs one short query when nothing is queued
     Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
     Render.hydrate()  # fails here, before any task is marked dispatching
 

@@ -1,5 +1,6 @@
--- P4 parallel renders, M1: render queue tables (render_queue.py). DRAFT: NOT APPLIED.
--- Apply only at M4 (API switch), with its own role and grants reviewed then.
+-- P4 parallel renders: render queue tables (render_queue.py) and role renderlab_render_queue.
+-- Applied at M4 (2026-12-10). The role's LOGIN password is set separately from a SCRAM verifier
+-- (auth-runtime/render_queue_credential.py); no password or verifier is stored here.
 -- Additive: new tables only, in the existing private receipts schema. No user-facing grants.
 BEGIN;
 SELECT pg_advisory_xact_lock(726830094201);
@@ -43,4 +44,16 @@ INSERT INTO renderlab_jobs.render_pools VALUES
 ON CONFLICT (id) DO NOTHING;
 
 REVOKE ALL ON renderlab_jobs.render_pools, renderlab_jobs.render_budget, renderlab_jobs.render_tasks FROM PUBLIC, anon, authenticated;
+
+-- Own role: render tables only. Settings (pools, budget) are read-only to it; tasks: read/insert/update,
+-- never delete. No access to receipts, library, auth or deletion tables.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'renderlab_render_queue') THEN
+    CREATE ROLE renderlab_render_queue NOLOGIN NOINHERIT;
+  END IF;
+END $$;
+ALTER ROLE renderlab_render_queue SET statement_timeout = '15s';
+GRANT USAGE ON SCHEMA renderlab_jobs TO renderlab_render_queue;
+GRANT SELECT ON renderlab_jobs.render_pools, renderlab_jobs.render_budget TO renderlab_render_queue;
+GRANT SELECT, INSERT, UPDATE ON renderlab_jobs.render_tasks TO renderlab_render_queue;
 COMMIT;
