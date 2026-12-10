@@ -169,6 +169,27 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Speed fixes 1–5 - 2026-12-10
+
+Built and live (owner-approved). Batch of 3 (QA, `batch-8.json`, after the snapshot was created by `batch-7.json`): **108 s → 68 s**, verified, repeat-safe (1.4 s), deleted.
+
+| Fix | Result (measured) | Verdict |
+|---|---|---|
+| 1 GPUs start while the prompt is written | 3 GPUs restored during prompt writing (warm call, same pool options as renders) | 🟢 hidden behind the prompt |
+| 2 FIBO in the GPU snapshot | render 21 s → 13–15 s; restore with model 3 s → 11 s (in parallel, so hidden) | 🟢 |
+| 3 Identity index + warm writer | save + queue 17 s → 9 s (no full history scan per key) | 🟢 |
+| 4 Waiter records as soon as the GPU returns | record 4.5 s after the render; 1 s polling | 🟡 the dispatcher still records the same tasks, so the writer does duplicate (cheap) work |
+| 5 Prompt service warm, 1 CPU, up to 10 | 13.6 s → 10.3 s (no cold start) | 🟢 |
+
+**Still slow (next round):**
+
+| Gap | Cost | Fix idea |
+|---|---|---|
+| Waiter cold start (first request after idle) | ~10 s | keep one waiter warm |
+| Dispatcher start after queueing | ~5 s | keep the dispatcher warm, or dispatch from the waiter |
+| 1 of 3 renders went to a new GPU instead of the warmed one | ~15 s | investigate Modal routing (warm count / buffer) |
+| Duplicate recordings (waiter + dispatcher) | 2–6 s writer contention | dispatcher skips tasks the waiter is recording |
+
 ### Inference audit - 2026-12-10
 
 Question (owner): why is a batch of 3 slower in the cloud than the owner's local RTX 3060 ComfyUI Studio (`B:/ComfyUI/Fibo-2.0-Local`)?
