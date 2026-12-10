@@ -169,6 +169,15 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Post-save wait - 2026-12-10
+
+| Step | Result |
+|---|---|
+| Try 1: all follow-ups after the lock (one ordered background thread) | 🔴 **Reverted the same hour.** The library follow-up deletes a marker file on the history **volume**; outside the lock it overlapped the next group's reload/commit (seen live: extra commits, 6 s reload). Nothing was lost: 5/5 renders verified and deleted, all 25 temporary R2 objects gone (`follow-ups-1.json`). Rule kept: **anything that touches the history volume stays under the writer lock** |
+| Try 2 (live): R2 clean-up off the writer | The clean-up touches **R2 only** (best effort, repeatable). After the ack is durable the writer now **spawns `render_cleanup`** (separate small function) instead of doing 2 reads + ~5 deletes itself; deletes run in parallel, manifest last. Queue publish and library update stay under the lock |
+| Live check | 🟢 3/3 renders verified, repeat-safe, deleted; all 15 temporary R2 objects gone (HEAD 404, `follow-ups-2.json`). Tests: Python render-record + group-commit pass, gate green |
+| Speed | ⚪ **Not proven yet.** One clean recording group: ~0.8 s left after save (was 1.3–1.5 s). The other groups were dominated by an R2 slowdown (one history step 19 s, R2 reads 2.6 s). Needs a quieter multi-run measurement before claiming a number |
+
 ### Warm History worker - 2026-12-10
 
 | Question | Answer |

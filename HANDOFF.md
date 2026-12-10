@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+Cutting the post-save wait: the safe part is live (temporary-file clean-up no longer runs inside the writer). A broader attempt was reverted within the hour because it could touch saved history at the wrong moment; nothing was lost.
+
+- **Try 1, reverted:** all follow-ups ran outside the writer lock. The library follow-up deletes a marker file on the history volume, so it overlapped the next group's reload/commit (live: extra commits, 6 s reload). 5/5 renders were still verified and deleted, and all 25 temp R2 objects are gone (`follow-ups-1.json`). Revert `bbc1c69`. Rule: anything that touches the history volume stays under the lock. (A mistyped local revert/amend was rejected by GitHub and reset locally; no force push.)
+- **Try 2, live:** after the ack is durable, the writer spawns `render_cleanup` (R2 only, best effort, parallel deletes, manifest last) instead of 2 reads + ~5 deletes itself. Live: 3/3 renders verified and deleted, 15/15 temp objects gone (`follow-ups-2.json`). Tests pass, gate green.
+- **Not proven:** the speed gain. One clean group left ~0.8 s after save (was 1.3–1.5 s), but other groups were dominated by an R2 slowdown (one history step 19 s). It needs a quieter multi-run measurement.
+- **Next:** measure the writer over more runs, or batches on the new path. Modal: render 1 / history 1 / api 1 containers idling down; short-lived check apps closed; nothing stopped by me.
+
 The history step of each render is now much faster: ~3 s → 0.4 s, verified live on 6 QA renders. The writer's remaining wait is mostly saving and the clean-up after saving, which is the next thing to cut.
 
 - **Cause:** every history action started a new Node process and reloaded all TypeScript modules (~1.5–3 s). Compile cache didn't help.
