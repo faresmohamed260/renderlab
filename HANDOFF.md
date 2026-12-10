@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+Nothing changed: you asked whether image and library speed is now enterprise level. It isn't yet: images are close, the library list is not, and the gaps are recorded for P4.
+
+- Images: thumbnail 0.33 s, original 1.36 s straight from R2, with no CDN edge cache (private links). Library list: 1.8–4.3 s from owner PC vs typical enterprise target p95 < 0.5 s.
+- Causes confirmed in code: `SupabaseIdentity.authenticate` (auth_boundary.py) calls `/auth/v1/user` on every request (us-east API → eu-west Supabase, ~0.35–0.44 s; it also gives instant sign-out); API us-east vs DB eu-west; `min_containers=0` cold starts. No load test, p95 measurement or alerting yet.
+- P4 candidates (need owner decisions): co-locate API region with DB; verify sign-in locally (JWT keys) with a short revocation check; one warm API container (cost); load test with p95 targets; monitoring.
+
+
 B3 is complete: the signed-in check with two accounts passed, so images, thumbnails and private links are proven live; the library list is not faster yet, which moves to P4.
 
 - Step G passed all checks (isolation, tamper/reuse 403, 5-minute expiry, delete removes thumbnail). Run 1 stopped on an over-strict test assertion before any change. [Evidence](docs/architecture/B3-MEDIA-DELIVERY.md#signed-in-live-check---2026-12-10)
