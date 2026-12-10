@@ -57,3 +57,18 @@ Unchanged rules: no user quotas or caps (owner 2026-12-08); private archive; own
 ## Build order (after OK)
 
 1 → 2 → 3 → 4 (CPU-only, fast wins, each with a before/after timing) → 5 + 6 (parallel renders, qualified with a small GPU sample) → 7 → 8 (load test against the targets).
+
+
+## Build progress - 2026-12-10
+
+| Phase | Status | Evidence |
+|---|---|---|
+| 1 · Connection budget | 🟢 live | Per-container hard cap (job 2 + library 2), API max 6 containers × 16 requests, `media_derive` max 2; roles `renderlab_job_writer` CONNECTION LIMIT 30, `renderlab_media_writer` 4 (total ≤ 60). |
+| 2 · Lock-free reads | 🟢 live | `status`/`list_jobs` use one REPEATABLE READ READ ONLY snapshot, no advisory lock; writes unchanged. |
+| 3 · Local sign-in check | 🟢 live | `LocalSupabaseIdentity`: ES256 signature with cached public keys (refetch on unknown key ≤ 1/min); every request also passes `renderlab_private.api_session_active` (instant sign-out, ban, deletion, MFA). Executable only by the API role (checked: authenticated/anon false). `cryptography==51.0.1` pinned (image + CI). |
+| 4 · EU + warm | 🟢 live | `region="eu"`, `min_containers=1`. Modal 1.4.2 has no routing-region option, so requests still enter at us-east (URL unchanged) and are carried to the EU container; database round trips are now local. |
+| 7 · Place in line | 🟢 live | Queued jobs show `progress.queue = {ahead, estimatedWaitSeconds}` (receipts ahead, capped by the writer's Modal backlog; 75 s per render). |
+| 8 · Load test (reads) | 🟠 ready | Relay step 8: 100 sessions (2 accounts × 50), 60 s, keep-alive like a browser. |
+| 5, 6 · GPU | ⏸️ on hold | Owner 2026-12-10. |
+
+Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local sign-in (6), connection cap/lock-free reads, place in line.

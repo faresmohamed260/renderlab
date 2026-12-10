@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-10
 
+P4's non-GPU speed work is live (safer database use, faster status checks, local sign-in check with instant sign-out, API in Europe with one warm server, place in line); the 100-user load test page is waiting for you to sign in.
+
+- [P4 progress](docs/architecture/P4-SCALING.md#build-progress---2026-12-10). Migration `renderlab_api_session_check` applied; role limits job_writer 30, media_writer 4. History + API deployed (API region eu, min 1, max 6 × 16).
+- GPU phases 5/6 on hold (owner). D1: instant sign-out kept via database session check (owner rejected 30 s).
+- Relay step 8 (`/qa/h`) added (backups `.bak3`), relay running on 127.0.0.1:8772.
+- Next: owner runs step 8; record p95 vs targets; stop relay; Modal closeout.
+
+## Earlier checkpoint - 2026-12-10 (P4 design)
+
 P4 has started with a design for your OK: eight measured bottlenecks, an eight-phase plan, and six decisions only you can make. Nothing has been built or changed yet.
 
 - [P4 design](docs/architecture/P4-SCALING.md). New findings: Supabase Free max_connections 60 vs API potential 320 pooled connections (job writer role unlimited); every job status/list read takes the global advisory lock; JWKS is ES256 (local verification possible without secrets).
