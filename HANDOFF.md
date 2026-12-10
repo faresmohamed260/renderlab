@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+You asked whether bigger models or memory-hungry workflows can use bigger GPUs or offload to normal memory like a local PC; answered in chat (both possible: bigger GPU type per pool is the standard default, offloading stays as a slower safety net). Nothing changed.
+
+- Basis: [D8 / D10](docs/architecture/P4-SCALING.md#owner-direction---2026-12-10-after-the-gpu-test). Project rule kept: no custom quantization.
+- Next: owner OK → full parallel-render design doc.
+
+## Earlier checkpoint - 2026-12-10 (D10 pools per model)
+
 You set the GPU rule: one GPU pool per model, with several renders at once allowed for small models; every workflow and app using the same model shares that model's GPUs. Nothing built or run.
 
 - [D10 and pool map](docs/architecture/P4-SCALING.md#owner-direction---2026-12-10-after-the-gpu-test): FIBO pool (5 apps), Kandinsky ImageSR pool (2 apps), BiRefNet pool (1 app).
