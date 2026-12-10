@@ -155,3 +155,19 @@ Script [`model-infra/qualify_gpu_concurrency.py`](../../model-infra/qualify_gpu_
 **Conclusion:** one render per GPU at a time is the right unit (matches standard practice for image models). Two at once gives ~20% more for small models and fails for FIBO, which uses ~22 of 23 GB; mixing a small model next to FIBO also fails. Loading a big model costs 14–21 s against a ~3 s render, so model-aware routing (per-model GPU pools that keep the model loaded) matters more than packing jobs onto one GPU.
 
 Follow-up found: Modal 1.7.0 changed `modal app/container list --json` keys (`app_id`, `description`, `state`, `tasks`, `app_name`); older qualification scripts that read `App Name`/`Description` (inspect_scratch, qualify_* with idle-container checks) must be updated before their next run.
+
+## Owner direction - 2026-12-10 (after the GPU test)
+
+| # | Decision |
+|---|---|
+| D10 | Different models on different GPUs (one GPU pool per model). Smaller models may run several renders at once on one GPU; "renders per GPU" is a per-pool setting (FIBO 1; BiRefNet 2 to start; Kandinsky ImageSR to be measured). |
+
+Routing key is the **model**, not the app or workflow: every workflow on that model shares the pool and reuses the loaded weights.
+
+| Pool (model) | Apps / templates served | Workflows |
+|---|---|---|
+| FIBO (`fibo-2`) | create-image, edit-image, ghost-mannequin, image-relighting, product-photography | fibo-generate, fibo-edit-1…4 |
+| Kandinsky ImageSR (`kandinsky-imagesr-2`) | enhance-upscale, faithful-upscale | kandinsky-imagesr-upscale |
+| BiRefNet (`birefnet`) | remove-background | birefnet-remove-background |
+
+Caveat: a workflow that adds extra weights (e.g. a LoRA or upscaler) on top of FIBO needs memory FIBO already uses (~22 of 23 GB); such workflows must be measured, and may need a bigger GPU type for that pool (D8).

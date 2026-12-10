@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+You set the GPU rule: one GPU pool per model, with several renders at once allowed for small models; every workflow and app using the same model shares that model's GPUs. Nothing built or run.
+
+- [D10 and pool map](docs/architecture/P4-SCALING.md#owner-direction---2026-12-10-after-the-gpu-test): FIBO pool (5 apps), Kandinsky ImageSR pool (2 apps), BiRefNet pool (1 app).
+- Next: owner OK → full parallel-render design doc; measure Kandinsky renders-per-GPU.
+
+## Earlier checkpoint - 2026-12-10 (GPU concurrency test)
+
 The GPU test is done: one GPU should run one render at a time (two at once gave only 20% more for a small model and failed for FIBO, which fills the GPU's memory), and loading a big model takes 14–21 s, so jobs should go to GPUs that already have their model loaded.
 
 - [Results](docs/architecture/P4-SCALING.md#gpu-test-one-a10g-1-render-vs-2-at-once---2026-12-10-d9). New opt-in script `model-infra/qualify_gpu_concurrency.py`. App `ap-WdUvTwH3UQ8aP3AAyBRw8b` stopped, 0 tasks; Modal now: renderlab-api 1 container only.
