@@ -4,6 +4,9 @@
 
 ## Current checkpoint - 2026-12-10
 
+Nothing changed: you asked why we need a new storage key when one already exists. The existing `renderlab-r2` key is Read & Write and stays with the writer and account worker; the API gets its own Object Read key so it can't change or delete media.
+
+
 Thumbnails are now live: the database change is in, and every existing image got a small preview; the API side waits only on your read-only storage key.
 
 - Migration `library-index-v2.sql` applied (owner allowed the tool). Role `renderlab_media_writer` login created (DPAPI, probe all refusals OK), secret `renderlab-media-db`.
