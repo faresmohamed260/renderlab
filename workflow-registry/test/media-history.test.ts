@@ -392,3 +392,32 @@ test("P1 projection: every save reports its run, rows equal the library view and
     assert.deepEqual(all[0].view,row.view);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test("P4 stage records the run once and builds the submitted graph with staged inputs",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const runner=Object.create(RenderLabRunner.prototype) as RenderLabRunner;
+    runner.submit=async()=>{throw new Error("stage must never submit");};
+    const history=new History(dir,store);
+    const prep:Prepared={model_id:"fibo-2",workflow_id:"fibo-edit-1",values:{vgl:"test"},
+      uploads:[{input_id:"image_1",file_path:"prepared.png",content_type:"image/png",data_base64:Buffer.from([9,8,7]).toString("base64")}],
+      metadata:{}};
+    const originals=[{id:"source",kind:"image" as const,bytes:image,name:"source.png",type:"image/png"}];
+    const first=await runner.stagePreparedArchived(history,prep,"alice","stage-action",originals);
+    assert.equal(first.entry?.status,"starting");
+    assert.equal(first.entry?.job,null);
+    assert.equal(first.stage!.files.length,1);
+    assert.equal(first.stage!.files[0].name,"input-0.png");
+    assert.deepEqual(Buffer.from(first.stage!.files[0].data_base64,"base64"),Buffer.from([9,8,7]));
+    // The staged name is bound exactly where submit would bind the uploaded asset.
+    const bound=Object.values(first.stage!.graph as Record<string,any>).filter(n=>JSON.stringify(n.inputs??{}).includes("input-0.png"));
+    assert.equal(bound.length,1);
+    assert.equal((await history.file(first.entry!.id,"input-source.png","alice"))?.bytes.length,image.length);
+    const again=await runner.stagePreparedArchived(new History(dir,store),prep,"alice","stage-action",originals);
+    assert.equal(again.entry?.id,first.entry?.id);
+    assert.equal(again.stage,null);  // never staged (or rendered) twice
+    const bad={...prep,uploads:[{...prep.uploads[0],content_type:"image/gif"}]};
+    await assert.rejects(runner.stagePreparedArchived(history,bad,"alice","stage-gif",originals),/PNG, JPEG or WebP/);
+    assert.equal(history.findAction("alice","stage-gif"),null);  // no run recorded for an input pools cannot take
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

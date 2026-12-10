@@ -102,10 +102,10 @@ async function main(){
     }
     return history.recover(existing.id,owner,await runner.jobs().get(request.job_id));
   }
-  if(action!=="run"&&action!=="batch_prepare")throw new Error("Unknown history action");
+  if(action!=="run"&&action!=="batch_prepare"&&action!=="render_stage")throw new Error("Unknown history action");
   if(existing){
     if(JSON.stringify(existing.creative??null)!==JSON.stringify(request.creative??null))throw new Error("Creative action identity mismatch");
-    return existing;
+    return action==="render_stage"?{entry:existing,stage:null}:existing;
   }
   const originals:OriginalMedia[]=[];
   for(const item of request.originals??[]){
@@ -146,6 +146,7 @@ async function main(){
     assertCreativeRoute(request.creative,prep.model_id,prep.workflow_id,request.variant);
   }
   if(action==="batch_prepare")return prep;
+  if(action==="render_stage")return runner.stagePreparedArchived(history,prep,owner,key,originals,request.variant,request.batch_parent,request.creative);
   return runner.runPreparedArchived(history,prep,owner,key,originals,request.variant,request.batch_parent,request.creative);
 }
 try{await reply({result:await main()});}catch{await reply({error:"History action failed; inspect durable state before retry"});process.exitCode=1;}

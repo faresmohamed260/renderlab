@@ -1,7 +1,8 @@
 // RenderLab's thin transport adapter around Freefield's original runner.
 // Server-side only: no credentials or unrestricted URLs from browser input.
 import { loadRegistry } from "./server/registry.ts";
-import { Runner, resolveValues, type Values, type FileValue } from "./server/runner.ts";
+import { Runner, resolveValues, applyInputs, applyVariant, type Values, type FileValue } from "./server/runner.ts";
+import { readFileSync } from "node:fs";
 import { History, type OriginalMedia } from "./server/history.ts";
 import type { MediaStore } from "./server/media-storage.ts";
 import {assertCreativeRoute,type CreativeRoute} from "./server/creative-route.ts";
@@ -133,6 +134,58 @@ export class RenderLabRunner {
     if(!Array.isArray(originals))throw new Error("Original uploads required");
     if(prep.uploads.length && !originals.length)throw new Error("Original uploads required for reference workflows");
     return this.runArchived(history,prep.workflow_id,this.preparedValues(prep),owner,key,originals,variant,sharedBatch,creative);
+  }
+
+  /** P4 M4 (render pools): the exact graph `submit` would send, without sending it.
+   * File inputs become staged names `input-N.ext` (images only; the pools read them from R2).
+   * Same checks as submit: ready (or drafts allowed), reviewed lite variant, resolved values. */
+  stageGraph(app:any, rawValues:Values, variant?:Variant) {
+    variant=resolveVariant(app,variant);
+    if(variant==="lite"&&!hasLite(app))throw new Error("No reviewed lite variant for this workflow");
+    if(!app.workflowPath)throw new Error("Workflow has no graph");
+    if(app.status!=="ready"&&!this.runner?.allowDrafts)throw new Error("Workflow is not qualified");
+    const values=resolveValues(app,rawValues);
+    const graph=JSON.parse(readFileSync(app.workflowPath,"utf8"));
+    const wf={setInput(node:string,field:string,value:unknown){const n=(graph[node]??={});(n.inputs??={})[field]=value;}};
+    const names=applyVariant(app,wf,variant);
+    const EXT:Record<string,string>={"image/png":"png","image/jpeg":"jpg","image/webp":"webp"};
+    const files:{name:string;type:string;data_base64:string}[]=[];
+    const staged=new Map<FileValue,string>();
+    applyInputs(app,values,wf,(f:FileValue)=>{
+      const known=staged.get(f);if(known)return known;
+      const ext=EXT[(f.type||"").toLowerCase()];
+      if(!ext)throw new Error("Render pools accept PNG, JPEG or WebP inputs only");
+      if(files.length>=32)throw new Error("Too many inputs");
+      const name=`input-${files.length}.${ext}`;
+      files.push({name,type:f.type as string,data_base64:Buffer.from(f.bytes).toString("base64")});
+      staged.set(f,name);return name;
+    },undefined,names);
+    return {graph,files,variant};
+  }
+
+  /** P4 M4: record the run (inputs archived, status "starting") and return its staged graph.
+   * Nothing is submitted: the caller stages the graph in R2 and queues it. An existing action
+   * returns its run and no graph (never stage or render the same action twice). */
+  async stagePreparedArchived(history:History,prep:Prepared,owner:string,key:string,originals:readonly OriginalMedia[],variant?:Variant,sharedBatch?:string,creative?:CreativeRoute) {
+    if(creative)assertCreativeRoute(creative,prep.model_id,prep.workflow_id,variant);
+    if(!Array.isArray(originals))throw new Error("Original uploads required");
+    if(prep.uploads.length && !originals.length)throw new Error("Original uploads required for reference workflows");
+    if(!owner?.trim()||!key||key.length>200)throw new Error("Authenticated owner and stable action key required");
+    const existing=history.findAction(owner,key);
+    if(existing){
+      if(JSON.stringify(existing.creative??null)!==JSON.stringify(creative??null))throw new Error("Creative action identity mismatch");
+      return {entry:existing,stage:null};
+    }
+    const {apps,problems}=loadRegistry();
+    if(problems.some(p=>p.severity==="error"))throw new Error("Invalid workflow registry");
+    const app=apps.find(a=>a.id===prep.workflow_id);
+    if(!app)throw new Error("Unknown workflow");
+    const resolved=resolveValues(app,this.preparedValues(prep));
+    // Build the graph first: an input the pools cannot take never records a run.
+    const stage=this.stageGraph(app,resolved,variant);
+    if(creative)assertCreativeRoute(creative,creative.modelId,app.id,stage.variant);
+    const entry=await history.start(app,resolved,undefined,owner,stage.variant,{actionKey:key,originals,sharedBatch,creative});
+    return {entry:history.get(entry.id,owner),stage};
   }
 
   resumeHistory(history:History) {
