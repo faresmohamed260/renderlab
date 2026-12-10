@@ -402,6 +402,18 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
     return app
 
 
+def writer_backlog(history, seconds=5):
+    """P4 phase 7: renders waiting for the single history writer (Modal backlog), cached a few seconds."""
+    import time
+    cache = {"at": -1e9, "value": None}
+
+    def backlog():
+        if time.monotonic() - cache["at"] > seconds:
+            cache["value"], cache["at"] = history().get_current_stats().backlog, time.monotonic()
+        return cache["value"]
+    return backlog
+
+
 def build_runtime():
     """Server-only configuration; no credentials in source or browser."""
     import modal
@@ -457,8 +469,15 @@ def build_runtime():
     if jobs is not None and production:
         from job_progress import Progress, VolumeReader
         jobs.progress = Progress(VolumeReader())
+        jobs.queue_backlog = writer_backlog(history)
     media_redirect = None
+    session_check = None
     if production:
+        # P4 phase 3: token signature checked locally (Supabase public ES256 keys), session checked in the
+        # database on every request, so sign-out stays instant with no calls to Supabase per request.
+        from auth_boundary import LocalSupabaseIdentity
+        provider = LocalSupabaseIdentity(ref)
+        session_check = jobs.session_active
         # P1: library list/details from the database index; catalog and form checks on the
         # parallel inspector. Writes and everything else stay on the single history writer.
         from library_index import (LibraryReader, MediaLinks, READER_ROLE, connection_config, media_redirect as
@@ -472,7 +491,7 @@ def build_runtime():
                                             environment_name="main").remote(payload)
         def routed(payload):
             return inspect(payload) if payload.get("action") in ("app_catalog", "app_validate") else writer_invoke(payload)
-        reader = LibraryReader(config, READER_ROLE, pool_size=8)
+        reader = LibraryReader(config, READER_ROLE, pool_size=2)  # P4: per-container cap
         # B3: read-only R2 token (object read, this bucket only); signing is local, no network.
         links = MediaLinks(Signer(os.environ["R2_ACCOUNT_ID"], os.environ["R2_BUCKET_NAME"],
                                   os.environ["R2_READ_ACCESS_KEY_ID"], os.environ["R2_READ_SECRET_ACCESS_KEY"]))
@@ -484,7 +503,7 @@ def build_runtime():
         def export_links(ref, expires_at):
             return modal.Function.from_name("renderlab-account-worker", "export_download_link",
                                             environment_name="main").remote(ref, expires_at)
-    return create_app(provider, None, invoke, allowed_origins=origins,
+    return create_app(provider, session_check, invoke, allowed_origins=origins,
                       qualification_users=qualification_users, job_store=jobs,
                       management=management,cancel_batch=cancel_batch if management else None,
                       deletion_enabled=deletion_enabled,deletion_job_ids=deletion_job_ids,

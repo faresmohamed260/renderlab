@@ -324,7 +324,7 @@ def media_parts():
 
 # B3: thumbnails/previews in parallel, never on the single writer. No volume, no GPU.
 @app.function(image=image, secrets=media_secrets, cpu=1, memory=2048, timeout=600,
-              min_containers=0, max_containers=8, scaledown_window=60)
+              min_containers=0, max_containers=2, scaledown_window=60)  # P4: 2 x pool 2 = 4 DB connections
 @modal.concurrent(max_inputs=2)
 def media_derive(run_id: str):
     from media_derive import derive

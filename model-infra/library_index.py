@@ -80,6 +80,8 @@ class _Database:
         self._idle, self._pool_size = [], pool_size
         import threading
         self._lock = threading.Lock()
+        # P4 phase 1: hard cap on open connections per container (Supabase Free allows 60 in total).
+        self._slots = threading.BoundedSemaphore(pool_size)
 
     def _open(self):
         import psycopg
@@ -105,6 +107,17 @@ class _Database:
             with self._connect() as db:
                 yield db
             return
+        import time
+        if not self._slots.acquire(timeout=5):
+            raise RuntimeError("Database connections busy")
+        try:
+            with self._pooled() as conn:
+                yield conn
+        finally:
+            self._slots.release()
+
+    @contextmanager
+    def _pooled(self):
         import time
         with self._lock:
             conn, used = self._idle.pop() if self._idle else (None, 0)

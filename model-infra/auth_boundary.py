@@ -194,6 +194,99 @@ def native_request(identity, body):
             raise BadRequest("Invalid creative request envelope")
     return {**body, "owner": identity.owner}
 
+def _b64(part):
+    return base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))
+
+
+class LocalSupabaseIdentity:
+    """P4 phase 3: verify Supabase's ES256 access token locally with its public keys (no call to Supabase
+    per request). Instant sign-out is kept: the caller must also pass the database session check
+    (renderlab_private.api_session_active) on every request, which fails for signed-out, deleted, banned,
+    unconfirmed or MFA-incomplete sessions."""
+    KEY_REFRESH_SECONDS = 60
+
+    def __init__(self, project_ref, *, opener=None, clock=time.time):
+        if not isinstance(project_ref, str) or not re.fullmatch(r"[a-z0-9]{20}", project_ref):
+            raise ValueError("Invalid project reference")
+        self.project_ref = project_ref
+        self.issuer = f"https://{project_ref}.supabase.co/auth/v1"
+        self._open = opener or build_opener(NoRedirect()).open
+        self._clock = clock
+        self._keys, self._fetched = {}, None
+        import threading
+        self._lock = threading.Lock()
+
+    def _load_keys(self):
+        req = Request(self.issuer + "/.well-known/jwks.json", headers={"Accept": "application/json"}, method="GET")
+        try:
+            with self._open(req, timeout=8) as response:
+                raw = response.read(65537)
+            if response.status != 200 or len(raw) > 65536:
+                raise ValueError()
+            keys = json.loads(raw)["keys"]
+            from cryptography.hazmat.primitives.asymmetric import ec
+            out = {}
+            for k in keys:
+                if k.get("kty") == "EC" and k.get("crv") == "P-256" and k.get("alg", "ES256") == "ES256" \
+                        and isinstance(k.get("kid"), str) and k.get("use", "sig") == "sig":
+                    x, y = (int.from_bytes(_b64(k[c]), "big") for c in ("x", "y"))
+                    out[k["kid"]] = ec.EllipticCurvePublicNumbers(x, y, ec.SECP256R1()).public_key()
+        except Exception:
+            raise AuthUnavailable("Identity keys unavailable") from None
+        if not out:
+            raise AuthUnavailable("Identity keys unavailable")
+        self._keys, self._fetched = out, self._clock()
+
+    def _key(self, kid):
+        with self._lock:
+            if kid not in self._keys and (self._fetched is None or self._clock() - self._fetched >= self.KEY_REFRESH_SECONDS):
+                self._load_keys()  # first use, or an unknown key after rotation (at most once a minute)
+            key = self._keys.get(kid)
+        if key is None:
+            raise AuthError("Invalid session")
+        return key
+
+    def authenticate(self, authorization):
+        if not isinstance(authorization, str) or len(authorization) > 16384:
+            raise AuthError("Authentication required")
+        match = re.fullmatch(r"Bearer ([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)", authorization, re.IGNORECASE)
+        if not match:
+            raise AuthError("Authentication required")
+        try:
+            header, claims, sig = json.loads(_b64(match[1])), json.loads(_b64(match[2])), _b64(match[3])
+            if not isinstance(header, dict) or not isinstance(claims, dict) or len(sig) != 64:
+                raise ValueError()
+        except (ValueError, TypeError, UnicodeError):
+            raise AuthError("Invalid session") from None
+        if header.get("alg") != "ES256" or not isinstance(header.get("kid"), str) or set(header) - {"alg", "kid", "typ"}:
+            raise AuthError("Invalid session")
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+        try:
+            self._key(header["kid"]).verify(
+                encode_dss_signature(int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big")),
+                (match[1] + "." + match[2]).encode("ascii"), ec.ECDSA(hashes.SHA256()))
+        except InvalidSignature:
+            raise AuthError("Invalid session") from None
+        user_id = uuid_text(claims.get("sub"))
+        sid = uuid_text(claims.get("session_id"))
+        exp, aud, aal = claims.get("exp"), claims.get("aud"), claims.get("aal", "aal1")
+        if (claims.get("iss") != self.issuer or claims.get("role") != "authenticated"
+                or not (aud == "authenticated" or isinstance(aud, list) and "authenticated" in aud)
+                or type(exp) is not int or exp <= self._clock()):
+            raise AuthError("Invalid or expired session")
+        if claims.get("is_anonymous") is not False:
+            raise Forbidden("Verified permanent account required")
+        if aal not in ("aal1", "aal2"):
+            raise AuthError("Invalid session assurance")
+        return Identity(f"supabase:{self.project_ref}:{user_id}", user_id, sid, aal)
+
+    def session_active(self, authorization, identity):
+        raise AuthUnavailable("Database session check required")  # never trust the token alone
+
+
 def authenticate_session(provider, authorization, *, session_active=None):
     """Require authoritative server-side session lookup, never a client flag."""
     identity = provider.authenticate(authorization)

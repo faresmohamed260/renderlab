@@ -71,6 +71,27 @@ class PostgresAdapterTests(unittest.TestCase):
             with s.transaction() as db: pass
             self.assertEqual(connect.call_count,opened+2)
 
+    def test_reads_skip_writer_lock_and_connections_are_capped(self):
+        import threading
+        c=self.connection(); c.closed=False
+        with patch("psycopg.connect",return_value=c):
+            s=PostgresJobStore(**self.params)
+            c.execute.reset_mock()
+            with s.read_transaction() as db: db.execute("SELECT 1",())
+            calls=[x.args[0] for x in c.execute.call_args_list]
+            self.assertIn("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY",calls)
+            self.assertFalse(any("advisory" in x for x in calls))
+            c.execute.reset_mock()
+            with s.transaction() as db: pass
+            self.assertTrue(any("advisory" in x.args[0] for x in c.execute.call_args_list))
+            # Hard cap: with POOL_SIZE sessions held, another waits and then reports busy.
+            held=[s._slots.acquire() for _ in range(s.POOL_SIZE)]
+            with patch.object(s._slots,"acquire",wraps=lambda timeout: False):
+                with self.assertRaises(RuntimeError):
+                    with s.read_transaction(): pass
+            for _ in held: s._slots.release()
+            with s.read_transaction(): pass
+
     def test_pooler_role_and_session_port(self):
         host="aws-0-eu-west-1.pooler.supabase.com"
         args={**self.params,"expected_host":host,"dsn":f"host={host} dbname=postgres user={ROLE}.{REF} password=synthetic sslmode=verify-full"}

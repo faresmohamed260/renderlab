@@ -221,3 +221,25 @@ class JobTests(unittest.TestCase):
                 with self.assertRaises(expected):adapter.poll("fc-test")
                 fn.return_value.get.assert_called_with(timeout=0)
 if __name__=="__main__":unittest.main()
+
+
+class QueuePlaceTests(unittest.TestCase):
+    """P4 phase 7: a queued render shows how many are ahead and an estimated wait (count only)."""
+    def test_place_in_line(self):
+        tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        now={"t":1000}
+        store=JobStore(Path(tmp.name)/"r.db",Transport(),clock=lambda:now["t"])
+        store.progress=lambda owner,key,created:{"stage":"queued","stageSince":None,"typicalSeconds":None,"batch":None}
+        ids=[]
+        for i in range(3):
+            now["t"]+=1
+            ids.append(store.submit({"owner":"o"+str(i),"key":"k"+str(i),"request":{"n":i}})["id"])
+        third=store.status("o2",ids[2])
+        self.assertEqual(third["progress"]["queue"],{"ahead":2,"estimatedWaitSeconds":150})
+        self.assertEqual(store.status("o0",ids[0])["progress"]["queue"]["ahead"],0)
+        store.queue_backlog=lambda:1  # Modal reports fewer waiting (others already finished)
+        self.assertEqual(store.status("o2",ids[2])["progress"]["queue"]["ahead"],1)
+        store.queue_backlog=lambda:(_ for _ in ()).throw(OSError())
+        self.assertEqual(store.status("o2",ids[2])["progress"]["queue"]["ahead"],2)
+        store.progress=lambda *a:{"stage":"generating","stageSince":None,"typicalSeconds":46,"batch":None}
+        self.assertNotIn("queue",store.status("o2",ids[2])["progress"])

@@ -12,3 +12,6 @@ click==8.3.2
 
 # Shared PostgreSQL job receipt adapter, no database required in offline CI.
 psycopg[binary]==3.3.9
+
+# P4: local ES256 verification of Supabase access tokens (production API image pins the same).
+cryptography==51.0.1

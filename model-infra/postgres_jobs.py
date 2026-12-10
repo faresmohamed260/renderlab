@@ -49,6 +49,9 @@ class PostgresJobStore(JobStore):
             raise ValueError("Pinned database CA file required")
         self._config = {**config, "sslmode": "verify-full", "sslrootcert": str(ca),
                         "connect_timeout": 5, "application_name": "renderlab-job-api"}
+        import threading
+        self._idle, self._pool_lock = [], threading.Lock()
+        self._slots = threading.BoundedSemaphore(self.POOL_SIZE)
         self.transport = transport
         self.clock = clock or time.time
         # Runtime must never create/migrate schema or elevate its privileges.
@@ -57,7 +60,8 @@ class PostgresJobStore(JobStore):
             if row is None or row["version"] not in ((2,) if require_management_schema else (1,2)):
                 raise RuntimeError("Job receipt schema is not qualified")
 
-    POOL_SIZE = 8
+    # P4 phase 1: at most POOL_SIZE open connections per container (hard cap, Supabase Free = 60 total).
+    POOL_SIZE = 2
 
     def _open(self):
         """New session: role and limits are checked/set once, then the connection is reused (B3 item 6)."""
@@ -80,9 +84,36 @@ class PostgresJobStore(JobStore):
 
     @contextmanager
     def transaction(self):
-        import threading
-        if not hasattr(self, "_idle"):
-            self._idle, self._pool_lock = [], threading.Lock()
+        """Writes: one short transaction under the global advisory lock (unchanged contract)."""
+        with self._session(read_only=False) as conn:
+            conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
+            yield _Connection(conn)
+
+    def session_active(self, identity):
+        """P4 phase 3: is this exact signed session still active? One short query, no lock."""
+        with self._session(read_only=True) as conn:
+            row = conn.execute("SELECT renderlab_private.api_session_active(%s::uuid, %s::uuid, %s) AS active",
+                               (identity.session_id, identity.user_id, identity.assurance)).fetchone()
+        return row["active"] is True
+
+    @contextmanager
+    def read_transaction(self):
+        """P4 phase 2: reads take one consistent snapshot and no lock, so status checks never queue."""
+        with self._session(read_only=True) as conn:
+            yield _Connection(conn)
+
+    @contextmanager
+    def _session(self, *, read_only):
+        if not self._slots.acquire(timeout=5):
+            raise RuntimeError("Database connections busy")
+        try:
+            with self._pooled(read_only) as conn:
+                yield conn
+        finally:
+            self._slots.release()
+
+    @contextmanager
+    def _pooled(self, read_only):
         import time
         with self._pool_lock:
             conn, used = self._idle.pop() if self._idle else (None, 0)
@@ -95,8 +126,9 @@ class PostgresJobStore(JobStore):
             conn = self._open()
         try:
             with conn.transaction():
-                conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
-                yield _Connection(conn)
+                if read_only:
+                    conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                yield conn
         except BaseException:
             conn.close()  # never reuse a connection after any error
             raise

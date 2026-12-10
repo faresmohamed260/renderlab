@@ -71,6 +71,12 @@ class JobStore:
                 UNIQUE(job_id,operation,operation_key))""")
 
     @contextmanager
+    def read_transaction(self):
+        """Reads; stores that support lock-free snapshots override this (P4)."""
+        with self.transaction() as db:
+            yield db
+
+    @contextmanager
     def transaction(self):
         db = sqlite3.connect(str(self.path), timeout=5, isolation_level=None)
         db.row_factory = sqlite3.Row
@@ -106,11 +112,31 @@ class JobStore:
     # Optional read-only stage reader (job_progress.Progress); never affects the receipt.
     progress = None
 
+    # P4 phase 7: optional callable returning how many renders wait in the writer queue (Modal backlog).
+    queue_backlog = None
+    QUEUE_WINDOW = 2 * 3600       # ignore receipts older than this (never polled to completion)
+    QUEUE_JOB_SECONDS = 75        # typical whole render (measured 45-90 s; runbook progress stages)
+
+    def queue_ahead(self, created):
+        """Renders submitted before this one that are not finished yet (all owners; a count only)."""
+        with self.read_transaction() as db:
+            row = db.execute("""SELECT count(*) AS n FROM attempts WHERE operation='run' AND phase='submitted'
+                AND created<? AND created>?""", (created, created - self.QUEUE_WINDOW)).fetchone()
+        ahead = int(row["n"])
+        if self.queue_backlog is not None:
+            try:
+                ahead = min(ahead, int(self.queue_backlog()))
+            except Exception:
+                pass
+        return {"ahead": ahead, "estimatedWaitSeconds": ahead * self.QUEUE_JOB_SECONDS}
+
     def _with_progress(self, job, attempt):
         value = self.view(job, attempt)
         if self.progress is not None and attempt["operation"] == "run":
             try:
                 value["progress"] = self.progress(job["owner"], job["action_key"], attempt["created"])
+                if value["progress"].get("stage") == "queued":
+                    value["progress"]["queue"] = self.queue_ahead(attempt["created"])
             except Exception:
                 pass  # Progress is a hint; the durable receipt answer stands without it.
         return value
@@ -167,7 +193,7 @@ class JobStore:
         """Bounded, owner-scoped, last-observed receipts; no provider fan-out."""
         if type(limit) is not int or not 1<=limit<=50:
             raise ValueError("Invalid receipt page size")
-        with self.transaction() as db:
+        with self.read_transaction() as db:
             params=[owner]
             sql="""SELECT j.*, a.phase, a.native_status, a.run_ids, a.operation
                 FROM jobs j LEFT JOIN attempts a ON a.seq=(
@@ -186,7 +212,7 @@ class JobStore:
             return {"items":items,"nextCursor":rows[limit-1]["id"] if len(rows)>limit else None}
 
     def status(self, owner, jid, *, poll=True):
-        with self.transaction() as db:
+        with self.read_transaction() as db:  # P4: one snapshot, no writer lock; the update below keeps it
             job=self._job(db,owner,jid)
             attempt=self._latest(db,jid)
             original=None

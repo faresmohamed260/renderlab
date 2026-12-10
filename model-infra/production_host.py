@@ -22,7 +22,7 @@ root = Path(__file__).resolve().parent
 app = modal.App("renderlab-api")
 image = modal.Image.debian_slim(python_version="3.12").pip_install(
     "fastapi==0.137.2", "modal==1.4.2", "psycopg[binary]==3.3.9",
-    "uvicorn==0.55.0",
+    "uvicorn==0.55.0", "cryptography==51.0.1",
 ).run_commands("pip check")
 for name in ("auth_boundary.py", "auth_api.py", "async_jobs.py", "postgres_jobs.py", "managed_batch.py", "job_progress.py", "library_index.py", "r2_signing.py",
              "auth_host.py"):
@@ -76,9 +76,14 @@ def validate_production_config(env):
 
 
 @app.function(image=image, cpu=1, memory=1024, timeout=120,
-              min_containers=0, max_containers=20, scaledown_window=60,
+              min_containers=1, max_containers=6, scaledown_window=60,
+              # P4 phase 4 (owner 2026-12-10): run next to the Supabase database (eu-west-1) and keep one
+              # container warm. Region pinning costs ~1.15x CPU price for the API only.
+              region="eu",
               secrets=[secret, r2_read])
-@modal.concurrent(max_inputs=8)
+# P4 phase 1: 6 containers x (2 job + 2 library connections) = 24 database connections at most,
+# inside Supabase Free's 60. Requests are short and I/O bound, so each container takes 16 at once.
+@modal.concurrent(max_inputs=16)
 @modal.asgi_app()
 def api():
     from auth_api import build_runtime

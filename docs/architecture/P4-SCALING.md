@@ -1,6 +1,17 @@
 # P4 · Scaling and speed (100 users at once) - design, 2026-12-10
 
-**Status: 🟠 design proposed, pending owner OK. Nothing built or changed.**
+**Status: 🟠 building (non-GPU phases). GPU phases on hold (owner 2026-12-10).**
+
+## Owner decisions (2026-12-10)
+
+| # | Decision |
+|---|---|
+| D1 | 30 s sign-out delay rejected as too long → **instant sign-out kept**: token signature checked locally, session checked in the database (same region, one short query) instead of two calls to Supabase per request. |
+| D2 | API moves to the EU (`region="eu"`, ~1.15× CPU price for the API only; routing `eu-west`). |
+| D3 | 1 warm API container. |
+| D4 · phase 5 · phase 6 · render sample in phase 8 | **On hold**: no GPU changes for now. |
+| D5 | Load test with 2 QA accounts × 50 sessions (reads only). |
+| D6 | Stay on Supabase Free; decide after the load test. |
 
 Goal (owner 2026-12-10): 100 users at once. Acceptance, measured as p95 under a 100-user load test: library list < 0.5 s · thumbnail < 0.3 s · job status check < 0.5 s · 100 simultaneous signed-in users with 0 errors. Enterprise-level performance = P4 + [P2](AUTH-READINESS.md) (measurement and alerts) + P5 (push updates).
 
