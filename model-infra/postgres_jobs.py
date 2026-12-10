@@ -91,7 +91,7 @@ class PostgresJobStore(JobStore):
 
     def session_active(self, identity):
         """P4 phase 3: is this exact signed session still active? One short query, no lock."""
-        with self._session(read_only=True) as conn:
+        with self._session(read_only=None) as conn:  # single autocommit statement: one round trip
             row = conn.execute("SELECT renderlab_private.api_session_active(%s::uuid, %s::uuid, %s) AS active",
                                (identity.session_id, identity.user_id, identity.assurance)).fetchone()
         return row["active"] is True
@@ -125,10 +125,23 @@ class PostgresJobStore(JobStore):
         if conn is None or conn.closed:
             conn = self._open()
         try:
-            with conn.transaction():
-                if read_only:
-                    conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            if read_only is None:
                 yield conn
+            elif read_only:
+                # One round trip opens the snapshot (instead of BEGIN + SET TRANSACTION).
+                conn.execute("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                try:
+                    yield conn
+                except BaseException:
+                    try:
+                        conn.execute("ROLLBACK")
+                    except Exception:
+                        pass  # the connection is closed below either way
+                    raise
+                conn.execute("COMMIT")
+            else:
+                with conn.transaction():
+                    yield conn
         except BaseException:
             conn.close()  # never reuse a connection after any error
             raise

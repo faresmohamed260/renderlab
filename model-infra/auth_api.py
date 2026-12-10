@@ -163,6 +163,15 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
                            allow_credentials=False, max_age=300, expose_headers=["Content-Disposition", "Location"])
 
     @app.middleware("http")
+    async def server_timing(request, call_next):
+        # P4/P2: time spent inside the API (no identifiers), so measurements separate server from network.
+        import time
+        started = time.perf_counter()
+        response = await call_next(request)
+        response.headers["Server-Timing"] = "app;dur=%.1f" % ((time.perf_counter() - started) * 1000)
+        return response
+
+    @app.middleware("http")
     async def boundary_headers(request, call_next):
         if request.headers.get("origin") and request.headers["origin"] not in origins:
             return error(403, "Origin not allowed")

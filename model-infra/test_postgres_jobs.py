@@ -23,7 +23,7 @@ class PostgresAdapterTests(unittest.TestCase):
         c.__enter__.return_value=c
         def execute(sql,params=()):
             cursor=MagicMock()
-            cursor.fetchone.return_value=({"role":ROLE} if "current_user" in sql else {"version":1})
+            cursor.fetchone.return_value=({"role":ROLE} if "current_user" in sql else {"active":True} if "api_session_active" in sql else {"version":1})
             return cursor
         c.execute.side_effect=execute
         return c
@@ -79,7 +79,8 @@ class PostgresAdapterTests(unittest.TestCase):
             c.execute.reset_mock()
             with s.read_transaction() as db: db.execute("SELECT 1",())
             calls=[x.args[0] for x in c.execute.call_args_list]
-            self.assertIn("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY",calls)
+            self.assertIn("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",calls)
+            self.assertIn("COMMIT",calls)
             self.assertFalse(any("advisory" in x for x in calls))
             c.execute.reset_mock()
             with s.transaction() as db: pass
@@ -91,6 +92,12 @@ class PostgresAdapterTests(unittest.TestCase):
                     with s.read_transaction(): pass
             for _ in held: s._slots.release()
             with s.read_transaction(): pass
+            # Session check: one autocommit statement, no BEGIN/COMMIT and no lock.
+            c.execute.reset_mock()
+            ident=type("I",(),{"session_id":"s","user_id":"u","assurance":"aal1"})()
+            s.session_active(ident)
+            calls=[x.args[0] for x in c.execute.call_args_list]
+            self.assertEqual(len(calls),1); self.assertIn("api_session_active",calls[0])
 
     def test_pooler_role_and_session_port(self):
         host="aws-0-eu-west-1.pooler.supabase.com"

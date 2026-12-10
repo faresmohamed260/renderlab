@@ -102,7 +102,13 @@ class _Database:
         return conn
 
     @contextmanager
-    def transaction(self):
+    def statement(self):
+        """P4: a single read statement needs no BEGIN/COMMIT (one database round trip instead of three)."""
+        with self.transaction(single=True) as db:
+            yield db
+
+    @contextmanager
+    def transaction(self, single=False):
         if self._connect is not None:
             with self._connect() as db:
                 yield db
@@ -111,13 +117,13 @@ class _Database:
         if not self._slots.acquire(timeout=5):
             raise RuntimeError("Database connections busy")
         try:
-            with self._pooled() as conn:
+            with self._pooled(single) as conn:
                 yield conn
         finally:
             self._slots.release()
 
     @contextmanager
-    def _pooled(self):
+    def _pooled(self, single=False):
         import time
         with self._lock:
             conn, used = self._idle.pop() if self._idle else (None, 0)
@@ -129,8 +135,11 @@ class _Database:
         if conn is None or conn.closed:
             conn = self._open()
         try:
-            with conn.transaction():
+            if single:
                 yield conn
+            else:
+                with conn.transaction():
+                    yield conn
         except Exception:
             conn.close()
             raise
@@ -187,7 +196,7 @@ class LibraryReader(_Database):
     def rows(self, owner, before=None, limit=LIST_LIMIT):
         if before is not None and (not isinstance(before, str) or not RUN_ID.fullmatch(before)):
             raise ValueError("Invalid cursor")
-        with self.transaction() as db:
+        with self.statement() as db:
             if before is None:
                 return db.execute(_ROW_SQL + "WHERE r.owner=%s AND r.status<>'deleting' ORDER BY r.id DESC LIMIT %s",
                                   (owner, limit)).fetchall()
@@ -197,7 +206,7 @@ class LibraryReader(_Database):
     def row(self, owner, run_id):
         if not isinstance(run_id, str) or not RUN_ID.fullmatch(run_id):
             return None
-        with self.transaction() as db:
+        with self.statement() as db:
             return db.execute(_ROW_SQL + "WHERE r.id=%s AND r.owner=%s AND r.status<>'deleting'",
                               (run_id, owner)).fetchone()
 

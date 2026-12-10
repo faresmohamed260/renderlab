@@ -82,8 +82,9 @@ def validate_production_config(env):
               region="eu",
               secrets=[secret, r2_read])
 # P4 phase 1: 6 containers x (2 job + 2 library connections) = 24 database connections at most,
-# inside Supabase Free's 60. Requests are short and I/O bound, so each container takes 16 at once.
-@modal.concurrent(max_inputs=16)
+# inside Supabase Free's 60. 8 requests per container so Modal adds containers before requests queue
+# for a database connection (load test 2026-12-10).
+@modal.concurrent(max_inputs=8)
 @modal.asgi_app()
 def api():
     from auth_api import build_runtime
