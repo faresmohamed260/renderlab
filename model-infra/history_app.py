@@ -628,7 +628,7 @@ def _settle_failed(owner, key):
     return settle_failed
 
 
-def _queue_batch(owner, key, payload, route, invoke):
+def _queue_batch(owner, key, payload, route, invoke, staged=None):
     """P4: a creative batch on the render queue (managed_batch.queue_batch). False: use the existing path."""
     from managed_batch import BatchStore, queue_batch
     from queue_db import render_queue
@@ -657,6 +657,8 @@ def _queue_batch(owner, key, payload, route, invoke):
             raise RuntimeError("Render pool unavailable for batch child")
 
     def prepare(p):  # CPU preparation only (no GPU); straight to the history child, like run_batch
+        if staged is not None:  # done by the waiter, outside the writer; still checked by queue_batch
+            return staged["prepared"]
         return _history_action({**p, "action": "batch_prepare", "owner": owner, "key": key}, None)
     queue_batch({**payload, "owner": owner, "key": key}, Path("/registry"), BatchStore(Path("/history/batches"), _commit),
                 stage_child, prepare, batch_canceled)
@@ -688,6 +690,18 @@ def _prestage(owner, key, app_request):
     from managed_batch import digest
     full_route = {k: resolved[k] for k in ROUTE_FIELDS}
     full_route["requestHash"] = digest(app_request)
+    if full_route["batchCount"] > 1:
+        from render_stage import prestage_batch
+        prep_fn = modal.Function.from_name("renderlab-inference", "prepare_workflow", environment_name="main")
+
+        def run_batch_prepare(request):
+            def no_write():
+                raise RuntimeError("Preparation cannot write history")
+            with tempfile.TemporaryDirectory(prefix="renderlab-prepare-") as scratch:
+                env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
+                       "RENDERLAB_PREP_URL": prep_fn.get_web_url(), "RENDERLAB_HISTORY_DIR": scratch}
+                return run_history_child(request, env, no_write)
+        return prestage_batch(owner, key, full_route, resolved["modelRequest"], queue, run_batch_prepare, Path("/registry"))
     signer = _r2()
     prep = modal.Function.from_name("renderlab-inference", "prepare_workflow", environment_name="main")
 

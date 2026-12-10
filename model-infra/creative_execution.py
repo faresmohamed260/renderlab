@@ -92,7 +92,8 @@ class AppActions:
         # settle_unstarted(owner,key) records it as "Could not start" through the trusted path.
         self.unstarted=unstarted
         self.settle_unstarted=settle_unstarted
-        # P4: queue_batch(owner,key,payload,route,invoke)->bool hands a whole batch to the render queue.
+        # P4: queue_batch(owner,key,payload,route,invoke,staged)->bool hands a whole batch to the render queue;
+        # staged: the waiter's shared preparation (or None: the writer prepares).
         self.queue_batch=queue_batch
 
     def _read(self,path):
@@ -258,7 +259,8 @@ class AppActions:
         native=resolved["modelRequest"]
         if queued and not children and self.queue_run and self.queue_run(owner,key,{**native,"creative":route},route,invoke,staged):
             return self._result(record)
-        if queued and children and self.queue_batch and self.queue_batch(owner,key,{**native,"creative":route},route,invoke):
+        check(staged is None or not children or staged["inputs"]==[],"Invalid staged batch")
+        if queued and children and self.queue_batch and self.queue_batch(owner,key,{**native,"creative":route},route,invoke,staged):
             return self._result(record)
         invoke({"action":"batch_run" if children else "run","owner":owner,"key":key,**native,"creative":route})
         return self._result(record)

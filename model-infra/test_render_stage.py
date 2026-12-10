@@ -11,7 +11,7 @@ from creative_apps import APP_ROOT, REGISTRY
 from creative_execution import AppActions, verified_render_ack
 from managed_batch import owner_key
 from render_record import job_id
-from render_stage import bundle, check_record_request, prestage, queue_run, task_for
+from render_stage import bundle, check_record_request, prestage, prestage_batch, queue_run, task_for
 from render_worker import parse_bundle, staged_key
 
 PNG = b"\x89PNG-test"
@@ -159,6 +159,53 @@ class StageTests(unittest.TestCase):
                 check_record_request({**good, **change})
 
 
+class PrestageBatchTests(unittest.TestCase):
+    """P4: a batch's shared preparation runs in the waiter, outside the writer."""
+    def setUp(self):
+        from creative_routing import resolve
+        from creative_execution import ROUTE_FIELDS
+        resolved = resolve({"appId": "create-image", "values": {"instruction": "A cube"}, "files": {}, "batchCount": 3},
+                           app_root=APP_ROOT, registry=REGISTRY)
+        self.route = {k: resolved[k] for k in ROUTE_FIELDS}
+        self.native = resolved["modelRequest"]
+        self.calls = []
+
+    def prepare(self, request):
+        self.calls.append(request)
+        return {"workflow_id": "fibo-generate", "model_id": "fibo-2", "values": {"seed": 1, "vgl": "x"}}
+
+    def test_shared_preparation_once_and_nothing_else(self):
+        out = prestage_batch("alice", "batch-1", self.route, self.native, FakeQueue(), self.prepare, REGISTRY)
+        self.assertEqual(out, {"prepared": self.prepare({}), "inputs": []})
+        self.assertEqual(self.calls[0]["action"], "batch_prepare")
+        self.assertEqual(self.calls[0]["creative"], self.route)
+        self.assertEqual((self.calls[0]["owner"], self.calls[0]["key"]), ("alice", "batch-1"))
+
+    def test_writer_prepares_when_prestage_does_not_apply(self):
+        q = FakeQueue()
+        for route, native, queue in (({**self.route, "batchCount": 1}, self.native, q),
+                                     (self.route, self.native, FakeQueue(pools=())),
+                                     (self.route, {**self.native, "originals": [{"source": {"run": "r", "file": "f"}}]}, q)):
+            self.assertIsNone(prestage_batch("alice", "batch-1", route, native, queue, lambda r: self.fail("prepared"),
+                                             REGISTRY))
+        self.assertIsNone(prestage_batch("alice", "batch-1", self.route, self.native, q, lambda r: None, REGISTRY))
+
+    def test_app_run_hands_staged_preparation_to_queue_batch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            seen = []
+            actions = AppActions(Path(tmp), lambda: None, REGISTRY, APP_ROOT, terminal_verified=lambda *_: False,
+                                 queue_batch=lambda owner, key, payload, route, invoke, staged=None:
+                                 seen.append(staged) or True)
+            req = {"action": "app_run_queued", "owner": "alice", "key": "b-1",
+                   "request": {"appId": "create-image", "values": {"instruction": "A cube"}, "files": {}, "batchCount": 2}}
+            good = {"prepared": {"values": {"seed": 1}}, "inputs": []}
+            actions.handle({**req, "staged": good}, lambda p: self.fail("old path"))
+            self.assertEqual(seen, [good])
+            with self.assertRaises(ValueError):  # a batch never carries single-render inputs
+                actions.handle({**req, "key": "b-2", "staged": {"prepared": {}, "inputs": [{"name": "x"}]}},
+                               lambda p: self.fail("old path"))
+
+
 class QueuedAppRunTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -194,7 +241,7 @@ class QueuedAppRunTests(unittest.TestCase):
         batch = {**self.request, "action": "app_run_queued",
                  "request": {**self.request["request"], "batchCount": 2}}
         handed = []
-        self.actions.queue_batch = lambda owner, key, payload, route, invoke: handed.append(
+        self.actions.queue_batch = lambda owner, key, payload, route, invoke, staged=None: handed.append(
             (owner, key, route["batchCount"], payload["creative"]["batchCount"])) or True
         self.actions.handle(batch, lambda p: self.fail("old batch path"))
         self.assertEqual(handed, [("alice", "action-1", 2, 2)])

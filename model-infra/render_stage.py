@@ -67,6 +67,28 @@ def prestage(owner, key, route, native, queue, run_prepare, put_object, head_obj
     return {"prepared": out["prepared"], "inputs": json.loads(request)["inputs"]}
 
 
+def prestage_batch(owner, key, route, native, queue, run_prepare, registry):
+    """Outside the writer (render waiter): the batch's shared preparation, which can take minutes (e.g. FIBO
+    prompt preparation). Returns {"prepared", "inputs": []} for the writer, or None (the writer prepares).
+    Pure: records, uploads and queues nothing. The writer still checks the result against its own plan."""
+    from managed_batch import capability
+    pool = route.get("modelId")
+    count = route.get("batchCount")
+    if type(count) is not int or not 1 < count <= 4 or not isinstance(pool, str) or not queue.has_pool(pool):
+        return None
+    if any(isinstance(o, dict) and o.get("source") for o in native.get("originals") or []):
+        return None  # media from earlier runs needs the history archive: the writer prepares those
+    mode, _, _ = capability(registry, native.get("model_id"), native.get("mode_id"))
+    if not mode["batch"].get("sharedPreparation"):
+        return None
+    request = {k: native[k] for k in ("model_id", "inputs", "originals", "bindings", "variant") if k in native}
+    prepared = run_prepare({**request, "creative": route, "action": "batch_prepare", "owner": owner,
+                            "key": key})
+    if not isinstance(prepared, dict) or not isinstance(prepared.get("values"), dict):
+        return None
+    return {"prepared": prepared, "inputs": []}
+
+
 def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None, clock=None, settle_failed=None,
               defer=None):
     """Queue one single (non-batch) app run when its model has a render pool. Returns False to use the
