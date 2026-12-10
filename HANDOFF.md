@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Nothing changed in code: I broke down where a batch's 108 s goes. The GPU work itself is about 21 s; most of the rest is a cold GPU start and saving/checking steps around it.
+
+Detail (`batch-4.json` + render/history logs, start 21:04:11): prompt preparation ~18 s (waiter) · save + queue ~12 s · GPU containers boot ~21–26 s (cold, pool was empty) · render 20.7–21.9 s per image in parallel (includes loading text encoder/FIBO/VAE; 4 sampling steps at ~2.95 s/step) · recording 3 images ~15–20 s. Owner asked why a local RTX 3060 is faster: its model stays loaded and nothing is uploaded, archived or checksummed. Options pending owner choice: keep a GPU warm (costs idle GPU time), Modal memory snapshots, faster recording. Next action: owner picks.
+
 Batches no longer block other users: preparing a batch now happens outside the shared writer, which cut its hold from 108 s to 7 s. A batch of 3 now finishes in about 2 minutes.
 
 Detail: commits after c998dca: `prestage_batch` in the render waiter (shared preparation, pure) + repeat skip (no re-preparation once image 0 is queued). Live QA: `batch-3.json` (writer 8.7 s, repeat 30 s → fixed), `batch-4.json` (writer 7.4 s, preparation 18 s off-lock, whole batch 108 s, repeat 1.4 s), both hash-checked and deleted. Offline: 3 new tests; regression gate green. Per-image staging (~2.5 s each) still runs in the writer. Modal closeout: no ephemeral apps; history 4, render 3 (keep-warm, scale down), api 1; nothing stopped. Next action: owner choice (list real users on the new path, or longer writer idle window). [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#batches-on-the-render-queue---2026-12-10).
