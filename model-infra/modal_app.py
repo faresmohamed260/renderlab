@@ -355,8 +355,10 @@ preparation_image = (
     .add_local_dir(str(registry / "models"), "/opt/renderlab/registry/models", ignore=["**/__pycache__"])
 )
 
-@app.function(image=preparation_image, cpu=0.5, memory=2048, secrets=preparation_secrets,
-              min_containers=0, max_containers=2, scaledown_window=15, timeout=300)
+# P4 fix 5 (owner-approved 2026-12-10): prompt writing is on every render's critical path. One container
+# stays warm (no cold start), 1 CPU (faster VGL worker start), up to 10 at once (was 2: a 100-user limit).
+@app.function(image=preparation_image, cpu=1, memory=2048, secrets=preparation_secrets,
+              min_containers=1, max_containers=10, scaledown_window=300, timeout=300)
 @modal.asgi_app(label="renderlab-prepare", requires_proxy_auth=True)
 def prepare_workflow():
     sys.path.insert(0, "/opt/renderlab")

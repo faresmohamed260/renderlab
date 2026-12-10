@@ -273,7 +273,7 @@ class RenderQueue:
     def task_state(self, owner, action_key):
         """Phase and outcome of the task for one app action (the waiter's poll), or None."""
         with self.transaction() as db:
-            row = db.execute("SELECT id, phase, outcome FROM render_tasks WHERE owner=? AND action_key=?",
+            row = db.execute("SELECT id, phase, outcome, call_id FROM render_tasks WHERE owner=? AND action_key=?",
                              (owner, action_key)).fetchone()
         return dict(row) if row else None
 

@@ -140,5 +140,20 @@ class PoolAppBoundaryTests(unittest.TestCase):
             self.assertIn(required, after)
 
 
+class WarmupGraphTests(unittest.TestCase):
+    def test_fibo_warmup_matches_template_and_lite_weights(self):
+        import json
+        from render_warmup import warmup_graph
+        reg = Path(__file__).resolve().parent.parent / "workflow-registry"
+        template = json.loads((reg / "apps/fibo-generate/workflow.api.json").read_text(encoding="utf-8"))
+        lite = json.loads((reg / "lite/variants.json").read_text(encoding="utf-8"))
+        graph = warmup_graph("fibo-2")
+        self.assertEqual({k: v["class_type"] for k, v in graph.items()}, {k: v["class_type"] for k, v in template.items()})
+        files = json.dumps(lite)
+        self.assertIn(graph["1"]["inputs"]["unet_name"], files)
+        self.assertIn(graph["2"]["inputs"]["clip_name"], files)
+        self.assertEqual(graph["3"]["inputs"], template["3"]["inputs"])
+        self.assertIsNone(warmup_graph("birefnet"))
+
 if __name__ == "__main__":
     unittest.main()

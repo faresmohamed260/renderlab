@@ -37,6 +37,7 @@ app = modal.App("renderlab-render")
 image = (inference_image
          .add_local_file(root / "render_worker.py", "/root/render_worker.py")
          .add_local_file(root / "r2_signing.py", "/root/r2_signing.py")
+         .add_local_file(root / "render_warmup.py", "/root/render_warmup.py")
          # Scripts that import this module (qualification, dispatcher) need it inside the container too.
          .add_local_file(root / "render_pool_app.py", "/root/render_pool_app.py"))
 render_secret = modal.Secret.from_name("renderlab-r2-render", environment_name="main", required_keys=[
@@ -90,7 +91,41 @@ class Render:
                  "--user-directory", str(d / "user"), "--disable-auto-launch"], cwd=COMFY))
         for slot, proc in enumerate(self.procs):
             _wait_http(f"http://127.0.0.1:{BASE_PORT + 2 * slot}/system_stats", proc, 300)
-        print(json.dumps({"render_boot_seconds": round(time.monotonic() - t0, 2), "pool": self.pool}), flush=True)
+        t1 = time.monotonic()
+        warmed = self._warm_models()
+        print(json.dumps({"render_boot_seconds": round(t1 - t0, 2), "warmup_seconds": round(time.monotonic() - t1, 2),
+                          "warmed": warmed, "pool": self.pool}), flush=True)
+
+    def _warm_models(self):
+        """P4 fix 2: load the pool's model on the GPU before the snapshot (render_warmup.py)."""
+        from render_warmup import warmup_graph
+        graph = warmup_graph(self.pool)
+        if graph is None:
+            return False
+        ok = True
+        for slot in range(self.slots):
+            port = BASE_PORT + 2 * slot
+            try:
+                req = Request(f"http://127.0.0.1:{port}/prompt", data=json.dumps({"prompt": graph}).encode(),
+                              headers={"Content-Type": "application/json"})
+                with urlopen(req, timeout=30) as r:
+                    prompt_id = json.load(r)["prompt_id"]
+                deadline = time.monotonic() + 300
+                done = False
+                while time.monotonic() < deadline and not done:
+                    with urlopen(f"http://127.0.0.1:{port}/history/{prompt_id}", timeout=15) as r:
+                        state = (json.load(r).get(prompt_id) or {}).get("status", {})
+                    done = bool(state.get("completed") or state.get("status_str") == "error")
+                    time.sleep(0.25)
+                ok = ok and bool(state.get("completed"))
+            except Exception as exc:
+                print("render warm-up skipped: " + type(exc).__name__, flush=True)
+                ok = False
+            finally:
+                out = self.scratch / str(slot) / "output"
+                shutil.rmtree(out, ignore_errors=True)
+                out.mkdir(parents=True, exist_ok=True)
+        return ok
 
     def _dirs(self):
         for slot in range(self.slots):
@@ -138,6 +173,12 @@ class Render:
         status, _, _ = self.r2.request("PUT", key, data, ctype, timeout=120)
         if status != 200:
             raise RuntimeError(f"Archive write failed ({status})")
+
+    @modal.method()
+    def warm(self) -> dict:
+        """P4 fix 1: no-op called while the prompt is still being written, so the GPU is already up when
+        the render arrives. Touches nothing (no R2, no task)."""
+        return {"pool": self.pool, "ready": True}
 
     @modal.method()
     def render(self, task: str) -> dict:

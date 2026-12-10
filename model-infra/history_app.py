@@ -63,7 +63,7 @@ image = (
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
-for name in ("history_child.py","render_record.py","render_worker.py","render_stage.py","render_queue.py","group_commit.py","queue_db.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
+for name in ("history_index.py","history_child.py","render_record.py","render_worker.py","render_stage.py","render_queue.py","group_commit.py","queue_db.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
     image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
 for name in ("model.json","form.json","preparation.py"):
     for source in sorted((root/"models").glob("*/"+name)):
@@ -270,7 +270,7 @@ def app_terminal_verified(owner,key,entry):
 
 
 @app.function(image=image, cpu=1, memory=2048, timeout=8*3600,
-    min_containers=0, max_containers=1, scaledown_window=15,
+    min_containers=0, max_containers=1, scaledown_window=300,  # P4 fix 3: stay warm (identity index, warm worker)
     volumes={"/history":state}, secrets=secrets+queue_secrets)
 @modal.concurrent(max_inputs=16)  # P4: inputs wait in-container so queued starts/recordings can group
 def history_action(request: dict):
@@ -690,6 +690,11 @@ def _prestage(owner, key, app_request):
     from managed_batch import digest
     full_route = {k: resolved[k] for k in ROUTE_FIELDS}
     full_route["requestHash"] = digest(app_request)
+    from managed_batch import child_key
+    first_key = child_key(owner, key, 0) if full_route["batchCount"] > 1 else key
+    if isinstance(full_route.get("modelId"), str) and queue.has_pool(full_route["modelId"]) \
+            and queue.task_state(owner, first_key) is None:  # a repeat of a queued/finished action never warms
+        _warm_gpus(queue, full_route["modelId"], full_route["batchCount"])
     if full_route["batchCount"] > 1:
         from render_stage import prestage_batch
         prep_fn = modal.Function.from_name("renderlab-inference", "prepare_workflow", environment_name="main")
@@ -893,13 +898,15 @@ def render_wait(request: dict):
     if type(count) is int and count > 1:
         return _wait_batch(owner, key, count, queue)
     missing_since = time.monotonic()
+    follower = _Follower(queue)
     while True:
-        time.sleep(3)
+        time.sleep(1)
         try:
             state_row = queue.task_state(owner, key)
         except Exception as exc:  # a brief database problem must not fail a run that is still rendering
             print("render wait: queue read deferred: " + type(exc).__name__, flush=True)
             continue
+        follower.follow(owner, key, state_row)
         if state_row is None:
             # Existing path (no pool) or staging stopped before the task was queued: history decides.
             if time.monotonic() - missing_since > 120:
@@ -916,18 +923,59 @@ def render_wait(request: dict):
             return history_action.remote({"action": "app_get", "owner": owner, "key": key})
 
 
+class _Follower:
+    """P4 fix 4: record a render the moment its GPU call returns, instead of waiting for the dispatcher's
+    next pass. Same steps as the dispatcher (render_queue.collect + record): mark rendered, record in
+    history through the writer (idempotent: an existing ack returns the final run), settle. Only clear
+    results are handled here; anything else (call lost, error, odd result) is left to the dispatcher."""
+
+    def __init__(self, queue):
+        self.queue, self.started = queue, set()
+
+    def follow(self, owner, key, row):
+        if not row or row.get("phase") != "submitted" or not row.get("call_id") or row["id"] in self.started:
+            return
+        import threading
+        self.started.add(row["id"])
+        threading.Thread(target=self._record, args=(owner, key, row["id"], row["call_id"]), daemon=True).start()
+
+    def _record(self, owner, key, task, call_id):
+        import time
+        t0 = time.monotonic()
+        try:
+            result = modal.FunctionCall.from_id(call_id).get(timeout=1800)
+            status = result.get("status") if isinstance(result, dict) else None
+            if status not in ("succeeded", "failed", "interrupted"):
+                return
+            t1 = time.monotonic()
+            if status == "succeeded":
+                self.queue.mark_rendered(task, json.dumps(result, separators=(",", ":")))
+            run = history_action.remote({"action": "render_record", "owner": owner, "key": key, "task": task,
+                                         "outcome": status})
+            final = _record_outcome(run, status)
+            if final in ("succeeded", "failed", "interrupted"):
+                self.queue.settle(task, final)
+            print(json.dumps({"render_follow_seconds": {"render_wait": round(t1 - t0, 2),
+                              "record": round(time.monotonic() - t1, 2), "outcome": final}}), flush=True)
+        except Exception as exc:  # the dispatcher records it on its next pass
+            print("render follow deferred: " + type(exc).__name__, flush=True)
+
+
 def _wait_batch(owner, key, count, queue):
     """P4: a queued batch is done when none of its children is still in the render queue."""
     import time
     from managed_batch import child_key
     keys = [child_key(owner, key, i) for i in range(count)]
+    follower = _Follower(queue)
     while True:
-        time.sleep(3)
+        time.sleep(1)
         try:
             rows = {k: queue.task_state(owner, k) for k in keys}
         except Exception as exc:  # a brief database problem must not fail a batch that is still rendering
             print("render wait: queue read deferred: " + type(exc).__name__, flush=True)
             continue
+        for k, r in rows.items():
+            follower.follow(owner, k, r)
         if any(r is not None and r["phase"] not in ("settled", "canceled") for r in rows.values()):
             continue
         view = history_action.remote({"action": "app_get", "owner": owner, "key": key})
@@ -937,6 +985,34 @@ def _wait_batch(owner, key, count, queue):
             if r is not None and r["phase"] == "canceled":
                 history_action.remote({"action": "render_cancel", "owner": owner, "key": k})
         return history_action.remote({"action": "app_recover", "owner": owner, "key": key})
+
+
+def _pool_worker(Render, pool):
+    """The one place a pool's GPU options are set: renders and warm-ups must match exactly, or a warmed
+    GPU would not receive the render."""
+    n = pool["renders_per_gpu"]
+    cls = (Render.with_options(gpu=pool["gpu"], scaledown_window=pool["keep_warm_seconds"])
+           .with_concurrency(max_inputs=n))
+    return cls(pool=pool["id"], slots=n)
+
+
+def _warm_gpus(queue, pool_id, images):
+    """P4 fix 1: start GPUs while the prompt is written (one per image up to the pool's GPU limit).
+    Best effort: a failure here only means the render starts its GPU itself, as before."""
+    import time
+    t0 = time.monotonic()
+    try:
+        pool = queue.pool(pool_id)
+        gpus = -(-images // pool["renders_per_gpu"])
+        n = max(1, min(gpus, pool["max_gpus"]))
+        Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
+        worker = _pool_worker(Render, pool)
+        for _ in range(n):
+            worker.warm.spawn()
+        print(json.dumps({"render_warm": {"pool": pool_id, "gpus": n, "seconds": round(time.monotonic() - t0, 2)}}),
+              flush=True)
+    except Exception as exc:
+        print("render warm skipped: " + type(exc).__name__, flush=True)
 
 
 def _record_outcome(result, outcome):
@@ -974,11 +1050,7 @@ def render_dispatch():
             raise  # expired output or execution timeout: lost, R2 evidence decides
 
     def spawn(row):
-        pool = queue.pool(row["pool"])
-        n = pool["renders_per_gpu"]
-        cls = (Render.with_options(gpu=pool["gpu"], scaledown_window=pool["keep_warm_seconds"])
-               .with_concurrency(max_inputs=n))
-        return cls(pool=pool["id"], slots=n).render.spawn(row["id"]).object_id
+        return _pool_worker(Render, queue.pool(row["pool"])).render.spawn(row["id"]).object_id
 
     recording = {}  # task -> (outcome, FunctionCall): recordings run on the writer without blocking starts
 

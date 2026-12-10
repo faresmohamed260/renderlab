@@ -1,4 +1,5 @@
 """Trusted, single-writer A4 admission and recovery. No client-supplied native plan."""
+from history_index import index_for
 import json
 import os
 import uuid
@@ -110,8 +111,9 @@ class AppActions:
         # Existing history uses an owner-scoped gateway key and hashes it again.
         target=owner_key(owner,owner_key(owner,key))
         matches=[]
-        for path in (self.root/"runs").glob("*/meta.json"):
-            if not RUN.fullmatch(path.parent.name):continue
+        # P4 fix 3: the identity index narrows the search; every candidate is still read and checked here.
+        for name in index_for(self.root).run_candidates(owner,target):
+            path=self.root/"runs"/name/"meta.json"
             entry=self._read(path)
             if entry and entry.get("owner")==owner and entry.get("actionHash")==target:
                 check(entry.get("id")==path.parent.name,"Run identity mismatch")
@@ -124,10 +126,11 @@ class AppActions:
 
     def _reserved_child(self,owner,key):
         # Also detect legacy batch child reservations before any app dispatch.
-        for path in (self.root/"batches").glob("*.json"):
+        idx=index_for(self.root)
+        for path in idx.child_files(owner,key,("batches",),"children"):
             value=self._read(path)
             if value and value.get("owner")==owner and any(c.get("key")==key for c in value["children"]):return True
-        for path in (self.root/"app-actions").glob("*.json"):
+        for path in idx.child_files(owner,key,("app-actions",),"childKeys"):
             value=self._read(path)
             if value and value.get("owner")==owner and key in value.get("childKeys",[]):return True
         return False
@@ -135,7 +138,7 @@ class AppActions:
     def assert_legacy_available(self,owner,key):
         check(not self.record(owner,key),"Key reserved for creative app action")
         # Do not let a direct native caller claim an app child before admission.
-        for path in (self.root/"app-actions").glob("*.json"):
+        for path in index_for(self.root).child_files(owner,key,("app-actions",),"childKeys"):
             value=self._read(path)
             check(not (value and value.get("owner")==owner and key in value.get("childKeys",[])),"Key reserved for creative app batch child")
 
