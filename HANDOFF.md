@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Compared RenderLab's render speed with Higgsfield, Kling, SeaArt and OpenArt: they keep models loaded on warm GPUs and start cold GPUs in seconds; we start cold every time. Ideal for a batch of 3 is about 20–30 s versus our 108 s.
+
+Detail: research only, no code change. [Comparison](docs/architecture/P4-PARALLEL-RENDERS.md#speed-vs-other-image-apps---2026-12-10). Next action: owner picks a fix (snapshots, warm GPU, warm preparation, faster saving).
+
 Nothing changed in code: I broke down where a batch's 108 s goes. The GPU work itself is about 21 s; most of the rest is a cold GPU start and saving/checking steps around it.
 
 Detail (`batch-4.json` + render/history logs, start 21:04:11): prompt preparation ~18 s (waiter) · save + queue ~12 s · GPU containers boot ~21–26 s (cold, pool was empty) · render 20.7–21.9 s per image in parallel (includes loading text encoder/FIBO/VAE; 4 sampling steps at ~2.95 s/step) · recording 3 images ~15–20 s. Owner asked why a local RTX 3060 is faster: its model stays loaded and nothing is uploaded, archived or checksummed. Options pending owner choice: keep a GPU warm (costs idle GPU time), Modal memory snapshots, faster recording. Next action: owner picks.

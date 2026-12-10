@@ -169,6 +169,28 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Speed vs other image apps - 2026-12-10
+
+Research only (no change). Competitors publish little about their internals; what is public:
+
+| App | What is public |
+|---|---|
+| Higgsfield | Kafka-queued GPU workers with autoscaling, several GPU providers ([Nebius](https://nebiusatlas.com/customers/higgsfield-ai), [GMI](https://www.tipranks.com/news/private-companies/gmi-cloud-showcases-generative-ai-inference-gains-with-higgsfield-ai), vendor claims) |
+| OpenArt | ComfyUI on Modal, autoscaled to hundreds of GPU containers ([Modal](https://modal.com/blog/openart-case-study)); later an inference API ([Runware](https://runware.ai/case-studies/openart)) |
+| SeaArt | Cloud ComfyUI with pre-loaded models (marketing, no detail) |
+| Kling | Priority queue by plan; free users report waits of minutes to hours (third-party) |
+
+Industry pattern: models stay loaded on warm GPUs (fal `min_concurrency` / Modal `min_containers`, billed 24/7), fast cold starts (Modal memory snapshots: ComfyUI 10–15 s → under 3 s, [Modal](https://modal.com/blog/comfyui-mem-snapshots)), and a separate always-warm preparation service.
+
+| Step (batch of 3) | RenderLab now | Ideal |
+|---|---|---|
+| Prompt preparation | 🟠 ~18 s, cold | 🟢 warm service, a few s |
+| Save + queue | 🟡 ~12 s | 🟢 ~1–3 s |
+| GPU start | 🔴 ~25 s (pool scales to zero) | 🟢 0 s warm / ~3 s with snapshots |
+| Render | 🟡 ~21 s (includes model load) | 🟢 ~12 s (sampling only) |
+| Save results | 🟠 ~15–20 s before shown | 🟢 a few s |
+| **Total** | **~108 s** | **~20–30 s (estimate)** |
+
 ### Batches on the render queue - 2026-12-10
 
 A batch (2–4 images) now runs on the GPU pool like single renders: every image is queued at once and renders in parallel. Pool off or unavailable → the existing one-after-another path.
