@@ -101,6 +101,29 @@ class StageTests(unittest.TestCase):
         self.assertIsNone(prestage("a", "k", {"modelId": "fibo-2", "batchCount": 1}, {}, FakeQueue(),
                                    lambda r: {"prepared": None, "stage": None}, never, lambda key: 404))
 
+    def test_queue_unreachable_before_staging_uses_existing_path(self):
+        class Down(FakeQueue):
+            def has_pool(self, pool):
+                raise OSError("too many connections")
+        self.assertFalse(queue_run("a", "k", {}, {"modelId": "fibo-2", "batchCount": 1},
+                                   lambda p: self.fail("must not stage"), Down(), lambda *_: self.fail("no upload")))
+
+    def test_enqueue_failure_settles_run_instead_of_leaving_it_starting(self):
+        class Full(FakeQueue):
+            def enqueue(self, **task):
+                raise OSError("too many connections")
+        settled = []
+        import time as render_stage_time
+        original = render_stage_time.sleep
+        render_stage_time.sleep = lambda s: None  # skip the retry pauses
+        try:
+            with self.assertRaises(OSError):
+                queue_run("a", "k", {}, {"modelId": "fibo-2", "batchCount": 1}, lambda p: staged(), Full(),
+                          lambda *_: None, settle_failed=settled.append)
+        finally:
+            render_stage_time.sleep = original
+        self.assertEqual(settled, [task_for("a", "k")])
+
     def test_existing_path_for_batches_and_models_without_pool(self):
         never = lambda *_: self.fail("must not stage")
         self.assertFalse(queue_run("a", "k", {}, {"modelId": "fibo-2", "batchCount": 2}, never, FakeQueue(), never))

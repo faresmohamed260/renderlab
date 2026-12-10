@@ -511,7 +511,14 @@ def _queue_run(owner, key, payload, route, invoke, staged=None):
         status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
         if status != 200:
             raise RuntimeError(f"Staging write failed ({status})")
-    return queue_run(owner, key, payload, route, invoke, queue, put, staged)
+    def settle_failed(task):
+        # Trusted recorder path (invoke strips trusted fields by design). Settles without any GPU contact.
+        from render_record import child_request
+        env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
+               "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
+        run_history_child(child_request(owner, key, task, "interrupted"), env, state.commit,
+                          _library_before_commit, _library_after_commit)
+    return queue_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=settle_failed)
 
 
 def _prestage(owner, key, app_request):
@@ -593,7 +600,7 @@ def history_security_versions():
 TERMINAL_APP = {"succeeded", "failed", "canceled", "deleted", "deleting", "partial"}
 
 
-@app.function(image=image, cpu=1, memory=4096, timeout=8*3600, min_containers=0, max_containers=10,
+@app.function(image=image, cpu=1, memory=4096, timeout=8*3600, min_containers=0, max_containers=6,
     scaledown_window=60, secrets=secrets[:3]+queue_secrets)
 @modal.concurrent(max_inputs=40)
 def render_wait(request: dict):
@@ -625,7 +632,11 @@ def render_wait(request: dict):
     missing_since = time.monotonic()
     while True:
         time.sleep(3)
-        state_row = queue.task_state(owner, key)
+        try:
+            state_row = queue.task_state(owner, key)
+        except Exception as exc:  # a brief database problem must not fail a run that is still rendering
+            print("render wait: queue read deferred: " + type(exc).__name__, flush=True)
+            continue
         if state_row is None:
             # Existing path (no pool) or staging stopped before the task was queued: history decides.
             if time.monotonic() - missing_since > 120:

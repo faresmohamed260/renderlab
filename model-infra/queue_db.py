@@ -45,12 +45,23 @@ class QueueDatabase:
             raise
         return conn
 
+    def _connect_with_retry(self, attempts=4):
+        """Opening a session is safe to retry (nothing ran yet); a busy role limit is usually brief."""
+        import time
+        for attempt in range(attempts):
+            try:
+                return self._open()
+            except Exception as exc:
+                if attempt == attempts - 1 or "too many connections" not in str(exc):
+                    raise
+                time.sleep(0.5 * 2 ** attempt)
+
     @contextmanager
     def transaction(self):
         # One connection per container, one transaction at a time; a failed connection is never reused.
         with self._lock:
             if self._conn is None or self._conn.closed:
-                self._conn = self._open()
+                self._conn = self._connect_with_retry()
             conn = self._conn
             try:
                 with conn.transaction():
