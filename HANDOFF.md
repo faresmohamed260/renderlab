@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+You chose to do the Modal upgrade for the European entry point together with the GPU work later; P4's non-GPU work is finished and the rest of P4 now waits for the GPU hold to lift.
+
+- [Decision](docs/architecture/P4-SCALING.md#european-entry-point-modal-upgrade-check---2026-12-10): option B. API stays on Modal 1.4.2, us-east entry; server p95 meets targets.
+- P4 remaining (all on hold): phases 5–6 (GPU), Modal 1.7.0 + image builder 2025.06, EU entry point, GPU requalification, load test rerun.
+- Next active item: E2 (Stitch screens), then P2.
+
+## Earlier checkpoint - 2026-12-10 (EU entry point check)
+
 A European entry point exists in newer Modal and cuts each request from Egypt from about 257 ms to 107 ms (tested with a throwaway app, now stopped); upgrading needs your choice because it would rebuild the GPU image, and GPU work is on hold.
 
 - [Findings and options A/B/C](docs/architecture/P4-SCALING.md#european-entry-point-modal-upgrade-check---2026-12-10). Probe `renderlab-p4-routing-probe` deployed with client 1.7.0 + builder 2025.06 (scratch venv), measured, stopped (`ap-5vcEZpLQe7aoGJG5R4ttbt`, 0 tasks). Modal now: 1 container (renderlab-api).

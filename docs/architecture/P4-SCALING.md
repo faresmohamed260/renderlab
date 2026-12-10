@@ -103,3 +103,5 @@ Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local
 | A | API-only upgrade now: deploy `renderlab-api` with client 1.7.0 + builder 2025.06 + EU entry; other apps stay on 1.4.2 until the GPU work resumes | ~150 ms per request now | Temporary exception to "same pins everywhere" (CI would test the API with 1.7.0); new API URL |
 | B | Upgrade everything together when GPU phases resume | Same gain, one clean upgrade | Waits for GPU work |
 | C | Stay | none | ~150 ms extra per request from Egypt |
+
+**Owner decision 2026-12-10: option B.** The Modal 1.7.0 upgrade (image builder 2025.06, new API function with `routing_region="eu-west"`, new URL) is done together with the GPU phases 5–6 when the hold lifts, followed by GPU requalification and a rerun of the load test (PC + EU generator). Until then the API stays on 1.4.2 with the us-east entry point.
