@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+B3 is started: I wrote up the standard way to deliver images (signed direct links from storage, thumbnails, caching, paging) and it is waiting for your OK; nothing is built yet.
+
+- [B3 design](docs/architecture/B3-MEDIA-DELIVERY.md): `/v1/media` keeps its checks but answers 302 to a 5-minute presigned R2 GET (owner check via the P1 index); new read-only R2 token for the API (owner creates it in Cloudflare); WebP thumb/preview written by the writer beside originals + backfill; `private, max-age=300`; cursor paging on `list`. Today: every image goes through the single writer as base64 (0.5 MB took 3.3 s).
+- Next: owner OK on the design, then baseline measurements and step 2.
+
+## Earlier checkpoint - 2026-12-10 (dashboard auto-start)
+
 The dashboard now starts by itself when you log in, and the terminal window it had opened on your desktop is gone.
 
 - Window: the watchdog launch had been handed to Windows Terminal, which showed a window; now launched through `conhost.exe --headless`, so no window. Verified 0 visible console windows.

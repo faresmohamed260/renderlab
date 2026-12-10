@@ -1,0 +1,52 @@
+# B3 · Media delivery (design, pending owner OK) - 2026-12-10
+
+[Checklist](AUTH-READINESS.md#active-to-do-list) | [Gap audit](ENTERPRISE-GAP-AUDIT.md) (gap 6) | [Earlier proposal](STORAGE-PERFORMANCE.md) | [P1 index](P1-LIBRARY-INDEX.md)
+
+**Status: proposed, nothing built.** Owner resumed B3 on 2026-12-10 (it had been on hold).
+
+## Today 🔴
+
+```
+browser ─► API ─► ✍️ history writer (single, busy) ─► Node reads R2 ─► base64 ─► API decodes ─► browser
+```
+
+Every picture view (including each grid tile) waits behind the one writer, is copied twice and arrives full size. A single 0.5 MB image took 3.3 s in the API log (2026-12-09); there are no thumbnails and nothing is cached (`no-store`).
+
+## Standard design 🟢
+
+```
+browser ─► API: "may I see run X / file Y?"  (session + owner check against the P1 index, no writer)
+        ◄─ 302 to a signed R2 link for exactly that object, valid 5 min
+browser ─────────────────────────────► R2 (private bucket) ─► bytes straight to the browser
+```
+
+This is the usual pattern (S3/R2 presigned URLs, CloudFront signed URLs): the app decides who may see what, and the storage service delivers the bytes.
+
+| Piece | What | Why |
+|---|---|---|
+| 1 · Signed links | `/v1/media/...` keeps its URL and checks; instead of streaming bytes it answers 302 to a presigned R2 GET (5 min, exact key, content-type and filename fixed in the signature). | Writer out of every image view; no 32 MB cap; full R2 speed. |
+| 2 · Read-only storage key | New R2 API token limited to object read on this bucket, used only by the API; the writer keeps its own read-write key. | Least privilege: the API can never change or delete media. |
+| 3 · Thumbnails + previews | When the writer archives an image it also stores WebP `thumb` (~256 px) and `preview` (~1280 px) beside the original (same run prefix, so deletion removes them). Recorded in the run view; one-off backfill for existing runs. Originals stay byte-exact. | Library grid ~30 KB per tile instead of full size. |
+| 4 · Caching | Signed responses carry `Cache-Control: private, max-age=300`; the browser reuses them until the link expires. | Repeat views are instant; nothing shared between users. |
+| 5 · Paging | `list` gets a cursor (`before=<run id>`, 50 per page) on the P1 index. | Large libraries load the first screen fast; the UI lazy-loads the rest. |
+
+## Rules kept
+
+- Bucket stays private; links are per object, per owner check, short-lived, never logged (`no-referrer`).
+- Ownership: link issued only if the run is the caller's (P1 index, with writer fallback) and the file is in that run's view.
+- Deletion: nothing changes; after delete, no new links; an already issued link stops working within 5 minutes (and the object is gone anyway).
+- Exact originals and SHA-256 checks unchanged; derivatives are extra files, never replacements.
+
+## Not in B3
+
+- CDN with an auth Worker: only if measurements show R2 direct is too slow (R2 already serves from Cloudflare's network).
+- Direct uploads (presigned PUT): belongs with U2 standalone uploads.
+- Live preview frames while generating: P5.
+
+## Build order (after OK)
+
+1. Baseline: time and size of today's image, list and grid loads.
+2. Signed links + read-only key (owner creates the R2 token in Cloudflare; the agent stores it in a Modal secret).
+3. Thumbnails/previews + backfill.
+4. Paging.
+5. Live check: two accounts, cross-owner refusal, expiry, deletion, before/after timing.

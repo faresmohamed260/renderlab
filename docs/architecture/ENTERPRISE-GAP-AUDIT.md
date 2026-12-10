@@ -13,7 +13,7 @@ Owner request: audit the current implementation against seven standard large-sys
 | 3 | Never do a job twice | Idempotency at three layers: receipt key (Postgres), app-action reservation, GPU claim. Never auto-replays; ambiguous jobs require recover | 🟢 Have |
 | 4 | Fast detection of a dead worker | No heartbeat or lease. A dead GPU is noticed when its call errors, or by a replacement GPU writing `worker_interrupted` at startup, or after the 9-hour poll window. No timeout scaled to the expected render length | 🟠 Partial |
 | 5 | Live progress from worker events | Since today: 4 coarse stages derived from committed files, read when the app polls. No events/push, no in-render percentage | 🟠 Partial |
-| 6 | Images straight from storage/CDN | Pictures are stored privately in R2, but served R2 → history writer (Node subprocess) → base64 → API → browser, capped at 32 MB. No private short-lived links, no CDN | 🔴 Missing (B3, on hold) |
+| 6 | Images straight from storage/CDN | Pictures are stored privately in R2, but served R2 → history writer (Node subprocess) → base64 → API → browser, capped at 32 MB. No private short-lived links, no CDN | 🔴 Missing (B3, design proposed 2026-12-10) |
 | 7 | Alerts and observability | Modal logs only. No metrics, error-rate/latency tracking, queue-depth or stuck-job alerts. Local status dashboard is manual and checks deploy state, not live health | 🔴 Missing |
 
 ## Details and evidence

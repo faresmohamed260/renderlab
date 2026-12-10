@@ -17,7 +17,7 @@
 | Security | [Remediation](architecture/SECURITY-REMEDIATION.md) |
 | Freefield comparison | [Post-A6 audit](architecture/FREEFIELD-COMPARISON.md) |
 | Frontend retirement | [Cleanup scope and evidence](architecture/FRONTEND-RETIREMENT.md) |
-| Production operations | [Recovery runbook](architecture/OPERATIONS-RUNBOOK.md) · [Enterprise gap audit](architecture/ENTERPRISE-GAP-AUDIT.md) · [P1 library index](architecture/P1-LIBRARY-INDEX.md) |
+| Production operations | [Recovery runbook](architecture/OPERATIONS-RUNBOOK.md) · [Enterprise gap audit](architecture/ENTERPRISE-GAP-AUDIT.md) · [P1 library index](architecture/P1-LIBRARY-INDEX.md) · [B3 media delivery](architecture/B3-MEDIA-DELIVERY.md) |
 | Account management | [Backend specification and auth foundation](architecture/ACCOUNT-SETTINGS.md) · [A9 live-session runbook](architecture/A9-LIVE-SESSION.md) |
 | Stitch UI vs backend | [UI ↔ backend map](architecture/UI-BACKEND-MAP.md): 🟢 covered · 🟠 backend missing · 🔵 UI missing (shown on the status dashboard) |
 | Storage performance | [Optimization proposal (not implemented)](architecture/STORAGE-PERFORMANCE.md) |
