@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Batches no longer block other users: preparing a batch now happens outside the shared writer, which cut its hold from 108 s to 7 s. A batch of 3 now finishes in about 2 minutes.
+
+Detail: commits after c998dca: `prestage_batch` in the render waiter (shared preparation, pure) + repeat skip (no re-preparation once image 0 is queued). Live QA: `batch-3.json` (writer 8.7 s, repeat 30 s → fixed), `batch-4.json` (writer 7.4 s, preparation 18 s off-lock, whole batch 108 s, repeat 1.4 s), both hash-checked and deleted. Offline: 3 new tests; regression gate green. Per-image staging (~2.5 s each) still runs in the writer. Modal closeout: no ephemeral apps; history 4, render 3 (keep-warm, scale down), api 1; nothing stopped. Next action: owner choice (list real users on the new path, or longer writer idle window). [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#batches-on-the-render-queue---2026-12-10).
+
 Batches (2–4 images) now render in parallel on the GPU pool: a live batch of 3 finished in 213 s, verified and deleted. One catch to fix next: preparing a batch blocks other users' saves for about 2 minutes.
 
 Detail: commits 7aabb65 (build) and c998dca (routing fix after the first live attempt failed before any GPU work; that QA batch was deleted). Offline: 7 new tests, regression gate green. Live: `batch-2.json` pass (3 FIBO GPUs together, renders 22–29 s, hashes re-checked, repeat same parent 1.2 s, app_delete with render-queue proof). Cancel of queued batch images is tested offline only. Writer held 108 s for batch staging (shared prepare + 3 uploads under the lock) → next action: stage batches outside the writer like single-render prestage. Modal closeout: no ephemeral apps; render 3 (pool keep-warm, scales down), api 1, history 1; nothing stopped. [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#batches-on-the-render-queue---2026-12-10).

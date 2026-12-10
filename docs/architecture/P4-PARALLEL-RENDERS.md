@@ -184,9 +184,17 @@ A batch (2–4 images) now runs on the GPU pool like single renders: every image
 
 **Behaviour change:** one failed image no longer stops the others; the batch shows **partial**.
 
-**Open finding (🟠):** the writer spent 108 s staging this batch (shared preparation + 3 uploads under the writer lock), blocking other users' saves for that time. Next fix: prepare and stage batches outside the writer, as single renders already do (prestage).
+**Writer hold fixed (🟢):** batch staging held the writer for 108 s, almost all of it shared preparation (FIBO prompt preparation, ~96 s; staging 3 images only ~11 s). Shared preparation now runs in the render waiter, outside the writer (`prestage_batch`: pure, records/uploads/queues nothing; the writer keeps all its checks on the result). Media from earlier runs and modes without shared preparation still prepare in the writer.
 
-Evidence: `B:/homelab/renderlab-inference/p4-qualification/batch-1.json` (failed attempt), `batch-2.json` (pass). Script: [`qualify_render_batch.py`](../../model-infra/qualify_render_batch.py).
+| Live batch of 3 | Writer hold | Preparation (waiter, not blocking) | Whole batch | Repeat |
+|---|---|---|---|---|
+| Before (`batch-2.json`) | 🔴 108 s | — (in the writer) | 213 s | 1.2 s |
+| After (`batch-3.json`) | 🟢 8.7 s | 57 s | 169 s | 🟠 30 s (prepared again) |
+| After repeat fix (`batch-4.json`) | 🟢 7.4 s | 18 s | 108 s | 🟢 1.4 s, nothing prepared |
+
+All three passed: outputs hash-checked, repeat-safe, deleted. Staging the images themselves (~2.5 s each) still runs in the writer.
+
+Evidence: `B:/homelab/renderlab-inference/p4-qualification/batch-1.json` (failed attempt), `batch-2.json`, `batch-3.json`, `batch-4.json` (passes). Script: [`qualify_render_batch.py`](../../model-infra/qualify_render_batch.py).
 
 ### Writer measurement - 2026-12-10
 
