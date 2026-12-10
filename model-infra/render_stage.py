@@ -67,12 +67,14 @@ def prestage(owner, key, route, native, queue, run_prepare, put_object, head_obj
     return {"prepared": out["prepared"], "inputs": json.loads(request)["inputs"]}
 
 
-def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None, clock=None, settle_failed=None):
+def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None, clock=None, settle_failed=None,
+              defer=None):
     """Queue one single (non-batch) app run when its model has a render pool. Returns False to use the
     existing path (batches, models without a pool). Raises on failure after the run was recorded.
 
     staged: the waiter's prestage result. The writer then skips preparation and, when its own bundle
-    lists exactly the same inputs (name, checksum, size), skips uploading them."""
+    lists exactly the same inputs (name, checksum, size), skips uploading them.
+    defer(fn): runs fn once the recorded run is durable (group commit); default: now."""
     import time
     clock = clock or time.monotonic
     t0 = clock()
@@ -99,19 +101,23 @@ def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None
             put_object(staged_key(task, name), data, ctype)
     t2 = clock()
     put_object(staged_key(task), request, "application/json")  # last: the worker reads only this first
-    for attempt in range(3):  # enqueue is idempotent per job
-        try:
-            queue.enqueue(job_id=job_id(task), owner=owner, pool=pool, input_ref=task, task_id=task, action_key=key)
-            break
-        except Exception:
-            if attempt == 2:
-                # The run is recorded but could not be queued: settle it as "Could not finish. Try again."
-                # rather than leave it starting forever. (If the last insert did land, the render's result is
-                # refused later because the run is already final; nothing is replayed.)
-                if settle_failed is not None:
-                    settle_failed(task)
-                raise
-            time.sleep(1 + attempt)
+
+    def publish():  # only after the recorded run is durable: a GPU never starts for an unsaved run
+        for attempt in range(3):  # enqueue is idempotent per job
+            try:
+                queue.enqueue(job_id=job_id(task), owner=owner, pool=pool, input_ref=task, task_id=task,
+                              action_key=key)
+                return
+            except Exception:
+                if attempt == 2:
+                    # The run is recorded but could not be queued: settle it as "Could not finish. Try again."
+                    # rather than leave it starting forever. (If the last insert did land, the render's result
+                    # is refused later because the run is already final; nothing is replayed.)
+                    if settle_failed is not None:
+                        settle_failed(task)
+                    raise
+                time.sleep(1 + attempt)
+    (defer or (lambda fn: fn()))(publish)
     print(json.dumps({"render_stage_seconds": {"record_and_graph": round(t1 - t0, 2), "inputs": round(t2 - t1, 2),
                       "request_and_queue": round(clock() - t2, 2), "prestaged": staged is not None}}), flush=True)
     return True

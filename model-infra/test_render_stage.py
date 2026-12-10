@@ -108,6 +108,14 @@ class StageTests(unittest.TestCase):
         self.assertIsNone(prestage("a", "k", {"modelId": "fibo-2", "batchCount": 1}, {}, FakeQueue(),
                                    lambda r: {"prepared": None, "stage": None}, never, lambda key: 404))
 
+    def test_queueing_waits_for_the_durable_save(self):
+        q, later = FakeQueue(), []
+        self.assertTrue(queue_run("a", "k", {}, {"modelId": "fibo-2", "batchCount": 1}, lambda p: staged(), q,
+                                  lambda *_: None, defer=later.append))
+        self.assertEqual(q.tasks, [])  # nothing queued (no GPU can start) before the group commit
+        later[0]()
+        self.assertEqual([t["task_id"] for t in q.tasks], [task_for("a", "k")])
+
     def test_queue_unreachable_before_staging_uses_existing_path(self):
         class Down(FakeQueue):
             def has_pool(self, pool):

@@ -22,13 +22,32 @@ state = modal.Volume.from_name("renderlab-history-state", create_if_missing=True
 _TIMING = {"commits": 0, "commit_s": 0.0}
 
 
-def _commit():
-    """Volume commit, timed (P4: group-commit measurement)."""
+def _real_commit():
+    """Durable volume commit, timed."""
     import time
     t = time.monotonic()
     state.commit()
     _TIMING["commits"] += 1
     _TIMING["commit_s"] += time.monotonic() - t
+
+
+from group_commit import CommitGroup, GroupWriter, run_group  # noqa: E402
+_group = CommitGroup(_real_commit)
+
+
+def _commit():
+    """Every history commit goes through here: real now, or once per group (see group_commit.py)."""
+    _group.commit()
+
+
+def _reload():
+    """Inside a group the leader already reloaded once; local uncommitted changes must stay."""
+    if not _group.active:
+        state.reload()
+
+
+def _after_commit(row):
+    _group.after(lambda: _library_after_commit(row))
 image = (
     modal.Image.from_registry("node:22.12.0-bookworm-slim", add_python="3.12")
     .add_local_file(root / "package.json", "/registry/package.json", copy=True)
@@ -44,7 +63,7 @@ image = (
     .add_local_dir(root / "lite", "/registry/lite")
     .add_local_dir(root / "schema", "/registry/schema")
 )
-for name in ("history_child.py","render_record.py","render_worker.py","render_stage.py","render_queue.py","queue_db.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
+for name in ("history_child.py","render_record.py","render_worker.py","render_stage.py","render_queue.py","group_commit.py","queue_db.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
     image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
 for name in ("model.json","form.json","preparation.py"):
     for source in sorted((root/"models").glob("*/"+name)):
@@ -253,35 +272,57 @@ def app_terminal_verified(owner,key,entry):
 @app.function(image=image, cpu=1, memory=2048, timeout=8*3600,
     min_containers=0, max_containers=1, scaledown_window=15,
     volumes={"/history":state}, secrets=secrets+queue_secrets)
+@modal.concurrent(max_inputs=16)  # P4: inputs wait in-container so queued starts/recordings can group
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
     if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_run_queued","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
-    from creative_execution import AppActions
-    import time
-    _TIMING.update(commits=0, commit_s=0.0)
-    t0=time.monotonic()
-    state.reload()
-    t_reload=time.monotonic()-t0
-    try:
-        return _history_action_body(request, AppActions, t0, t_reload)
-    finally:
-        if request.get("action") in ("app_run_queued","render_record"):
-            print(json.dumps({"writer_seconds":{"action":request["action"],"total":round(time.monotonic()-t0,2),
-                "reload":round(t_reload,2),"commits":_TIMING["commits"],"commit":round(_TIMING["commit_s"],2)}}),flush=True)
+    if request["action"] in GROUPED:
+        return _writer.submit(request)  # one writer lock either way: never two writers at once
+    with _writer.exclusive():
+        state.reload()
+        if request["action"]=="library_reconcile":
+            if set(request)!={"action"}:raise ValueError("Invalid library envelope")
+            return library_reconcile()
+        _drain()
+        return _handle(request)
 
 
-def _history_action_body(request, AppActions, t0, t_reload):
-    if request["action"]=="library_reconcile":
-        if set(request)!={"action"}:raise ValueError("Invalid library envelope")
-        return library_reconcile()
+GROUPED = ("app_run_queued","render_record")
+
+
+def _drain():
     try:
         library_drain()
     except Exception as exc:  # index lag only; history stays authoritative
         print("library outbox drain deferred: "+type(exc).__name__)
+
+
+def _process_group(items):
+    """Queued starts and recordings waiting together: one reload, one durable commit, then follow-ups."""
+    import time
+    _TIMING.update(commits=0, commit_s=0.0)
+    t0=time.monotonic()
+    def prepare():
+        state.reload()
+        _drain()
+    run_group(_group, items, _handle, prepare)
+    kinds={}
+    for item in items:kinds[item.request["action"]]=kinds.get(item.request["action"],0)+1
+    print(json.dumps({"writer_group":{"items":len(items),"kinds":kinds,"failed":sum(i.error is not None for i in items),
+        "total":round(time.monotonic()-t0,2),"commits":_TIMING["commits"],"commit":round(_TIMING["commit_s"],2)}}),flush=True)
+
+
+_writer = GroupWriter(_process_group, max_group=16)
+
+
+def _handle(request):
+    from creative_execution import AppActions
     actions=AppActions("/history",_commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified,_queue_run)
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
         def invoke(payload):
+            if payload["action"]!="render_stage":
+                _group.stop_deferring()  # anything but queue staging may reach a GPU: save everything first
             return _batch_action(payload,directory) if payload["action"].startswith("batch_") else _history_action(payload,directory)
         if request["action"] in ("account_purge","account_runs"):
             # A9 account deletion/export worker only: exact envelope, existing safe delete paths.
@@ -412,14 +453,14 @@ def _batch_action(request, recovery_directory):
     from managed_batch import BatchStore, run_batch, recover_batch, delete_batch, owner_key
     owner,key=request.get("owner"),request.get("key")
     owner_key(owner,key)
-    state.reload()
+    _reload()
     store=BatchStore(Path("/history/batches"),_commit)
     def invoke(payload):
         return _history_action(payload,recovery_directory)
     def verify(owner,child):
         rid=child["runId"]
         if not re.fullmatch(r"\d{8}-\d{9}-[0-9a-f]{4}",rid):return False
-        state.reload()
+        _reload()
         meta=json.loads((Path("/history/runs")/rid/"meta.json").read_text(encoding="utf-8"))
         if meta.get("id")!=rid or meta.get("owner")!=owner or meta.get("actionHash")!=gateway_key(owner,gateway_key(owner,child["key"])):
             return False
@@ -470,14 +511,14 @@ def _history_action(request, recovery_directory):
                 # Existing evidence is inconsistent or unavailable: preserve the
                 # run, do not substitute a guessed file or start another render.
                 request["recovery_blocked"]=True
-    state.reload()
+    _reload()
     gpu = modal.Cls.from_name("renderlab-inference","Inference",environment_name="main")().serve
     prep = modal.Function.from_name("renderlab-inference","prepare_workflow",environment_name="main")
     env = {**os.environ,"RENDERLAB_GPU_URL":gpu.get_web_url(),"RENDERLAB_PREP_URL":prep.get_web_url(),
         "RENDERLAB_HISTORY_DIR":"/history/runs"}
     # The small stdin/stdout checkpoint protocol keeps commit-before-submit and
     # commit-before-success explicit, rather than relying on a periodic flush.
-    result = run_history_child(request, env, _commit, _library_before_commit, _library_after_commit)
+    result = run_history_child(request, env, _commit, _library_before_commit, _after_commit)
     acknowledge_archive(request,result)
     return result
 
@@ -540,8 +581,9 @@ def _queue_run(owner, key, payload, route, invoke, staged=None):
         env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
                "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
         run_history_child(child_request(owner, key, task, "interrupted"), env, _commit,
-                          _library_before_commit, _library_after_commit)
-    return queue_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=settle_failed)
+                          _library_before_commit, _after_commit)
+    return queue_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=settle_failed,
+                     defer=_group.after)
 
 
 def _prestage(owner, key, app_request):
@@ -594,7 +636,7 @@ def record_render(owner, key, task, outcome):
             raise RuntimeError(f"Render archive unavailable ({status})")
         return body
 
-    state.reload()
+    _reload()
     # The recorder never contacts a GPU: the writer only needs syntactically valid origins.
     env = {**e, "RENDERLAB_GPU_URL": "https://render-pools.invalid", "RENDERLAB_PREP_URL": "https://render-pools.invalid",
            "RENDERLAB_HISTORY_DIR": "/history/runs"}
@@ -605,10 +647,10 @@ def record_render(owner, key, task, outcome):
                 raise RuntimeError(f"Render cleanup failed ({status})")
         return record(owner, key, task, outcome, read,
                       lambda request: run_history_child(request, env, _commit, _library_before_commit,
-                                                        _library_after_commit),
+                                                        _after_commit),
                       write_ack, scratch,
                       recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
-                      delete_object=delete)
+                      delete_object=delete, defer=_group.after)
 
 
 @app.function(image=image,cpu=0.25,memory=512,timeout=60,scaledown_window=5)

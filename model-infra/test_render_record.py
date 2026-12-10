@@ -148,6 +148,16 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(calls[-1], {"action": "recover", "owner": "alice", "key": "key-1"})
         self.assertEqual(out["status"], "succeeded")
 
+    def test_cleanup_waits_for_the_durable_ack(self):
+        store = Store({render_key(TASK, "manifest.json"): manifest_for(), render_key(TASK, "out-00.png"): PNG})
+        later = []
+        with tempfile.TemporaryDirectory() as d:
+            record("alice", "key-1", TASK, "succeeded", store.read, self.succeeded, lambda job, ack: None, d,
+                   delete_object=lambda k: store.pop(k, None), defer=later.append)
+        self.assertIn(render_key(TASK, "manifest.json"), store)  # untouched until the ack is durable
+        later[0]()
+        self.assertEqual(dict(store), {})
+
     def test_no_cleanup_without_terminal_ack(self):
         store = Store({render_key(TASK, "manifest.json"): manifest_for(), render_key(TASK, "out-00.png"): PNG})
         deleted = []
