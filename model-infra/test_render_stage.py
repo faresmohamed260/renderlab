@@ -241,7 +241,12 @@ class RoutingTests(unittest.TestCase):
         t.spawn({"action": "app_run", "owner": owner})
         t.spawn({"action": "app_run", "owner": "66666666-2222-3333-4444-555555555555"})
         t.spawn({"action": "app_recover", "owner": owner})
-        self.assertEqual(sent, [("waiter", "app_run"), ("history", "app_run"), ("history", "app_recover")])
+        # Signed-in API owners carry the project prefix (live bug found 2026-12-10: never matched).
+        t.spawn({"action": "app_run", "owner": "supabase:rashyleshocuvpgcooxy:" + owner})
+        t.spawn({"action": "app_run", "owner": "other:rashyleshocuvpgcooxy:" + owner})
+        t.spawn({"action": "app_run", "owner": "supabase:rashyleshocuvpgcooxy:" + owner + "x"})
+        self.assertEqual(sent, [("waiter", "app_run"), ("history", "app_run"), ("history", "app_recover"),
+                                ("waiter", "app_run"), ("history", "app_run"), ("history", "app_run")])
         with self.assertRaises(ValueError):
             RoutingTransport(lambda: None, lambda: None, ["not-an-id"])
 

@@ -59,8 +59,16 @@ class RoutingTransport(ModalTransport):
             raise ValueError("Render queue owners must be account IDs")
         self.waiter, self.owners = waiter, owners
 
+    def listed(self, owner):
+        """Signed-in owners are "supabase:<project>:<account id>"; the list holds account IDs."""
+        if not isinstance(owner, str):
+            return False
+        import re
+        m = re.fullmatch(r"(?:supabase:[a-z0-9]{20}:)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", owner)
+        return m is not None and m.group(1) in self.owners
+
     def spawn(self, payload):
-        if isinstance(payload, dict) and payload.get("action") == "app_run" and payload.get("owner") in self.owners:
+        if isinstance(payload, dict) and payload.get("action") == "app_run" and self.listed(payload.get("owner")):
             return self.waiter().spawn(payload).object_id
         return super().spawn(payload)
 
