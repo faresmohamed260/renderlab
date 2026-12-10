@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+You agreed the parallel-render direction (fair order across users, GPU type per model later, test two renders on one GPU first); before any test you asked whether this is standard enterprise practice, answered in chat. Nothing built or run.
+
+- [Decisions D7–D9 and proposed shape](docs/architecture/P4-SCALING.md#owner-direction---2026-12-10-parallel-renders-discussion). Previous turn (owner asked for no changes) had no checkpoint; this one records it.
+- Next: owner OK → 2-at-once GPU measurement, then the queue/dispatcher/worker design doc.
+
+## Earlier checkpoint - 2026-12-10 (GPU hold lifted)
+
 The API now takes requests in Europe (new address, about 126 ms per request from your PC) on the newer Modal version; running 4 GPUs at once turned out to need a redesign of how renders run, which is waiting for your OK.
 
 - [Details](docs/architecture/P4-SCALING.md#gpu-hold-lifted---2026-12-10). Owner lifted the GPU hold; D4 = 4. Modal 1.7.0 pinned everywhere; API deployed as `api_eu` (routing eu-west, builder 2025.06); old us-east URL 404. Regression gate OK.

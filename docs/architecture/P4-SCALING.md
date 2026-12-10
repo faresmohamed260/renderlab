@@ -123,3 +123,15 @@ Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local
 And the GPU renders ComfyUI's queue one at a time, so parallel writers (phase 5) only help together with several GPUs (phase 6).
 
 **Proposed redesign (needs owner OK; several sessions; GPU qualification cost):** one render = one native Modal call to a GPU render function (max 4 containers, one render per container at a time, container-local scratch wiped between renders, outputs archived to R2 by that call). The history writer only does short durable steps: commit intent → spawn → commit the call ID (commit-before-submit kept) → later record the result from the call. A lost container shows as a failed call → run marked interrupted, never replayed. Recovery, deletion and acknowledgment rules unchanged. Qualify: offline tests, live small renders ×4 in parallel, forced worker interruption, then the load test with a ~10-image render sample.
+
+## Owner direction - 2026-12-10 (parallel renders, discussion)
+
+Goal: loosely coupled and scalable; jobs run in parallel; several models in use by different users at once; GPU count 4 now, must be able to grow (N is a setting, not a design constant). Agreed:
+
+| # | Decision |
+|---|---|
+| D7 | Fair order across users in the queue: decides who goes next only; nobody is limited (no-quota rule unchanged). |
+| D8 | Build for a GPU type per model family (A10G everywhere for now). |
+| D9 | Measure 2 renders at once on one A10G before deciding the per-GPU unit (small GPU cost). Owner asked first to confirm the design follows standard enterprise practice. |
+
+Proposed shape (not built): durable job queue (Postgres) → dispatcher with N GPU slots, fair ordering and model-aware routing → one GPU pool per model family, stateless workers (own scratch, outputs straight to R2) → results back to the queue; history/library records only.
