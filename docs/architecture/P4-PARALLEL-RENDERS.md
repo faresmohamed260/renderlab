@@ -169,6 +169,38 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Inference audit - 2026-12-10
+
+Question (owner): why is a batch of 3 slower in the cloud than the owner's local RTX 3060 ComfyUI Studio (`B:/ComfyUI/Fibo-2.0-Local`)?
+
+![Batch timeline audit](../visuals/p4-batch-timeline-audit.svg)
+
+**Answer: ComfyUI and the model are not the problem.** Same INT8 FIBO weights (cloud default variant is `lite` = local `fibo2_edit_turbo_int8_convrot`), same 4 steps. A warm cloud render is as fast as local. The 88 s is mostly hand-offs and saving around the render.
+
+| Step (batch-6, measured) | Cloud | Local 3060 | Verdict |
+|---|---|---|---|
+| Prompt writing | 17 s (Gemini call ~11 s + cold CPU function 0.5 CPU, max 2 at once) | 7–15 s (Qwen INT8 on the GPU) | 🟠 cold, capped at 2 users |
+| Save + queue (writer) | 17 s | none | 🔴 overhead |
+| GPU start | 6 s (snapshot) | none (already running) | 🟢 fixed today |
+| Model load | ~9 s per new GPU | from RAM cache | 🟠 |
+| Drawing | ~12–15 s each, 3 in parallel | ~12 s each, one after another | 🟢 |
+| Save results | ~13 s after the last image | none | 🔴 overhead |
+| Waiter notices | ~6 s (3 s polling + read) | none | 🟠 |
+
+Local reference numbers come from the Studio logs (`studio-persistent-ram-v2.log`: create VGL 6–15 s, render 8–19 s). The Studio benchmark of 6.8–9.7 s per Create used 512×512 and typed-in VGL (no prompt writing), so it is not comparable.
+
+**Proposed fixes (not built):**
+
+| # | Fix | Expected gain |
+|---|---|---|
+| 1 | Start the GPU while the prompt is written (dispatch first, attach the prompt when ready) | −15 s |
+| 2 | Put FIBO in the GPU snapshot (warm-up render before the snapshot) | −9 s |
+| 3 | Faster save + queue: one small record, fewer Volume commits | −12 s |
+| 4 | Faster results: render worker reports completion directly; no 3 s polling | −15 s |
+| 5 | Prompt service: more CPU, more than 2 at once, keep one warm | −3 s, and 100-user safe |
+
+Target: batch of 3 in ~25–30 s. Fixes 3–4 touch the history writer and archive verification; they keep the no-replay, ownership and verified-archive rules.
+
 ### Fast GPU start - 2026-12-10
 
 The render pool now uses Modal memory snapshots (GPU snapshot, Modal alpha feature). ComfyUI boots once; later GPUs restore from that snapshot instead of booting.

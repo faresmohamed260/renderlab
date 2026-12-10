@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Audit done: FIBO and ComfyUI are not the problem. The cloud runs the same model as your 3060 at the same speed; about 56 of the 88 seconds are hand-offs and saving around the render. Five fixes are proposed to reach about 25–30 s.
+
+Detail: research and measurement only, no code change. Compared `B:/ComfyUI/Fibo-2.0-Local` (README, bench/RESULTS.md, Studio logs; `gemini-key.txt` not read) with batch-6 logs. Prepare function: cpu 0.5, max_containers 2, scaledown 15 s (also a 100-user limit). Visual: `docs/visuals/p4-batch-timeline-audit.svg`. [Audit](docs/architecture/P4-PARALLEL-RENDERS.md#inference-audit---2026-12-10). Next action: owner approves which fixes to build.
+
 Clarified: FIBO is not reloaded for every render. It loads once on each new GPU; a batch of 3 uses 3 new GPUs, so it loads 3 times in parallel (~9 s), then stays loaded while the GPU is warm.
 
 Detail: wording corrected in [fast GPU start](docs/architecture/P4-PARALLEL-RENDERS.md#fast-gpu-start---2026-12-10). No code change. Next action unchanged: owner choice on loading FIBO before the snapshot.
