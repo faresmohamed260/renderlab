@@ -24,6 +24,9 @@ class FakeQueue:
     def has_pool(self, pool):
         return pool in self.pools
 
+    def task_state(self, owner, key):
+        return next(({"phase": "queued"} for t in self.tasks if t["owner"] == owner and t["action_key"] == key), None)
+
     def enqueue(self, **task):
         self.tasks.append(task)
         return task["task_id"]
@@ -94,6 +97,10 @@ class StageTests(unittest.TestCase):
 
     def test_prestage_never_touches_an_already_staged_task(self):
         never = lambda *_: self.fail("must not prepare or upload")
+        q = FakeQueue()
+        q.tasks.append({"owner": "a", "action_key": "k"})  # finished earlier, staged files already cleaned up
+        self.assertIsNone(prestage("a", "k", {"modelId": "fibo-2", "batchCount": 1}, {}, q, never, never,
+                                   lambda key: 404))
         self.assertIsNone(prestage("a", "k", {"modelId": "fibo-2", "batchCount": 1}, {}, FakeQueue(), never, never,
                                    lambda key: 200))
         self.assertIsNone(prestage("a", "k", {"modelId": "fibo-2", "batchCount": 2}, {}, FakeQueue(), never, never,

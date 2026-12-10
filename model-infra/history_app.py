@@ -687,16 +687,36 @@ def render_dispatch():
                .with_concurrency(max_inputs=n))
         return cls(pool=pool["id"], slots=n).render.spawn(row["id"]).object_id
 
+    recording = {}  # task -> (outcome, FunctionCall): recordings run on the writer without blocking starts
+
     def record(row, outcome):
-        result = history_action.remote({"action": "render_record", "owner": row["owner"], "key": row["action_key"],
-                                        "task": row["id"], "outcome": outcome})
-        return _record_outcome(result, outcome)
+        """Start the recording (once per dispatcher container) and report it only when it has finished.
+        Until then the task stays as it is and is looked at again next pass. If this container is lost,
+        the next one simply asks again: recording is idempotent (an existing ack returns the final run)."""
+        task = row["id"]
+        if task not in recording:
+            recording[task] = (outcome, history_action.spawn({"action": "render_record", "owner": row["owner"],
+                                                              "key": row["action_key"], "task": task, "outcome": outcome}))
+            raise CallPending()
+        first, call = recording[task]
+        try:
+            result = call.get(timeout=0)
+        except (TimeoutError, modal.exception.TimeoutError) as exc:
+            if type(exc) in (TimeoutError, modal.exception.TimeoutError):
+                raise CallPending() from None
+            del recording[task]
+            raise
+        except Exception:
+            del recording[task]  # failed recording: asked again next pass
+            raise
+        del recording[task]
+        return _record_outcome(result, first)
 
     totals = {"recorded": 0, "started": 0, "uncertain": 0, "deferred": 0}
     deadline = time.monotonic() + 540
     while time.monotonic() < deadline:
+        started = queue.dispatch(spawn)  # start first: free slots never wait on recording
         collected = queue.collect(poll, record)
-        started = queue.dispatch(spawn)
         for name, values in (("recorded", collected["recorded"]), ("deferred", collected["deferred"]),
                              ("started", started["started"]), ("uncertain", started["uncertain"])):
             totals[name] += len(values)

@@ -56,8 +56,8 @@ def prestage(owner, key, route, native, queue, run_prepare, put_object, head_obj
     if route.get("batchCount") != 1 or not isinstance(pool, str) or not queue.has_pool(pool):
         return None
     task = task_for(owner, key)
-    if head_object(staged_key(task)) != 404:
-        return None  # already staged (or unknown): never touch inputs a queued task may use
+    if queue.task_state(owner, key) is not None or head_object(staged_key(task)) != 404:
+        return None  # already queued/finished (staged files may be cleaned up) or staged: never touch it
     out = run_prepare({**native, "creative": route, "action": "render_prepare", "owner": owner, "key": key})
     if not isinstance(out, dict) or out.get("prepared") is None or not isinstance(out.get("stage"), dict):
         return None
