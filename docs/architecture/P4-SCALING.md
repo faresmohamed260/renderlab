@@ -171,3 +171,7 @@ Routing key is the **model**, not the app or workflow: every workflow on that mo
 | BiRefNet (`birefnet`) | remove-background | birefnet-remove-background |
 
 Caveat: a workflow that adds extra weights (e.g. a LoRA or upscaler) on top of FIBO needs memory FIBO already uses (~22 of 23 GB); such workflows must be measured, and may need a bigger GPU type for that pool (D8).
+
+## Full parallel-render design
+
+Written 2026-12-10 at the owner's request: [P4-PARALLEL-RENDERS.md](P4-PARALLEL-RENDERS.md) (proposal; owner decisions O1–O3 pending).

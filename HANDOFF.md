@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+The full parallel-render design is written: a job queue, a dispatcher that fills up to 4 GPUs fairly, one GPU pool per model, and a short recorder step; three small decisions are waiting for you. Nothing built or run.
+
+- [Design](docs/architecture/P4-PARALLEL-RENDERS.md) + [diagram](docs/visuals/p4-parallel-renders.svg) (new, indexed). Build plan M0–M5 with proof per step.
+- Owner decisions: O1 keep-warm 5 min, O2 dedicated worker R2 write key, O3 auto-retry only when nothing started.
+
+## Earlier checkpoint - 2026-12-10 (GPU size/offload question)
+
 You asked whether bigger models or memory-hungry workflows can use bigger GPUs or offload to normal memory like a local PC; answered in chat (both possible: bigger GPU type per pool is the standard default, offloading stays as a slower safety net). Nothing changed.
 
 - Basis: [D8 / D10](docs/architecture/P4-SCALING.md#owner-direction---2026-12-10-after-the-gpu-test). Project rule kept: no custom quantization.
