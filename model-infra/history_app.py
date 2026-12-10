@@ -303,14 +303,22 @@ def _process_group(items):
     import time
     _TIMING.update(commits=0, commit_s=0.0)
     t0=time.monotonic()
+    spent={"reload":0.0,"items":[]}
     def prepare():
+        t=time.monotonic()
         state.reload()
         _drain()
-    run_group(_group, items, _handle, prepare)
+        spent["reload"]=round(time.monotonic()-t,2)
+    def handle(request):
+        t=time.monotonic()
+        try:return _handle(request)
+        finally:spent["items"].append(round(time.monotonic()-t,2))
+    run_group(_group, items, handle, prepare)
     kinds={}
     for item in items:kinds[item.request["action"]]=kinds.get(item.request["action"],0)+1
     print(json.dumps({"writer_group":{"items":len(items),"kinds":kinds,"failed":sum(i.error is not None for i in items),
-        "total":round(time.monotonic()-t0,2),"commits":_TIMING["commits"],"commit":round(_TIMING["commit_s"],2)}}),flush=True)
+        "total":round(time.monotonic()-t0,2),"reload":spent["reload"],"item_seconds":spent["items"],
+        "commits":_TIMING["commits"],"commit":round(_TIMING["commit_s"],2)}}),flush=True)
 
 
 _writer = GroupWriter(_process_group, max_group=16)
@@ -673,7 +681,25 @@ def record_render(owner, key, task, outcome):
     e = os.environ
     signer = Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_ACCESS_KEY_ID"], e["R2_SECRET_ACCESS_KEY"])
 
+    import time
+    spent = {"r2_read": 0.0, "history_child": 0.0}
+    started = time.monotonic()
+
     def read(object_key):
+        t = time.monotonic()
+        try:
+            return _read(object_key)
+        finally:
+            spent["r2_read"] += time.monotonic() - t
+
+    def child(request):
+        t = time.monotonic()
+        try:
+            return run_history_child(request, env, _commit, _library_before_commit, _after_commit)
+        finally:
+            spent["history_child"] += time.monotonic() - t
+
+    def _read(object_key):
         status, body, _ = signer.request("GET", object_key, timeout=60)
         if status == 404:
             return None
@@ -690,12 +716,13 @@ def record_render(owner, key, task, outcome):
             status, _, _ = signer.request("DELETE", object_key, timeout=60)
             if status not in (200, 204, 404):
                 raise RuntimeError(f"Render cleanup failed ({status})")
-        return record(owner, key, task, outcome, read,
-                      lambda request: run_history_child(request, env, _commit, _library_before_commit,
-                                                        _after_commit),
-                      write_ack, scratch,
-                      recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
-                      delete_object=delete, defer=_group.after)
+        try:
+            return record(owner, key, task, outcome, read, child, write_ack, scratch,
+                          recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
+                          delete_object=delete, defer=_group.after)
+        finally:
+            print(json.dumps({"render_record_seconds": {**{k: round(v, 2) for k, v in spent.items()},
+                                                        "total": round(time.monotonic() - started, 2)}}), flush=True)
 
 
 @app.function(image=image,cpu=0.25,memory=512,timeout=60,scaledown_window=5)
