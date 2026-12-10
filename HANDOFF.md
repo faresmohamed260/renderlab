@@ -4,6 +4,11 @@
 
 ## Current checkpoint - 2026-12-10
 
+P4 now has clear speed targets you approved: library under 0.5 s, thumbnails under 0.3 s, status checks under 0.5 s, and 100 users at once with no errors.
+
+- AUTH-READINESS P4 row: acceptance targets (p95 under a 100-user load test) and "enterprise-level = P4 + P2 + P5" recorded (owner 2026-12-10).
+
+
 Nothing changed: you asked whether finishing P4 alone reaches enterprise-level performance. Mostly, but it also needs P2 (measuring and alerts) and P5 (live updates instead of polling), plus clear numeric targets that P4 does not state yet.
 
 - Gaps outside P4: P2 provides the p95 measurements and alerts that prove the targets; P5 removes constant status polling (the biggest request source with 100 users); P3 is fast recovery (reliability, not speed). Render wait depends on the GPU count (owner cost decision in P4). Supabase Free plan connection/compute limits are untested at 100 users and may need a paid plan (owner cost).
