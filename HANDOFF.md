@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+The GPU test is done: one GPU should run one render at a time (two at once gave only 20% more for a small model and failed for FIBO, which fills the GPU's memory), and loading a big model takes 14–21 s, so jobs should go to GPUs that already have their model loaded.
+
+- [Results](docs/architecture/P4-SCALING.md#gpu-test-one-a10g-1-render-vs-2-at-once---2026-12-10-d9). New opt-in script `model-infra/qualify_gpu_concurrency.py`. App `ap-WdUvTwH3UQ8aP3AAyBRw8b` stopped, 0 tasks; Modal now: renderlab-api 1 container only.
+- Follow-up: update qualification scripts for Modal 1.7.0 JSON keys before their next run.
+- Next: owner OK → full parallel-render design doc.
+
+## Earlier checkpoint - 2026-12-10 (parallel-render direction)
+
 You agreed the parallel-render direction (fair order across users, GPU type per model later, test two renders on one GPU first); before any test you asked whether this is standard enterprise practice, answered in chat. Nothing built or run.
 
 - [Decisions D7–D9 and proposed shape](docs/architecture/P4-SCALING.md#owner-direction---2026-12-10-parallel-renders-discussion). Previous turn (owner asked for no changes) had no checkpoint; this one records it.

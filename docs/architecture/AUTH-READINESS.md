@@ -159,7 +159,7 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
-- **P4**: confirm the [standard-practice check](P4-SCALING.md#owner-direction---2026-12-10-parallel-renders-discussion), then OK the 2-renders-on-one-GPU test (a few cents)
+- **P4**: OK writing the full parallel-render design (queue → dispatcher → per-model GPU pools), based on the [GPU test](P4-SCALING.md#gpu-test-one-a10g-1-render-vs-2-at-once---2026-12-10-d9)
 
 
 

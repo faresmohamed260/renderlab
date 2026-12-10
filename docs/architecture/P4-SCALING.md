@@ -135,3 +135,23 @@ Goal: loosely coupled and scalable; jobs run in parallel; several models in use 
 | D9 | Measure 2 renders at once on one A10G before deciding the per-GPU unit (small GPU cost). Owner asked first to confirm the design follows standard enterprise practice. |
 
 Proposed shape (not built): durable job queue (Postgres) → dispatcher with N GPU slots, fair ordering and model-aware routing → one GPU pool per model family, stateless workers (own scratch, outputs straight to R2) → results back to the queue; history/library records only.
+
+## GPU test: one A10G, 1 render vs 2 at once - 2026-12-10 (D9)
+
+Script [`model-infra/qualify_gpu_concurrency.py`](../../model-infra/qualify_gpu_concurrency.py) (opt-in, isolated: deployed lab image rebuilt with builder 2025.06, read-only models, temporary local state, no production state/secrets). Ephemeral app `renderlab-p4-gpu-concurrency` `ap-WdUvTwH3UQ8aP3AAyBRw8b`, ran ~7 min, stopped (0 tasks). Test settings: FIBO 512×512, 8 steps; BiRefNet fixture. GPU: NVIDIA A10, 23 GB.
+
+| Case | Wall time | Peak GPU memory | Result |
+|---|---|---|---|
+| BiRefNet, 1 alone | 0.62 s | 2.9–4.8 GB | 🟢 |
+| BiRefNet, 2 queued (one ComfyUI) | 1.24 s | 2.9 GB | 🟢 (one after another) |
+| BiRefNet, 2 at once (two ComfyUI) | 1.03 s | 5.9 GB | 🟢 **only 1.2× throughput** |
+| FIBO, first load of the model | 14–21 s | 22.4 GB | model switch cost |
+| FIBO, 1 alone | 3.2–3.4 s | 21.7 GB | 🟢 |
+| FIBO, 2 queued (one ComfyUI) | 6.25 s | 22.2 GB | 🟢 |
+| FIBO, 2 at once (two ComfyUI) | 3.82 s | 22.6 GB | 🔴 **second job failed** (GPU memory full) |
+| FIBO + BiRefNet at once (two ComfyUI) | 3.65 s | 21.8 GB | 🔴 **BiRefNet failed** |
+| FIBO then BiRefNet queued (one ComfyUI) | 3.87 s | 22.3 GB | 🟢 |
+
+**Conclusion:** one render per GPU at a time is the right unit (matches standard practice for image models). Two at once gives ~20% more for small models and fails for FIBO, which uses ~22 of 23 GB; mixing a small model next to FIBO also fails. Loading a big model costs 14–21 s against a ~3 s render, so model-aware routing (per-model GPU pools that keep the model loaded) matters more than packing jobs onto one GPU.
+
+Follow-up found: Modal 1.7.0 changed `modal app/container list --json` keys (`app_id`, `description`, `state`, `tasks`, `app_name`); older qualification scripts that read `App Name`/`Description` (inspect_scratch, qualify_* with idle-container checks) must be updated before their next run.
