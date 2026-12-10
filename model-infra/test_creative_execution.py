@@ -180,6 +180,40 @@ class AppExecutionTests(unittest.TestCase):
         self.assertEqual(self.actions.handle(self.request,remove)["status"],"deleted")
         self.assertEqual(len(calls),1)
 
+    def test_unstarted_evidence_rules(self):
+        from creative_execution import unstarted_evidence
+        old={"job":None,"created":"2026-12-10T10:00:00Z"};t=1796896800+900  # created + 15 min
+        self.assertTrue(unstarted_evidence(old,None,None,t))
+        self.assertFalse(unstarted_evidence(old,None,None,t-1))            # too recent: may be in flight
+        self.assertFalse(unstarted_evidence({**old,"job":"j"},None,None,t))  # has a job: never
+        self.assertTrue(unstarted_evidence(old,{"phase":"refused"},None,0))  # gateway refused: proven at once
+        self.assertFalse(unstarted_evidence(old,{"phase":"accepted","job_id":"j"},None,t))
+        self.assertFalse(unstarted_evidence(old,{"phase":"reserved"},None,t))  # gateway unsure
+        self.assertFalse(unstarted_evidence(old,None,"submitted",t))        # render queue still owns it
+        self.assertTrue(unstarted_evidence(old,None,"canceled",t))
+        self.assertFalse(unstarted_evidence({"job":None,"created":"bad"},None,None,t))
+
+    def test_app_delete_job_less_lost_run_only_with_proof(self):
+        r=self.actions.handle(self.request,self.invoke)
+        path=self.root/"runs"/r["result"]["id"]/"meta.json"
+        entry=json.loads(path.read_text());entry.update(status="lost",job=None);path.write_text(json.dumps(entry))
+        req={"action":"app_delete","owner":"alice","key":"action-1","requestHash":r["route"]["requestHash"]}
+        settled=[]
+        def settle(owner,key):
+            settled.append((owner,key))
+            e=json.loads(path.read_text());e["status"]="failed";path.write_text(json.dumps(e))
+        self.actions.settle_unstarted=settle
+        self.actions.terminal_verified=lambda *_:False
+        self.actions.unstarted=lambda *_:False
+        with self.assertRaises(ValueError):self.actions.handle(req,lambda _:self.fail("deleted without proof"))
+        self.assertEqual(settled,[])
+        self.actions.unstarted=lambda owner,key,run:run.get("job") is None
+        def remove(payload):
+            data=json.loads(path.read_text());data.update(deleted=True,inputs=[],outputs=[],values={})
+            path.write_text(json.dumps(data),encoding="utf-8");return True
+        self.assertEqual(self.actions.handle(req,remove)["status"],"deleted")
+        self.assertEqual(settled,[("alice","action-1")])
+
     def test_app_delete_requires_verified_terminal_and_real_tombstone(self):
         r=self.actions.handle(self.request,self.invoke)
         req={"action":"app_delete","owner":"alice","key":"action-1","requestHash":r["route"]["requestHash"]}

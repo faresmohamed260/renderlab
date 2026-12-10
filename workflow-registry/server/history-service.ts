@@ -80,6 +80,8 @@ async function main(){
   if(action==="recover"){
     if(!existing)return null;
     if(["succeeded","failed","canceled"].includes(existing.status))return existing;
+    // P4: trusted Python parent proved no GPU job exists for this action (gateway claim + queue).
+    if(request.unstarted===true)return history.settleUnstarted(existing.id,owner);
     if(typeof request.job_id!=="string")return existing;
     if(request.interrupted_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id);
     // P4: a render canceled while still queued (trusted render-queue recorder only; never reached a GPU).

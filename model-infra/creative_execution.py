@@ -60,8 +60,26 @@ def verified_render_ack(entry,task,ack):
             and re.fullmatch(r"[0-9a-f]{64}",o["sha256"]) for o in outputs))
     except (AttributeError,TypeError,KeyError):return False
 
+UNSTARTED_AFTER=900  # seconds: longer than any in-flight GPU submission (gateway 60 s, writer timeouts)
+
+
+def unstarted_evidence(entry,claim,task_phase,now):
+    """P4: True only when a job-less run provably never reached a GPU.
+    claim: the GPU gateway's durable record for this action's key (None: never received);
+    task_phase: the render-queue row's phase (None: no row). A run with a job never qualifies."""
+    if not isinstance(entry,dict) or entry.get("job"):return False
+    if task_phase not in (None,"canceled"):return False
+    if claim is not None:
+        return isinstance(claim,dict) and claim.get("phase")=="refused" and not claim.get("job_id")
+    from datetime import datetime
+    try:created=datetime.fromisoformat(str(entry.get("created")).replace("Z","+00:00")).timestamp()
+    except ValueError:return False
+    return now-created>=UNSTARTED_AFTER
+
+
 class AppActions:
-    def __init__(self, directory, commit, registry, app_root, claim_exists=lambda *_:False, terminal_verified=lambda *_:False, queue_run=None):
+    def __init__(self, directory, commit, registry, app_root, claim_exists=lambda *_:False, terminal_verified=lambda *_:False, queue_run=None,
+                 unstarted=None, settle_unstarted=None):
         self.root=Path(directory)
         self.commit=commit
         self.registry=Path(registry)
@@ -70,6 +88,10 @@ class AppActions:
         self.terminal_verified=terminal_verified
         # P4 M4: queue_run(owner,key,payload,route,invoke)->bool hands a single run to the render queue.
         self.queue_run=queue_run
+        # P4: unstarted(owner,key,run)->bool proves a job-less run never reached a GPU;
+        # settle_unstarted(owner,key) records it as "Could not start" through the trusted path.
+        self.unstarted=unstarted
+        self.settle_unstarted=settle_unstarted
 
     def _read(self,path):
         try:return json.loads(path.read_text(encoding="utf-8"))
@@ -192,8 +214,16 @@ class AppActions:
                 # Native batch deletion verifies every child before removing any.
                 invoke({"action":"batch_delete","owner":owner,"key":key})
             else:
+                proven=lambda r:bool(self.unstarted) and r.get("job") is None and self.unstarted(owner,key,r)
+                if view["status"]=="lost" and self.settle_unstarted and proven(result):
+                    # Job-less and provably never on a GPU: settle as "Could not start", then delete.
+                    self.settle_unstarted(owner,key)
+                    view=self._result(old)
+                    result=view["result"]
                 check(view["status"] in ("succeeded","failed","canceled","deleting"),"Resolve outstanding job before deletion")
-                if view["status"]=="deleting":
+                if view["status"]=="deleting" and result.get("job") is None:
+                    check(proven(result),"Deletion recovery evidence unavailable")
+                elif view["status"]=="deleting":
                     # Revalidate original committed terminal evidence on retry.
                     check(any(self.terminal_verified(owner,key,{**result,"status":status})
                               for status in ("succeeded","failed","canceled")),

@@ -524,6 +524,18 @@ export class History {
     return this.view(entry);
   }
 
+  /** P4: settle a run the trusted caller proved never reached a GPU (no job, no accepted claim)
+   * as "Could not start. Try again." so it can be deleted. Never touches a run that has a job. */
+  settleUnstarted(id: string, owner: string) {
+    const entry = this.read(id, owner);
+    if (!owner?.trim() || !entry || entry.deleted || entry.status === "deleting" || this.live.has(id))
+      throw new Error("Run cannot be recovered");
+    if (entry.job) throw new Error("Run has a job; recover it instead");
+    if (entry.status === "succeeded" || entry.status === "failed" || entry.status === "canceled") return this.view(entry);
+    this.fail(entry, "Could not start. Try again.", "failed");
+    return this.view(entry);
+  }
+
   /** Reattach only to a known accepted job. Caller resolves the durable submission claim. */
   async recover(id: string, owner: string, job: JobLike, offline = false) {
     const entry = this.read(id, owner);

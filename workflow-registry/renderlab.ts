@@ -127,16 +127,9 @@ export class RenderLabRunner {
     const entry=await history.start(app,resolved,undefined,owner,variant,{actionKey:key,originals,sharedBatch,creative});
     let job;
     try {
-      try {
-        job=await this.submit(workflowId,resolved,key,undefined,variant);
-      }catch(first){
-        // Owner decision O3: retry automatically only when the render certainly never started.
-        // missing_asset: the GPU container changed between the input upload and the job (nothing
-        // was accepted, the key was released); one retry re-uploads inputs with the same key.
-        if(definiteRefusal(first)?.code!=="missing_asset")throw first;
-        console.error("render submit refused: {\"code\":\"missing_asset\"}, retrying once with the same key");
-        job=await this.submit(workflowId,resolved,key,undefined,variant);
-      }
+      // No automatic retry: the GPU gateway durably records every key it receives (refusals too),
+      // so the same key can never be sent again; the person starts a new try.
+      job=await this.submit(workflowId,resolved,key,undefined,variant);
     }catch(error){
       const refusal=definiteRefusal(error);
       // Diagnostic code only (no payload, no credentials): the GPU proxy's own error code.

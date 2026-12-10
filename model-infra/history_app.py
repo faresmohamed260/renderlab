@@ -318,7 +318,8 @@ _writer = GroupWriter(_process_group, max_group=16)
 
 def _handle(request):
     from creative_execution import AppActions
-    actions=AppActions("/history",_commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified,_queue_run)
+    actions=AppActions("/history",_commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified,_queue_run,
+                       unstarted=_unstarted,settle_unstarted=_settle_unstarted)
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
         def invoke(payload):
             if payload["action"]!="render_stage":
@@ -503,7 +504,7 @@ def _history_action(request, recovery_directory):
     if not isinstance(request, dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_prepare","batch_shared_delete","batch_shared_inspect","render_stage"}:
         raise ValueError("Unknown history action")
     request = dict(request)
-    for field in ("job_id","interrupted_job","canceled_job","committed_job","recovery_blocked"):
+    for field in ("job_id","interrupted_job","canceled_job","committed_job","recovery_blocked","unstarted"):
         request.pop(field,None)
     owner = request.get("owner")
     if not isinstance(owner,str) or not owner.strip() or len(owner)>200:
@@ -628,6 +629,28 @@ def _prestage(owner, key, app_request):
                    "RENDERLAB_PREP_URL": prep.get_web_url(), "RENDERLAB_HISTORY_DIR": scratch}
             return run_history_child(request, env, no_write)
     return prestage(owner, key, full_route, resolved["modelRequest"], queue, run_prepare, put, head)
+
+
+def _unstarted(owner, key, run):
+    """P4: proof that a job-less run never reached a GPU (gateway claim + render queue + age)."""
+    import time
+    from creative_execution import unstarted_evidence
+    _, claim = read_claim(owner, key)
+    phase = None
+    from queue_db import render_queue
+    queue = render_queue()
+    if queue is not None:
+        row = queue.task_state(owner, key)
+        phase = row["phase"] if row else None
+    return unstarted_evidence(run, claim, phase, time.time())
+
+
+def _settle_unstarted(owner, key):
+    # Trusted path only (callers' "unstarted" is stripped). No GPU contact.
+    env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
+           "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
+    return run_history_child({"action": "recover", "owner": owner, "key": key, "unstarted": True}, env, _commit,
+                             _library_before_commit, _after_commit)
 
 
 def cancel_render(owner, key):
