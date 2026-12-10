@@ -4,6 +4,9 @@
 
 ## Current checkpoint - 2026-12-10
 
+You opened Cloudflare's R2 API Tokens page; I pointed you to "Create Account API token" for the GPU workers' key. Nothing else changed.
+
+
 You accepted O1–O3; the first two build steps are done offline: the old test scripts work with the new Modal version, and the new job queue with its fair, 4-GPU dispatcher is written and tested (nothing deployed or applied to the live database). Next you create one R2 key for the GPU workers.
 
 - [Build progress](docs/architecture/P4-PARALLEL-RENDERS.md#build-progress): `render_queue.py` + 14 tests; `render-queue.sql` drafted, not applied; M0 key fixes (incl. dashboard). Gate OK.
