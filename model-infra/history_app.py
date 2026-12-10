@@ -128,12 +128,12 @@ def outbox_ids(outbox=OUTBOX):
 
 def library_project(ids):
     """Rows from committed meta.json via the same Node History code (ids=None: every run). No GPU, no R2."""
-    proc = subprocess.run(["node","--experimental-strip-types","server/history-service.ts"],cwd="/registry",
-        env={**os.environ,"RENDERLAB_HISTORY_DIR":"/history/runs"},input=json.dumps({"action":"library_project","ids":ids})+"\n",
-        capture_output=True,text=True,encoding="utf-8",timeout=300)
-    message = json.loads(proc.stdout.strip().splitlines()[-1])
-    if proc.returncode != 0 or "result" not in message:raise RuntimeError("Library projection failed")
-    return message["result"]
+    from history_child import run_history_child  # P4: warm worker (read-only projection, no checkpoints)
+    def no_checkpoint():raise RuntimeError("Library projection must not write")
+    try:
+        return run_history_child({"action":"library_project","ids":ids},{**os.environ,"RENDERLAB_HISTORY_DIR":"/history/runs"},no_checkpoint)
+    except RuntimeError as e:
+        raise RuntimeError("Library projection failed") from e
 
 
 def library_drain(writer=None, project=library_project, commit=None, outbox=OUTBOX):

@@ -29,8 +29,7 @@ let projectRun:(id:string)=>unknown=()=>null;
 // The parent commits first, then (best effort) updates the P1 library index from this row.
 function checkpoint(runId?:string){emit({checkpoint:true,...(runId?{library:projectRun(runId)}:{})});if(line()!=="committed")throw new Error("Durable checkpoint failed");}
 function required(name:string){const v=process.env[name];if(!v)throw new Error("Missing service configuration");return v;}
-async function main(){
-  const request=JSON.parse(line());
+async function main(request:any){
   if(request.action==="library_project"){
     // Trusted writer only (no owner): rows for the given run IDs, or every run when ids is null.
     const ids=request.ids;
@@ -157,4 +156,17 @@ async function main(){
   if(action==="render_stage")return runner.stagePreparedArchived(history,prep,owner,key,originals,request.variant,request.batch_parent,request.creative);
   return runner.runPreparedArchived(history,prep,owner,key,originals,request.variant,request.batch_parent,request.creative);
 }
-try{await reply({result:await main()});}catch{await reply({error:"History action failed; inspect durable state before retry"});process.exitCode=1;}
+const failed={error:"History action failed; inspect durable state before retry"};
+if(process.env.RENDERLAB_HISTORY_SERVE==="1"){
+  // P4 warm worker: module loading (~1.5 s) is paid once per container, not per action. The Python
+  // parent sends only actions that finish all their work before replying, one at a time; every action
+  // still builds a fresh History from disk. Any failure ends the worker (the next action starts a new one).
+  for(;;){
+    let request:any;
+    try{request=JSON.parse(line());}catch{break;}
+    projectRun=()=>null;
+    try{await reply({result:await main(request)});}catch{await reply(failed);process.exit(1);}
+  }
+}else{
+  try{await reply({result:await main(JSON.parse(line()))});}catch{await reply(failed);process.exitCode=1;}
+}

@@ -218,5 +218,78 @@ class ChildProtocolTests(unittest.TestCase):
         self.assertEqual(order, [("before", "run-1"), "commit", ("after", "run-1")])
 
 
+
+# Serve-mode fake: loops over requests (like RENDERLAB_HISTORY_SERVE=1), echoes its pid, fails on "boom".
+FAKE_SERVE = FAKE_CHILD.split("const request=")[0] + r"""
+const serve=process.env.RENDERLAB_HISTORY_SERVE==="1";
+for(;;){
+  let request;try{request=JSON.parse(line());}catch{break;}
+  if(request.boom){writeSync(1,JSON.stringify({error:"failed"})+"\n");process.exit(1);}
+  writeSync(1,JSON.stringify({result:{pid:process.pid,serve}})+"\n");
+  if(!serve)break;
+}
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class WarmWorkerTests(unittest.TestCase):
+    def setUp(self):
+        import history_child
+        self.hc = history_child
+        self.dir = tempfile.TemporaryDirectory(); self.addCleanup(self.dir.cleanup)
+        d = Path(self.dir.name)
+        (d / "server").mkdir()
+        (d / "server" / "history-service.ts").write_text(FAKE_SERVE, encoding="utf-8")
+        (d / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+        self.env = dict(os.environ)
+        self.addCleanup(self.drain)
+
+    def drain(self):
+        with self.hc._lock:
+            for pool in self.hc._idle.values():
+                for w in pool:
+                    w.close()
+            self.hc._idle.clear()
+
+    def call(self, request):
+        return self.hc.run_history_child(request, self.env, lambda: self.fail("no checkpoint expected"),
+                                         cwd=self.dir.name)
+
+    def test_classification(self):
+        warm = self.hc.warm
+        for action in ("render_stage", "render_prepare", "get", "list", "file", "delete", "library_project"):
+            self.assertTrue(warm({"action": action}), action)
+        self.assertFalse(warm({"action": "run"}))                       # long GPU run: one-shot
+        self.assertFalse(warm({"action": "batch_prepare"}))
+        self.assertFalse(warm({"action": "recover", "job_id": "j"}))     # polls the GPU: one-shot
+        self.assertTrue(warm({"action": "recover", "committed_job": {"id": "j"}}))
+        self.assertTrue(warm({"action": "recover", "canceled_job": "j"}))
+        self.assertTrue(warm({"action": "recover", "unstarted": True}))
+
+    def test_warm_actions_reuse_one_worker(self):
+        a, b = self.call({"action": "get"}), self.call({"action": "list"})
+        self.assertTrue(a["serve"])
+        self.assertEqual(a["pid"], b["pid"])
+
+    def test_failure_retires_the_worker(self):
+        first = self.call({"action": "get"})
+        with self.assertRaises(RuntimeError):
+            self.call({"action": "get", "boom": True})
+        self.assertNotEqual(self.call({"action": "get"})["pid"], first["pid"])
+
+    def test_one_shot_actions_never_reuse(self):
+        a, b = self.call({"action": "run"}), self.call({"action": "run"})
+        self.assertFalse(a["serve"])
+        self.assertNotEqual(a["pid"], b["pid"])
+
+    def test_recycled_after_max_uses(self):
+        old = self.hc.MAX_USES
+        self.hc.MAX_USES = 2
+        self.addCleanup(setattr, self.hc, "MAX_USES", old)
+        a, b, c = (self.call({"action": "get"}) for _ in range(3))
+        self.assertEqual(a["pid"], b["pid"])
+        self.assertNotEqual(b["pid"], c["pid"])
+
+
 if __name__ == "__main__":
     unittest.main()
