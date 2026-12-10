@@ -114,6 +114,13 @@ class RecordTests(unittest.TestCase):
             self.assertNotIn("committed_job", calls[0])
             self.assertEqual(acks[0][1]["status"], "failed")
 
+    def test_lost_call_uses_r2_evidence(self):
+        _, calls, _ = self.run_record("lost", self.succeeded)  # manifest present: the render finished
+        self.assertIn("committed_job", calls[0])
+        result = {"id": "r", "job": job_id(TASK), "status": "failed", "outputs": []}
+        _, calls, _ = self.run_record("lost", result, store=Store())  # nothing in R2: interrupted
+        self.assertEqual(calls[0]["interrupted_job"], job_id(TASK))
+
     def test_success_without_manifest_never_reaches_history(self):
         with self.assertRaises(RecordError):
             self.run_record("succeeded", self.succeeded, store=Store())

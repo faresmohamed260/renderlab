@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS renderlab_jobs.render_tasks (
     id text PRIMARY KEY,
     job_id text NOT NULL UNIQUE,
     owner text NOT NULL,
+    action_key text NOT NULL DEFAULT '' CHECK (length(action_key) <= 200),
     pool text NOT NULL REFERENCES renderlab_jobs.render_pools(id),
     input_ref text NOT NULL,
     phase text NOT NULL CHECK (phase IN ('queued','dispatching','submitted','rendered','settled','uncertain','canceled')),
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS renderlab_jobs.render_tasks (
     finished double precision
 );
 CREATE INDEX IF NOT EXISTS render_tasks_queued ON renderlab_jobs.render_tasks (pool, created) WHERE phase = 'queued';
+CREATE UNIQUE INDEX IF NOT EXISTS render_tasks_action ON renderlab_jobs.render_tasks (owner, action_key) WHERE action_key <> '';
 CREATE INDEX IF NOT EXISTS render_tasks_active ON renderlab_jobs.render_tasks (pool) WHERE phase IN ('dispatching','submitted','uncertain');
 
 -- Owner decisions 2026-12-10: total 4 GPUs (D4); one pool per model (D10); keep warm 5 min (O1).

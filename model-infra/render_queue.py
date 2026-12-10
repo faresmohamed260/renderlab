@@ -39,10 +39,19 @@ SCHEMA = (
         id INTEGER PRIMARY KEY CHECK (id = 1), max_gpus INTEGER NOT NULL CHECK (max_gpus >= 0))""",
     """CREATE TABLE IF NOT EXISTS render_tasks (
         id TEXT PRIMARY KEY, job_id TEXT NOT NULL UNIQUE, owner TEXT NOT NULL,
+        action_key TEXT NOT NULL DEFAULT '',
         pool TEXT NOT NULL REFERENCES render_pools(id), input_ref TEXT NOT NULL,
         phase TEXT NOT NULL, call_id TEXT, outcome TEXT, manifest TEXT,
         created REAL NOT NULL, dispatched REAL, finished REAL)""",
 )
+
+
+TASK_ID = re.compile(r"[0-9a-f]{32}")
+RECORD_OUTCOMES = ("succeeded", "failed", "interrupted", "lost")  # lost: the recorder decides from R2 evidence
+
+
+class CallPending(Exception):
+    """poll(call_id) raises this while the render call is still running."""
 
 
 class NotStarted(Exception):
@@ -87,21 +96,28 @@ class RenderQueue:
                            (pool, gpu, max_gpus, renders_per_gpu, keep_warm_seconds))
 
     # ---- producer ---------------------------------------------------------------------------
-    def enqueue(self, *, job_id, owner, pool, input_ref):
-        """Idempotent per job: the same job never gets a second task."""
+    def enqueue(self, *, job_id, owner, pool, input_ref, task_id=None, action_key=""):
+        """Idempotent per job: the same job never gets a second task.
+
+        task_id: the caller's ID when inputs were staged under it first (M4: v1/staged/<task>)."""
         if not all(isinstance(v, str) and v and len(v) <= 256 for v in (job_id, owner, pool, input_ref)):
             raise QueueError("Invalid task")
+        if task_id is not None and (not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id)):
+            raise QueueError("Invalid task ID")
+        if not isinstance(action_key, str) or len(action_key) > 200:
+            raise QueueError("Invalid action key")
         with self.transaction() as db:
             old = db.execute("SELECT * FROM render_tasks WHERE job_id=?", (job_id,)).fetchone()
             if old:
-                if old["owner"] != owner or old["pool"] != pool or old["input_ref"] != input_ref:
+                if (old["owner"] != owner or old["pool"] != pool or old["input_ref"] != input_ref
+                        or (task_id is not None and old["id"] != task_id) or old["action_key"] != action_key):
                     raise QueueError("Job already queued with different identity")
                 return old["id"]
             if not db.execute("SELECT id FROM render_pools WHERE id=?", (pool,)).fetchone():
                 raise QueueError("Unknown pool")
-            tid = uuid.uuid4().hex
-            db.execute("""INSERT INTO render_tasks(id,job_id,owner,pool,input_ref,phase,created)
-                VALUES(?,?,?,?,?,'queued',?)""", (tid, job_id, owner, pool, input_ref, self.clock()))
+            tid = task_id or uuid.uuid4().hex
+            db.execute("""INSERT INTO render_tasks(id,job_id,owner,action_key,pool,input_ref,phase,created)
+                VALUES(?,?,?,?,?,?,'queued',?)""", (tid, job_id, owner, action_key, pool, input_ref, self.clock()))
             return tid
 
     # ---- dispatcher -------------------------------------------------------------------------
@@ -189,6 +205,59 @@ class RenderQueue:
                            (call_id, row["id"]))
             report["started"].append(row["id"])
         return report
+
+    # ---- results ----------------------------------------------------------------------------
+    def collect(self, poll, record):
+        """Read finished render calls and record them in history (M4). One pass; safe to repeat.
+
+        poll(call_id) -> the call's return value, raises CallPending while it runs, or raises
+        anything else when the call failed (worker lost). record(row, outcome) -> the outcome the
+        history writer settled ("succeeded" / "failed" / "interrupted"); it is idempotent and never
+        starts a render. A task is settled only after its run is recorded, so a writer failure just
+        means "try again next pass". Uncertain tasks are recorded once their slot hold has passed:
+        by then a render that did start has finished (worker timeout < hold), so R2 evidence decides.
+        """
+        now = self.clock()
+        with self.transaction() as db:
+            rows = db.execute("""SELECT * FROM render_tasks WHERE phase IN ('submitted','rendered')
+                OR (phase='uncertain' AND COALESCE(dispatched, created) <= ?) ORDER BY created, id""",
+                              (now - UNCERTAIN_HOLDS_SLOT_SECONDS,)).fetchall()
+        report = {"recorded": [], "pending": [], "deferred": []}
+        for row in rows:
+            outcome = "lost"
+            if row["phase"] == "rendered":
+                outcome = "succeeded"
+            elif row["phase"] == "submitted":
+                try:
+                    result = poll(row["call_id"])
+                except CallPending:
+                    report["pending"].append(row["id"])
+                    continue
+                except Exception:
+                    outcome = "lost"
+                else:
+                    status = result.get("status") if isinstance(result, dict) else None
+                    outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
+                    if outcome == "succeeded":
+                        import json
+                        self.mark_rendered(row["id"], json.dumps(result, separators=(",", ":")))
+            try:
+                final = record(row, outcome)
+                if final not in ("succeeded", "failed", "interrupted"):
+                    raise ValueError("Unexpected recorded outcome")
+            except Exception:
+                report["deferred"].append(row["id"])
+                continue
+            self.settle(row["id"], final)
+            report["recorded"].append(row["id"])
+        return report
+
+    def task_state(self, owner, action_key):
+        """Phase and outcome of the task for one app action (the waiter's poll), or None."""
+        with self.transaction() as db:
+            row = db.execute("SELECT id, phase, outcome FROM render_tasks WHERE owner=? AND action_key=?",
+                             (owner, action_key)).fetchone()
+        return dict(row) if row else None
 
     # ---- recorder side ----------------------------------------------------------------------
     def mark_rendered(self, task_id, manifest_json):

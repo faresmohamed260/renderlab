@@ -3,7 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from render_queue import NotStarted, QueueError, RenderQueue, sqlite_transaction, STALE_DISPATCH_SECONDS
+from render_queue import (CallPending, NotStarted, QueueError, RenderQueue, sqlite_transaction,
+                          STALE_DISPATCH_SECONDS, UNCERTAIN_HOLDS_SLOT_SECONDS)
 
 
 class Clock:
@@ -151,6 +152,60 @@ class QueueTests(unittest.TestCase):
         self.assertFalse(self.q.settle(run, "failed"))  # final stays final
         with self.assertRaises(QueueError):
             self.q.settle(run, "maybe")
+
+    def test_caller_task_id_and_action_key(self):
+        tid = "ab" * 16
+        self.assertEqual(self.q.enqueue(job_id="run-1", owner="a", pool="fibo-2", input_ref=tid, task_id=tid,
+                                        action_key="k1"), tid)
+        self.assertEqual(self.q.task_state("a", "k1"), {"id": tid, "phase": "queued", "outcome": None})
+        self.assertIsNone(self.q.task_state("b", "k1"))
+        with self.assertRaises(QueueError):  # same run, different key: never a second identity
+            self.q.enqueue(job_id="run-1", owner="a", pool="fibo-2", input_ref=tid, task_id=tid, action_key="k2")
+        with self.assertRaises(QueueError):
+            self.q.enqueue(job_id="run-2", owner="a", pool="fibo-2", input_ref="x", task_id="../x")
+
+    def test_collect_records_then_settles(self):
+        ids = self.add(4, "a", "birefnet")
+        self.q.dispatch(self.spawn)
+        results = {"fc-" + ids[0]: {"status": "succeeded", "outputs": []},
+                   "fc-" + ids[1]: {"status": "interrupted"},
+                   "fc-" + ids[2]: RuntimeError("container lost")}
+        recorded = []
+
+        def poll(call):
+            value = results.get(call, CallPending())
+            if isinstance(value, Exception):
+                raise value
+            return value
+
+        def record(row, outcome):
+            recorded.append((row["id"], outcome))
+            return "interrupted" if outcome == "lost" else outcome
+        report = self.q.collect(poll, record)
+        self.assertEqual(report["pending"], [ids[3]])
+        self.assertEqual(recorded, [(ids[0], "succeeded"), (ids[1], "interrupted"), (ids[2], "lost")])
+        phases = self.phases()
+        self.assertEqual([phases[i] for i in ids], ["settled", "settled", "settled", "submitted"])
+        self.assertEqual(self.q.collect(poll, record)["recorded"], [])  # settled tasks are never recorded twice
+
+    def test_collect_keeps_task_when_writer_fails(self):
+        tid = self.add(1, "a", "fibo-2")[0]
+        self.q.dispatch(self.spawn)
+        poll = lambda call: {"status": "succeeded"}
+        self.assertEqual(self.q.collect(poll, lambda row, o: (_ for _ in ()).throw(RuntimeError("writer")))["deferred"], [tid])
+        self.assertEqual(self.phases()[tid], "rendered")  # manifest kept; next pass records it
+        self.assertEqual(self.q.collect(poll, lambda row, o: o)["recorded"], [tid])
+        self.assertEqual(self.phases()[tid], "settled")
+
+    def test_uncertain_recorded_only_after_hold(self):
+        tid = self.add(1, "a", "fibo-2")[0]
+        self.q.dispatch(lambda row: (_ for _ in ()).throw(RuntimeError("x")))
+        seen = []
+        record = lambda row, o: seen.append(o) or "interrupted"
+        self.assertEqual(self.q.collect(lambda c: {}, record)["recorded"], [])
+        self.clock.t += UNCERTAIN_HOLDS_SLOT_SECONDS + 1
+        self.assertEqual(self.q.collect(lambda c: {}, record)["recorded"], [tid])
+        self.assertEqual(seen, ["lost"])  # R2 evidence decides; never started again
 
     def test_position(self):
         ids = self.add(6, "a", "fibo-2")

@@ -23,6 +23,9 @@ from pathlib import Path
 from render_worker import EXT_TYPES, MAX_OUTPUT_BYTES, MAX_OUTPUTS, check_task, render_key
 
 OUTCOMES = {"succeeded", "failed", "interrupted"}
+# "lost": the render call itself failed (worker gone) or its start was uncertain. A complete manifest
+# in R2 (written last by the worker) proves success; anything less settles as interrupted. Never re-run.
+LOST = "lost"
 OUT_KEY = re.compile(r"v1/renders/([0-9a-f]{32})/out-[0-9]{2}\.(png|jpg|jpeg|webp)")
 NODE = re.compile(r"[A-Za-z0-9_:.-]{1,64}")
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,128}")
@@ -148,6 +151,9 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
 
     run_child(request) -> history result; write_ack(job, ack) persists durably; scratch: empty temp dir."""
     committed = None
+    if outcome == LOST:
+        manifest = read_object(render_key(task, "manifest.json"))
+        outcome = "succeeded" if manifest is not None else "interrupted"
     if outcome == "succeeded":
         committed = materialize(task, read_object(render_key(task, "manifest.json")), read_object, scratch)
     result = run_child(child_request(owner, key, task, outcome, committed))
