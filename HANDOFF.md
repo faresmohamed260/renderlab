@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+New GPUs now start in about 6 s instead of about 25 s, using Modal memory snapshots. A batch of 3 images now takes 88 s (was 108 s).
+
+Detail: `render_pool_app.py` uses `enable_memory_snapshot` + GPU snapshot (alpha); ComfyUI boots in `@modal.enter(snap=True)`; secrets, slots and a per-container unique worker ID are set in `snap=False` (O3 safety; AST test). Live QA: `batch-5.json` (snapshot created, 124 s), `batch-6.json` (restored: queued 21:41:24 → restored 21:41:27 → ready 21:41:30; batch 88 s), all verified and deleted. No render was in flight at deploy. Modal closeout: no ephemeral apps; nothing stopped. Next action: owner choice (load FIBO before the snapshot to cut the ~21 s render, warm prompt preparation, faster saving). [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#fast-gpu-start---2026-12-10).
+
 Compared RenderLab's render speed with Higgsfield, Kling, SeaArt and OpenArt: they keep models loaded on warm GPUs and start cold GPUs in seconds; we start cold every time. Ideal for a batch of 3 is about 20–30 s versus our 108 s.
 
 Detail: research only, no code change. [Comparison](docs/architecture/P4-PARALLEL-RENDERS.md#speed-vs-other-image-apps---2026-12-10). Next action: owner picks a fix (snapshots, warm GPU, warm preparation, faster saving).

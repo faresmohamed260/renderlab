@@ -169,6 +169,20 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Fast GPU start - 2026-12-10
+
+The render pool now uses Modal memory snapshots (GPU snapshot, Modal alpha feature). ComfyUI boots once; later GPUs restore from that snapshot instead of booting.
+
+| Live batch of 3 (QA) | Queued → GPU ready | ComfyUI start | Whole batch |
+|---|---|---|---|
+| Before (`batch-4.json`) | 🔴 ~21–26 s | boot 15–22 s | 108 s |
+| First run, snapshot created (`batch-5.json`) | 🟠 same as before | boot 15–22 s | 124 s |
+| **Restored (`batch-6.json`)** | 🟢 **~6 s** | **restore ~1–2 s** | 🟢 **88 s** |
+
+Safety: secrets, render slots and the worker ID are set after every restore, never captured. The worker ID is unique per container (needed so a moved render is never started twice, rule O3); an offline test guards this. All batches verified (hashes), repeat-safe and deleted.
+
+Still slow: the render itself (~21 s) includes loading FIBO into GPU memory each time. Next option: load the model before the snapshot (larger snapshot; to be measured).
+
 ### Speed vs other image apps - 2026-12-10
 
 Research only (no change). Competitors publish little about their internals; what is public:
