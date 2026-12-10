@@ -4,6 +4,11 @@
 
 ## Current checkpoint - 2026-12-10
 
+Nothing changed: checked where the existing storage key is used. It is used only by the parts that must save or delete files, so no change is needed beyond adding the API's read-only key.
+
+- `renderlab-r2` (Read & Write) is used by: `history_app.py` (writer archive and run deletion, `media_derive`), `account_worker_app.py` (exports and account deletion), and the opt-in `qualify_*` scripts. The API (`production_host.py`) never had it; it gets `renderlab-r2-read` only.
+
+
 Nothing changed: you asked why we need a new storage key when one already exists. The existing `renderlab-r2` key is Read & Write and stays with the writer and account worker; the API gets its own Object Read key so it can't change or delete media.
 
 
