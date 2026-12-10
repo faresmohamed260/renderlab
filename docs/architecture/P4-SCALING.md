@@ -68,7 +68,20 @@ Unchanged rules: no user quotas or caps (owner 2026-12-08); private archive; own
 | 3 · Local sign-in check | 🟢 live | `LocalSupabaseIdentity`: ES256 signature with cached public keys (refetch on unknown key ≤ 1/min); every request also passes `renderlab_private.api_session_active` (instant sign-out, ban, deletion, MFA). Executable only by the API role (checked: authenticated/anon false). `cryptography==51.0.1` pinned (image + CI). |
 | 4 · EU + warm | 🟢 live | `region="eu"`, `min_containers=1`. Modal 1.4.2 has no routing-region option, so requests still enter at us-east (URL unchanged) and are carried to the EU container; database round trips are now local. |
 | 7 · Place in line | 🟢 live | Queued jobs show `progress.queue = {ahead, estimatedWaitSeconds}` (receipts ahead, capped by the writer's Modal backlog; 75 s per render). |
-| 8 · Load test (reads) | 🟠 ready | Relay step 8: 100 sessions (2 accounts × 50), 60 s, keep-alive like a browser. |
+| 8 · Load test (reads) | 🟠 run twice | See below: server meets targets; end-to-end from the owner's PC does not. |
 | 5, 6 · GPU | ⏸️ on hold | Owner 2026-12-10. |
 
 Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local sign-in (6), connection cap/lock-free reads, place in line.
+
+## Load test - 2026-12-10 (100 sessions, 2 accounts × 50, 60 s, reads only, from the owner's PC in Egypt)
+
+| Measure (p95) | Target | Run 1 end-to-end | Run 2 end-to-end | Run 2 server time (`Server-Timing`) |
+|---|---|---|---|---|
+| Library list | < 0.5 s | 1.56 s | 1.98 s (p50 0.41) | 🟢 **0.21 s** (p50 0.14) |
+| Job status | < 0.5 s | 1.25 s | 1.11 s (p50 0.45) | 🟢 **0.35 s** (p50 0.19) |
+| Thumbnail (R2 direct) | < 0.3 s | 1.45 s | 1.38 s (p50 0.11) | — (not our server) |
+| Errors | 0 | 🟢 0 / 2,687 | 🟢 0 / 2,782 | — |
+
+- Between runs: reads cut from ~8 database round trips to 1–2 (single statements, one-trip snapshot), 8 requests per container; Modal scaled the API to 4 containers under load.
+- **Server meets both targets. End-to-end from Egypt does not**, for two reasons outside the server: (1) Modal 1.4.2 has no routing-region option, so every request enters at us-east and crosses the Atlantic twice before reaching the EU container; (2) all 100 users ran in one Python process on one home PC, which inflates p95 (thumbnails from Cloudflare show the same pattern: p50 0.11 s, p95 1.38 s).
+- Next to close the gap: Modal client upgrade (1.4.2 → 1.7.0) if it offers an EU entry point (dependency + security review), then rerun the load test from an independent EU load generator as well as the PC.

@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+Load test run 2 had no errors, and the server now answers within the targets (list 0.21 s, status 0.35 s for 95% of requests); measured from your PC it is still 1.1–2.0 s, because requests enter Modal in the US and the test ran from one home PC.
+
+- [Load test evidence](docs/architecture/P4-SCALING.md#load-test---2026-12-10-100-sessions-2-accounts--50-60-s-reads-only-from-the-owners-pc-in-egypt). 2,782 requests, 0 errors; API scaled to 4 containers.
+- Closeout: relay stopped; ephemeral RTT check ended; Modal: api 4 containers (scaling down to 1 warm), history 1 container (scales down idle); nothing stopped.
+- Next options: Modal client upgrade 1.4.2 → 1.7.0 for an EU entry point (dependency/security review), independent EU load generator; GPU phases on hold.
+
+## Earlier checkpoint - 2026-12-10 (P4 load test run 1)
+
 The first 100-user load test had no errors, but it missed the speed targets; the cause is fixed and deployed, and a second run is waiting for you.
 
 - Run 1 (from owner PC, 100 sessions, 60 s): 2,687 requests, 0 errors. p95 list 1.56 s, status 1.25 s, thumbnail 1.45 s (p50 0.50 / 0.55 / 0.11). Server execution p50 ~0.36 s.
