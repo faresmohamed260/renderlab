@@ -169,6 +169,14 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Signed-in rollout - 2026-12-10
+
+| Step | Result |
+|---|---|
+| QA account `548102c5…` added to `renderlab-render-rollout`, API restarted | 🟢 health 200, anonymous 401 |
+| **Bug found before any signed-in run:** signed-in owners reach the backend as `supabase:<project>:<account id>`, the list held bare IDs, so a listed account would never have been routed | 🟢 fixed (`RoutingTransport.listed`), tests added, API redeployed |
+| Signed-in render through the real API ([p4_signed_in_check.py](../../model-infra/qualification/p4_signed_in_check.py), local page, owner signs in) | ⏳ waiting for the owner's sign-in |
+
 ## M2 results - 2026-12-10
 
 Code: [`render_pool_app.py`](../../model-infra/render_pool_app.py) (Modal app `renderlab-render`, class `Render(pool, slots)`: models read-only, container-local scratch, R2 render key only, `retries=0`, `restrict_modal_access=True`, no database), [`render_worker.py`](../../model-infra/render_worker.py) (pure logic, 13 offline tests in [`test_render_worker.py`](../../model-infra/test_render_worker.py)), live check [`qualify_render_pool.py`](../../model-infra/qualify_render_pool.py) (ephemeral runs, all test objects deleted). R2 render key checked first: write/read/delete in `renderlab-media` OK, another bucket refused (403).

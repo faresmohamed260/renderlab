@@ -4,6 +4,12 @@
 
 ## Current checkpoint - 2026-12-10
 
+The QA account is now on the new render path, and a hidden bug that would have kept every listed account off it is fixed; the signed-in check is waiting for you to sign in on the local test page.
+
+- **Listed:** `renderlab-render-rollout` = QA `548102c5…`; API redeployed twice (health 200, anon 401).
+- **Bug fixed:** API owners are `supabase:<project>:<account id>`; `RoutingTransport` compared bare IDs, so nobody would ever route. Now matches both forms; tests added; gate green.
+- **Waiting on owner:** sign in as the QA account at http://127.0.0.1:8773 (built-in browser pane; [p4_signed_in_check.py](model-infra/qualification/p4_signed_in_check.py), journal `m4-signed-in-1.json`, one submission max). Then: verify run (job = derived task, hashes, waiter/writer logs), delete via `app_delete`, R2 check, Modal closeout, stop the local page.
+
 Group commit is live: the history writer now saves several waiting render starts or recordings together in one save, so each takes about 4.8–5.3 s instead of 7–9 s. Real users are still not on the new path.
 
 - **How:** `history_action` takes up to 16 inputs at once, still one lock ([group_commit.py](model-infra/group_commit.py)). `app_run_queued` + `render_record` waiting together: 1 reload, 1 commit; queueing, R2 cleanup and library updates run only after that commit. Any path that may reach a GPU saves first. Group commit failure fails the whole group, publishes nothing.
