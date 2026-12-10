@@ -313,21 +313,12 @@ def _process_group(items):
         t=time.monotonic()
         try:return _handle(request)
         finally:spent["items"].append(round(time.monotonic()-t,2))
-    after=run_group(_group, items, handle, prepare, collect=True)
+    run_group(_group, items, handle, prepare)
     kinds={}
     for item in items:kinds[item.request["action"]]=kinds.get(item.request["action"],0)+1
     print(json.dumps({"writer_group":{"items":len(items),"kinds":kinds,"failed":sum(i.error is not None for i in items),
         "total":round(time.monotonic()-t0,2),"reload":spent["reload"],"item_seconds":spent["items"],
-        "commits":_TIMING["commits"],"commit":round(_TIMING["commit_s"],2),"follow_ups":len(after)}}),flush=True)
-    if not after:
-        return []
-    # P4: these run after the writer lock is released (GroupWriter's follow-up thread, commit order).
-    started=[]
-    def first():started.append(time.monotonic())
-    def last():print(json.dumps({"writer_follow_ups":{"count":len(after),"seconds":round(time.monotonic()-started[0],2)}}),flush=True)
-    from group_commit import Item
-    marker=Item(None)
-    return [(marker,first)]+after+[(marker,last)]
+        "commits":_TIMING["commits"],"commit":round(_TIMING["commit_s"],2)}}),flush=True)
 
 
 _writer = GroupWriter(_process_group, max_group=16)
@@ -605,13 +596,11 @@ def _queue_run(owner, key, payload, route, invoke, staged=None):
             raise RuntimeError(f"Staging write failed ({status})")
     def settle_failed(task):
         # Trusted recorder path (invoke strips trusted fields by design). Settles without any GPU contact.
-        # Runs as a follow-up outside the writer lock, so it takes the lock to write history.
         from render_record import child_request
         env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
                "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
-        with _writer.locked():
-            run_history_child(child_request(owner, key, task, "interrupted"), env, _commit,
-                              _library_before_commit, _after_commit)
+        run_history_child(child_request(owner, key, task, "interrupted"), env, _commit,
+                          _library_before_commit, _after_commit)
     return queue_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=settle_failed,
                      defer=_group.after)
 
