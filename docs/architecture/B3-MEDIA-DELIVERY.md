@@ -2,7 +2,7 @@
 
 [Checklist](AUTH-READINESS.md#active-to-do-list) | [Gap audit](ENTERPRISE-GAP-AUDIT.md) (gap 6) | [Earlier proposal](STORAGE-PERFORMANCE.md) | [P1 index](P1-LIBRARY-INDEX.md)
 
-**Status: 🟢 live (thumbnails, signed links, paging, 20 API containers) · ⚪ signed-in two-account check.** Owner resumed B3 and approved this design on 2026-12-10.
+**Status: 🟢 complete and live (2026-12-10).** Owner resumed B3 and approved this design on 2026-12-10.
 
 | Piece | Where | Status |
 |---|---|---|
@@ -17,7 +17,7 @@
 | History deploy, index rebuild (112 runs, 11 with stored files), backfill sweep: 13 thumbs (avg 2.9 KB) + 2 previews, 0 errors; one run in 5.9 s | agent | 🟢 live |
 | Key probe (ephemeral `renderlab-r2-read-check`, stopped): signed GET 200 image/webp, expired link 403, PUT 403, DELETE 403 | agent | 🟢 |
 | API deploy (signed links, 302, paging, 20 containers); smoke: anonymous media/actions 401, 1 API container | agent | 🟢 live |
-| Signed-in check: two accounts, cross-owner refusal, link expiry, deletion, before/after timing | agent + owner sign-in | ⚪ next |
+| Signed-in check: two accounts, cross-owner refusal, link expiry, deletion, before/after timing | agent + owner sign-in | 🟢 passed |
 
 Fix found live: the slim container had no CA bundle for R2 TLS; `r2_signing` now uses pinned `certifi`.
 
@@ -90,3 +90,27 @@ This is the usual pattern (S3/R2 presigned URLs, CloudFront signed URLs): the ap
 3. Thumbnails/previews + backfill.
 4. Paging.
 5. Live check: two accounts, cross-owner refusal, expiry, deletion, before/after timing.
+
+
+## Signed-in live check - 2026-12-10
+
+Relay `auth-runtime/prod_b2_qa.py` step G, accounts A (renderlab-qa) and B, no GPU work. Run 1 stopped on an over-strict test assertion (altered link expected exactly 403) before any change; fixed and re-run.
+
+| Check | Result |
+|---|---|
+| A's list carries thumb/preview/original links | 🟢 |
+| Thumbnail straight from R2 | 🟢 2,146 B in 0.33 s (run 1: 0.62 s) |
+| Original straight from R2 | 🟢 546,764 B in 1.36 s (run 1: 1.05 s) |
+| `/v1/media/...?size=thumb` → 302 private link, no-store, no-referrer | 🟢 1.61 s |
+| Altered signature / link reused for another file | 🟢 403 / 403 |
+| B: library, run and media address for A's image | 🟢 absent / hidden / 404 without link |
+| Paging: page of 1, cursor continues, limit 101 refused | 🟢 |
+| Link from the list after 5 minutes | 🟢 403 |
+| Delete A's test job → thumbnail 404 in R2, media 404, gone from library | 🟢 |
+| Signed-out tokens refused afterwards | 🟢 |
+
+**Library list timing (from the owner's PC):** 2.77, 3.73, 4.11, 4.33, 1.80, 3.67 s vs 1.95, 1.84, 1.86 s before B3. Server logs show list execution ~1 s and ~0.35–0.44 s even for refused (signed-out) requests, so most time is distance and sign-in checking: API in us-east, database in eu-west, plus container cold starts. Not a B3 regression in function; tracked as P4 request speed.
+
+**Note:** the deleted run's index row stays `deleting` (hidden; R2 objects gone) until the writer's daily reconcile (03:10 UTC) removes it; its derivative row cascades then. Verify after the next reconcile.
+
+Closeout: relay stopped; Modal apps inference/history/auth-qualification/account-worker 0 tasks, api 1; 1 container (renderlab-api).

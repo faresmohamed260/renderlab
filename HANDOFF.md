@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-10
 
+B3 is complete: the signed-in check with two accounts passed, so images, thumbnails and private links are proven live; the library list is not faster yet, which moves to P4.
+
+- Step G passed all checks (isolation, tamper/reuse 403, 5-minute expiry, delete removes thumbnail). Run 1 stopped on an over-strict test assertion before any change. [Evidence](docs/architecture/B3-MEDIA-DELIVERY.md#signed-in-live-check---2026-12-10)
+- Finding: list 1.8–4.3 s from owner PC (was ~1.9 s); server ~1 s; API us-east vs DB eu-west + ~0.4 s sign-in check + cold starts. Recorded in P4.
+- Check after 03:10 UTC reconcile: run 20261209-205701662-7a2f index row (now `deleting`) and its derivative row removed.
+- Closeout: relay stopped; Modal 1 container (renderlab-api).
+- Next: P4 (owner picks scope/GPU count) or E2 Stitch screens.
+
+## Earlier checkpoint - 2026-12-10 (B3 live, awaiting signed-in check)
+
 The B3 signed-in check page is open and waiting for you to sign in (step 7, no GPU work, about 6 minutes).
 
 - Relay `auth-runtime/prod_b2_qa.py` step G (`/qa/g`) added (backups `.bak2`): links, thumbnail/original direct fetch, 302, tamper/reuse refusal, B isolation, paging, 5-minute expiry, deletion of the P1 test image removes its thumbnail. Relay running on 127.0.0.1:8772.
