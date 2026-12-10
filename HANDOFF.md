@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Batches (2–4 images) now render in parallel on the GPU pool: a live batch of 3 finished in 213 s, verified and deleted. One catch to fix next: preparing a batch blocks other users' saves for about 2 minutes.
+
+Detail: commits 7aabb65 (build) and c998dca (routing fix after the first live attempt failed before any GPU work; that QA batch was deleted). Offline: 7 new tests, regression gate green. Live: `batch-2.json` pass (3 FIBO GPUs together, renders 22–29 s, hashes re-checked, repeat same parent 1.2 s, app_delete with render-queue proof). Cancel of queued batch images is tested offline only. Writer held 108 s for batch staging (shared prepare + 3 uploads under the lock) → next action: stage batches outside the writer like single-render prestage. Modal closeout: no ephemeral apps; render 3 (pool keep-warm, scales down), api 1, history 1; nothing stopped. [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#batches-on-the-render-queue---2026-12-10).
+
 Writer measured over 12 live renders. Moving the clean-up out is a proven gain (about 0.9 s less per finished render). The biggest remaining delay is the first render after a quiet minute, which takes 5–18 s to start.
 
 - **Per render (median):** start ~9 s (reload 0.43, work 5.44, save 1.58, after save 1.50); save a finished render ~4.2 s (0.47 / 1.81 / 1.01 / 0.88). Clean-up hand-off 0.06 s vs clean-up 0.94 s. [Chart + table](docs/architecture/P4-PARALLEL-RENDERS.md#writer-measurement---2026-12-10), visual `docs/visuals/p4-writer-phases.svg`.

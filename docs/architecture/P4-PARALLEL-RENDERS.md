@@ -169,6 +169,25 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Batches on the render queue - 2026-12-10
+
+A batch (2–4 images) now runs on the GPU pool like single renders: every image is queued at once and renders in parallel. Pool off or unavailable → the existing one-after-another path.
+
+| Check | Result |
+|---|---|
+| Live batch of 3 (create-image, QA account) | 🟢 succeeded in 213 s; 3 GPUs started together, renders 22–29 s in parallel; every output hash re-checked; same keys/seeds as the old batch plan |
+| Repeat of the finished batch | 🟢 same parent and runs, 1.2 s, nothing re-rendered |
+| Delete through the normal app path | 🟢 deleted (render-queue proof per image); temp R2 files cleaned (3 × 4 objects) |
+| First attempt | 🔴 failed before any GPU work: shared preparation was sent to the batch handler. Fixed (exact routing; the batch handler now refuses unknown actions instead of falling through to delete). The failed QA batch was deleted |
+| Offline tests | 🟢 7 new (all staged at once, independent results → partial, no replay, staging failure → recoverable, cancel, recover keeps rendering images, pool-off fallback) |
+| Cancel while queued | 🟡 built and tested offline only (needs a full pool to test live) |
+
+**Behaviour change:** one failed image no longer stops the others; the batch shows **partial**.
+
+**Open finding (🟠):** the writer spent 108 s staging this batch (shared preparation + 3 uploads under the writer lock), blocking other users' saves for that time. Next fix: prepare and stage batches outside the writer, as single renders already do (prestage).
+
+Evidence: `B:/homelab/renderlab-inference/p4-qualification/batch-1.json` (failed attempt), `batch-2.json` (pass). Script: [`qualify_render_batch.py`](../../model-infra/qualify_render_batch.py).
+
 ### Writer measurement - 2026-12-10
 
 ![History writer time per render by phase](../visuals/p4-writer-phases.svg)
