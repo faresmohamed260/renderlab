@@ -4,6 +4,9 @@
 
 ## Current checkpoint - 2026-12-10
 
+Progress check only, nothing changed: the dashboard shows the M2 result, and both CI checks passed on the M2 commit (aa53b97). Next: M3 recorder.
+
+
 The new GPU render pools work on real GPUs: 6 renders ran in parallel across 4 GPUs, a repeated request was not rendered twice, Kandinsky gets 1 render per GPU, and a GPU stopped mid-render is reported as interrupted instead of being re-run. Nothing is connected to users yet.
 
 - [M2 results](docs/architecture/P4-PARALLEL-RENDERS.md#m2-results---2026-12-10). Found and fixed: ComfyUI repeat-cache (per-task output names) and Modal moving a stopped container's input even with retries=0 (start record guard, O3).
