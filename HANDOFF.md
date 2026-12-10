@@ -4,6 +4,15 @@
 
 ## Current checkpoint - 2026-12-10
 
+Both fixes are done: finished renders now clean up their temporary files automatically, and preparing a render no longer waits in the single writer's line, so renders start within seconds of being queued. Saving each run is still one at a time (~7 s each).
+
+- **Cleanup:** recorder deletes `v1/staged/<task>` + `v1/renders/<task>` after writing the proof (manifest last); retry after cleanup returns the saved run (no error, no re-ack). Live: 17/17 recorded tasks clean.
+- **Off the writer:** waiters prepare + upload inputs in parallel; writer only reserves, saves the run, writes `request.json`, queues. Writer staging 3.0–3.7 s; total ~7 s/run (was 10–14 s).
+- **Also fixed live:** dispatcher starved by recordings (queue wait 20–79 s → 0.1–5 s); "too many connections" on a 6-run burst (limit 4 → 12, waiters ≤ 6 containers, retries) — that burst left 1 QA action `reserved` (no run, nothing started, fail-closed, not replayed); repeat re-staging leak.
+- **Live checks (QA `548102c5…`):** 6 at once ×2 after fixes: 12/12 succeeded, verified, deleted; end to end 125–129 s; repeat 1.7 s. R2: 0 objects left for 18 tasks (read-checked). [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#fixes-after-the-first-canary---2026-12-10)
+- **Modal closeout:** api 1 (warm), history 1 (idle window), render 1 (GPU 5-min keep-warm, O1), others 0. No production deployment stopped.
+- **Next (owner choice):** group commit to cut the ~7 s/run writer time, or list the QA account for a signed-in check through the real API. Queued-cancel and batches still open.
+
 M4 (switch-over) is built and deployed: a test account's renders now go through the new queue and run in parallel on the GPU pools (3 at once, all checked and deleted). Real users still use the old path until you choose to switch them on.
 
 - **What changed:** queue tables + own database login `renderlab_render_queue` (render tables only, 7/7 refusals); deployed `renderlab-history` (new `render_wait`, `render_dispatch`), `renderlab-render` (GPU pools, first deploy) and `renderlab-api` (routing; canary list secret `renderlab-render-rollout` is **empty**). Health 200, anonymous 401.

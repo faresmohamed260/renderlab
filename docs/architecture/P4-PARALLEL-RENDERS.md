@@ -135,11 +135,24 @@ Unchanged rules: no quotas or caps on users; Modal only; no custom quantization;
 
 | Item | Why it matters |
 |---|---|
-| 🟠 Remove `v1/staged/` and `v1/renders/` objects after a run is recorded | Today they stay in R2 for every queued run (the history archive already has its own copy) |
-| 🟠 Staging is one at a time on the writer (~10 s per run incl. preparation) | Renders are parallel, but 100 people starting at once would wait for staging; next: move preparation/staging off the writer |
+| 🟢 Remove `v1/staged/` and `v1/renders/` objects after a run is recorded | Done 2026-12-10: the recorder deletes them after the proof is written (manifest last); a retry after cleanup returns the saved run. Live: 17/17 recorded tasks left nothing behind |
+| 🟠 Writer is still one at a time: **~7 s per run** (reservation save + run record) | Preparation and input upload moved to the parallel waiters (was ~10–14 s). 100 people starting together would wait up to ~12 min for their run to be saved. Next option: save several runs per writer save ("group commit") |
 | ⚪ Cancel of a still-queued render | Not wired to the API cancel route yet |
 | ⚪ Batches (2–4 images) | Still use the old path |
 | ⚪ Signed-in check through the real API | Needs an account on the canary list and a browser sign-in (owner) |
+
+### Fixes after the first canary - 2026-12-10
+
+| Change | Why | Live result (6 at once, QA account) |
+|---|---|---|
+| Recorder removes staged/render files after the proof | No R2 build-up | 17/17 recorded tasks clean; 1 stray input from a repeat bug (fixed) removed by hand |
+| Preparation + input upload in the waiter (parallel), writer only saves | Writer was ~10–14 s per run | Writer's own staging 3.0–3.7 s; ~7 s per run incl. reservation save |
+| Dispatcher starts renders first, records without waiting | Starts waited 20–79 s behind recordings | Queue wait **0.1–5 s** |
+| Queue login limit 4 → 12, waiters max 6 containers, connection retry, waiters ignore brief DB errors | A 6-run burst hit "too many connections": 5/6 ran; 1 stopped safely as `reserved` (no run, nothing started; fail-closed, not replayed) | No connection errors |
+| Queue unreachable before staging → existing path; queueing fails after the run was saved → run settles "Could not finish" | Never leave a run `starting` forever | Offline tests |
+| Repeat checks the queue first | After cleanup, a repeat re-prepared and uploaded unused inputs | Repeat 1.7 s, nothing staged |
+
+End to end for 6 at once: 125–129 s (prepare ~10 s, writer queue up to ~52 s, GPU + record ~50 s incl. cold start). Journals `m4-canary-2..4.json` (outside Git).
 
 ## M2 results - 2026-12-10
 
