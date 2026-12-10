@@ -9,7 +9,7 @@
 | D1 | 30 s sign-out delay rejected as too long → **instant sign-out kept**: token signature checked locally, session checked in the database (same region, one short query) instead of two calls to Supabase per request. |
 | D2 | API moves to the EU (`region="eu"`, ~1.15× CPU price for the API only; routing `eu-west`). |
 | D3 | 1 warm API container. |
-| D4 · phase 5 · phase 6 · render sample in phase 8 | **On hold**: no GPU changes for now. |
+| D4 | **4 GPUs at most** (owner 2026-12-10, after lifting the GPU hold). |
 | D5 | Load test with 2 QA accounts × 50 sessions (reads only). |
 | D6 | Stay on Supabase Free; decide after the load test. |
 
@@ -105,3 +105,21 @@ Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local
 | C | Stay | none | ~150 ms extra per request from Egypt |
 
 **Owner decision 2026-12-10: option B.** The Modal 1.7.0 upgrade (image builder 2025.06, new API function with `routing_region="eu-west"`, new URL) is done together with the GPU phases 5–6 when the hold lifts, followed by GPU requalification and a rerun of the load test (PC + EU generator). Until then the API stays on 1.4.2 with the us-east entry point.
+
+## GPU hold lifted - 2026-12-10
+
+**Done (live):** Modal client 1.7.0 (pins: CI, API, auth host, account worker; `pip check` OK; regression gate OK). API redeployed with image builder 2025.06 (`MODAL_IMAGE_BUILDER_VERSION=2025.06` at deploy time; 1.7.0 refuses 2024.10) as new function `api_eu`, `routing_region="eu-west"`, label `renderlab-api`:
+`https://faresmohamed260-main--renderlab-api.eu-west.modal.run`. Health 200 (p50 126 ms from the owner's PC, server 1 ms), signed-out list 401. Old `…renderlab-api-api.us-east.modal.run` retired (404). QA relay URL updated (outside Git). Other apps keep their running images until their next deploy, which must also set the builder variable.
+
+**Finding: phases 5 and 6 are a redesign, not a setting.** Raising `Inference` max_containers to 4 today would be unsafe:
+
+| Today's single-GPU design (`modal_app.py`) | What breaks with several GPU containers |
+|---|---|
+| One shared scratch batch on the `renderlab-inference-state` volume; each new container's boot runs `reconcile_interrupted` + quarantine | A second container starting would treat the first one's running renders as interrupted and quarantine them |
+| Gateway claims/receipts files on the same volume, committed every 20 s | Volume commits from different containers are last-writer-wins: receipts can be lost |
+| `hold.spawn` assumes "the same single-container class pool"; it returns `lost` when it lands on another container | Renders still running would be reported lost |
+| History polls the job over one `serve` web URL | Requests are load-balanced: status may reach a container that never saw the job |
+
+And the GPU renders ComfyUI's queue one at a time, so parallel writers (phase 5) only help together with several GPUs (phase 6).
+
+**Proposed redesign (needs owner OK; several sessions; GPU qualification cost):** one render = one native Modal call to a GPU render function (max 4 containers, one render per container at a time, container-local scratch wiped between renders, outputs archived to R2 by that call). The history writer only does short durable steps: commit intent → spawn → commit the call ID (commit-before-submit kept) → later record the result from the call. A lost container shows as a failed call → run marked interrupted, never replayed. Recovery, deletion and acknowledgment rules unchanged. Qualify: offline tests, live small renders ×4 in parallel, forced worker interruption, then the load test with a ~10-image render sample.

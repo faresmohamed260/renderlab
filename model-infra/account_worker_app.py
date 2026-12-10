@@ -14,7 +14,7 @@ import modal
 root = Path(__file__).resolve().parent
 app = modal.App("renderlab-account-worker")
 image = modal.Image.debian_slim(python_version="3.12").pip_install(
-    "modal==1.4.2", "psycopg[binary]==3.3.9",
+    "modal==1.7.0", "psycopg[binary]==3.3.9",
 ).run_commands("pip check")
 for name in ("account_worker.py", "auth_host.py"):
     image = image.add_local_file(root / name, "/root/" + name)

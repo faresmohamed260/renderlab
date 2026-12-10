@@ -21,7 +21,7 @@ PRODUCTION_ORIGIN = "https://renderlab.faresuniform.uk"  # owner decision 2026-1
 root = Path(__file__).resolve().parent
 app = modal.App("renderlab-api")
 image = modal.Image.debian_slim(python_version="3.12").pip_install(
-    "fastapi==0.137.2", "modal==1.4.2", "psycopg[binary]==3.3.9",
+    "fastapi==0.137.2", "modal==1.7.0", "psycopg[binary]==3.3.9",
     "uvicorn==0.55.0", "cryptography==51.0.1",
 ).run_commands("pip check")
 for name in ("auth_boundary.py", "auth_api.py", "async_jobs.py", "postgres_jobs.py", "managed_batch.py", "job_progress.py", "library_index.py", "r2_signing.py",
@@ -80,13 +80,18 @@ def validate_production_config(env):
               # P4 phase 4 (owner 2026-12-10): run next to the Supabase database (eu-west-1) and keep one
               # container warm. Region pinning costs ~1.15x CPU price for the API only.
               region="eu",
+              # P4 (owner 2026-12-10, option B with the GPU work): requests also enter Modal in Dublin
+              # (measured 257 -> 107 ms per request from Egypt). Modal client >= 1.4.3, Public Beta; the
+              # routing region is fixed at a function's first deploy, hence the new function name and URL
+              # https://faresmohamed260-main--renderlab-api.eu-west.modal.run (old `api` function retired).
+              routing_region="eu-west",
               secrets=[secret, r2_read])
 # P4 phase 1: 6 containers x (2 job + 2 library connections) = 24 database connections at most,
 # inside Supabase Free's 60. 8 requests per container so Modal adds containers before requests queue
 # for a database connection (load test 2026-12-10).
 @modal.concurrent(max_inputs=8)
-@modal.asgi_app()
-def api():
+@modal.asgi_app(label="renderlab-api")
+def api_eu():
     from auth_api import build_runtime
     from auth_host import normalize_ca_pem  # one approved CA fingerprint for both hosts
 

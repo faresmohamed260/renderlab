@@ -15,7 +15,7 @@ import modal
 root = Path(__file__).resolve().parent
 app = modal.App("renderlab-auth-qualification")
 image = modal.Image.debian_slim(python_version="3.12").pip_install(
-    "fastapi==0.137.2", "modal==1.4.2", "psycopg[binary]==3.3.9",
+    "fastapi==0.137.2", "modal==1.7.0", "psycopg[binary]==3.3.9",
     "uvicorn==0.55.0",
 ).run_commands("pip check")
 for name in ("auth_boundary.py", "auth_api.py", "async_jobs.py", "postgres_jobs.py", "managed_batch.py"):

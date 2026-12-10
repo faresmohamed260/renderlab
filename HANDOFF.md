@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+The API now takes requests in Europe (new address, about 126 ms per request from your PC) on the newer Modal version; running 4 GPUs at once turned out to need a redesign of how renders run, which is waiting for your OK.
+
+- [Details](docs/architecture/P4-SCALING.md#gpu-hold-lifted---2026-12-10). Owner lifted the GPU hold; D4 = 4. Modal 1.7.0 pinned everywhere; API deployed as `api_eu` (routing eu-west, builder 2025.06); old us-east URL 404. Regression gate OK.
+- Not changed: inference, history, account worker, auth host deployments (old images keep running; next deploys need `MODAL_IMAGE_BUILDER_VERSION=2025.06`). No GPU work run.
+- Next: owner OK on the render redesign → implement + qualify (4 parallel small renders, interruption, load test with render sample).
+
+## Earlier checkpoint - 2026-12-10 (P4 option B)
+
 You chose to do the Modal upgrade for the European entry point together with the GPU work later; P4's non-GPU work is finished and the rest of P4 now waits for the GPU hold to lift.
 
 - [Decision](docs/architecture/P4-SCALING.md#european-entry-point-modal-upgrade-check---2026-12-10): option B. API stays on Modal 1.4.2, us-east entry; server p95 meets targets.

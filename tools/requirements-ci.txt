@@ -4,7 +4,7 @@ fastapi==0.137.2
 httpx==0.28.1
 huggingface-hub==1.11.0
 jsonschema==4.26.0
-modal==1.4.2
+modal==1.7.0
 Pillow==13.0.0
 # Modal 1.4.2 CLI compatibility (Typer removed click_type in later releases).
 typer==0.24.1

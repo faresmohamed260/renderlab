@@ -160,7 +160,8 @@ class ProductionHostConfigTests(unittest.TestCase):
     def test_host_source_boundaries(self):
         src = (Path(__file__).resolve().parent / "production_host.py").read_text(encoding="utf-8")
         self.assertIn('modal.App("renderlab-api")', src)
-        self.assertIn("@modal.asgi_app()", src)
+        self.assertIn('@modal.asgi_app(label="renderlab-api")', src)
+        self.assertIn('routing_region="eu-west"', src)  # P4: EU entry point
         self.assertNotIn("requires_proxy_auth", src)
         self.assertNotIn("R2_SECRET_ACCESS_KEY", src)
         self.assertNotIn("SECRET_KEY", src.replace("never a secret key", ""))
