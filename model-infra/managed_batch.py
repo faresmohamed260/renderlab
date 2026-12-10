@@ -116,6 +116,15 @@ class BatchStore:
         if value["owner"]!=owner or value["key"]!=key or value["id"]!=owner_key(owner,key):
             raise ValueError("Batch identity mismatch")
         return value
+    def get_by_id(self, owner, parent_id):
+        path=self.directory/(parent_id+".json")
+        try:
+            value=json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return None
+        if value.get("owner")!=owner or value.get("id")!=parent_id or owner_key(owner,value.get("key"))!=parent_id:
+            raise ValueError("Batch identity mismatch")
+        return value
     def save(self, value):
         self.directory.mkdir(parents=True,exist_ok=True)
         path=self.directory/(owner_key(value["owner"],value["key"])+".json")
@@ -143,6 +152,84 @@ def settle(child, result):
     child["status"]=result.get("status","uncertain")
     if child["status"] not in TERMINAL|{"lost","expired","archive_pending"}:
         child["status"]="uncertain"
+
+
+def child_payload(request, parent, child, seed, prepared, shared):
+    """One child's native payload: the request with this child's seed (and the shared preparation)."""
+    payload=copy.deepcopy({k:request[k] for k in ("model_id","variant","inputs","originals","bindings","creative") if k in request})
+    if seed:
+        target=payload["inputs"] if "mode" in payload["inputs"] else payload["inputs"]["values"]
+        target[seed["id"]]=child["seed"]
+    if prepared is not None:
+        payload["prepared"]=copy.deepcopy(prepared)
+        payload["prepared"]["values"][shared["seedValue"]]=child["seed"]
+    payload.update(owner=parent["owner"],key=child["key"],batch_parent=parent["id"])
+    return payload
+
+
+def _shared_prepare(request, parent, store, mode, prepare, canceled):
+    """Shared preparation once for the whole batch (None when the mode has none). Raises on failure."""
+    shared=mode["batch"].get("sharedPreparation")
+    if not (prepare and shared and not canceled(parent["owner"],parent["key"])):
+        return None, shared
+    # Persist intent, not raw private media. A preparation interruption is never replayed.
+    parent["preparationCalls"]=1;store.save(parent)
+    prepared=prepare({k:request[k] for k in ("model_id","inputs","originals","bindings","variant","creative") if k in request})
+    if request.get("creative") and (prepared.get("workflow_id")!=request["creative"]["workflowId"] or prepared.get("model_id")!=request["creative"]["modelId"]):raise ValueError("Creative preparation mismatch")
+    if prepared.get("workflow_id") not in mode["workflowIds"] or shared["seedValue"] not in prepared.get("values",{}):raise ValueError("Shared preparation mismatch")
+    return prepared, shared
+
+
+def queue_batch(request, registry, store, stage_child, prepare=None, canceled=lambda *_:False):
+    """P4: a batch on the render queue. Every child is staged and queued now; the GPU pool renders them
+    in parallel and the recorder settles each child into this parent (settle_child). Same parent record,
+    keys, seeds, shared preparation and fingerprint as run_batch; a parent is never replayed.
+    stage_child(payload) stages + queues one child (raises on failure). Children are independent: one
+    failure does not stop the others (the parent becomes partial/failed/recoverable when they settle)."""
+    parent,seed=plan(request,registry)
+    old=store.get(parent["owner"],parent["key"])
+    if old:
+        if old["fingerprint"]!=parent["fingerprint"]:raise ValueError("Batch key already used with different inputs")
+        return old
+    parent["queue"]=True
+    store.save(parent)
+    mode,_,_=capability(registry,parent["modelId"],parent["modeId"])
+    try:
+        prepared,shared=_shared_prepare(request,parent,store,mode,prepare,canceled)
+    except Exception:
+        for child in parent["children"]:child["status"]="skipped"
+        parent["status"]="failed";store.save(parent);return parent
+    if canceled(parent["owner"],parent["key"]):
+        for child in parent["children"]:child["status"]="skipped"
+        parent["cancelRequested"]=True;parent["status"]="canceled";store.save(parent);return parent
+    for child in parent["children"]:child["status"]="dispatching"
+    store.save(parent)  # fail closed: every child is "dispatching" before any is staged
+    for child in parent["children"]:
+        try:
+            stage_child(child_payload(request,parent,child,seed,prepared,shared))
+        except Exception:
+            # Possibly recorded or queued: never re-staged here; app_recover settles it from history.
+            child["status"]="uncertain"
+            for later in parent["children"][child["index"]+1:]:later["status"]="skipped"
+            parent["status"]=aggregate(parent["children"])
+            store.save(parent)
+            return parent
+    return parent
+
+
+def settle_child(store, owner, parent_id, key, result):
+    """P4 recorder: record one queue child's final run into its parent. None when the run is not a child
+    of a queue batch. Only a child still in flight changes; a settled child is never rewritten."""
+    if not isinstance(parent_id,str) or not re.fullmatch(r"[0-9a-f]{64}",parent_id):return None
+    parent=store.get_by_id(owner,parent_id)
+    if not parent or not parent.get("queue"):return None
+    child=next((c for c in parent["children"] if c["key"]==key),None)
+    if child is None:raise ValueError("Run is not a child of this batch")
+    if child["status"] not in ("dispatching","uncertain"):return parent
+    settle(child,result)
+    parent["status"]=aggregate(parent["children"])
+    store.save(parent)
+    return parent
 
 
 def run_batch(request, registry, store, invoke, prepare=None, canceled=lambda *_:False):
@@ -176,15 +263,8 @@ def run_batch(request, registry, store, invoke, prepare=None, canceled=lambda *_
             for later in parent["children"][child["index"]:]:later["status"]="skipped"
             parent["cancelRequested"]=True;parent["status"]="partial" if child["index"] else "canceled"
             store.save(parent);return parent
-        payload={k:request[k] for k in ("model_id","variant","inputs","originals","bindings","creative") if k in request}
-        payload=copy.deepcopy(payload)
-        if seed:
-            target=payload["inputs"] if "mode" in payload["inputs"] else payload["inputs"]["values"]
-            target[seed["id"]]=child["seed"]
-        if prepared is not None:
-            payload["prepared"]=copy.deepcopy(prepared)
-            payload["prepared"]["values"][shared["seedValue"]]=child["seed"]
-        payload.update(action="run",owner=parent["owner"],key=child["key"],batch_parent=parent["id"])
+        payload=child_payload(request,parent,child,seed,prepared,shared)
+        payload.update(action="run")
         try:
             settle(child,invoke(payload))
         except Exception:
@@ -206,7 +286,12 @@ def recover_batch(owner,key,store,invoke):
     for child in parent["children"]:
         if child["status"]=="planned":child["status"]="skipped"
         elif child["status"] not in TERMINAL:
-            try: settle(child,invoke({"action":"recover","owner":owner,"key":child["key"]}))
+            try:
+                result=invoke({"action":"recover","owner":owner,"key":child["key"]})
+                if parent.get("queue") and child["status"]=="dispatching" and not (
+                        isinstance(result,dict) and result.get("status") in TERMINAL|{"lost","expired","archive_pending"}):
+                    continue  # P4: still queued or rendering; the recorder settles it
+                settle(child,result)
             except Exception:child["status"]="uncertain"
         parent["status"]=aggregate(parent["children"])
         store.save(parent)

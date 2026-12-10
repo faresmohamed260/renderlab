@@ -190,6 +190,24 @@ class QueuedAppRunTests(unittest.TestCase):
         self.assertEqual(again["status"], "starting")
         self.assertEqual(len(self.queued), 1)  # reserved action: never queued twice
 
+    def test_queued_batch_goes_to_queue_batch_and_falls_back_when_off(self):
+        batch = {**self.request, "action": "app_run_queued",
+                 "request": {**self.request["request"], "batchCount": 2}}
+        handed = []
+        self.actions.queue_batch = lambda owner, key, payload, route, invoke: handed.append(
+            (owner, key, route["batchCount"], payload["creative"]["batchCount"])) or True
+        self.actions.handle(batch, lambda p: self.fail("old batch path"))
+        self.assertEqual(handed, [("alice", "action-1", 2, 2)])
+        self.assertEqual(self.queued, [])  # never the single-run queue
+        old = []
+        self.actions.queue_batch = lambda *a: False  # pool off: the existing batch path
+        self.actions.handle({**batch, "key": "action-2"}, lambda p: old.append(p["action"]))
+        self.assertEqual(old, ["batch_run"])
+        plain = []                         # a direct (non-waiter) batch never uses the queue
+        self.actions.queue_batch = lambda *a: self.fail("queued without the waiter")
+        self.actions.handle({**batch, "action": "app_run", "key": "action-3"}, lambda p: plain.append(p["action"]))
+        self.assertEqual(plain, ["batch_run"])
+
     def test_staged_envelope_reaches_queue_and_is_checked(self):
         seen = []
         self.actions.queue_run = lambda owner, key, payload, route, invoke, staged=None: seen.append(staged) or \

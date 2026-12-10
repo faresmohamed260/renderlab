@@ -79,7 +79,7 @@ def unstarted_evidence(entry,claim,task_phase,now):
 
 class AppActions:
     def __init__(self, directory, commit, registry, app_root, claim_exists=lambda *_:False, terminal_verified=lambda *_:False, queue_run=None,
-                 unstarted=None, settle_unstarted=None):
+                 unstarted=None, settle_unstarted=None, queue_batch=None):
         self.root=Path(directory)
         self.commit=commit
         self.registry=Path(registry)
@@ -92,6 +92,8 @@ class AppActions:
         # settle_unstarted(owner,key) records it as "Could not start" through the trusted path.
         self.unstarted=unstarted
         self.settle_unstarted=settle_unstarted
+        # P4: queue_batch(owner,key,payload,route,invoke)->bool hands a whole batch to the render queue.
+        self.queue_batch=queue_batch
 
     def _read(self,path):
         try:return json.loads(path.read_text(encoding="utf-8"))
@@ -255,6 +257,8 @@ class AppActions:
         self._save(record)
         native=resolved["modelRequest"]
         if queued and not children and self.queue_run and self.queue_run(owner,key,{**native,"creative":route},route,invoke,staged):
+            return self._result(record)
+        if queued and children and self.queue_batch and self.queue_batch(owner,key,{**native,"creative":route},route,invoke):
             return self._result(record)
         invoke({"action":"batch_run" if children else "run","owner":owner,"key":key,**native,"creative":route})
         return self._result(record)

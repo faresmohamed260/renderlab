@@ -1,6 +1,6 @@
 import copy,json,tempfile,unittest
 from pathlib import Path
-from managed_batch import BatchStore,plan,run_batch,recover_batch,delete_batch,child_key
+from managed_batch import BatchStore,plan,run_batch,recover_batch,delete_batch,child_key,queue_batch,settle_child
 ROOT=Path(__file__).resolve().parent.parent/"workflow-registry"
 class BatchTests(unittest.TestCase):
     def setUp(self):
@@ -119,4 +119,65 @@ class BatchTests(unittest.TestCase):
             removed.append(pid)
         p=delete_batch("test","batch-1",self.store,lambda r:True,lambda o,c:True,shared)
         self.assertEqual(p["status"],"deleted");self.assertEqual(removed,[parent["id"]])
+class QueueBatchTests(BatchTests):
+    """P4: batches on the render queue."""
+    def stage(self,p):
+        self.sent.append(copy.deepcopy(p))
+        parent=self.store.get("test","batch-1")
+        self.assertTrue(all(c["status"]=="dispatching" for c in parent["children"]))  # fail closed first
+    def test_all_children_staged_at_once_same_plan_as_legacy(self):
+        def prepare(p):
+            return {"workflow_id":"fibo-generate","values":{"seed":42,"vgl":"same"},"uploads":[],"metadata":{"seed":42}}
+        p=queue_batch(self.req,ROOT,self.store,self.stage,prepare)
+        legacy,_=plan(self.req,ROOT)
+        self.assertTrue(p["queue"]);self.assertEqual(p["status"],"running");self.assertEqual(p["fingerprint"],legacy["fingerprint"])
+        self.assertEqual([c["key"] for c in p["children"]],[c["key"] for c in legacy["children"]])
+        self.assertEqual([x["key"] for x in self.sent],[c["key"] for c in legacy["children"]])
+        self.assertTrue(all(x["batch_parent"]==p["id"] and x["owner"]=="test" and "action" not in x for x in self.sent))
+        self.assertEqual([x["prepared"]["values"]["seed"] for x in self.sent],[2147483646,2147483647,1,2])
+        # A repeat never re-stages; a different request with the same key is refused.
+        self.assertEqual(queue_batch(self.req,ROOT,self.store,lambda p:self.fail("replayed")),p)
+        with self.assertRaises(ValueError):queue_batch({**self.req,"batch_count":3},ROOT,self.store,self.stage)
+    def test_children_settle_independently_into_the_parent(self):
+        p=queue_batch(self.req,ROOT,self.store,self.stage)
+        keys=[c["key"] for c in p["children"]]
+        outcome=["succeeded","failed","succeeded","succeeded"]
+        for i,(k,st) in enumerate(zip(keys,outcome)):
+            parent=settle_child(self.store,"test",p["id"],k,{**self.result(i+1,st),"sharedBatch":p["id"]})
+            self.assertEqual(parent["status"],"running" if i<3 else "partial")  # a failure never stops the others
+        # A repeat recording never rewrites a settled child.
+        again=settle_child(self.store,"test",p["id"],keys[1],{**self.result(9,"succeeded")})
+        self.assertEqual(again["children"][1]["status"],"failed")
+        self.assertIsNone(settle_child(self.store,"test","0"*64,keys[0],self.result(1)))   # unknown parent
+        with self.assertRaises(ValueError):settle_child(self.store,"intruder",p["id"],keys[0],self.result(1))
+        with self.assertRaises(ValueError):settle_child(self.store,"test",p["id"],"not-a-child",self.result(1))
+    def test_legacy_parent_is_never_settled_by_the_recorder(self):
+        p=run_batch(self.req,ROOT,self.store,self.invoke)
+        self.assertIsNone(settle_child(self.store,"test",p["id"],p["children"][0]["key"],self.result(1,"failed")))
+    def test_staging_failure_marks_uncertain_and_skips_the_rest(self):
+        calls=[]
+        def stage(x):
+            calls.append(x)
+            if len(calls)==2:raise RuntimeError("R2 down")
+        p=queue_batch(self.req,ROOT,self.store,stage)
+        self.assertEqual([c["status"] for c in p["children"]],["dispatching","uncertain","skipped","skipped"])
+        self.assertEqual(p["status"],"running")   # child 0 is still rendering
+        p=settle_child(self.store,"test",p["id"],p["children"][0]["key"],self.result(1))
+        self.assertEqual(p["status"],"recoverable")  # child 1 needs app_recover; nothing is re-staged
+    def test_failed_shared_preparation_and_cancel_before_staging(self):
+        def bad(p):raise RuntimeError("prepare failed")
+        p=queue_batch(self.req,ROOT,self.store,lambda x:self.fail("staged"),bad)
+        self.assertEqual(p["status"],"failed")
+        p=queue_batch({**self.req,"key":"batch-2"},ROOT,self.store,lambda x:self.fail("staged"),canceled=lambda *_:True)
+        self.assertEqual(p["status"],"canceled");self.assertTrue(all(c["status"]=="skipped" for c in p["children"]))
+    def test_recover_keeps_children_that_are_still_rendering(self):
+        p=queue_batch(self.req,ROOT,self.store,self.stage)
+        keys=[c["key"] for c in p["children"]]
+        def invoke(r):
+            i=keys.index(r["key"])
+            return None if i==0 else {**self.result(i+1,"starting" if i==1 else "succeeded")}
+        p=recover_batch("test","batch-1",self.store,invoke)
+        self.assertEqual([c["status"] for c in p["children"]],["dispatching","dispatching","succeeded","succeeded"])
+        self.assertEqual(p["status"],"running")
+
 if __name__=="__main__":unittest.main()

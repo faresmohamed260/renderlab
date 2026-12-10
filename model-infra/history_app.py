@@ -327,7 +327,7 @@ _writer = GroupWriter(_process_group, max_group=16)
 def _handle(request):
     from creative_execution import AppActions
     actions=AppActions("/history",_commit,"/registry","/apps/creative",lambda owner,key:read_claim(owner,key)[1] is not None,app_terminal_verified,_queue_run,
-                       unstarted=_unstarted,settle_unstarted=_settle_unstarted)
+                       unstarted=_unstarted,settle_unstarted=_settle_unstarted,queue_batch=_queue_batch)
     with tempfile.TemporaryDirectory(prefix="renderlab-recovery-") as directory:
         def invoke(payload):
             if payload["action"]!="render_stage":
@@ -467,6 +467,16 @@ def batch_cancel(owner:str,key:str,request_hash:str|None=None):
         except FileExistsError:
             if not batch_canceled(owner,key):raise
     if not batch_canceled(owner,key):raise RuntimeError("Cancellation not committed")
+    if parent.get("queue"):
+        # P4: the marker stops a batch still being staged; children already waiting in the render
+        # queue are canceled now; renders that already started finish normally.
+        canceled=0
+        for child in parent["children"]:
+            if child["status"]=="dispatching":
+                out=history_action.remote({"action":"render_cancel","owner":owner,"key":child["key"]})
+                canceled+=bool(isinstance(out,dict) and out.get("requested"))
+        return {"requested":True,"confirmed":False,
+                "reason":f"Batch stop committed; {canceled} queued render(s) canceled; started renders will finish"}
     return {"requested":True,"confirmed":False,"reason":"Batch stop committed; already admitted child may settle"}
 def _batch_action(request, recovery_directory):
     from managed_batch import BatchStore, run_batch, recover_batch, delete_batch, owner_key
@@ -486,8 +496,14 @@ def _batch_action(request, recovery_directory):
         if child.get("creative")!=meta.get("creative"):return False
         if meta.get("deleted") and not meta.get("outputs") and not meta.get("inputs"):return "deleted"
         if meta.get("status") not in {child["status"],"deleting"} or meta.get("job")!=child["jobId"]:return False
-        name,claim=read_claim(owner,child["key"])
         job=child["jobId"]
+        if job and re.fullmatch(r"[0-9a-fA-F-]{36}",job):
+            try:ack=json.loads((Path("/history/acks")/(job+".json")).read_text(encoding="utf-8"))
+            except FileNotFoundError:ack=None
+            if isinstance(ack,dict) and ack.get("source")=="render-queue":
+                # P4 queue child: its recorder ack must name the task derived from this child key.
+                return ack.get("run_id")==rid and app_terminal_verified(owner,child["key"],{**meta,"status":child["status"]})
+        name,claim=read_claim(owner,child["key"])
         if not job:return child["status"] in {"failed","canceled"} and (not claim or claim.get("phase")=="refused")
         if not re.fullmatch(r"[0-9a-fA-F-]{36}",job) or not claim or claim.get("phase")!="accepted" or claim.get("job_id")!=job:return False
         ack=json.loads((Path("/history/acks")/(job+".json")).read_text(encoding="utf-8"))
@@ -594,15 +610,67 @@ def _queue_run(owner, key, payload, route, invoke, staged=None):
         status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
         if status != 200:
             raise RuntimeError(f"Staging write failed ({status})")
+    return queue_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=_settle_failed(owner, key),
+                     defer=_group.after)
+
+
+def _settle_failed(owner, key):
     def settle_failed(task):
         # Trusted recorder path (invoke strips trusted fields by design). Settles without any GPU contact.
         from render_record import child_request
         env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
                "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
-        run_history_child(child_request(owner, key, task, "interrupted"), env, _commit,
-                          _library_before_commit, _after_commit)
-    return queue_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=settle_failed,
-                     defer=_group.after)
+        result = run_history_child(child_request(owner, key, task, "interrupted"), env, _commit,
+                                   _library_before_commit, _after_commit)
+        _settle_batch_child(owner, key, result)
+    return settle_failed
+
+
+def _queue_batch(owner, key, payload, route, invoke):
+    """P4: a creative batch on the render queue (managed_batch.queue_batch). False: use the existing path."""
+    from managed_batch import BatchStore, queue_batch
+    from queue_db import render_queue
+    from render_stage import queue_run
+    queue = render_queue()
+    pool = route.get("modelId")
+    if queue is None or not isinstance(pool, str):
+        return False
+    try:
+        if not queue.has_pool(pool):
+            return False
+    except Exception as exc:  # nothing recorded yet: the existing path is safe
+        print("render queue unavailable, existing batch path: " + type(exc).__name__, flush=True)
+        return False
+    signer = _r2()
+
+    def put(object_key, data, ctype):
+        status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
+        if status != 200:
+            raise RuntimeError(f"Staging write failed ({status})")
+
+    def stage_child(child):
+        ckey = child["key"]
+        if not queue_run(owner, ckey, child, {"modelId": pool, "batchCount": 1}, invoke, queue, put, None,
+                         settle_failed=_settle_failed(owner, ckey), defer=_group.after):
+            raise RuntimeError("Render pool unavailable for batch child")
+
+    def prepare(p):
+        return invoke({**p, "action": "batch_prepare", "owner": owner, "key": key})
+    queue_batch({**payload, "owner": owner, "key": key}, Path("/registry"), BatchStore(Path("/history/batches"), _commit),
+                stage_child, prepare, batch_canceled)
+    return True
+
+
+def _settle_batch_child(owner, key, result):
+    """P4: a recorded queue-batch child updates its parent in the same writer turn (best effort: a parent
+    left behind is brought up to date by app_recover from the same history)."""
+    if not isinstance(result, dict) or not result.get("sharedBatch"):
+        return
+    from managed_batch import BatchStore, settle_child
+    try:
+        settle_child(BatchStore(Path("/history/batches"), _commit), owner, result["sharedBatch"], key, result)
+    except Exception as exc:
+        print("batch parent update deferred: " + type(exc).__name__, flush=True)
 
 
 def _prestage(owner, key, app_request):
@@ -754,9 +822,11 @@ def record_render(owner, key, task, outcome):
             if status not in (200, 204, 404):
                 raise RuntimeError(f"Render cleanup failed ({status})")
         try:
-            return record(owner, key, task, outcome, read, child, write_ack, scratch,
-                          recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
-                          delete_object=delete, defer=_group.after, cleanup_later=_cleanup_handoff)
+            result = record(owner, key, task, outcome, read, child, write_ack, scratch,
+                            recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
+                            delete_object=delete, defer=_group.after, cleanup_later=_cleanup_handoff)
+            _settle_batch_child(owner, key, result)
+            return result
         finally:
             print(json.dumps({"render_record_seconds": {**{k: round(v, 2) for k, v in spent.items()},
                                                         "total": round(time.monotonic() - started, 2)}}), flush=True)
@@ -803,6 +873,9 @@ def render_wait(request: dict):
         render_dispatch.spawn()  # start now instead of waiting for the minute schedule
     except Exception as exc:
         print("dispatch kick deferred: " + type(exc).__name__)
+    count = (first.get("route") or {}).get("batchCount")
+    if type(count) is int and count > 1:
+        return _wait_batch(owner, key, count, queue)
     missing_since = time.monotonic()
     while True:
         time.sleep(3)
@@ -825,6 +898,29 @@ def render_wait(request: dict):
             return history_action.remote({"action": "app_get", "owner": owner, "key": key})
         if state_row["phase"] == "settled":
             return history_action.remote({"action": "app_get", "owner": owner, "key": key})
+
+
+def _wait_batch(owner, key, count, queue):
+    """P4: a queued batch is done when none of its children is still in the render queue."""
+    import time
+    from managed_batch import child_key
+    keys = [child_key(owner, key, i) for i in range(count)]
+    while True:
+        time.sleep(3)
+        try:
+            rows = {k: queue.task_state(owner, k) for k in keys}
+        except Exception as exc:  # a brief database problem must not fail a batch that is still rendering
+            print("render wait: queue read deferred: " + type(exc).__name__, flush=True)
+            continue
+        if any(r is not None and r["phase"] not in ("settled", "canceled") for r in rows.values()):
+            continue
+        view = history_action.remote({"action": "app_get", "owner": owner, "key": key})
+        if isinstance(view, dict) and view.get("status") in TERMINAL_APP:
+            return view
+        for k, r in rows.items():  # a cancel cut off before recording: finish recording it
+            if r is not None and r["phase"] == "canceled":
+                history_action.remote({"action": "render_cancel", "owner": owner, "key": k})
+        return history_action.remote({"action": "app_recover", "owner": owner, "key": key})
 
 
 def _record_outcome(result, outcome):
