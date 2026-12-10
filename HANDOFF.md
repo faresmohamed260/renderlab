@@ -4,6 +4,16 @@
 
 ## Current checkpoint - 2026-12-10
 
+Thumbnails are now live: the database change is in, and every existing image got a small preview; the API side waits only on your read-only storage key.
+
+- Migration `library-index-v2.sql` applied (owner allowed the tool). Role `renderlab_media_writer` login created (DPAPI, probe all refusals OK), secret `renderlab-media-db`.
+- History deployed; `library_reconcile` 112 runs; `media_derive` one run 5.9 s; `media_derive_sweep` 10 runs, 13 thumbs + 2 previews, 0 errors.
+- Live fix: container lacked CA bundle for R2 → `r2_signing` uses pinned `certifi==2026.11.20` (history image).
+- Modal: only renderlab-history containers running (scale down idle); nothing stopped.
+- Next: owner creates read-only R2 key → secret `renderlab-r2-read`; then deploy API, live check (two accounts, link expiry, deletion, timing).
+
+## Earlier checkpoint - 2026-12-10 (B3 built offline)
+
 B3 is built and tested offline (direct image links, thumbnails, paging, faster database reads), and P4 now carries the 100-users-at-once goal; going live needs two things from you.
 
 - Code: `r2_signing.py` (SigV4, AWS vectors pass), `library_index.py` (objects, paging, `MediaLinks`, `media_redirect`, connection reuse), `media_derive.py` + `media_derive`/`media_derive_sweep` (03:40 UTC), Node projection `objects`, API `/v1/media` 302 + `list` paging + links, API max_containers 20, `postgres_jobs` connection reuse. Gate OK, Node 23/23. [B3](docs/architecture/B3-MEDIA-DELIVERY.md)

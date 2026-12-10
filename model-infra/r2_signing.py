@@ -93,8 +93,14 @@ class Signer:
         req = Request(f"https://{self.host}{path}", data=body if method == "PUT" else None, method=method,
                       headers={k: v for k, v in headers.items() if k != "host"})
         from urllib.error import HTTPError
+        import ssl
         try:
-            with urlopen(req, timeout=timeout) as r:
+            import certifi
+            context = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            context = ssl.create_default_context()
+        try:
+            with urlopen(req, timeout=timeout, context=context) as r:
                 return r.status, r.read(), r.headers
         except HTTPError as e:
             return e.code, e.read(4096), e.headers

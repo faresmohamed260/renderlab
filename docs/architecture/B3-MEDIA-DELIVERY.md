@@ -2,7 +2,7 @@
 
 [Checklist](AUTH-READINESS.md#active-to-do-list) | [Gap audit](ENTERPRISE-GAP-AUDIT.md) (gap 6) | [Earlier proposal](STORAGE-PERFORMANCE.md) | [P1 index](P1-LIBRARY-INDEX.md)
 
-**Status: 🟢 code + offline tests · ⚪ not live.** Owner resumed B3 and approved this design on 2026-12-10.
+**Status: 🟢 thumbnails live · ⚪ API links wait on the read-only R2 key.** Owner resumed B3 and approved this design on 2026-12-10.
 
 | Piece | Where | Status |
 |---|---|---|
@@ -11,9 +11,13 @@
 | Thumbnails/previews (own function, own role/table, deletion-safe) | [media_derive.py](../../model-infra/media_derive.py), `media_derive` + daily `media_derive_sweep` in [history_app.py](../../model-infra/history_app.py) | 🟢 tests |
 | API: `/v1/media` 302, `list` paging (`before`, `limit` ≤ 100), links in list/get, 20 containers | [auth_api.py](../../model-infra/auth_api.py), [auth_boundary.py](../../model-infra/auth_boundary.py), [production_host.py](../../model-infra/production_host.py) | 🟢 tests |
 | Job receipts: reused connections (role checked once, closed on any error, pinged after 30 s idle) | [postgres_jobs.py](../../model-infra/postgres_jobs.py) | 🟢 tests |
-| Additive migration (`runs.objects`, `derivatives`, role `renderlab_media_writer`; schema version stays 1) | [library-index-v2.sql](../../model-infra/library-index-v2.sql) | ⚪ needs owner approval (agent attempt blocked by permission check) |
+| Additive migration (`runs.objects`, `derivatives`, role `renderlab_media_writer`; schema version stays 1) | [library-index-v2.sql](../../model-infra/library-index-v2.sql) | 🟢 applied 2026-12-10 (owner allowed the tool) |
 | Read-only R2 token → Modal secret `renderlab-r2-read` | Cloudflare + Modal dashboards | ⚪ owner |
-| Media login + secret `renderlab-media-db`, deploy history + API, rebuild, thumbnail backfill, live check | agent, after the two above | ⚪ |
+| Media login (limited role, probe: cannot write runs, read users/jobs or change schema) + secret `renderlab-media-db` | agent | 🟢 |
+| History deploy, index rebuild (112 runs, 11 with stored files), backfill sweep: 13 thumbs (avg 2.9 KB) + 2 previews, 0 errors; one run in 5.9 s | agent | 🟢 live |
+| API deploy (signed links, 302, paging, 20 containers) + live check | agent, after the R2 key | ⚪ |
+
+Fix found live: the slim container had no CA bundle for R2 TLS; `r2_signing` now uses pinned `certifi`.
 
 Offline: regression gate all OK (281 + 9 + 34 + 5 + 9 + 8), Node 23/23; new: 11 library/derive/signing tests, API redirect test, connection-reuse test.
 

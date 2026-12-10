@@ -22,7 +22,7 @@ image = (
     .add_local_file(root / "package.json", "/registry/package.json", copy=True)
     .add_local_file(root / "package-lock.json", "/registry/package-lock.json", copy=True)
     .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
-    .pip_install("Pillow==13.0.0","aiohttp==3.14.5","jsonschema==4.26.0","psycopg[binary]==3.3.9")
+    .pip_install("Pillow==13.0.0","aiohttp==3.14.5","jsonschema==4.26.0","psycopg[binary]==3.3.9","certifi==2026.11.20")
     .run_commands("pip check")
     .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
     .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
