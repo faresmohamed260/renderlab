@@ -4,6 +4,11 @@
 
 ## Current checkpoint - 2026-12-10
 
+Writer measurement in progress: round 1 of 4 is done. Early result: handing the R2 clean-up off now costs the writer 0.06 s instead of ~1 s per finished render.
+
+- **Round 1 (3 renders, `measure-1.json`, includes cold starts):** clean-up hand-off median 0.06 s; the clean-up itself, now in `render_cleanup`, takes 1.02 s. Recording item median 1.5 s, save 1.2 s, about 1.6 s still left after save per recording (not yet explained: library update / thumbnail spawn are candidates). Starts: first item 17 s (cold), save 3.1 s.
+- **Running:** rounds 2–4 in the background on this PC (journals `measure-2..4.json`). Summary script in the session scratchpad. Final numbers and chart go into P4-PARALLEL-RENDERS.md when it finishes.
+
 Cutting the post-save wait: the safe part is live (temporary-file clean-up no longer runs inside the writer). A broader attempt was reverted within the hour because it could touch saved history at the wrong moment; nothing was lost.
 
 - **Try 1, reverted:** all follow-ups ran outside the writer lock. The library follow-up deletes a marker file on the history volume, so it overlapped the next group's reload/commit (live: extra commits, 6 s reload). 5/5 renders were still verified and deleted, and all 25 temp R2 objects are gone (`follow-ups-1.json`). Revert `bbc1c69`. Rule: anything that touches the history volume stays under the lock. (A mistyped local revert/amend was rejected by GitHub and reset locally; no force push.)
