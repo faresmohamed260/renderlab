@@ -4,6 +4,11 @@
 
 ## Current checkpoint - 2026-12-10
 
+The B3 signed-in check page is open and waiting for you to sign in (step 7, no GPU work, about 6 minutes).
+
+- Relay `auth-runtime/prod_b2_qa.py` step G (`/qa/g`) added (backups `.bak2`): links, thumbnail/original direct fetch, 302, tamper/reuse refusal, B isolation, paging, 5-minute expiry, deletion of the P1 test image removes its thumbnail. Relay running on 127.0.0.1:8772.
+
+
 B3 is live: images now open through short-lived private links straight from storage, with thumbnails and paged library lists; one signed-in check with you remains.
 
 - Owner created Object Read key → secret `renderlab-r2-read`. Ephemeral probe (stopped): signed GET 200 (2146 B webp), expired 403, PUT 403, DELETE 403.
