@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Clarified: FIBO is not reloaded for every render. It loads once on each new GPU; a batch of 3 uses 3 new GPUs, so it loads 3 times in parallel (~9 s), then stays loaded while the GPU is warm.
+
+Detail: wording corrected in [fast GPU start](docs/architecture/P4-PARALLEL-RENDERS.md#fast-gpu-start---2026-12-10). No code change. Next action unchanged: owner choice on loading FIBO before the snapshot.
+
 New GPUs now start in about 6 s instead of about 25 s, using Modal memory snapshots. A batch of 3 images now takes 88 s (was 108 s).
 
 Detail: `render_pool_app.py` uses `enable_memory_snapshot` + GPU snapshot (alpha); ComfyUI boots in `@modal.enter(snap=True)`; secrets, slots and a per-container unique worker ID are set in `snap=False` (O3 safety; AST test). Live QA: `batch-5.json` (snapshot created, 124 s), `batch-6.json` (restored: queued 21:41:24 → restored 21:41:27 → ready 21:41:30; batch 88 s), all verified and deleted. No render was in flight at deploy. Modal closeout: no ephemeral apps; nothing stopped. Next action: owner choice (load FIBO before the snapshot to cut the ~21 s render, warm prompt preparation, faster saving). [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#fast-gpu-start---2026-12-10).

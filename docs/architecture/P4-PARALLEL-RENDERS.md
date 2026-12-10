@@ -181,7 +181,7 @@ The render pool now uses Modal memory snapshots (GPU snapshot, Modal alpha featu
 
 Safety: secrets, render slots and the worker ID are set after every restore, never captured. The worker ID is unique per container (needed so a moved render is never started twice, rule O3); an offline test guards this. All batches verified (hashes), repeat-safe and deleted.
 
-Still slow: the render itself (~21 s) includes loading FIBO into GPU memory each time. Next option: load the model before the snapshot (larger snapshot; to be measured).
+Still slow: the first render on each new GPU (~21 s) includes loading FIBO into GPU memory (~9 s; sampling ~12 s). A GPU that is already warm keeps FIBO loaded for its next renders; in a batch each image gets its own GPU, so each of them loads once. Next option: load the model before the snapshot (larger snapshot; to be measured).
 
 ### Speed vs other image apps - 2026-12-10
 
