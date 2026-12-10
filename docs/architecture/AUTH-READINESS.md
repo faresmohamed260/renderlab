@@ -155,6 +155,13 @@ Real password-reset email for the `+a9` test account (`548102c5…`, no 2-step).
 
 Owner decision: no new accounts until the owner declares RenderLab finished. Supabase → Authentication → Sign In / Providers → "Allow new users to sign up" **off** (saved, still off after reload; manual linking on, anonymous off, confirm email on: unchanged). Live check: `POST /auth/v1/signup` with an invented address → **422 `signup_disabled`** ("Signups not allowed for this instance"); database still 3 users, none created. This also blocks new Google accounts; existing accounts sign in as before (Supabase behaviour; not re-tested with a password). Re-enable only on the owner's word. UI: "Sign-ups are closed" state added to the [UI map](UI-BACKEND-MAP.md).
 
+## Waiting on owner
+
+Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
+
+- **B3**: approve the database change `library-index-v2.sql` (agent attempt was blocked by the permission check), or allow the agent's migration tool
+- **B3**: create a read-only R2 API token (Object Read, RenderLab bucket only) and save it as Modal secret `renderlab-r2-read` (keys: R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_READ_ACCESS_KEY_ID, R2_READ_SECRET_ACCESS_KEY)
+
 ## Paused work
 
 Work stopped for an outside reason, shown on the dashboard. Remove the row when it resumes.

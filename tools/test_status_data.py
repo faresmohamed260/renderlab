@@ -38,6 +38,11 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(ms[2].stream, "B")
         self.assertEqual(ms[1].detail, "Keep linking disabled.")
 
+    def test_owner_actions_section(self):
+        md = "## Waiting on owner\n\nIntro.\n\n- **B3**: approve the migration\n- \n- Create token\n\n## Paused work\n- not this\n"
+        self.assertEqual(sd.parse_owner_actions(md), ["B3: approve the migration", "Create token"])
+        self.assertEqual(sd.parse_owner_actions("# none"), [])
+
     def test_paused_work_table(self):
         md = CHECKLIST + """
 ## Paused work

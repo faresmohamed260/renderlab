@@ -10,6 +10,7 @@ B3 is built and tested offline (direct image links, thumbnails, paging, faster d
 - P4 row extended (parallel runners, GPU max containers, 100-user load test) per owner 2026-12-10.
 - Blocked: agent `apply_migration` for `library-index-v2.sql` was denied by the permission check. Owner: approve it (or allow the tool) and create a read-only R2 token as Modal secret `renderlab-r2-read`.
 - Prepared outside Git: `auth-runtime/media_writer_credential.py` (create/probe/modal-secret for `renderlab_media_writer`).
+- Dashboard: new "Waiting on owner" section in AUTH-READINESS feeds "Your move" (parser + test), so owner-only steps show up.
 - Next: after both, media login + secret, deploy history then API, reconcile, sweep backfill, live check.
 
 ## Earlier checkpoint - 2026-12-10 (B3 coupling/scale check)

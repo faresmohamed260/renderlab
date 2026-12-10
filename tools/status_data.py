@@ -131,6 +131,15 @@ def parse_pauses(markdown: str) -> list[Pause]:
     return out
 
 
+def parse_owner_actions(markdown: str) -> list[str]:
+    """Bullets of the '## Waiting on owner' section: steps only the owner can take (shown as Your move)."""
+    section = markdown.split("## Waiting on owner", 1)
+    if len(section) < 2:
+        return []
+    return [_strip_md(line.strip()[2:]) for line in section[1].split("\n## ", 1)[0].splitlines()
+            if line.strip().startswith("- ") and line.strip()[2:].strip()]
+
+
 UI_STATES = (("🟢", "covered"), ("🟠", "backend_missing"), ("🔵", "ui_missing"), ("⚪", "ui_only"))
 
 
@@ -286,7 +295,7 @@ def collect(fetch: bool = True, include_modal: bool = True) -> Snapshot:
         snap.checks.append(modal_check())
     qa, actions = qa_check()
     snap.checks.append(qa)
-    snap.actions = actions
+    snap.actions = parse_owner_actions(CHECKLIST.read_text(encoding="utf-8")) + actions
     return snap
 
 
