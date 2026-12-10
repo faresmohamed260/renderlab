@@ -4,6 +4,12 @@
 
 ## Current checkpoint - 2026-12-10
 
+Nothing changed: you asked whether finishing P4 alone reaches enterprise-level performance. Mostly, but it also needs P2 (measuring and alerts) and P5 (live updates instead of polling), plus clear numeric targets that P4 does not state yet.
+
+- Gaps outside P4: P2 provides the p95 measurements and alerts that prove the targets; P5 removes constant status polling (the biggest request source with 100 users); P3 is fast recovery (reliability, not speed). Render wait depends on the GPU count (owner cost decision in P4). Supabase Free plan connection/compute limits are untested at 100 users and may need a paid plan (owner cost).
+- Proposed P4 acceptance targets (owner to confirm): library list p95 < 0.5 s, thumbnail p95 < 0.3 s, 100 simultaneous signed-in users with 0 errors, status checks p95 < 0.5 s.
+
+
 Nothing changed: you asked whether image and library speed is now enterprise level. It isn't yet: images are close, the library list is not, and the gaps are recorded for P4.
 
 - Images: thumbnail 0.33 s, original 1.36 s straight from R2, with no CDN edge cache (private links). Library list: 1.8–4.3 s from owner PC vs typical enterprise target p95 < 0.5 s.
