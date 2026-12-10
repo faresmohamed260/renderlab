@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+You can now cancel a render that is still waiting in the queue; renders that already started are never stopped and simply finish. Testing also found that the old fallback path refused a background-removal request, which needs a look.
+
+- **Built:** `batch_cancel` → `render_cancel` (writer) → `cancel_queued` (only while `queued`) → history settles **canceled** (new `canceled_job`, trusted recorder only; stripped from callers) → ack + R2 cleanup. Waiter finishes a cut-off cancel. Tests: Python + Node (history 18/18), gate green.
+- **Live (QA, API owner form):** queued → canceled in 11.2 s, never dispatched, receipt canceled, repeat harmless, deleted, R2 0 left (`m4-cancel-2.json`). Started → refused, finished `succeeded`, deleted (`m4-cancel-3.json`). [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#cancel-while-queued---2026-12-10)
+- **🟠 Finding:** first attempt set the birefnet pool to 0 GPUs (= pool off → old path by design). The old GPU path answered HTTP 422; QA run `p4-cancel-69f0…` stays `lost` (no job, fail-closed; recover tried once, unchanged; not deleted or replayed). Old-path fallback for remove-background needs investigation.
+- **Restored:** budget 4, all pools 4. Modal: history 4 (idle windows), render 1 (keep-warm), api 1, inference 0. Nothing stopped by me.
+
 The signed-in check passed: your QA account's render went through the real API on the new parallel path and finished in 79 seconds, and the test run and its temporary files were cleaned up.
 
 - **Evidence:** `m4-signed-in-1.json` (outside Git). Owner signed in as QA `548102c5…` on the local page; `POST /v1/jobs` 202; receipt `succeeded` 79 s; waiter prestaged, writer group of 1 (1 commit 0.85 s), birefnet pool; run job = derived task; 1 input + 1 output checksums match; `app_delete` → deleted; R2 0 objects left. [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#signed-in-rollout---2026-12-10)

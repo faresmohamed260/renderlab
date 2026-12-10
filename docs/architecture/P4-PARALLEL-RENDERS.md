@@ -169,6 +169,22 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
+### Cancel while queued - 2026-12-10
+
+`POST /v1/jobs/{id}/cancel` (existing endpoint → `batch_cancel`) now also works for a **single render that is still waiting in the render queue**. A render that already left the queue is never stopped; it finishes normally.
+
+| Step | How |
+|---|---|
+| Cancel | `render_cancel` on the writer: `cancel_queued` changes the row only while `queued` (same queue lock as the dispatcher) |
+| Record | history settles the run as **canceled** ("Canceled", `canceled_job`, trusted recorder only); ack + staged files removed |
+| Cut off halfway | repeat cancel or the waiter records it (row `canceled`, history not final) |
+
+| Live check (QA, API owner form) | Result |
+|---|---|
+| Queued render (GPU budget paused to 0) | 🟢 cancel 11.2 s → `canceled`, never dispatched; receipt `canceled`; repeat harmless; deleted; R2 0 left (`m4-cancel-2.json`) |
+| Started render | 🟢 cancel refused "Render already started; it will finish" → `succeeded`; deleted (`m4-cancel-3.json`) |
+| 🟠 Finding (first attempt, `m4-cancel-1.json`) | Setting a **pool** to 0 GPUs means "pool off → old path" by design. The QA render went to the old GPU path, which refused it (HTTP 422). The run is left `lost`, with no job, fail-closed. It is not deletable or replayed and stays in QA history. **The old-path fallback for remove-background looks broken: investigate before relying on it.** Budget/pools restored to 4. |
+
 ### Signed-in rollout - 2026-12-10
 
 | Step | Result |
