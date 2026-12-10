@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+The first 100-user load test had no errors, but it missed the speed targets; the cause is fixed and deployed, and a second run is waiting for you.
+
+- Run 1 (from owner PC, 100 sessions, 60 s): 2,687 requests, 0 errors. p95 list 1.56 s, status 1.25 s, thumbnail 1.45 s (p50 0.50 / 0.55 / 0.11). Server execution p50 ~0.36 s.
+- Cause: about 8 database round trips per request (BEGIN/SET/COMMIT around single reads, separate session check) with only 2 connections per container, so requests queued for a connection. RTT EU→database measured 16 ms (ephemeral `renderlab-p4-rtt-check`, Amsterdam; ended).
+- Fix (b04b386, deployed): single-statement reads with no transaction, session check one statement, status snapshot opened in one round trip, 8 requests per container (Modal adds containers sooner), `Server-Timing: app;dur=` header; load test now records server time separately.
+
+
 P4's non-GPU speed work is live (safer database use, faster status checks, local sign-in check with instant sign-out, API in Europe with one warm server, place in line); the 100-user load test page is waiting for you to sign in.
 
 - [P4 progress](docs/architecture/P4-SCALING.md#build-progress---2026-12-10). Migration `renderlab_api_session_check` applied; role limits job_writer 30, media_writer 4. History + API deployed (API region eu, min 1, max 6 × 16).
