@@ -158,6 +158,35 @@ class RecordTests(unittest.TestCase):
         later[0]()
         self.assertEqual(dict(store), {})
 
+    def test_cleanup_handed_off_only_after_the_durable_ack(self):
+        store = Store({render_key(TASK, "manifest.json"): manifest_for(), render_key(TASK, "out-00.png"): PNG})
+        later, handed = [], []
+        with tempfile.TemporaryDirectory() as d:
+            record("alice", "key-1", TASK, "succeeded", store.read, self.succeeded, lambda job, ack: None, d,
+                   delete_object=lambda k: self.fail("writer deleted R2 objects itself"), defer=later.append,
+                   cleanup_later=handed.append)
+        self.assertEqual(handed, [])          # nothing before the commit
+        later[0]()
+        self.assertEqual(handed, [TASK])      # then handed off; the writer deletes nothing
+        self.assertIn(render_key(TASK, "manifest.json"), store)
+        # A failed hand-off is only a leftover (storage), never an error for the recorded run.
+        with tempfile.TemporaryDirectory() as d:
+            record("alice", "key-2", TASK, "succeeded", store.read, self.succeeded, lambda job, ack: None, d,
+                   delete_object=None, defer=later.append,
+                   cleanup_later=lambda t: (_ for _ in ()).throw(RuntimeError("spawn failed")))
+        later[1]()
+
+    def test_cleanup_deletes_manifest_last(self):
+        from render_record import cleanup
+        order = []
+        store = Store({render_key(TASK, "manifest.json"): manifest_for(), render_key(TASK, "out-00.png"): PNG})
+        def delete(k):
+            order.append(k)
+            store.pop(k, None)
+        self.assertEqual(cleanup(TASK, store.read, delete), 3)
+        self.assertEqual(order[-1], render_key(TASK, "manifest.json"))
+        self.assertEqual(dict(store), {})
+
     def test_no_cleanup_without_terminal_ack(self):
         store = Store({render_key(TASK, "manifest.json"): manifest_for(), render_key(TASK, "out-00.png"): PNG})
         deleted = []

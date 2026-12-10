@@ -172,22 +172,27 @@ def cleanup(task, read_object, delete_object):
         except (ValueError, AttributeError):
             pass
     names.append(render_key(task, "started.json"))
+    # Independent deletes in parallel; the manifest strictly last (see above).
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(delete_object, names))
     if raw is not None:
+        delete_object(render_key(task, "manifest.json"))
         names.append(render_key(task, "manifest.json"))
-    for name in names:
-        delete_object(name)
     return len(names)
 
 
 def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch, recorded=None, delete_object=None,
-           defer=None):
+           defer=None, cleanup_later=None):
     """The whole recorder step. Returns the history run (unchanged if it was already terminal).
 
     run_child(request) -> history result; write_ack(job, ack) persists durably; scratch: empty temp dir.
     recorded(job) -> True when this task's ack already exists: the run is final, its R2 objects may
     already be gone, so the stored run is returned as is (a retry after a lost queue update).
     delete_object(key): when given, the task's staged/render objects are removed after the ack.
-    defer(fn): runs fn once the ack is durable (group commit); default: now."""
+    defer(fn): runs fn once the ack is durable (group commit); default: now.
+    cleanup_later(task): when given, hands the R2 cleanup to another worker (after the ack is durable)
+    instead of doing it here, so the history writer does not wait on R2 deletes."""
     if recorded is not None and recorded(job_id(task)):
         result = run_child({"action": "recover", "owner": owner, "key": key})
     else:
@@ -201,10 +206,13 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
         ack = acknowledgment(task, owner, result)
         if ack:
             write_ack(ack["job_id"], ack)
-    if delete_object is not None and acknowledgment(task, owner, result):
+    if (delete_object is not None or cleanup_later is not None) and acknowledgment(task, owner, result):
         def remove():
             try:
-                cleanup(task, read_object, delete_object)
+                if cleanup_later is not None:
+                    cleanup_later(task)
+                else:
+                    cleanup(task, read_object, delete_object)
             except Exception as exc:  # leftovers cost storage only; the run is already final
                 print("render cleanup deferred: " + type(exc).__name__)
         (defer or (lambda fn: fn()))(remove)

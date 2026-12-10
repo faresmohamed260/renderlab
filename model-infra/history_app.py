@@ -673,6 +673,32 @@ def cancel_render(owner, key):
     return cancel_queued_render(owner, key, queue, lambda task: record_render(owner, key, task, "canceled"))
 
 
+@app.function(image=image, cpu=0.25, memory=512, timeout=120, secrets=secrets, max_containers=4)
+def render_cleanup(task: str):
+    """P4: remove a recorded render's temporary R2 objects (staged inputs, render outputs) off the history
+    writer. Spawned only after the run's ack is durable. Best effort and repeatable; R2 only, no history."""
+    from r2_signing import Signer
+    from render_record import cleanup
+    from render_worker import check_task
+    check_task(task)
+    e = os.environ
+    signer = Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_ACCESS_KEY_ID"], e["R2_SECRET_ACCESS_KEY"])
+
+    def read(object_key):
+        status, body, _ = signer.request("GET", object_key, timeout=60)
+        if status == 404:
+            return None
+        if status != 200:
+            raise RuntimeError(f"Render archive unavailable ({status})")
+        return body
+
+    def delete(object_key):
+        status, _, _ = signer.request("DELETE", object_key, timeout=60)
+        if status not in (200, 204, 404):
+            raise RuntimeError(f"Render cleanup failed ({status})")
+    return cleanup(task, read, delete)
+
+
 def record_render(owner, key, task, outcome):
     """P4 recorder step on the single history writer. Reached only through history_action
     "render_record" (task checked against owner and key). No GPU contact."""
@@ -719,7 +745,7 @@ def record_render(owner, key, task, outcome):
         try:
             return record(owner, key, task, outcome, read, child, write_ack, scratch,
                           recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
-                          delete_object=delete, defer=_group.after)
+                          delete_object=delete, defer=_group.after, cleanup_later=lambda t: render_cleanup.spawn(t))
         finally:
             print(json.dumps({"render_record_seconds": {**{k: round(v, 2) for k, v in spent.items()},
                                                         "total": round(time.monotonic() - started, 2)}}), flush=True)
