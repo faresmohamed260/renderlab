@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-10
 
+Group commit is live: the history writer now saves several waiting render starts or recordings together in one save, so each takes about 4.8–5.3 s instead of 7–9 s. Real users are still not on the new path.
+
+- **How:** `history_action` takes up to 16 inputs at once, still one lock ([group_commit.py](model-infra/group_commit.py)). `app_run_queued` + `render_record` waiting together: 1 reload, 1 commit; queueing, R2 cleanup and library updates run only after that commit. Any path that may reach a GPU saves first. Group commit failure fails the whole group, publishes nothing.
+- **Measured (QA `548102c5…`, 6 at once):** 5 starts in one group 23.8 s / 1 commit; 5 recordings 26.4 s / 1 commit (before: 2 and 4 commits each, ~5.4 s and ~9 s). 6/6 succeeded, verified, deleted; R2 0 left; queue wait avg 3.2 s; end to end 106–118 s. Gate: 358 + 9 + 34 + … Python OK. [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#group-commit---2026-12-10)
+- **Modal closeout:** history 2 (writer + idle window), render 1 (GPU 5-min keep-warm, O1), api 1, others 0. No production deployment stopped.
+- **Next (owner choice):** list the QA account for a signed-in check through the real API; or stage several runs per History child (~3 s/run left). Queued-cancel and batches still open.
+
 Both fixes are done: finished renders now clean up their temporary files automatically, and preparing a render no longer waits in the single writer's line, so renders start within seconds of being queued. Saving each run is still one at a time (~7 s each).
 
 - **Cleanup:** recorder deletes `v1/staged/<task>` + `v1/renders/<task>` after writing the proof (manifest last); retry after cleanup returns the saved run (no error, no re-ack). Live: 17/17 recorded tasks clean.

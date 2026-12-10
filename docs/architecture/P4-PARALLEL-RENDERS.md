@@ -136,7 +136,8 @@ Unchanged rules: no quotas or caps on users; Modal only; no custom quantization;
 | Item | Why it matters |
 |---|---|
 | 🟢 Remove `v1/staged/` and `v1/renders/` objects after a run is recorded | Done 2026-12-10: the recorder deletes them after the proof is written (manifest last); a retry after cleanup returns the saved run. Live: 17/17 recorded tasks left nothing behind |
-| 🟠 Writer is still one at a time: **~7 s per run** (reservation save + run record) | Preparation and input upload moved to the parallel waiters (was ~10–14 s). 100 people starting together would wait up to ~12 min for their run to be saved. Next option: save several runs per writer save ("group commit") |
+| 🟢 Group commit on the writer | Done 2026-12-10 (see below): starts **~4.8 s each** (was ~7 s incl. save), recordings **~5.3 s each** (was ~9 s) |
+| 🟡 Writer per-run work still one at a time (~3 s History child + ~0.5 s R2 per start) | 100 people starting together: last one saved after ~8 min. Next lever: stage several runs in one History child process |
 | ⚪ Cancel of a still-queued render | Not wired to the API cancel route yet |
 | ⚪ Batches (2–4 images) | Still use the old path |
 | ⚪ Signed-in check through the real API | Needs an account on the canary list and a browser sign-in (owner) |
@@ -153,6 +154,20 @@ Unchanged rules: no quotas or caps on users; Modal only; no custom quantization;
 | Repeat checks the queue first | After cleanup, a repeat re-prepared and uploaded unused inputs | Repeat 1.7 s, nothing staged |
 
 End to end for 6 at once: 125–129 s (prepare ~10 s, writer queue up to ~52 s, GPU + record ~50 s incl. cold start). Journals `m4-canary-2..4.json` (outside Git).
+
+### Group commit - 2026-12-10
+
+The writer now takes up to 16 requests at once (`@modal.concurrent`) but still works one at a time under one lock ([group_commit.py](../../model-infra/group_commit.py)). Queued starts and recordings that are waiting together form a group:
+
+| Step | Before | Group |
+|---|---|---|
+| Volume reload | 1 per request | 1 per group |
+| Durable save (commit) | 2 per start, 4 per recording (~0.8 s each) | **1 per group** |
+| Queueing the render, deleting temp files, library update | right after each save | only after the group's save succeeded |
+| Anything that may reach a GPU (existing non-queue path) | save first | still saves everything first (`stop_deferring`), then normal |
+| Save fails | that request fails | every request in the group fails; nothing queued or deleted |
+
+Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
 ## M2 results - 2026-12-10
 
