@@ -1,0 +1,123 @@
+"""Offline tests for the P4 GPU render worker logic (render_worker.py) and pool app boundaries."""
+import hashlib
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+from render_worker import (BundleError, isolate_outputs, start_decision, Slots, check_input, manifest, output_files, output_name,
+                           parse_bundle, render_key, staged_key)
+
+TASK = "a" * 32
+
+
+def bundle(**over):
+    value = {"version": 1, "task": TASK, "graph": {"1": {"class_type": "LoadImage", "inputs": {"image": "input-0.png"}}},
+             "inputs": [{"name": "input-0.png", "sha256": hashlib.sha256(b"img").hexdigest(), "size": 3}]}
+    value.update(over)
+    return json.dumps(value).encode()
+
+
+class BundleTests(unittest.TestCase):
+    def test_valid(self):
+        graph, inputs = parse_bundle(TASK, bundle())
+        self.assertIn("1", graph)
+        self.assertEqual(check_input(inputs[0], b"img"), b"img")
+
+    def test_rejects(self):
+        bad = [
+            ("other task", TASK, bundle(task="b" * 32)),
+            ("bad task id", "../x", bundle()),
+            ("extra field", TASK, bundle(owner="x")),
+            ("version", TASK, bundle(version=2)),
+            ("empty graph", TASK, bundle(graph={})),
+            ("node not dict", TASK, bundle(graph={"1": "x"})),
+            ("path name", TASK, bundle(inputs=[{"name": "../etc/passwd", "sha256": "0" * 64, "size": 1}])),
+            ("dup name", TASK, bundle(inputs=[{"name": "input-0.png", "sha256": "0" * 64, "size": 1}] * 2)),
+            ("bad hash", TASK, bundle(inputs=[{"name": "input-0.png", "sha256": "x", "size": 1}])),
+            ("huge", TASK, bundle(inputs=[{"name": "input-0.png", "sha256": "0" * 64, "size": 10 ** 9}])),
+            ("not json", TASK, b"{"),
+            ("too big", TASK, b" " * (2 * 1024 * 1024 + 1)),
+        ]
+        for label, task, raw in bad:
+            with self.subTest(label), self.assertRaises(BundleError):
+                parse_bundle(task, raw)
+
+    def test_outputs_isolated_per_task(self):
+        graph = {"1": {"class_type": "LoadImage", "inputs": {"image": "input-0.png"}},
+                 "6": {"class_type": "SaveImage", "inputs": {"filename_prefix": "background-removal"}}}
+        isolate_outputs(graph, TASK)
+        self.assertEqual(graph["6"]["inputs"]["filename_prefix"], "r-" + TASK)
+        with self.assertRaises(BundleError):
+            isolate_outputs({"1": {"class_type": "LoadImage", "inputs": {}}}, TASK)
+
+    def test_input_hash_checked(self):
+        _, inputs = parse_bundle(TASK, bundle())
+        with self.assertRaises(BundleError):
+            check_input(inputs[0], b"tampered")
+
+    def test_keys(self):
+        self.assertEqual(staged_key(TASK), f"v1/staged/{TASK}/request.json")
+        self.assertEqual(render_key(TASK, "manifest.json"), f"v1/renders/{TASK}/manifest.json")
+
+
+class OutputTests(unittest.TestCase):
+    def test_outputs_confined_and_ordered(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "sub").mkdir()
+            entry = {"outputs": {"9": {"images": [{"filename": "b.png", "subfolder": "", "type": "output"}]},
+                                 "4": {"images": [{"filename": "a.png", "subfolder": "sub", "type": "output"},
+                                                  {"filename": "t.png", "subfolder": "", "type": "temp"}]}}}
+            files = output_files(entry, d)
+            self.assertEqual([f.name for f in files], ["a.png", "b.png"])
+            with self.assertRaises(BundleError):
+                output_files({"outputs": {"1": {"images": [{"filename": "../../x.png", "subfolder": "",
+                                                            "type": "output"}]}}}, d)
+
+    def test_names_and_manifest(self):
+        self.assertEqual(output_name(0, "/x/ComfyUI_0001_.png"), ("out-00.png", "image/png"))
+        with self.assertRaises(BundleError):
+            output_name(0, "/x/a.exe")
+        m = manifest(TASK, "fibo-2", [(render_key(TASK, "out-00.png"), "image/png", b"abc")],
+                     started=1.0, completed=2.0, worker="ta-1")
+        self.assertEqual(m["outputs"][0]["sha256"], hashlib.sha256(b"abc").hexdigest())
+        self.assertEqual(m["status"], "succeeded")
+
+
+class StartRecordTests(unittest.TestCase):
+    def test_moved_input_is_not_rendered_again(self):
+        self.assertEqual(start_decision(404, b"", "ta-1"), "fresh")
+        self.assertEqual(start_decision(200, b'{"worker": "ta-1"}', "ta-1"), "fresh")
+        self.assertEqual(start_decision(200, b'{"worker": "ta-0"}', "ta-1"), "restarted")
+        self.assertEqual(start_decision(200, b"garbage", "ta-1"), "restarted")
+        with self.assertRaises(RuntimeError):
+            start_decision(503, b"", "ta-1")
+
+
+class SlotTests(unittest.TestCase):
+    def test_one_render_per_slot(self):
+        slots = Slots(2)
+        a, b = slots.acquire(), slots.acquire()
+        self.assertNotEqual(a, b)
+        with self.assertRaises(TimeoutError):
+            slots.acquire(timeout=0.05)
+        threading.Timer(0.05, slots.release, (a,)).start()
+        self.assertEqual(slots.acquire(timeout=2), a)
+        with self.assertRaises(ValueError):
+            Slots(0)
+
+
+class PoolAppBoundaryTests(unittest.TestCase):
+    def test_worker_boundaries(self):
+        src = (Path(__file__).resolve().parent / "render_pool_app.py").read_text(encoding="utf-8")
+        for required in ('modal.App("renderlab-render")', "retries=0", "restrict_modal_access=True",
+                         "models.read_only()", '"renderlab-r2-render"', "manifest.json"):
+            self.assertIn(required, src)
+        for forbidden in ("psycopg", "renderlab-history-state", "renderlab-inference-state", "renderlab-r2\"",
+                          "RENDERLAB_AUTH_JOB_DSN", "requires_proxy_auth", "web_server", "asgi_app"):
+            self.assertNotIn(forbidden, src)
+
+
+if __name__ == "__main__":
+    unittest.main()

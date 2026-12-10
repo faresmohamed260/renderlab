@@ -37,7 +37,7 @@ INSERT INTO renderlab_jobs.render_budget VALUES (1, 4) ON CONFLICT (id) DO NOTHI
 INSERT INTO renderlab_jobs.render_pools VALUES
     ('fibo-2', 'A10G', 4, 1, 300),
     ('birefnet', 'A10G', 4, 2, 300),
-    ('kandinsky-imagesr-2', 'A10G', 4, 1, 300)  -- renders per GPU: measure at M2
+    ('kandinsky-imagesr-2', 'A10G', 4, 1, 300)  -- M2: 2 at once ran out of GPU memory
 ON CONFLICT (id) DO NOTHING;
 
 REVOKE ALL ON renderlab_jobs.render_pools, renderlab_jobs.render_budget, renderlab_jobs.render_tasks FROM PUBLIC, anon, authenticated;

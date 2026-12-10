@@ -1,0 +1,189 @@
+"""P4 parallel renders, M2: GPU render pools (Modal app `renderlab-render`). NOT wired to users yet.
+
+One class, parameterized by pool (model) and slots (renders per GPU). The dispatcher picks the GPU
+type, keep-warm time and concurrency per pool from the queue settings at call time:
+
+    Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
+    call = (Render.with_options(gpu=pool["gpu"], scaledown_window=pool["keep_warm_seconds"])
+                  .with_concurrency(max_inputs=pool["renders_per_gpu"])
+                  (pool=pool["id"], slots=pool["renders_per_gpu"]).render.spawn(task_id))
+
+Workers hold no shared state: models read-only, scratch local to the container, inputs and outputs
+in private R2 with the dedicated render key (owner decision O2). No database, no other Modal
+functions (restrict_modal_access), never retried by Modal (retries=0): a lost container is a
+failed call, and the queue marks the task interrupted. Design: docs/architecture/P4-PARALLEL-RENDERS.md
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+import modal
+
+root = Path(__file__).resolve().parent
+if modal.is_local():
+    from modal_app import image as inference_image, models, COMFY
+else:
+    inference_image = modal.Image.debian_slim(python_version="3.12")
+    models = modal.Volume.from_name("renderlab-models", environment_name="main")
+    COMFY = "/opt/ComfyUI"
+
+app = modal.App("renderlab-render")
+# certifi already comes with the inference image (huggingface_hub); local files must be added last.
+image = (inference_image
+         .add_local_file(root / "render_worker.py", "/root/render_worker.py")
+         .add_local_file(root / "r2_signing.py", "/root/r2_signing.py")
+         # Scripts that import this module (qualification, dispatcher) need it inside the container too.
+         .add_local_file(root / "render_pool_app.py", "/root/render_pool_app.py"))
+render_secret = modal.Secret.from_name("renderlab-r2-render", environment_name="main", required_keys=[
+    "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_RENDER_ACCESS_KEY_ID", "R2_RENDER_SECRET_ACCESS_KEY"])
+BASE_PORT = 8188
+RENDER_TIMEOUT = 1800
+
+
+def _wait_http(url, proc, timeout):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            raise RuntimeError("ComfyUI exited during start")
+        try:
+            with urlopen(url, timeout=5) as r:
+                if r.status == 200:
+                    return
+        except OSError:
+            pass
+        time.sleep(0.5)
+    raise TimeoutError("ComfyUI did not start")
+
+
+@app.cls(image=image, gpu="A10G", cpu=4, memory=32768, volumes={"/models": models.read_only()},
+         secrets=[render_secret], min_containers=0, max_containers=4, scaledown_window=300,
+         timeout=RENDER_TIMEOUT + 300, retries=0, restrict_modal_access=True)
+@modal.concurrent(max_inputs=1)
+class Render:
+    pool: str = modal.parameter()
+    slots: int = modal.parameter(default=1)
+
+    @modal.enter()
+    def boot(self):
+        from r2_signing import Signer
+        from render_worker import POOL_ID, Slots
+        if not POOL_ID.fullmatch(self.pool):
+            raise ValueError("Invalid pool")
+        self.free = Slots(self.slots)
+        e = os.environ
+        self.r2 = Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_RENDER_ACCESS_KEY_ID"],
+                         e["R2_RENDER_SECRET_ACCESS_KEY"])
+        self.worker = e.get("MODAL_TASK_ID", "local")
+        self.scratch = Path("/tmp/renderlab-render")
+        shutil.rmtree(self.scratch, ignore_errors=True)
+        self.procs = []
+        for slot in range(self.slots):
+            d = self.scratch / str(slot)
+            for sub in ("input", "output", "user"):
+                (d / sub).mkdir(parents=True)
+            self.procs.append(subprocess.Popen(
+                [sys.executable, COMFY + "/main.py", "--listen", "127.0.0.1", "--port", str(BASE_PORT + 2 * slot),
+                 "--input-directory", str(d / "input"), "--output-directory", str(d / "output"),
+                 "--user-directory", str(d / "user"), "--disable-auto-launch"], cwd=COMFY))
+        for slot, proc in enumerate(self.procs):
+            _wait_http(f"http://127.0.0.1:{BASE_PORT + 2 * slot}/system_stats", proc, 300)
+        print(f"Render pool {self.pool}: {self.slots} slot(s) ready", flush=True)
+
+    @modal.exit()
+    def shutdown(self):
+        for proc in getattr(self, "procs", []):
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+        shutil.rmtree(getattr(self, "scratch", "/nonexistent"), ignore_errors=True)
+
+    def _get(self, key):
+        status, body, _ = self.r2.request("GET", key, timeout=60)
+        return status, body
+
+    def _put(self, key, data, ctype):
+        status, _, _ = self.r2.request("PUT", key, data, ctype, timeout=120)
+        if status != 200:
+            raise RuntimeError(f"Archive write failed ({status})")
+
+    @modal.method()
+    def render(self, task: str) -> dict:
+        from render_worker import (check_task, parse_bundle, check_input, isolate_outputs, start_decision, output_files, output_name,
+                                   manifest, staged_key, render_key, BundleError, MAX_OUTPUT_BYTES)
+        check_task(task)
+        # Idempotent: a stored manifest means this task already finished; never render it twice.
+        status, body = self._get(render_key(task, "manifest.json"))
+        if status == 200:
+            return json.loads(body)
+        status, raw = self._get(staged_key(task))
+        if status != 200:
+            raise BundleError("Staged request missing")
+        graph, inputs = parse_bundle(task, raw)
+        graph = isolate_outputs(graph, task)
+        slot = self.free.acquire(timeout=RENDER_TIMEOUT)
+        work = self.scratch / str(slot)
+        port = BASE_PORT + 2 * slot
+        try:
+            for sub in ("input", "output"):
+                shutil.rmtree(work / sub, ignore_errors=True)
+                (work / sub).mkdir()
+            for item in inputs:
+                s, data = self._get(staged_key(task, item["name"]))
+                if s != 200:
+                    raise BundleError("Staged input missing")
+                (work / "input" / item["name"]).write_bytes(check_input(item, data))
+            # O3: record the start before any GPU work; a moved input must not render again.
+            status, body = self._get(render_key(task, "started.json"))
+            if start_decision(status, body, self.worker) == "restarted":
+                return {"version": 1, "task": task, "pool": self.pool, "status": "interrupted",
+                        "worker": self.worker, "error": "moved_after_interruption"}
+            started = time.time()
+            self._put(render_key(task, "started.json"),
+                      json.dumps({"worker": self.worker, "started": started}).encode(), "application/json")
+            req = Request(f"http://127.0.0.1:{port}/prompt", data=json.dumps({"prompt": graph}).encode(),
+                          headers={"Content-Type": "application/json"})
+            with urlopen(req, timeout=30) as r:
+                prompt_id = json.load(r)["prompt_id"]
+            deadline = time.monotonic() + RENDER_TIMEOUT
+            entry = None
+            while time.monotonic() < deadline:
+                with urlopen(f"http://127.0.0.1:{port}/history/{prompt_id}", timeout=15) as r:
+                    entry = json.load(r).get(prompt_id)
+                state = (entry or {}).get("status", {})
+                if state.get("completed") or state.get("status_str") == "error":
+                    break
+                time.sleep(0.25)
+            else:
+                raise TimeoutError("Render exceeded its time limit")
+            if not entry.get("status", {}).get("completed"):
+                return {"version": 1, "task": task, "pool": self.pool, "status": "failed", "worker": self.worker,
+                        "error": "render_failed"}
+            outputs = []
+            for index, path in enumerate(output_files(entry, work / "output")):
+                data = path.read_bytes()
+                if len(data) > MAX_OUTPUT_BYTES:
+                    raise BundleError("Output too large")
+                name, ctype = output_name(index, path)
+                key = render_key(task, name)
+                self._put(key, data, ctype)
+                outputs.append((key, ctype, data))
+            if not outputs:
+                return {"version": 1, "task": task, "pool": self.pool, "status": "failed", "worker": self.worker,
+                        "error": "no_outputs"}
+            result = manifest(task, self.pool, outputs, started=started, completed=time.time(), worker=self.worker)
+            self._put(render_key(task, "manifest.json"), json.dumps(result).encode(), "application/json")
+            return result
+        finally:
+            for sub in ("input", "output"):
+                shutil.rmtree(work / sub, ignore_errors=True)
+                (work / sub).mkdir(exist_ok=True)
+            self.free.release(slot)

@@ -39,7 +39,7 @@
 | Pool | Model | GPU type | Max GPUs | Renders per GPU | Keep warm after last job |
 |---|---|---|---|---|---|
 | FIBO | `fibo-2` | A10G | up to N | 1 (fills 22 of 23 GB) | 5 min (O1) |
-| Kandinsky ImageSR | `kandinsky-imagesr-2` | A10G | up to N | measure first | 5 min |
+| Kandinsky ImageSR | `kandinsky-imagesr-2` | A10G | up to N | 1 (2 at once ran out of memory, M2) | 5 min |
 | BiRefNet | `birefnet` | A10G | up to N | 2 (measured 1.2× gain) | 5 min |
 | **All pools together** | | | **N = 4** | | |
 
@@ -96,6 +96,24 @@ Unchanged rules: no quotas or caps on users; Modal only; no custom quantization;
 |---|---|---|
 | M0 · Modal 1.7.0 list keys | 🟢 done 2026-12-10 | `inspect_scratch.py` (its idle check would otherwise always pass), `qualify_a5_batch`, `qualify_batch_hardening`, `qualify_concurrent_history`, `qualify_gpu_interruption`, dashboard Modal check (also: one warm API container is now "normal", D3) accept both old and new keys |
 | M1 · Queue + dispatcher | 🟢 offline 2026-12-10 | [`render_queue.py`](../../model-infra/render_queue.py), 14 tests in [`test_render_queue.py`](../../model-infra/test_render_queue.py): budget N never exceeded, 2 per GPU for BiRefNet, pools share N, pool caps, N and caps are settings, fair order (late light user not stuck; heavy user not limited), intent committed before the call, failed call → `uncertain` never re-run, `NotStarted` → queued again (O3), dead dispatcher → `uncertain`, uncertain holds its slot ≤ 1 h, idempotent enqueue, cancel/settle rules, queue position. Postgres tables drafted in [`render-queue.sql`](../../model-infra/render-queue.sql) (**not applied**; applied at M4 with its own role). Regression gate OK (303 + 9 + 34 + 5 + 10 + 8). |
-| M2 · GPU pools | ⚪ next | Needs the worker R2 key (O2, owner creates it) |
+| M2 · GPU pools | 🟢 live-qualified 2026-12-10 (isolated, not wired to users) | See [M2 results](#m2-results---2026-12-10) |
+| M3 · Recorder | ⚪ next | |
 
 **Inputs (decided in M1, standard claim-check pattern):** the queue never stores images or prompts; a task holds `input_ref`, a reference to the request staged in private R2 by the preparation step (which already has write access). The API keeps its read-only R2 key.
+
+## M2 results - 2026-12-10
+
+Code: [`render_pool_app.py`](../../model-infra/render_pool_app.py) (Modal app `renderlab-render`, class `Render(pool, slots)`: models read-only, container-local scratch, R2 render key only, `retries=0`, `restrict_modal_access=True`, no database), [`render_worker.py`](../../model-infra/render_worker.py) (pure logic, 13 offline tests in [`test_render_worker.py`](../../model-infra/test_render_worker.py)), live check [`qualify_render_pool.py`](../../model-infra/qualify_render_pool.py) (ephemeral runs, all test objects deleted). R2 render key checked first: write/read/delete in `renderlab-media` OK, another bucket refused (403).
+
+| Check | Result |
+|---|---|
+| 2 FIBO + 4 BiRefNet started at once | 🟢 all 6 succeeded in 68.9 s; 2 FIBO GPUs + 2 BiRefNet GPUs (2 renders each); 4 renders overlapping; every output hash re-checked from R2 |
+| Same task asked again | 🟢 same manifest in 0.88 s, nothing rendered |
+| Kandinsky ImageSR, 2 at once on one GPU | 🔴 one ran out of GPU memory (reported cleanly as `failed`), the other succeeded → **1 render per GPU** |
+| GPU server stopped mid-render | 🟢 call reports `interrupted / moved_after_interruption`; no manifest; **not rendered again** |
+
+**Two findings fixed during M2:**
+1. ComfyUI skips a repeated identical request and reports its earlier files, which the worker had already wiped → each task now gets its own output name (`isolate_outputs`), so outputs are always saved fresh.
+2. **Modal moves an input to a new container when its container is stopped mid-render, even with `retries=0`.** That would re-run a started render (against O3). The worker now writes `v1/renders/<task>/started.json` (its container ID) before any GPU work; a moved input that finds another worker's start record returns `interrupted` without rendering. A job stopped *before* it started (container still booting) is simply run on the new container, which O3 allows.
+
+Modal closeout: every `renderlab-render` run is an ephemeral app, all stopped (0 tasks); containers now: `renderlab-api` 1 (warm, D3). Early attempts that failed before any render: image build order, module not in the container, Modal 1.7.0 `container stop` needs `--yes`; one test stopped an idle container (inconclusive, no re-run); fixed by stopping the container named in the start record.

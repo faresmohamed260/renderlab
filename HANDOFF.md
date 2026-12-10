@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+The new GPU render pools work on real GPUs: 6 renders ran in parallel across 4 GPUs, a repeated request was not rendered twice, Kandinsky gets 1 render per GPU, and a GPU stopped mid-render is reported as interrupted instead of being re-run. Nothing is connected to users yet.
+
+- [M2 results](docs/architecture/P4-PARALLEL-RENDERS.md#m2-results---2026-12-10). Found and fixed: ComfyUI repeat-cache (per-task output names) and Modal moving a stopped container's input even with retries=0 (start record guard, O3).
+- Your R2 render key verified (bucket-scoped). Modal: all test runs stopped; only the warm API container.
+- Next: M3 recorder (short steps that verify the manifest and write the run, library, thumbnails).
+
+## Earlier checkpoint - 2026-12-10 (M0+M1)
+
 Your R2 token form for the GPU workers is filled in correctly (Object Read & Write, renderlab-media only, forever, no IP filter); next you create it and save the Modal secret. Nothing else changed.
 
 
