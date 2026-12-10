@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-10
 
+M4 (switch-over) is built and deployed: a test account's renders now go through the new queue and run in parallel on the GPU pools (3 at once, all checked and deleted). Real users still use the old path until you choose to switch them on.
+
+- **What changed:** queue tables + own database login `renderlab_render_queue` (render tables only, 7/7 refusals); deployed `renderlab-history` (new `render_wait`, `render_dispatch`), `renderlab-render` (GPU pools, first deploy) and `renderlab-api` (routing; canary list secret `renderlab-render-rollout` is **empty**). Health 200, anonymous 401.
+- **Live canary (QA `548102c5…`, direct call):** 3/3 succeeded, GPU part 48–68 s incl. cold start, repeat 0.48 s same run, deletion via normal path, dispatcher 3 started / 3 recorded / 0 uncertain, 15/15 R2 test objects confirmed gone. Journal `B:/homelab/renderlab-inference/p4-qualification/m4-canary-1.json`. [Evidence](docs/architecture/P4-PARALLEL-RENDERS.md#m4-build---2026-12-10)
+- **Findings:** GPU pool app had never been deployed (first dispatcher passes stopped before marking anything; safe). Staging is serial on the writer (~10 s/run) — next bottleneck. Staged/render R2 objects are not yet removed after recording.
+- **Modal closeout:** apps deployed: api 1 container (warm), history 1 container (idle window), render/inference/account-worker/auth-qualification 0. One temporary check app (mine, crash-looping on a missing module) stopped. No production deployment stopped.
+- **Next:** remove staged/render objects after recording; move staging off the writer; queued-cancel; then owner decides when to list accounts (QA first, signed-in check needs owner sign-in).
+
 M3 is done: finished renders from the new GPU pools are now saved to history by a "recorder" step, checked live with a real render (saved, verified, repeated safely, deleted). Nothing is connected to users yet; M4 (switch-over) is next.
 
 - [M3 results](docs/architecture/P4-PARALLEL-RENDERS.md#m3-results---2026-12-10): recorder reuses the existing history writer; isolated live check all green; R2 and Modal clean.

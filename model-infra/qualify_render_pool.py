@@ -89,6 +89,18 @@ def cleanup(tasks: list) -> int:
     return removed
 
 
+@app.function(image=image, secrets=[render_secret], timeout=120)
+def remaining(tasks: list) -> dict:
+    """HEAD every object a task can leave behind (R2 answers DELETE with 204 even when nothing existed)."""
+    import os
+    from r2_signing import Signer
+    e = os.environ
+    r2 = Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_RENDER_ACCESS_KEY_ID"], e["R2_RENDER_SECRET_ACCESS_KEY"])
+    keys = [f"v1/{p}/{t}/{n}" for t in tasks for p, n in (("staged", "request.json"), ("staged", "input-0.png"),
+            ("renders", "manifest.json"), ("renders", "started.json"), ("renders", "out-00.png"))]
+    return {k: r2.request("HEAD", k)[0] for k in keys}
+
+
 def containers():
     rows = json.loads(subprocess.check_output([sys.executable, "-m", "modal", "container", "list", "--json"],
                                               encoding="utf-8"))

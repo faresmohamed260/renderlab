@@ -98,9 +98,48 @@ Unchanged rules: no quotas or caps on users; Modal only; no custom quantization;
 | M1 · Queue + dispatcher | 🟢 offline 2026-12-10 | [`render_queue.py`](../../model-infra/render_queue.py), 14 tests in [`test_render_queue.py`](../../model-infra/test_render_queue.py): budget N never exceeded, 2 per GPU for BiRefNet, pools share N, pool caps, N and caps are settings, fair order (late light user not stuck; heavy user not limited), intent committed before the call, failed call → `uncertain` never re-run, `NotStarted` → queued again (O3), dead dispatcher → `uncertain`, uncertain holds its slot ≤ 1 h, idempotent enqueue, cancel/settle rules, queue position. Postgres tables drafted in [`render-queue.sql`](../../model-infra/render-queue.sql) (**not applied**; applied at M4 with its own role). Regression gate OK (303 + 9 + 34 + 5 + 10 + 8). |
 | M2 · GPU pools | 🟢 live-qualified 2026-12-10 (isolated, not wired to users) | See [M2 results](#m2-results---2026-12-10) |
 | M3 · Recorder | 🟢 live-checked 2026-12-10 (isolated history folder, not wired to users) | See [M3 results](#m3-results---2026-12-10) |
-| M4 · Switch-over | ⚪ next | API → queue, preparation stages inputs, queue tables applied with their own role |
+| M4 · Switch-over | 🟠 built, deployed, live canary passed 2026-12-10 (QA account, direct call). **No real user uses it yet** (canary list empty) | See [M4 build](#m4-build---2026-12-10) |
 
 **Inputs (decided in M1, standard claim-check pattern):** the queue never stores images or prompts; a task holds `input_ref`, a reference to the request staged in private R2 by the preparation step (which already has write access). The API keeps its read-only R2 key.
+
+## M4 build - 2026-12-10
+
+**How a run flows now (canary accounts only):**
+
+| Step | Where | What it does |
+|---|---|---|
+| 1 | API ([`RoutingTransport`](../../model-infra/async_jobs.py)) | A listed account's single app run is sent to `render_wait` instead of the writer. List = Modal secret `renderlab-render-rollout` (**empty = nobody**). Polling is unchanged (by call ID). |
+| 2 | `render_wait` (history app, CPU, 200 waits per container) | Asks the writer for `app_run_queued`, kicks the dispatcher, then waits on the queue (one small query every 3 s). Returns the same `app_get` result the API already understands. Holds no state. |
+| 3 | Writer `app_run_queued` | Reserves the action (as today), runs preparation, records the run (`starting`), builds the **exact graph today's submit would send** (`render_stage`), writes inputs then `request.json` to `v1/staged/<task>/`, queues the task. Batches and models without a pool keep the old path. |
+| 4 | `render_dispatch` (1 at a time, every minute + kicked) | Records finished calls first, then starts queued tasks inside the GPU budget N. Exits when the queue is empty (idle cost: one query a minute). |
+| 5 | Writer `render_record` | Task must equal the one derived from (owner, action key). Outputs verified against R2 checksums; a lost call is decided from R2 (manifest = finished, else "Could not finish"); never re-run. Writes a `render-queue` proof that `app_get` and delete accept. |
+
+**Database:** tables + role `renderlab_render_queue` applied ([`render-queue.sql`](../../model-infra/render-queue.sql)). Password generated on this PC (DPAPI copy only); only its SCRAM hash went to the database; Modal secret `renderlab-render-queue`. Login probe: render tables readable; refused on `auth.users`, receipts, library, deletions, pool-setting writes, task deletes, `CREATE TABLE` (7/7).
+
+**Deployed:** `renderlab-history` (new functions `render_wait`, `render_dispatch`; new actions unreachable until an account is listed) and `renderlab-render` (GPU pools). Offline: 339 + 9 + 34 + 5 + 11 Python and 24 Node tests OK.
+
+**Live canary (QA account `548102c5…`, called directly, [`qualify_render_queue.py`](../../model-infra/qualify_render_queue.py)):**
+
+| Check | Result |
+|---|---|
+| 3 background removals sent at once through `render_wait` | 🟢 3/3 succeeded; run job = task derived from (owner, key); input and output bytes match their checksums; `app_get` equal |
+| GPU part (dispatched → recorded) | 🟢 48 s, 58 s, 68 s (includes GPU cold start; recording is one at a time on the writer) |
+| Same action sent again | 🟢 same run in 0.48 s, no new task, no render |
+| Delete through the normal `app_delete` path | 🟢 3/3 deleted (uses the new render-queue proof) |
+| Dispatcher pass | 🟢 3 started, 3 recorded, 0 uncertain, 0 deferred |
+| Cleanup | 🟢 15/15 staged/render objects confirmed gone (read check, since R2 answers every delete with OK) |
+
+**Finding during the canary:** the GPU pool app had only been run as temporary apps in M2, so the first dispatcher passes found no `renderlab-render` app. It failed before marking anything (safe), the 3 tasks stayed queued, and they started once the app was deployed.
+
+**Before listing real accounts (open items):**
+
+| Item | Why it matters |
+|---|---|
+| 🟠 Remove `v1/staged/` and `v1/renders/` objects after a run is recorded | Today they stay in R2 for every queued run (the history archive already has its own copy) |
+| 🟠 Staging is one at a time on the writer (~10 s per run incl. preparation) | Renders are parallel, but 100 people starting at once would wait for staging; next: move preparation/staging off the writer |
+| ⚪ Cancel of a still-queued render | Not wired to the API cancel route yet |
+| ⚪ Batches (2–4 images) | Still use the old path |
+| ⚪ Signed-in check through the real API | Needs an account on the canary list and a browser sign-in (owner) |
 
 ## M2 results - 2026-12-10
 
