@@ -4,6 +4,13 @@
 
 ## Current checkpoint - 2026-12-09
 
+No change: answered whether P1 makes the system loosely coupled and scalable (reads yes; writes, images and visibility not yet; those are B3 and P2–P5).
+
+- Still coupled: every submit/cancel/delete/recover, images (`/v1/media`), `app_get`/`batch_get` go through the single writer (`max_containers=1`). GPU workers already scale separately.
+- Next: E2 Stitch screens, then B3 (on hold) / P2.
+
+## Earlier checkpoint - 2026-12-09 (P1 complete)
+
 P1 is complete: while account A rendered an image, account B's library kept opening in under 2 seconds, exactly as fast as when nothing was running.
 
 - Timing test (relay step F, job `4698a250…`): idle 1.84–1.95 s; 8 samples during queued/preparing/generating/saving all 200, slowest list 1.84 s, catalog 1.88 s; A's new run listed at once; B never saw it; signed-out tokens refused. No fallback used. New run row projected at completion (112 rows). [Evidence](docs/architecture/P1-LIBRARY-INDEX.md)
