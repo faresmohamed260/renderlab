@@ -2,7 +2,7 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
-## Current checkpoint - 2026-12-09
+## Current checkpoint - 2026-12-10
 
 The status dashboard is back and now looks after itself: if it stops or hangs it restarts within about 30 seconds, and an open tab reloads itself when its data goes stale.
 
