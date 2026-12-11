@@ -160,6 +160,7 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
+- P7 5b: sign in as the QA account on the read-only check page (http://127.0.0.1:8775, open in the browser pane). No render.
 
 
 
