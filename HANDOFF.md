@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+All service keys are now on the two free servers, locked so only the RenderLab services can read them, and your key file is deleted. Nothing real runs there yet; next I move the services across (H5), still without touching live users.
+
+Detail: P7 H4 done. `tools/oracle_push_secrets.py --push --delete-owner-file`: 20/20 values OK (11 DPAPI/local, 7 from Modal via ephemeral handoff, 2 owner Modal token); installed api.env (11), writer.env (12), prompt.env (1) as root:renderlab 0640, SHA-256 verified; owner file shredded; `modal app list`: 0 handoff apps. Server check: key names only listed; ubuntu cannot read without sudo; new Modal token resolves `renderlab-history/history_inspect` as user renderlab. Next: H5 (API + writer + prompt writer on Oracle; history_app uses Modal Volumes `renderlab-history-state`/`renderlab-inference-state` and node 22 media tools, so H5 needs a design pass first), then H6 QA canary.
+
 Your move is now just one Modal token: the old storage and Gemini keys saved in Modal are reused automatically, so 18 of 20 values are ready. Nothing copied to the servers yet.
 
 Detail: tools/oracle_push_secrets.py gained a Modal step (ephemeral `renderlab-oracle-key-handoff` function with renderlab-r2, renderlab-r2-read, renderlab-gemini attached; returns values to process memory only; MODAL_IMAGE_BUILDER_VERSION=2025.06 needed by client 1.7.0). Check run: 7 keys from Modal OK (Gemini format rule relaxed: key style is not AIza), 11 local OK, conflict check owner-vs-Modal in place. Owner file trimmed to MODAL_TOKEN_ID/SECRET. Modal app list after run: no handoff app left. Next: owner pastes token → `--push --delete-owner-file` → H5.

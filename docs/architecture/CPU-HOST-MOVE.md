@@ -45,7 +45,7 @@ Sources (secondary, confirm on Oracle's page at sign-up): [2026 guide](https://w
 | H1 ✅ | Oracle account (owner, London) + servers. A1 Arm was out of capacity, so (owner OK 2026-12-11) two Always Free `VM.Standard.E2.1.Micro` servers: `renderlab-api` (API + job writer) and `renderlab-prompt` (prompt writer, kept loaded), AD-1, Ubuntu 24.04 Minimal, 1 GB RAM + 2 GB swap each; shape verified on the review page and from instance metadata. Move to one A1 server later when London has room. | owner + agent | agent logs in by key ✅ |
 | H2 ✅ | Security review: open ports (443 only + SSH by key), firewall, updates, secrets storage, least-privilege keys | agent | [review recorded](#h2-security-review---2026-12-11) ✅ |
 | H3 ✅ | Server setup: Python 3.12 venv with the same pins (`tools/requirements-auth.txt`, `pip check` clean), Caddy, services restart on boot, logs. Prompt-writer packages come from the registry in H5 | agent | `https://79-72-92-247.sslip.io/healthz` ✅ (Let's Encrypt), api → prompt private health ✅, both back by themselves after reboot (41 s) ✅ |
-| H4 🟠 | Secrets: database writer, R2, Gemini, Modal token placed on the server without passing through chat. Method (owner, 2026-12-11): [local file, agent copies](#h4-keys---method) | owner + agent | files installed + hash-verified, nothing printed |
+| H4 ✅ | Secrets: database writer, R2, Gemini, Modal token placed on the server without passing through chat. Method (owner, 2026-12-11): [local file, agent copies](#h4-keys---method) | owner + agent | files installed + hash-verified, nothing printed ✅ (2026-12-11) |
 | H5 | Run API + writer + prompt writer on the server; render still spawned on Modal | agent | offline tests pass |
 | H6 | Canary: QA account only, live Studio bridge pointed at the new API; measure press-Generate → image | agent | faster than today, no failures |
 | H7 | Switch real users; Modal CPU apps kept stopped-ready for rollback, then retired | owner OK | owner approval |
@@ -90,6 +90,8 @@ Owner chose: **local file, agent copies** (2026-12-11).
 Reuse (owner choice): Modal never displays stored values, so a one-off ephemeral Modal function (`renderlab-oracle-key-handoff`, 0.25 CPU, stops itself) reads the three secrets and returns only the listed keys over Modal's encrypted channel into the push script's memory. Trade-off: Modal and Oracle share these keys, so rotating one affects both. The Modal SDK token is new because no Modal secret holds one.
 
 [`tools/oracle_push_secrets.py`](../../tools/oracle_push_secrets.py): builds each service's file in memory with **only its own keys** (`api.env`, `writer.env` on renderlab-api; `prompt.env` on renderlab-prompt), installs as `root:renderlab 0640`, checks SHA-256 + owner/mode, prints only key names and ok/missing, then overwrites and deletes the owner file. Check-only run 2026-12-11: 18/20 OK (11 from this PC, 7 from Modal); only `MODAL_TOKEN_ID`/`MODAL_TOKEN_SECRET` missing. Closeout: no `renderlab-oracle-key-handoff` app left running.
+
+**Pushed 2026-12-11:** `api.env` (11 keys) + `writer.env` (12) on renderlab-api, `prompt.env` (1) on renderlab-prompt; all `root:renderlab 0640`, SHA-256 matched; user `ubuntu` cannot read them without sudo; owner file overwritten and deleted; Modal token checked from the server as the `renderlab` user (looked up `renderlab-history` function: ok). Handoff app closeout: 0 running.
 
 Known limit: a Modal token can reach the whole Modal workspace (Modal has no narrower token); it lives only in root-owned files read by the RenderLab services.
 
