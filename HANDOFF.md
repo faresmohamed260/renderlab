@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Your move: a key file is ready on this PC for you to fill with 8 new keys (steps are inside it); I then copy them to the servers without showing them and delete the file.
+
+Detail: owner chose "local file, you copy" for P7 H4. Template `B:/homelab/renderlab-inference/oracle/secrets/owner-keys.env` (folder ACL: this Windows user only). New `tools/oracle_push_secrets.py`: DB logins/CA/publishable key from DPAPI files in auth-runtime (decrypted in memory, never printed), owner keys from the file; per-service env files (api.env, writer.env, prompt.env) installed root:renderlab 0640 with SHA-256 verification; owner file shredded after verified push. Check-only run: 11 automatic OK, 9 owner keys missing except prefilled bucket name. Next: owner fills file → `--push --delete-owner-file` → H5.
+
 The two free servers are locked down and set up: only secure web traffic and key-only login get in, and a test page answers over HTTPS. Nothing real runs on them yet; next we agree how the service keys get there.
 
 Detail: P7 H2+H3 done. deploy/oracle/{harden.sh,setup.sh,Caddyfile,health.py,renderlab-health.service}. Oracle security list: +TCP 443 from 0.0.0.0/0, +TCP 8080 from 10.0.0.244/32. Host iptables (persisted): api +443, prompt +8080 from 10.0.0.244 only. sshd drop-in 00-renderlab.conf (no root, no X11/agent fwd, MaxAuthTries 3, AllowUsers ubuntu); rpcbind masked; journald 200M cap; unattended upgrades on (no auto reboot). Venv /opt/renderlab/venv (Python 3.12.3, requirements-auth pins, pip check clean), user `renderlab`, systemd sandboxed health service; Caddy 79-72-92-247.sslip.io TLS-ALPN only, Let's Encrypt cert obtained. First Caddy start failed (log file created as root by `caddy validate`), fixed + script updated. External port scan, root SSH refusal, api→prompt private health and reboot recovery (41 s) verified. Open: idle-reclaim risk before day 7 (2026-12-18) if no traffic; H4 secrets method needs owner.
