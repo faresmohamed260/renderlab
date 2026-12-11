@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+We are discussing the finished-system target before testing; I listed 5 open points with a recommendation each. Nothing was changed.
+
+Detail: points raised (agent recommendations, not decisions): (1) web app build/hosting: keep Vercel for the site, API on its own subdomain; owner approval + security review first. (2) Two gaps not on the checklist: job-writer history lives on one Oracle disk with no copy (proposal: nightly copy to R2), and Oracle may reclaim idle Always Free servers (proposal: covered by P2 alerts plus that copy). (3) Server size: measure in P4 before deciding on the Arm upgrade (API server now: 339 MB of 952 MB used, load 0.02, disk 10%). (4) Own API address: decide with the web app. (5) Order: P7 test, then P4, then the web app. Next: owner picks which points to settle; then the timed single + batch render (P7).
+
 I drew what the finished system should be: today's live parts in green, what's left to build in orange, and your open decisions in grey. Nothing was changed.
 
 Detail: new docs/visuals/target-system.svg (proposal, indexed in docs/visuals/README.md, linked from DEV-STACK.md), built only from the checklist and owner decisions. To build: web app (E2, U1-U10), push progress (P5), 100-user targets on Oracle (P4), alerts (P2), lost-GPU detection (P3). Owner decisions: frontend build/hosting (needs owner approval + security review), Arm server upgrade and own API address (only if needed), DB backups (paid plan, P6), opening sign-ups (when finished). Next: owner reviews; then the timed single + batch render (P7).
