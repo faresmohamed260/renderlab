@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+I listed everything RenderLab uses today on one page (servers, cloud services, versions) and found 4 small leftovers; nothing was changed or tested yet.
+
+Detail: new docs/architecture/DEV-STACK.md, checked live: both Oracle servers (Ubuntu 24.04.5, Caddy 2.11.9, Python 3.12.3, pip versions), Modal (1 app, volumes), Supabase Postgres 17.6, repo pins and CI. Owner reported both "Your move" items done: account verified (1 confirmed user, created today); Supabase redirect removal is owner-reported (not readable via SQL). Both owner bullets removed. Leftovers flagged, not fixed: health placeholder unit/files, typer/click pins tied to Modal 1.4.2, huggingface-hub on Oracle, empty inference-state volume. Next: owner reviews the stack page; then the timed single + batch render (P7).
+
 The to-do list now matches the new one setup: P7 (one test render) is first, then P4 re-measures speed on the Oracle servers; old QA and Modal wording is gone.
 
 Detail: re-evaluated AUTH-READINESS against live state. Current-state table rewritten (Oracle + Modal GPU only, 0 accounts, data empty, real render not yet seen). Order now P7 1 > P4 2 > E2 3 > P2 4 > P3 5 > P5 7 > U1 8 > P6 9 (U2+ unchanged). P4 row shortened: built parts + left = re-measure on Oracle (100-user load test, press-Generate timing; old numbers were against Modal entry points). P7 row shortened to done/left. B2/B3 note the API now runs on Oracle; E1 "Complete (QA)" -> Complete; P2/P3 wording for Oracle services and the direct path. Paused Stitch row: limit has reset, resumes after the P7 render check. Added owner item: remove old test redirect localhost:8770 in Supabase URL config. Fixed duplicates (checkpoint.py had been applied twice because commit.sh also runs it). No milestone changed state (15/32). Next: owner adds an account, then timed single + batch render.

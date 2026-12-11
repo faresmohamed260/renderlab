@@ -8,10 +8,10 @@ Updated 2026-12-11. **Single authoritative current release checklist.** The hist
 
 | Area | State |
 |---|---|
-| Setup | **One setup** (owner 2026-12-11): no production/QA/test split, no old path, only owner + agent, all data disposable. [Cleanup result](ONE-SETUP-CLEANUP.md) |
+| Setup | **One setup** (owner 2026-12-11): no production/QA/test split, no old path, only owner + agent, all data disposable. [Cleanup result](ONE-SETUP-CLEANUP.md) · [Stack](DEV-STACK.md) |
 | Where it runs | Oracle (London, Always Free): API `https://79-72-92-247.sslip.io`, job writer, account worker (daily 02:40 UTC), prompt writer. Modal: only GPU render pools (`renderlab-render`, A10G, fibo-2 · kandinsky-imagesr-2 · birefnet). Supabase (accounts, jobs, library). Private R2 (media) |
 | Apps and models | 8 creative apps, 7 workflows, 3 model families (A1–A6) |
-| Accounts | 0 accounts (wiped 2026-12-11). Sign-ups off; the owner adds accounts in the Supabase dashboard |
+| Accounts | 1 (the owner's, added in the Supabase dashboard 2026-12-11 after the wipe). Sign-ups off |
 | Data | Empty: jobs, library, history files, media all wiped 2026-12-11 |
 | Not yet seen | A real render (single + batch) through the Oracle setup |
 | Stitch | External design workspace; integration not started |
@@ -157,8 +157,6 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
-- When ready: add your account in the Supabase dashboard (sign-ups stay off), then tell the agent so it can time one single render and one batch (finishes P7).
-- When convenient: in Supabase → Authentication → URL Configuration, remove the old test redirect `http://localhost:8770/**` (the local QA page it served is archived).
 
 
 
