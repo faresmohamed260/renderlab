@@ -4,6 +4,8 @@
 
 ## Current checkpoint - 2026-12-10
 
+No changes: I confirmed that today a batch of 3 reaches the user all together at ~55 s, with no in-progress images. Next action is still your OK for P1.
+
 Owner direction: only the time from pressing Generate to seeing the image counts. Today that is ~40 s for a batch of 3 (once a screen shows previews); the levers are ranked by seconds removed from that path.
 
 Detail (2026-12-11): no code or cloud change. Ranked levers: P1 keep prompt worker loaded (~6 s), split the unexplained 2–6 s in `/prepare`, overlap the writer's save with prompt writing (~3–6 s, keeps "GPU never starts for an unsaved run"), faster render GPU test (unmeasured), and a screen that shows `previews` (without it the user waits for job done, ~55 s). Saved as memory `perceived-time-only`. Next action: owner OK to build P1.
