@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Research only, nothing changed: AWS Amplify's free plan could host the web app (like Vercel) but cannot run the API or job writer. The Arm-server retry keeps running.
+
+Detail: owner paused work for research ("tell me about AWS Amplify"). Read the official pricing page in the built-in browser: Basic $0 (25 apps, 5 vCPU-h hosting compute, backend PostgreSQL 1 GB sleeping after 5 min, never bills), Pro $20, Pro Plus $45. Summary table added to WEB-APP-HOSTING.md. Arm retry first scheduled round 18:55 UTC: AD-1/AD-2 no capacity, AD-3 zone limit, exit OK. Next: owner's direction after research.
+
 The Arm-server retry is now running by itself every 5 minutes. London is still sold out; it will create the free server as soon as Oracle has room.
 
 Detail: owner added API key and pasted the config preview (IDs only); fingerprint matched the server key. /etc/renderlab/oci/config written (root 600, key_file /etc/renderlab/oci/key.pem). Dry run OK (Ubuntu 24.04 Minimal aarch64 2026.11.05, A1.Flex 2/12, 3 zones, subnet-20261211-1355). Real rounds: AD-1/AD-2 out of capacity, AD-3 LimitExceeded (no A1 allowance there), then 429 after back-to-back manual runs; arm_retry.py now skips zone-limit and stops the round on 429 (timer *:0/5). Log: /var/lib/renderlab-armretry/log.jsonl on renderlab-prompt. Next: when `created` appears, install the API there (setup scripts), switch the address, re-run the load test from a non-PC generator, then owner deletes the API key and OKs retiring renderlab-api.

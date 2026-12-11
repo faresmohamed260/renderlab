@@ -42,3 +42,16 @@ Vercel Hobby (free) limits, from Vercel's docs: functions run at most **300 s**,
 | Daily account pass | Daily cron fits | 🟢 fits |
 
 **Recommendation:** keep Oracle for the writers (always-on, own disk, free). Use Vercel for the web app (option A). The API could move to Vercel later only if measurements (P4) show a reason.
+
+## Research: AWS Amplify (2026-12-11, owner asked; no decision)
+
+Read from [AWS Amplify pricing](https://aws.amazon.com/amplify/pricing/) on 2026-12-11 (plans relaunched 2026-11-30, per a secondary source).
+
+| | Amplify Basic ($0) | What RenderLab needs |
+|---|---|---|
+| Static web app hosting + CDN | 🟢 25 apps, 100 GB transfer, 1M requests; never bills (pauses at the limit) | 🟢 fits the static app (same role as Vercel, option A) |
+| Server compute | 🟠 5 vCPU-hours / month for hosting compute (incl. builds) | 🔴 the API, job writer and prompt writer run all day: not a fit |
+| Backend (PostgreSQL + auth + data API) | 🟠 1 GB, sleeps after 5 min idle, wakes "in seconds" | 🔴 we already use Supabase; a sleeping backend adds wait time to press-Generate |
+| Long-running daemons, Unix sockets, keep-busy, local history disk | 🔴 not offered | 🔴 needed by the job writer |
+
+Verdict: Amplify could replace Vercel for the static app only; it cannot replace the Oracle servers. Paid Pro is $20/month (owner rule: no paid plans unless approved).
