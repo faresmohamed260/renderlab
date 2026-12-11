@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Research only, nothing changed: Northflank's free plan needs a card, allows 2 always-on programs of about half a core each, and says it is not for production, so it stays a backup idea.
+
+Detail: read Northflank pricing tooltip ("A valid payment method is required to help prevent abuse"), billing docs (Developer Sandbox: 2 services, 2 jobs, 1 addon, 1 BYOC; card for all users; not for production) and quotas (free projects: no GPU, one active job run). Details added to WEB-APP-HOSTING.md. Arm retry still running. Next: owner's direction.
+
 Research only, nothing changed: no free all-in-one host beats the Oracle servers; Northflank's free plan is the only always-on backup worth knowing.
 
 Detail: owner asked for other free all-in-one options. Checked Northflank pricing page (Sandbox free: 2 services, 2 jobs, 1 DB, up to $20/mo resources, always on) in the built-in browser; web search for Render (sleeps 15 min), Railway (sleeps), Koyeb (conflicting: no free plan for new users vs free instance with card hold), Cloud Run (scale to zero, 240k vCPU-s), e2-micro (US only), Cloudflare Workers (10 ms CPU). Table in WEB-APP-HOSTING.md. Arm retry still running every 5 min. Next: owner's direction.

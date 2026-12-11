@@ -72,3 +72,18 @@ Need: always-on CPU for the API + job writer + prompt writer, no sleeping (sleep
 | AWS Amplify Basic | 🔴 | 🔴 | see section above |
 
 Verdict: nothing free beats Oracle for always-on CPU. Northflank Sandbox is the only credible free backup (2 always-on services). Supabase (DB/auth), R2 (files), Vercel (static app) and Modal (GPU) remain separate pieces.
+
+### Northflank free plan in detail (2026-12-11, official pages)
+
+Sources: [pricing](https://northflank.com/pricing), [billing docs](https://northflank.com/docs/v1/application/billing/pricing-on-northflank), [quotas](https://northflank.com/docs/v1/application/billing/resource-plans-and-quotas).
+
+| Item | Free "Developer Sandbox" |
+|---|---|
+| Runs | 2 services (always on), 2 scheduled jobs (one run at a time), 1 database add-on |
+| Size | up to $20/month of resources: about 0.5 core + 1 GB ($12) plus one smaller service; their price is $0.01667 per core-hour, $0.00833 per GB-hour |
+| Card | 🔴 required for every user (identity check, not charged; free plan says "no unexpected charges") |
+| GPU | none on free projects (fine: GPU stays on Modal) |
+| Their own warning | free tier "should not be used for production applications" |
+| Extra | 1 bring-your-own-cloud cluster (your cloud bills you) |
+
+RenderLab fit: 🟠 backup only. Our API, job writer and prompt writer are 3 programs (2 allowed), and the API and writer share one machine's disk and local socket, so they would have to be packed into one container (code change). Roughly the same CPU as the current Oracle E2 Micro, far less than the free Oracle Arm server. Needs the owner's card.
