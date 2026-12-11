@@ -259,9 +259,24 @@ class Render:
         return status, body
 
     def _put(self, key, data, ctype):
-        status, _, _ = self.r2.request("PUT", key, data, ctype, timeout=120)
+        from render_worker import StorageError
+        try:
+            status, _, _ = self.r2.request("PUT", key, data, ctype, timeout=120)
+        except OSError as exc:
+            raise StorageError(f"Storage write failed ({type(exc).__name__})") from exc
         if status != 200:
-            raise RuntimeError(f"Archive write failed ({status})")
+            raise StorageError(f"Storage write failed ({status})")
+
+    def _render_or_fail(self, task):
+        """A render exception becomes a classified failed result (FMEA F20): storage problems are
+        storage_unavailable, anything else render_error. Never reported as a stopped GPU."""
+        from render_worker import StorageError, log_event
+        try:
+            return self._render(task)
+        except Exception as exc:
+            code = "storage_unavailable" if isinstance(exc, StorageError) else "render_error"
+            log_event("render_exception", task, code=code, error=type(exc).__name__, worker=self.worker)
+            return self._failed(task, code)
 
     @modal.method()
     def warm(self) -> dict:
@@ -291,7 +306,7 @@ class Render:
         from render_worker import check_task
         check_task(task)
         if self._published(task, time.monotonic()):
-            return self._render(task)
+            return self._render_or_fail(task)
         return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
 
     @modal.method()
@@ -306,12 +321,8 @@ class Render:
             check_task(task)
         t0, results = time.monotonic(), []
         for task in tasks:
-            if self._published(task, t0):
-                try:
-                    results.append(self._render(task))
-                except Exception as exc:  # one image failing must not stop the rest of the batch
-                    print("batch image failed: " + type(exc).__name__, flush=True)
-                    results.append(self._failed(task, "render_error"))
+            if self._published(task, t0):  # one image failing must not stop the rest of the batch
+                results.append(self._render_or_fail(task))
             else:
                 results.append({"version": 1, "task": task, "pool": self.pool, "status": "not_started",
                                 "worker": self.worker})
@@ -319,7 +330,7 @@ class Render:
 
     @modal.method()
     def render(self, task: str) -> dict:
-        return self._render(task)
+        return self._render_or_fail(task)
 
     def _failed(self, task, code, status="failed", node=None):
         """A failed image: leave its reason in R2 for the recorder (a code and a node type only, never

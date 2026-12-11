@@ -189,7 +189,19 @@ class Slots:
 
 # Why an image failed, as the GPU worker reports it (renders/<task>/failure.json). Codes only: the user
 # sees a fixed message per code (history service), plus ComfyUI's node type for a node error.
-FAILURE_CODES = ("gpu_stopped", "render_error", "timed_out", "no_output")
+FAILURE_CODES = ("gpu_stopped", "render_error", "timed_out", "no_output",
+                 "storage_unavailable",  # the GPU could not write its result to storage (FMEA F20)
+                 "not_published")  # the request never reached the GPU (FMEA F13): never "GPU stopped"
+
+
+class StorageError(RuntimeError):
+    """An R2 read/write failed (status or network). Classified as storage_unavailable, not as a GPU failure."""
+
+
+def log_event(event, task=None, **fields):
+    """Structured log line (FMEA X1): the render task ID is the trace ID across API, writer and GPU logs."""
+    record = {"event": event, "task": task, "t": round(time.time(), 3), **fields}
+    print(json.dumps(record, separators=(",", ":"), default=str), flush=True)
 NODE_TYPE = re.compile(r"[A-Za-z0-9_ .:+-]{1,64}")
 
 

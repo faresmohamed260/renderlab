@@ -27,6 +27,8 @@ FAILURES = {
     "render_error": "The render failed. Try again or change the settings.",
     "timed_out": "The render took too long and was stopped. Try again.",
     "no_output": "The render finished without an image. Try again.",
+    "storage_unavailable": "Storage isn't responding, so the image couldn't be saved. Try again.",
+    "not_published": "Your request didn't reach the GPU. Try again.",
     "not_started": "Could not start. Try again.",
     "not_finished": "Could not finish. Try again.",
     "not_confirmed": "We couldn't confirm this render. Try again.",

@@ -937,7 +937,7 @@ def _render_direct(request):
     from queue_db import render_queue
     from render_record import job_id
     from render_stage import task_for
-    from render_worker import staged_key
+    from render_worker import staged_key, log_event
     owner, key, app_request = request["owner"], request["key"], request["request"]
     try:
         queue = render_queue()
@@ -1007,10 +1007,12 @@ def _render_direct(request):
     direct = [c is not None for c in calls]
     start = {"action": "render_direct_start", "owner": owner, "key": key, "request": app_request,
              "staged": staged, "direct": direct[0] if count == 1 else direct}
+    start_failed = None
     try:
         history_action.remote(start)
     except Exception as exc:
-        print("direct start failed: " + type(exc).__name__, flush=True)
+        start_failed = type(exc).__name__
+        log_event("direct_start_failed", group, error=start_failed)
         if not any(direct):
             raise
         for task, call in zip(tasks, calls):  # GPUs must not wait for requests that may never come
@@ -1029,6 +1031,11 @@ def _render_direct(request):
         gpu_s = time.monotonic() - t3
         status = result.get("status") if isinstance(result, dict) else None
         outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
+        if status == "not_started":
+            # FMEA F13: the GPU was ready but the request never reached it. Say so; never "GPU stopped".
+            _note_failure(signer, task, "not_published")
+            log_event("render_not_published", task, start_failed=start_failed)
+            outcome = "interrupted"
         if outcome == "succeeded":
             queue.mark_rendered(task, json.dumps(result, separators=(",", ":")))
         for attempt in range(3):
@@ -1055,13 +1062,41 @@ def _render_direct(request):
     return view
 
 
+def _note_failure(signer, task, code):
+    """Leave the failure reason for the recorder unless the GPU already left one (its reason wins)."""
+    from render_worker import render_key, failure_note
+    key = render_key(task, "failure.json")
+    try:
+        if signer.request("HEAD", key, timeout=30)[0] != 200:
+            signer.request("PUT", key, json.dumps(failure_note(code)).encode(), "application/json", timeout=60)
+    except Exception as exc:  # no note: the recorder reports the outcome it has
+        print(json.dumps({"event": "failure_note_skipped", "task": task, "error": type(exc).__name__}), flush=True)
+
+
+def _transport_error(exc):
+    """FMEA F22: an error reaching Modal (network, gRPC, Modal API) says nothing about the render itself.
+    Only a real call result (value, raised exception, FunctionTimeoutError, InternalFailure, RemoteError,
+    OutputExpiredError) decides. Evidence: modal/_utils/function_utils.py _process_result (SDK 1.7.0)."""
+    if isinstance(exc, OSError):  # includes builtin ConnectionError
+        return True
+    transport = tuple(getattr(modal.exception, n) for n in ("ConnectionError", "ServiceError", "InternalError",
+                                                            "ClientClosed") if hasattr(modal.exception, n))
+    if isinstance(exc, transport):
+        return True
+    try:
+        import grpclib
+        return isinstance(exc, grpclib.GRPCError) and not isinstance(exc, modal.exception.Error)
+    except ImportError:
+        return False
+
+
 def _deliver(signer, queue, task, call_id, timeout):
     """One image of a direct call (a batch renders its images one after another on one GPU): returns its
     result as soon as ITS manifest is in R2, without waiting for the rest of the batch. Meanwhile passes the
     GPU's step progress to the queue (the API shows the latest step preview). None: call lost (R2 evidence
     decides when recording)."""
     import time
-    from render_worker import render_key
+    from render_worker import render_key, log_event
     call = modal.FunctionCall.from_id(call_id)
     deadline, shown = time.monotonic() + timeout, 0
     while time.monotonic() < deadline:
@@ -1079,11 +1114,18 @@ def _deliver(signer, queue, task, call_id, timeout):
             print("direct delivery check deferred: " + type(exc).__name__, flush=True)
         try:
             results = call.get(timeout=0)
-        except TimeoutError:
+        except TimeoutError as exc:
+            if type(exc) is not TimeoutError:  # FunctionTimeoutError / OutputExpiredError: a real result
+                log_event("gpu_call_failed", task, error=type(exc).__name__)
+                return None
             time.sleep(0.4)
             continue
         except Exception as exc:
-            print("direct GPU result lost: " + type(exc).__name__, flush=True)
+            if _transport_error(exc):  # cannot reach Modal: keep waiting, R2 evidence still decides
+                log_event("gpu_poll_unreachable", task, error=type(exc).__name__)
+                time.sleep(1)
+                continue
+            log_event("gpu_call_failed", task, error=type(exc).__name__)
             return None
         results = results if isinstance(results, list) else [results]
         return next((r for r in results if isinstance(r, dict) and r.get("task") == task), None)
@@ -1247,6 +1289,10 @@ def render_dispatch():
             if type(exc) in (TimeoutError, modal.exception.TimeoutError):
                 raise CallPending() from None
             raise  # expired output or execution timeout: lost, R2 evidence decides
+        except Exception as exc:
+            if _transport_error(exc):  # FMEA F22: Modal unreachable is not a render outcome
+                raise CallPending() from None
+            raise
 
     def spawn(row):
         return _pool_worker(Render, queue.pool(row["pool"])).render.spawn(row["id"]).object_id
