@@ -1,0 +1,27 @@
+[Unit]
+Description=RenderLab public API (P7 5b), behind Caddy
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=renderlab
+Group=renderlab
+EnvironmentFile=/etc/renderlab/api.env
+Environment=HOME=/opt/renderlab
+RuntimeDirectory=renderlab-api
+RuntimeDirectoryMode=0700
+ExecStart=/opt/renderlab/venv/bin/uvicorn oracle_api:make_app --factory --app-dir /opt/renderlab/api --host 127.0.0.1 --port 8000 --no-access-log --proxy-headers --forwarded-allow-ips 127.0.0.1 --timeout-keep-alive 75
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

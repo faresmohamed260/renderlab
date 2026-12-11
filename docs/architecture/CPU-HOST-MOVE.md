@@ -137,6 +137,23 @@ No GPU, no user data, live users untouched (Modal `prepare_workflow` still serve
 - How: `vgl_worker.py --serve` (one long-lived child, same isolation and sanitized errors), `preparation_contract.py` caches loaded processors and a generic `warm_processors()` start-up hook; Modal behaviour unchanged (kept mode is off unless `RENDERLAB_VGL_KEPT` is set). Service: [renderlab-prep.service](../../deploy/oracle/renderlab-prep.service), check: [prep_check.py](../../deploy/oracle/prep_check.py).
 - New Oracle-only internal password (`RENDERLAB_INFERENCE_TOKEN`, not Modal's) generated on this PC, DPAPI copy, added to `prompt.env` + `writer.env` with `oracle_push_secrets.py --add`.
 
+## 5b results - API on Oracle (2026-12-11)
+
+Deployed, **not switched**: the live site still calls the Modal API. Job-writer calls still go to Modal until 5c.
+
+| Check (from this PC, over the internet) | Result |
+|---|---|
+| `https://79-72-92-247.sslip.io/health` | 🟢 `{"status":"ok"}` |
+| `/v1/session`, `/v1/jobs` GET/POST without or with a bad token | 🟢 401 |
+| Browser preflight from the production site | 🟢 200, origin allowed |
+| Browser preflight from any other site | 🟢 403 |
+| `Server` header | 🟢 hidden |
+| Memory (1 GB server) | 🟢 API 84 MB, ~497 MB available |
+| Signed-in QA read check (session, job list, app catalog, Oracle vs Modal) | 🟡 waiting for owner QA sign-in ([oracle_read_check.py](../../model-infra/qualification/oracle_read_check.py), no render) |
+
+- How: [oracle_api.py](../../model-infra/oracle_api.py) reuses `production_host.production_env` and `validate_production_config` (same fixed production rules, pinned CA); [renderlab-api.service](../../deploy/oracle/renderlab-api.service) (uvicorn on 127.0.0.1:8000, behind Caddy, sandboxed); [api_setup.sh](../../deploy/oracle/api_setup.sh). The placeholder health service is disabled.
+- Not yet measured: per-request speed. The quick curl timing from this PC only had 1 s resolution, so it is not evidence.
+
 ## Test rule: no real renders until ready
 
 Owner direction 2026-12-11: P7 tests **skip the actual GPU render** to save Modal credits. H5/H6 tests replace the `renderlab-render` call with a stub that returns a fixed test image, so the API, writer, queue, prompt writer and delivery are proven with no GPU spawn. One real render (and the press-Generate → image timing) only after everything else passes and the owner says go.
