@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+No changes: I explained the render steps and which ones could move into ComfyUI or the browser. Prompt model plan P0–P2 is still waiting for your approval.
+
+Detail (2026-12-11): answer only, no code, Modal or database change. Options discussed: prompt model inside the render container on a larger GPU (fits [PROMPT-MODEL-PLAN.md](docs/architecture/PROMPT-MODEL-PLAN.md) P2 as a variant); preview/thumbnail files made by the render worker; browser-side upload resizing, instant form checks (server still re-checks) and a push connection instead of polling. Trusted steps (identity, ownership, checksum verification, archive, history) stay on the server; in-browser prompt models conflict with the no-local-inference rule. Next action: owner decides on P0–P2.
+
 A plan to cut prompt writing time is ready for your approval: measure first, then test running Bria's prompt step on our own GPU instead of Gemini. Nothing was built or run.
 
 Detail (2026-12-11): [PROMPT-MODEL-PLAN.md](docs/architecture/PROMPT-MODEL-PLAN.md) + [visual](docs/visuals/prompt-model-plan.svg). Found: `bria-vgl` 0.10.2 accepts any litellm model (Bria's prompts and schema kept); `briaai/FIBO-edit-vlm` (Qwen3-VL 4.4 B, card has no license, older FIBO schema); Bria prompt blocks CC BY-NC 4.0 like FIBO 2.0; FIBO 2.0 + 4 B model do not fit one A10G unquantized, so a separate prompt GPU. Steps P0 measure → P1 quick check (Gemini thinking level / warm worker) → P2 benchmark (ephemeral, owned) → P3 owner quality pick → P4 canary → P5 rollout. No GPU or Modal changes this turn. Next action: owner approves P0–P2.
