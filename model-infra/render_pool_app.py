@@ -52,10 +52,10 @@ class StepPreviews:
     renders/<task>/preview.jpg, then renders/<task>/progress.json {step, total}. Best effort: a preview
     problem never affects the render. Uploads at most every `interval` seconds (latest frame wins)."""
 
-    def __init__(self, port, task, put, interval=0.4):
+    def __init__(self, port, task, put, interval=0.4, watchdog=None):
         import threading
         import uuid
-        self.port, self.task, self.put, self.interval = port, task, put, interval
+        self.port, self.task, self.put, self.interval, self.watchdog = port, task, put, interval, watchdog
         self.client = uuid.uuid4().hex
         self.lock, self.ready, self.stopped = threading.Lock(), threading.Event(), threading.Event()
         self.step, self.total, self.frame, self.changed = 0, 0, None, False
@@ -95,6 +95,8 @@ class StepPreviews:
                         msg = await ws.receive(timeout=0.5)
                     except asyncio.TimeoutError:
                         continue
+                    if self.watchdog is not None and msg.type in (aiohttp.WSMsgType.TEXT, aiohttp.WSMsgType.BINARY):
+                        self.watchdog.touch()  # P3: any ComfyUI event shows the render is moving
                     if msg.type == aiohttp.WSMsgType.TEXT:
                         data = json.loads(msg.data)
                         if data.get("type") == "progress":
@@ -286,27 +288,39 @@ class Render:
         """Direct path: started before the prompt is written, so the GPU boots while it is written. Renders
         only once the request is published (the writer does that after the run is durably recorded); stops
         unused on an abort marker or after DIRECT_WAIT. Nothing is started for an unpublished request."""
-        from render_worker import check_task
+        from render_worker import check_task, Heartbeat
         check_task(task)
-        if self._published(task, time.monotonic()):
-            return self._render(task)
-        return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
+        beat = Heartbeat([task], self._put, self.worker).start()  # P3: the submit side sees this GPU is alive
+        try:
+            if self._published(task, time.monotonic()):
+                return self._render(task, beat)
+            return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
+        finally:
+            beat.stop()
 
     @modal.method()
     def direct_batch(self, tasks: list) -> list:
         """Owner direction 2026-12-11: a batch renders on ONE GPU, one image after another. Each image's
         manifest is written to R2 as soon as it is done (the submit function delivers it from there), with
         step previews while it renders. Same publish/abort rules as direct()."""
-        from render_worker import check_task
+        from render_worker import check_task, Heartbeat
         if not isinstance(tasks, list) or not 1 <= len(tasks) <= 4 or len(set(tasks)) != len(tasks):
             raise ValueError("Invalid batch")
         for task in tasks:
             check_task(task)
         t0, results = time.monotonic(), []
+        beat = Heartbeat(tasks, self._put, self.worker).start()  # P3: one beat per waiting/rendering image
+        try:
+            self._batch(tasks, t0, results, beat)
+        finally:
+            beat.stop()
+        return results
+
+    def _batch(self, tasks, t0, results, beat):
         for task in tasks:
             if self._published(task, t0):
                 try:
-                    results.append(self._render(task))
+                    results.append(self._render(task, beat))
                 except Exception as exc:  # one image failing must not stop the rest of the batch
                     print("batch image failed: " + type(exc).__name__, flush=True)
                     results.append({"version": 1, "task": task, "pool": self.pool, "status": "failed",
@@ -314,14 +328,14 @@ class Render:
             else:
                 results.append({"version": 1, "task": task, "pool": self.pool, "status": "not_started",
                                 "worker": self.worker})
-        return results
+            beat.done(task)
 
     @modal.method()
     def render(self, task: str) -> dict:
         return self._render(task)
 
-    def _render(self, task: str) -> dict:
-        from render_worker import (check_task, parse_bundle, check_input, isolate_outputs, start_decision, output_files, output_name,
+    def _render(self, task: str, beat=None) -> dict:
+        from render_worker import (Watchdog, check_task, parse_bundle, check_input, isolate_outputs, start_decision, output_files, output_name,
                                    manifest, staged_key, render_key, BundleError, MAX_OUTPUT_BYTES)
         check_task(task)
         # Idempotent: a stored manifest means this task already finished; never render it twice.
@@ -353,7 +367,8 @@ class Render:
             started = time.time()
             self._put(render_key(task, "started.json"),
                       json.dumps({"worker": self.worker, "started": started}).encode(), "application/json")
-            previews = StepPreviews(port, task, self._put)
+            watchdog = Watchdog()
+            previews = StepPreviews(port, task, self._put, watchdog=watchdog)
             previews.start()
             req = Request(f"http://127.0.0.1:{port}/prompt",
                           data=json.dumps({"prompt": graph, "client_id": previews.client}).encode(),
@@ -368,6 +383,15 @@ class Render:
                 state = (entry or {}).get("status", {})
                 if state.get("completed") or state.get("status_str") == "error":
                     break
+                if watchdog.stalled():  # P3: stuck render: stop it now, not at the 30-minute limit
+                    try:
+                        urlopen(Request(f"http://127.0.0.1:{port}/interrupt", data=b"{}", method="POST",
+                                        headers={"Content-Type": "application/json"}), timeout=15).close()
+                    except Exception:
+                        pass
+                    print(json.dumps({"render_stalled": {"task": task, "pool": self.pool}}), flush=True)
+                    return {"version": 1, "task": task, "pool": self.pool, "status": "failed", "worker": self.worker,
+                            "error": "render_stalled"}
                 time.sleep(0.25)
             else:
                 raise TimeoutError("Render exceeded its time limit")
@@ -390,9 +414,13 @@ class Render:
                 return {"version": 1, "task": task, "pool": self.pool, "status": "failed", "worker": self.worker,
                         "error": "no_outputs"}
             result = manifest(task, self.pool, outputs, started=started, completed=time.time(), worker=self.worker)
+            if beat is not None:
+                beat.done(task)  # no heartbeat may be written once the manifest exists (cleanup follows)
             self._put(render_key(task, "manifest.json"), json.dumps(result).encode(), "application/json")
             return result
         finally:
+            if beat is not None:
+                beat.done(task)
             if "previews" in locals():
                 previews.stop()
             for sub in ("input", "output"):

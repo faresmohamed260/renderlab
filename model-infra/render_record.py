@@ -173,7 +173,8 @@ def cleanup(task, read_object, delete_object):
             pass
     names.append(render_key(task, "started.json"))
     names.append(staged_key(task, "abort"))  # direct path: a stopped GPU wait (usually absent)
-    names += [render_key(task, "preview.jpg"), render_key(task, "progress.json")]  # step previews (may be absent)
+    names += [render_key(task, "preview.jpg"), render_key(task, "progress.json"),  # step previews (may be absent)
+              render_key(task, "alive.json")]  # P3 heartbeat (may be absent)
     # Independent deletes in parallel; the manifest strictly last (see above).
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=8) as pool:

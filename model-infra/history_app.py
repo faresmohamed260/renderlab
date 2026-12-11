@@ -1061,10 +1061,26 @@ def _deliver(signer, queue, task, call_id, timeout):
     GPU's step progress to the queue (the API shows the latest step preview). None: call lost (R2 evidence
     decides when recording)."""
     import time
-    from render_worker import render_key
+    from render_worker import render_key, Liveness, HEARTBEAT_SECONDS
     call = modal.FunctionCall.from_id(call_id)
     deadline, shown = time.monotonic() + timeout, 0
+    alive, next_beat_check = Liveness(time.monotonic), 0.0
     while time.monotonic() < deadline:
+        if time.monotonic() >= next_beat_check:  # P3: is the GPU worker still there?
+            next_beat_check = time.monotonic() + HEARTBEAT_SECONDS
+            try:
+                status, body = signer.request("GET", render_key(task, "alive.json"), timeout=30)[:2]
+                alive.observe(body if status == 200 else None)
+            except Exception as exc:
+                print("heartbeat check deferred: " + type(exc).__name__, flush=True)
+            if alive.lost():
+                print(json.dumps({"render_worker_lost": {"task": task, "silent_seconds": round(
+                    time.monotonic() - alive.changed)}}), flush=True)
+                try:
+                    call.cancel()  # stop the GPU; the render is recorded as lost, never started again
+                except Exception as exc:
+                    print("lost worker cancel failed: " + type(exc).__name__, flush=True)
+                return None
         try:
             status, body = signer.request("GET", render_key(task, "manifest.json"), timeout=30)[:2]
             if status == 200:
