@@ -45,6 +45,31 @@ class Plan(unittest.TestCase):
         self.assertNotIn("supabase:", mail["text"])
 
 
+class Traffic(unittest.TestCase):
+    @staticmethod
+    def line(ts, status=200, dur=0.05, uri="/v1/jobs"):
+        import json
+        return json.dumps({"ts": ts, "status": status, "duration": dur, "request": {"uri": uri}})
+
+    def test_quiet_when_healthy_or_too_few(self):
+        now = 10_000
+        self.assertEqual(al.traffic_problems([self.line(now - 5) for _ in range(50)], now), {})
+        self.assertEqual(al.traffic_problems([self.line(now - 5, 500, 9) for _ in range(10)], now), {})
+
+    def test_errors_and_slow(self):
+        now = 10_000
+        lines = [self.line(now - 5) for _ in range(80)] + [self.line(now - 5, 502, 3.0) for _ in range(20)]
+        got = al.traffic_problems(lines, now)
+        self.assertIn("20 of 100", got["api:errors"])
+        self.assertIn("api:slow", got)
+
+    def test_ignores_old_health_and_garbage(self):
+        now = 10_000
+        lines = ([self.line(now - 5000, 500) for _ in range(50)] + [self.line(now - 5, 500, uri="/health") for _ in range(50)]
+                 + ["not json", "{}"])
+        self.assertEqual(al.traffic_problems(lines, now), {})
+
+
 class Units(unittest.TestCase):
     def test_inactive_daemon_and_failed_oneshot(self):
         def run(cmd, **kw):

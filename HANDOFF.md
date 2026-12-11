@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+P2 alerts are complete: you get an email when a service breaks, jobs get stuck, a GPU render fails, or the API starts failing or gets slow (17/34).
+
+Detail: owner confirmed all 4 test emails arrived. Added traffic_problems() to alerts.py (Caddy JSON access log tail 2 MB, last 600 s, /health excluded, MIN_REQ 20: errors ≥ 5 and ≥ 5% → api:errors; p95 > 2 s → api:slow; unreadable log → api:log). Caddyfile log `mode 0640` (deploy copy matched live md5 before the edit), access.log chmod 0640, renderlab-alerts SupplementaryGroups=caddy; caddy reloaded (active, 0 errors; the "permission denied" line came from `caddy validate` run as ubuntu), API 200. Tests 8 OK; first runs 0 problems on both servers. Still open (optional, owner): password-reset email check after narrowing the Supabase key; delete unused Resend monitor key. Next: P4 waits on Arm capacity; next unblocked item P3 (fast dead-worker detection).
+
 Alerts now email you: both servers passed a live test (a problem email, then an "all clear" email from each). Please check the 4 emails arrived.
 
 Detail: owner saved the alerts key to B:/homelab/renderlab-inference/oracle/resend-alerts.key (format checked, never printed); written with ALERT_FROM "RenderLab alerts <alerts@mail.renderlab.faresuniform.uk>" and ALERT_TO owner into /etc/renderlab/alert.env (root 600) on renderlab-api and renderlab-prompt via stdin. Live test per server: stop renderlab-keepbusy → run renderlab-alerts → "RenderLab: 1 problem" (keep-busy is inactive); start → "RenderLab: all clear"; state.json last_sent updated, 0 send failures, keep-busy active again, timers active. Arrival in the inbox not yet confirmed by owner. Next: owner confirms arrival + reset email after key narrowing; P2 left: latency/error metrics.

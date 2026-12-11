@@ -67,6 +67,42 @@ def health_problems(spec, opener=urllib.request.urlopen):
     return out
 
 
+ACCESS_LOG = Path("/var/log/caddy/access.log")
+WINDOW_S, MIN_REQ, ERR_SHARE, SLOW_P95_S = 600, 20, 0.05, 2.0
+
+
+def traffic_problems(lines, now):
+    """API errors/slowness over the last 10 min from Caddy's JSON access log (health checks excluded)."""
+    durations, errors = [], 0
+    for line in lines:
+        try:
+            d = json.loads(line)
+            if d.get("ts", 0) < now - WINDOW_S or d.get("request", {}).get("uri", "").startswith("/health"):
+                continue
+            durations.append(float(d.get("duration", 0)))
+            errors += int(d.get("status", 0)) >= 500
+        except (ValueError, TypeError, AttributeError):
+            continue
+    out, n = {}, len(durations)
+    if n >= MIN_REQ and errors >= 5 and errors / n >= ERR_SHARE:
+        out["api:errors"] = f"API errors: {errors} of {n} requests failed in the last {WINDOW_S // 60} min"
+    if n >= MIN_REQ:
+        p95 = sorted(durations)[max(0, int(round(0.95 * n)) - 1)]
+        if p95 > SLOW_P95_S:
+            out["api:slow"] = f"API slow: 95% of requests under {p95:.1f} s (target < 0.5 s) in the last {WINDOW_S // 60} min"
+    return out
+
+
+def read_tail(path, max_bytes=2_000_000):
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - max_bytes))
+            return f.read().decode("utf-8", "replace").splitlines()[1:]
+    except OSError:
+        return None
+
+
 def _connect(prefix_dsn, host, ca_pem, app):
     sys.path.insert(0, "/opt/renderlab/api")
     import tempfile
@@ -172,6 +208,11 @@ def main(dry_run=False):
     if role == "api":
         c, events = job_problems(now)
         conditions.update(c)
+        lines = read_tail(ACCESS_LOG)
+        if lines is None:
+            conditions["api:log"] = "API request log not readable (error/speed checks off)"
+        else:
+            conditions.update(traffic_problems(lines, now))
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     mail, nxt = plan(state, conditions, events, now)
     print(json.dumps({"role": role, "problems": list(conditions.values()), "events": len(events),

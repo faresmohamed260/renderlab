@@ -75,9 +75,9 @@
 <rect x="40" y="896" width="128" height="58" rx="10" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
 <text x="104.0" y="920" fill="#f0f6f2" font-size="15" font-weight="600" text-anchor="middle">Library reads</text>
 <text x="104.0" y="940" fill="#c6d4cb" font-size="12" text-anchor="middle">P1 · skip the line</text>
-<rect x="178" y="896" width="128" height="58" rx="10" fill="#3d2f14" stroke="#d29922" stroke-width="1.4"/>
-<text x="242.0" y="920" fill="#fbf3e2" font-size="15" font-weight="600" text-anchor="middle">Alerts</text>
-<text x="242.0" y="940" fill="#e2cfa6" font-size="12" text-anchor="middle">P2 · health · metrics</text>
+<rect x="178" y="896" width="128" height="58" rx="10" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
+<text x="242.0" y="920" fill="#f0f6f2" font-size="15" font-weight="600" text-anchor="middle">Alerts</text>
+<text x="242.0" y="940" fill="#c6d4cb" font-size="12" text-anchor="middle">P2 · health · metrics</text>
 <rect x="316" y="896" width="128" height="58" rx="10" fill="#2b2b2b" stroke="#8b949e" stroke-width="1.4" stroke-dasharray="5 4"/>
 <text x="380.0" y="920" fill="#d0d7de" font-size="15" font-weight="600" text-anchor="middle">Heartbeat</text>
 <text x="380.0" y="940" fill="#9aa4ad" font-size="12" text-anchor="middle">P3 · worker loss</text>

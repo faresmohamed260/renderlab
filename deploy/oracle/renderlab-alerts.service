@@ -7,6 +7,7 @@ Wants=network-online.target
 Type=oneshot
 User=renderlab
 Group=renderlab
+SupplementaryGroups=caddy
 EnvironmentFile=-/etc/renderlab/api.env
 EnvironmentFile=-/etc/renderlab/writer.env
 EnvironmentFile=/etc/renderlab/alert-role.env
