@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" font-family="Segoe UI, Arial, sans-serif">
+  <title>RenderLab finished system (target, 2026-12-11)</title>
+  <rect width="960" height="720" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#1f2937">RenderLab — finished system (target)</text>
+  <text x="24" y="56" font-size="12" fill="#6b7280">PROPOSAL from the checklist and owner decisions, 2026-12-11. Colors: live now · to build · owner decision</text>
+  <!-- legend -->
+  <rect x="600" y="20" width="14" height="14" rx="3" fill="#dcfce7" stroke="#16a34a"/><text x="620" y="32" font-size="12" fill="#374151">Live now</text>
+  <rect x="690" y="20" width="14" height="14" rx="3" fill="#ffedd5" stroke="#ea580c"/><text x="710" y="32" font-size="12" fill="#374151">To build</text>
+  <rect x="780" y="20" width="14" height="14" rx="3" fill="#f3f4f6" stroke="#6b7280" stroke-dasharray="4 3"/><text x="800" y="32" font-size="12" fill="#374151">Owner decision</text>
+
+  <!-- 1 users -->
+  <rect x="24" y="76" width="912" height="56" rx="10" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="40" y="100" font-size="14" font-weight="700" fill="#14532d">1 · People</text>
+  <text x="40" y="120" font-size="12" fill="#14532d">Owner + agent today · open sign-ups only when the owner declares RenderLab finished (Supabase setting)</text>
+
+  <!-- 2 frontend -->
+  <rect x="24" y="148" width="912" height="80" rx="10" fill="#ffedd5" stroke="#ea580c"/>
+  <text x="40" y="172" font-size="14" font-weight="700" fill="#7c2d12">2 · Web app at renderlab.faresuniform.uk (Stitch designs) — E2 + U1–U10</text>
+  <text x="40" y="192" font-size="12" fill="#7c2d12">Studio (Create/Edit, basic edits U5, auto-select subject U6, layers U10) · Library (uploads U2, albums U3, search U4)</text>
+  <text x="40" y="210" font-size="12" fill="#7c2d12">Account pages (built: A7–A9) · email-link pages + styled emails (E2) · notifications bell (U1) · preferences U7 · feedback U8 · docs link U9</text>
+  <rect x="700" y="160" width="226" height="24" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-dasharray="4 3"/>
+  <text x="710" y="177" font-size="11" fill="#374151">How it's built/hosted: owner to approve</text>
+
+  <!-- 3 API -->
+  <rect x="24" y="244" width="600" height="96" rx="10" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="40" y="268" font-size="14" font-weight="700" fill="#14532d">3 · API — Oracle server (London)</text>
+  <text x="40" y="288" font-size="12" fill="#14532d">Sign-in checks, jobs, library, media links, account actions (live)</text>
+  <rect x="40" y="298" width="270" height="30" rx="6" fill="#ffedd5" stroke="#ea580c"/>
+  <text x="50" y="318" font-size="12" fill="#7c2d12">Live progress pushed to browser (P5)</text>
+  <rect x="320" y="298" width="290" height="30" rx="6" fill="#ffedd5" stroke="#ea580c"/>
+  <text x="330" y="318" font-size="12" fill="#7c2d12">100 users at once, p95 targets met (P4)</text>
+  <rect x="640" y="244" width="296" height="96" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-dasharray="4 3"/>
+  <text x="656" y="268" font-size="13" font-weight="700" fill="#374151">Owner decisions here</text>
+  <text x="656" y="290" font-size="12" fill="#374151">· Bigger free Arm server if 1 GB is too small</text>
+  <text x="656" y="308" font-size="12" fill="#374151">· Own API address instead of sslip.io</text>
+  <text x="656" y="326" font-size="12" fill="#374151">· (both: only if P4 / frontend need them)</text>
+
+  <!-- 4 writers -->
+  <rect x="24" y="356" width="912" height="88" rx="10" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="40" y="380" font-size="14" font-weight="700" fill="#14532d">4 · Background work — Oracle</text>
+  <text x="40" y="400" font-size="12" fill="#14532d">Job writer (one, durable, never re-runs a job) · prompt writer (Gemini) · daily account pass (exports, deletions) — all live</text>
+  <rect x="40" y="408" width="420" height="28" rx="6" fill="#ffedd5" stroke="#ea580c"/>
+  <text x="50" y="427" font-size="12" fill="#7c2d12">Alerts to the owner + basic metrics (P2)</text>
+  <rect x="476" y="408" width="444" height="28" rx="6" fill="#ffedd5" stroke="#ea580c"/>
+  <text x="486" y="427" font-size="12" fill="#7c2d12">Lost GPU noticed within one render time, then recover (P3)</text>
+
+  <!-- 5 GPU -->
+  <rect x="24" y="460" width="912" height="62" rx="10" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="40" y="484" font-size="14" font-weight="700" fill="#14532d">5 · GPU renders — Modal only (renderlab-render)</text>
+  <text x="40" y="504" font-size="12" fill="#14532d">Pools per model (FIBO 2, Kandinsky ImageSR 2, BiRefNet) · up to 4 A10G · 0 when idle · snapshots for fast start · every render, single or batch</text>
+
+  <!-- 6 data -->
+  <rect x="24" y="538" width="290" height="92" rx="10" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="40" y="562" font-size="14" font-weight="700" fill="#14532d">6 · Supabase</text>
+  <text x="40" y="582" font-size="12" fill="#14532d">Accounts, 2-step, jobs, library</text>
+  <rect x="40" y="592" width="258" height="28" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-dasharray="4 3"/>
+  <text x="50" y="611" font-size="12" fill="#374151">Backups (P6): needs paid plan</text>
+  <rect x="334" y="538" width="290" height="92" rx="10" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="350" y="562" font-size="14" font-weight="700" fill="#14532d">7 · Cloudflare R2</text>
+  <text x="350" y="582" font-size="12" fill="#14532d">Private images, owner-only links,</text>
+  <text x="350" y="600" font-size="12" fill="#14532d">thumbnails / previews</text>
+  <rect x="644" y="538" width="292" height="92" rx="10" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="660" y="562" font-size="14" font-weight="700" fill="#14532d">8 · Email (Resend)</text>
+  <text x="660" y="582" font-size="12" fill="#14532d">Account emails live</text>
+  <rect x="660" y="592" width="262" height="28" rx="6" fill="#ffedd5" stroke="#ea580c"/>
+  <text x="670" y="611" font-size="12" fill="#7c2d12">Styled emails + notices (E2, U1, U8)</text>
+
+  <text x="24" y="664" font-size="12" fill="#374151">Rules that stay: no quotas or credits · no local GPU · no other providers · never re-run an uncertain job · sign-ups off until the owner says finished.</text>
+  <text x="24" y="684" font-size="12" fill="#374151">Done when: all 32 checklist milestones green (15 today) and the P4 100-user targets are met on this setup.</text>
+  <text x="24" y="704" font-size="11" fill="#9ca3af">Source: docs/architecture/AUTH-READINESS.md · docs/architecture/DEV-STACK.md (today's stack)</text>
+</svg>

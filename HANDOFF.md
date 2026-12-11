@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+I drew what the finished system should be: today's live parts in green, what's left to build in orange, and your open decisions in grey. Nothing was changed.
+
+Detail: new docs/visuals/target-system.svg (proposal, indexed in docs/visuals/README.md, linked from DEV-STACK.md), built only from the checklist and owner decisions. To build: web app (E2, U1-U10), push progress (P5), 100-user targets on Oracle (P4), alerts (P2), lost-GPU detection (P3). Owner decisions: frontend build/hosting (needs owner approval + security review), Arm server upgrade and own API address (only if needed), DB backups (paid plan, P6), opening sign-ups (when finished). Next: owner reviews; then the timed single + batch render (P7).
+
 I listed everything RenderLab uses today on one page (servers, cloud services, versions) and found 4 small leftovers; nothing was changed or tested yet.
 
 Detail: new docs/architecture/DEV-STACK.md, checked live: both Oracle servers (Ubuntu 24.04.5, Caddy 2.11.9, Python 3.12.3, pip versions), Modal (1 app, volumes), Supabase Postgres 17.6, repo pins and CI. Owner reported both "Your move" items done: account verified (1 confirmed user, created today); Supabase redirect removal is owner-reported (not readable via SQL). Both owner bullets removed. Leftovers flagged, not fixed: health placeholder unit/files, typer/click pins tied to Modal 1.4.2, huggingface-hub on Oracle, empty inference-state volume. Next: owner reviews the stack page; then the timed single + batch render (P7).

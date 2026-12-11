@@ -1,6 +1,6 @@
 # RenderLab stack (as of 2026-12-11, one setup)
 
-Everything RenderLab uses today, checked live on 2026-12-11 (servers, cloud accounts, repo pins). One setup: no QA/test split. [Cleanup](ONE-SETUP-CLEANUP.md) · [Checklist](AUTH-READINESS.md)
+Everything RenderLab uses today, checked live on 2026-12-11 (servers, cloud accounts, repo pins). One setup: no QA/test split. [Finished-system target](../visuals/target-system.svg) · [Cleanup](ONE-SETUP-CLEANUP.md) · [Checklist](AUTH-READINESS.md)
 
 ```
 Browser ──HTTPS──► Oracle "renderlab-api" (Caddy ► API) ──socket──► job writer ──► Modal GPU pools ──► Cloudflare R2
