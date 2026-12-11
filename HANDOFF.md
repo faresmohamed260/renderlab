@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Oracle has no free Arm servers left in London right now (all 3 zones tried), so nothing was created; the API stays on the small server for now. You need to choose how we keep trying.
+
+Detail: console create form, shape verified on review page each time (A1.Flex 2/12, Always Free-eligible, Ubuntu 24.04 Minimal aarch64). AD-1 and AD-2 returned "Out of capacity"; AD-3 offered no free shape for the image. Cancelled; instance list confirms no new instance. Options: (1) automatic retry every few minutes with the OCI CLI from an existing server or the PC, which needs an Oracle API key the owner creates (agent must not create credentials); (2) owner/agent retries by hand at quieter times; meanwhile (3) P4 option B, cheaper requests on the current server. Next: owner choice.
+
 You chose to move the API to Oracle's free Arm server; it's waiting for you to sign in to the Oracle Console in the Claude browser pane.
 
 Detail: no OCI CLI/config on the PC, so the console is the only route. Opened https://cloud.oracle.com in the built-in browser; session picker led to the password page (agent must not enter passwords). Plan after sign-in: VM.Standard.A1.Flex in London (try AD-1..3, verify Always Free + shape on review page each time; earlier E5 mistake), Ubuntu 24.04 aarch64, existing VCN/subnet, RenderLab SSH key; then run deploy/oracle setup + api/writer setup, backup + keep-busy units, switch sslip host/Caddy, re-run tools/load_test.py with 2 new disposable accounts (approved for the load test), then retire renderlab-api E2 Micro (owner OK before terminating).

@@ -159,7 +159,7 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
-- P4: sign in to the Oracle Console in the Claude browser pane (password is yours to type), so the agent can create the free Arm A1 server you chose.
+- P4 (choose): free Arm servers are sold out in London (all 3 zones, 2026-12-11 ~18:30 UTC). Let the agent retry automatically every few minutes (needs an Oracle API key, which you create), or retry by hand later? Meanwhile make requests cheaper on the current server?
 - B5 check (2 min, when convenient): Oracle Console → Compute → Instances → `renderlab-api` (then `renderlab-prompt`) → Metrics → CPU utilization: tell the agent the peaks each hour (about 20–25% or about 45–50%). That shows which number Oracle counts.
 
 

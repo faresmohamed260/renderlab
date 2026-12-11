@@ -110,6 +110,8 @@ Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local
 
 **Owner choice 2026-12-11: A (Arm A1).** Rule from the earlier attempt: A1 was "out of capacity" in London AD-1/AD-2, and changing zone once silently switched the shape to a paid E5; check "Always Free-eligible" + shape on the review page before every create.
 
+**Attempt 2026-12-11 ~18:30 UTC:** `renderlab-arm`, VM.Standard.A1.Flex 2 OCPU / 12 GB ("Always Free-eligible"), Ubuntu 24.04 Minimal aarch64, existing VCN/subnet, RenderLab SSH key. AD-1 and AD-2: "Out of capacity for shape VM.Standard.A1.Flex". AD-3: no free shape offered for this image at all. Form cancelled; instance list checked: nothing created (still 2 E2 Micros + the old terminated E5). Free Arm capacity in London has to be retried.
+
 ## Re-measure on Oracle - plan (2026-12-11)
 
 The 2026-12-10 numbers above were against Modal entry points, which are gone. The API now runs on one Oracle Always Free server (2 vCPU, 1 GB). Re-run the same reads-only test against it; no GPU, no renders.
