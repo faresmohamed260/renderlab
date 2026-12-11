@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+The direct-path redesign is drafted for your approval: the user waits only on submit → prompt and GPU start together → render → link, estimated ~25 s (today 68 s). Nothing is built yet.
+
+Detail (2026-12-11): [DIRECT-RENDER-PATH.md](docs/architecture/DIRECT-RENDER-PATH.md) and [diagram](docs/visuals/direct-render-path.svg). The design is traced from current code (auth_api RoutingTransport → render_wait → prepare → history_action → render_dispatch → Render.render → render_record). Target: submit in the API (ownership, validation, one unique task row, then spawn prompt and GPU at once). The GPU waits for the prompt call, claims the row, renders and marks it rendered. The client poll reads the row. The writer becomes an off-path history projector; the dispatcher becomes a sweeper (lost → uncertain, never replays). Owner decisions: (1) parallel Gemini now vs on-GPU prompt model later, (2) history lags the user view by seconds, (3) canary rollout then retire old chain. Next action: owner approves or changes the decisions, then build D1–D6.
+
 No code changed: the owner set a new direction for rendering. The path the user waits on must be direct (input → GPU → output), and all bookkeeping must run in parallel.
 
 Detail (2026-12-11): the owner rejected further tuning of the current chain (waiter → writer lock → Postgres queue → dispatcher → GPU → recorder → writer → waiter poll). Of the measured 68 s batch, the GPU work is about 14 s; the rest is hops. Only the ownership check and one durable action-identity write (O3 no-replay) stay on the path. History records, archive verification, batch bookkeeping and cleanup move off it. Next action: draft the redesign (current vs target diagram, safety mapping) for owner approval before building.

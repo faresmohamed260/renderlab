@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" font-family="Segoe UI, Arial, sans-serif">
+  <title>Render path: today (8 hand-offs, 68 s) vs proposed direct path (~25 s)</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+  </defs>
+  <rect width="900" height="470" fill="#ffffff"/>
+  <text x="20" y="30" font-size="18" font-weight="600" fill="#1f2328">Render path — today vs proposed direct path</text>
+  <text x="20" y="50" font-size="12" fill="#57606a">Batch of 3 FIBO images. Green = real model work · red = hand-off the user waits on · grey dashed = runs in parallel, nobody waits.</text>
+
+  <!-- Today -->
+  <text x="20" y="88" font-size="14" font-weight="600" fill="#cf222e">TODAY · 68 s measured (batch-8, 2026-12-10) · 8 hand-offs</text>
+  <g font-size="11" text-anchor="middle">
+    <rect x="20" y="100" width="76" height="46" rx="6" fill="#ffebe9" stroke="#cf222e"/><text x="58" y="120" fill="#1f2328">Waiter</text><text x="58" y="136" fill="#57606a">1–10 s</text>
+    <rect x="112" y="100" width="86" height="46" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="155" y="120" fill="#1f2328">Prompt</text><text x="155" y="136" fill="#57606a">10 s</text>
+    <rect x="214" y="100" width="96" height="46" rx="6" fill="#ffebe9" stroke="#cf222e"/><text x="262" y="120" fill="#1f2328">Writer (1 lock)</text><text x="262" y="136" fill="#57606a">9 s</text>
+    <rect x="326" y="100" width="86" height="46" rx="6" fill="#ffebe9" stroke="#cf222e"/><text x="369" y="120" fill="#1f2328">Dispatcher</text><text x="369" y="136" fill="#57606a">5 s</text>
+    <rect x="428" y="100" width="86" height="46" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="471" y="120" fill="#1f2328">GPU render</text><text x="471" y="136" fill="#57606a">14 s</text>
+    <rect x="530" y="100" width="96" height="46" rx="6" fill="#ffebe9" stroke="#cf222e"/><text x="578" y="120" fill="#1f2328">Recorder → writer</text><text x="578" y="136" fill="#57606a">5 s</text>
+    <rect x="642" y="100" width="86" height="46" rx="6" fill="#ffebe9" stroke="#cf222e"/><text x="685" y="120" fill="#1f2328">Waiter polls</text><text x="685" y="136" fill="#57606a">≤1 s</text>
+    <rect x="744" y="100" width="66" height="46" rx="6" fill="#ffebe9" stroke="#cf222e"/><text x="777" y="120" fill="#1f2328">API poll</text><text x="777" y="136" fill="#57606a">≤1 s</text>
+    <rect x="826" y="100" width="56" height="46" rx="6" fill="#f6f8fa" stroke="#57606a"/><text x="854" y="127" fill="#1f2328">User</text>
+  </g>
+  <g stroke="#57606a" stroke-width="1.5" marker-end="url(#a)">
+    <line x1="96" y1="123" x2="110" y2="123"/><line x1="198" y1="123" x2="212" y2="123"/><line x1="310" y1="123" x2="324" y2="123"/>
+    <line x1="412" y1="123" x2="426" y2="123"/><line x1="514" y1="123" x2="528" y2="123"/><line x1="626" y1="123" x2="640" y2="123"/>
+    <line x1="728" y1="123" x2="742" y2="123"/><line x1="810" y1="123" x2="824" y2="123"/>
+  </g>
+  <text x="20" y="170" font-size="12" fill="#57606a">Real work ≈ 24 s. The other ≈ 44 s is hand-offs, one global writer lock, and saving before the user may see the image.</text>
+
+  <line x1="20" y1="190" x2="880" y2="190" stroke="#d0d7de"/>
+
+  <!-- Target -->
+  <text x="20" y="222" font-size="14" font-weight="600" fill="#1a7f37">PROPOSED · ~25 s estimated (not built) · input → GPU → output</text>
+  <g font-size="11" text-anchor="middle">
+    <rect x="20" y="250" width="150" height="56" rx="6" fill="#f6f8fa" stroke="#57606a"/><text x="95" y="272" fill="#1f2328">Submit (in API, no lock)</text><text x="95" y="288" fill="#57606a">owner + 1 task row · ~1 s</text>
+    <rect x="200" y="236" width="170" height="38" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="285" y="259" fill="#1f2328">Prompt writing · 10 s</text>
+    <rect x="200" y="282" width="170" height="38" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="285" y="305" fill="#1f2328">GPU start (model loaded) · 3–11 s</text>
+    <rect x="400" y="250" width="150" height="56" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="475" y="272" fill="#1f2328">GPU render</text><text x="475" y="288" fill="#57606a">3 GPUs in parallel · 14 s</text>
+    <rect x="580" y="250" width="150" height="56" rx="6" fill="#f6f8fa" stroke="#57606a"/><text x="655" y="272" fill="#1f2328">Private signed link</text><text x="655" y="288" fill="#57606a">client poll · ≤1 s</text>
+    <rect x="760" y="250" width="120" height="56" rx="6" fill="#f6f8fa" stroke="#57606a"/><text x="820" y="283" fill="#1f2328">User sees image</text>
+  </g>
+  <text x="285" y="335" font-size="11" text-anchor="middle" fill="#1a7f37">at the same time</text>
+  <g stroke="#57606a" stroke-width="1.5" marker-end="url(#a)" fill="none">
+    <line x1="170" y1="270" x2="198" y2="256"/><line x1="170" y1="286" x2="198" y2="300"/>
+    <line x1="370" y1="256" x2="398" y2="270"/><line x1="370" y1="300" x2="398" y2="286"/>
+    <line x1="550" y1="278" x2="578" y2="278"/><line x1="730" y1="278" x2="758" y2="278"/>
+  </g>
+
+  <!-- Parallel lane -->
+  <rect x="20" y="360" width="860" height="92" rx="8" fill="#ffffff" stroke="#8c959f" stroke-dasharray="6 4"/>
+  <text x="34" y="382" font-size="12" font-weight="600" fill="#57606a">IN PARALLEL — after the task row exists; nobody waits on these</text>
+  <g font-size="11" text-anchor="middle" fill="#57606a">
+    <rect x="34" y="394" width="160" height="44" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-dasharray="4 3"/><text x="114" y="420">History + library (projector)</text>
+    <rect x="206" y="394" width="160" height="44" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-dasharray="4 3"/><text x="286" y="420">Archive verification</text>
+    <rect x="378" y="394" width="160" height="44" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-dasharray="4 3"/><text x="458" y="420">Batch bookkeeping</text>
+    <rect x="550" y="394" width="160" height="44" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-dasharray="4 3"/><text x="630" y="414">Sweeper: lost → uncertain</text><text x="630" y="430">(never replays)</text>
+    <rect x="722" y="394" width="146" height="44" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-dasharray="4 3"/><text x="795" y="420">Thumbnails + cleanup</text>
+  </g>
+</svg>

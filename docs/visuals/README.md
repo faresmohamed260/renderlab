@@ -22,6 +22,7 @@
 | [Kandinsky Imagesr Qualification](kandinsky-imagesr-qualification.svg) | Historical qualification or comparison snapshot |
 | [P4 parallel renders](p4-parallel-renders.svg) | Built and deployed 2026-12-10; live canary passed (QA account); not on for real users yet |
 | [P4 writer phases](p4-writer-phases.svg) | Measured 2026-12-10: median writer time per render by phase (12 live QA renders) |
+| [Direct render path](direct-render-path.svg) | PROPOSAL 2026-12-11 (not built): today 8 hand-offs, 68 s vs input → GPU → output, ~25 s estimated |
 | [P4 batch timeline audit](p4-batch-timeline-audit.svg) | Measured 2026-12-10: batch of 3 today (88 s) vs local RTX 3060 vs proposed target (~25–30 s) |
 | [Qualification Status](qualification-status.svg) | Historical qualification or comparison snapshot |
 | [Registry Flow](registry-flow.svg) | Engineering architecture / contract |

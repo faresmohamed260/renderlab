@@ -1,0 +1,75 @@
+# Direct render path — redesign (PROPOSAL, not built)
+
+> 🟡 **Status: draft for owner approval (2026-12-11).** Nothing here is built. Today's live path is described in [P4 parallel renders](P4-PARALLEL-RENDERS.md).
+
+![Today vs target render path](../visuals/direct-render-path.svg)
+
+## Goal
+
+Owner direction (2026-12-11): the user waits only on **input → GPU → output**. Everything else runs in parallel and never makes the user wait.
+
+## Today: 8 hand-offs before the user sees anything
+
+Measured on a live batch of 3 (`batch-8.json`, 68 s). Real model work is about **24 s** (prompt 10 s plus render 14 s).
+
+| # | Step on the user's path | Why it is there | Cost |
+|---|---|---|---|
+| 1 | API spawns the **waiter** (`render_wait`) | long-poll holder | ~1 s, 10 s cold |
+| 2 | Waiter calls the **prompt service** (Gemini) | FIBO needs a structured prompt | ~10 s |
+| 3 | Waiter calls the **writer** (`history_action`, one global lock) | reserve the action, build the graph, write the history record, stage to R2, insert queue row | ~9 s |
+| 4 | **Dispatcher** wakes and spawns the GPU | queue → GPU | ~5 s |
+| 5 | **GPU** renders | the only real work | ~14 s |
+| 6 | **Recorder** writes history through the writer again | history projection | ~5 s |
+| 7 | Waiter polls and returns | completion | ≤1 s |
+| 8 | API poll returns to the client | completion | ≤1 s |
+
+## Target: one direct path
+
+| # | On the user's path | Cost (estimate from measured parts) |
+|---|---|---|
+| 1 | **Submit** (in the API, no lock): check ownership, validate the form, build the graph, insert **one task row** (unique owner + action key), then start the prompt **and** the GPU at the same moment | ~1 s |
+| 2 | **Prompt writing ∥ GPU start**: the GPU restores from its snapshot (model already loaded) while Gemini writes the prompt; the GPU job waits for the prompt call | ~10–11 s (the longer of the two) |
+| 3 | **GPU render**, output to private R2, task row → `rendered` | ~14 s |
+| 4 | **Client poll** reads the task row and gets a signed link | ≤1 s |
+| | **Single image or batch of 3 (3 GPUs in parallel)** | **~25 s** (today 68 s) |
+
+**Off the path, in parallel (nobody waits):**
+
+| Job | Becomes |
+|---|---|
+| History records, library, thumbnails | **Projector**: the writer reads rendered task rows and writes history afterwards |
+| Archive verification | Runs after the user already has the image |
+| Batch parent bookkeeping | Derived from the child task rows |
+| Dispatcher | **Sweeper** only: finds lost or stuck tasks and marks them `uncertain`. It never replays a task. |
+| Cleanup | Unchanged, runs in the background |
+
+## Safety rules: same guarantees, no longer blocking
+
+| Rule | Today | Target |
+|---|---|---|
+| 🟢 Ownership | Writer checks the trusted owner | API checks the signed-in owner before the task row is created |
+| 🟢 No replay (O3) | Writer reserves the action before the GPU | **Unique task row** inserted before any spawn. A repeat returns the existing row. A failed spawn → `uncertain`, never resubmitted. GPU `started.json` and the per-restore worker ID stay. |
+| 🟢 One GPU per task | Dispatcher claim | GPU claims the row atomically (`submitted → running`). A second claim is refused. |
+| 🟢 Verified archive | Before history shows it | Output is hashed on the GPU. The user gets a private signed link at once. The archive is verified before history and deletion treat it as archived. |
+| 🟢 Cancellation | Queue row + writer | Row → `canceled`; the GPU checks it before rendering (existing render-queue cancel) |
+| 🟢 Deletion safeguards | History + render-queue acks | Unchanged. Deletion also checks task rows not yet in history. |
+| 🟢 No quotas or caps | — | Unchanged |
+
+## Decisions for the owner
+
+| # | Decision | Recommendation |
+|---|---|---|
+| 1 | Prompt writing: Gemini **in parallel** with GPU start (now), or a prompt model **on the GPU** like your local Qwen VGL (later, needs a quality check) | Parallel Gemini first (~25 s). On-GPU prompt as a later option (~18–20 s estimated, not measured). |
+| 2 | History shows a new image a few seconds **after** the user already sees it | Accept |
+| 3 | Rollout: canary owners first (the routing switch already exists), old chain kept until the new path passes live checks, then retired | Accept |
+
+## Build order (after approval)
+
+| Step | What | Done when |
+|---|---|---|
+| D1 | Submit in the API: validate, task row, start prompt + GPU | Unit tests: repeat-safe, ownership, failed spawn → `uncertain` |
+| D2 | GPU job waits for the prompt call, claims the row, renders, marks `rendered` | Unit tests plus the claim race |
+| D3 | Client poll reads the task row → signed link | Same result shape as today |
+| D4 | Projector (history) and sweeper (lost tasks) off the path | History matches today's shape; no replays |
+| D5 | Batch = N task rows, one shared prompt, N GPUs | Partial results on mixed outcomes, as today |
+| D6 | Live QA: single + batch of 3 vs 68 s; then switch canary, retire waiter/dispatcher chain | Measured ≤ ~30 s, hash-verified, repeat-safe, deleted |
