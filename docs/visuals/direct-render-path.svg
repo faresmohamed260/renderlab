@@ -30,7 +30,7 @@
   <line x1="20" y1="190" x2="880" y2="190" stroke="#d0d7de"/>
 
   <!-- Target -->
-  <text x="20" y="222" font-size="14" font-weight="600" fill="#1a7f37">PROPOSED · ~25 s estimated (not built) · input → GPU → output</text>
+  <text x="20" y="222" font-size="14" font-weight="600" fill="#1a7f37">PROPOSED · ~25 s est. · stage 1 built 2026-12-11: batch of 3 = 59.5 s (history still on path)</text>
   <g font-size="11" text-anchor="middle">
     <rect x="20" y="250" width="150" height="56" rx="6" fill="#f6f8fa" stroke="#57606a"/><text x="95" y="272" fill="#1f2328">Submit (in API, no lock)</text><text x="95" y="288" fill="#57606a">owner + 1 task row · ~1 s</text>
     <rect x="200" y="236" width="170" height="38" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="285" y="259" fill="#1f2328">Prompt writing · 10 s</text>

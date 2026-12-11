@@ -1,8 +1,45 @@
-# Direct render path — redesign (PROPOSAL, not built)
+# Direct render path — redesign
 
-> 🟡 **Status: draft for owner approval (2026-12-11).** Nothing here is built. Today's live path is described in [P4 parallel renders](P4-PARALLEL-RENDERS.md).
+> 🟠 **Status (2026-12-11): stage 1 built and live (canary QA account). Batch of 3: 68 s → 59.5 s measured.** Stage 2 (history off the path) not built. See [Stage 1 results](#stage-1-built-and-measured---2026-12-11). The proposal below was owner-approved the same day.
 
 ![Today vs target render path](../visuals/direct-render-path.svg)
+
+## Stage 1: built and measured - 2026-12-11
+
+**What runs now (single images and batches, canary owners):** one warm function drives the run:
+reserve → claim a GPU slot and start the GPU **while** the prompt is written → writer saves the run, then publishes the request → the waiting GPU renders at once → each image is recorded as soon as its GPU returns → return.
+The dispatcher hop, result polling and duplicate recording are gone. The dispatcher now only sweeps direct tasks whose function was lost (after 45 min, from R2 evidence, never re-run).
+
+| Live run (QA, verified, repeat-safe, deleted) | End to end | Before |
+|---|---|---|
+| Batch of 3, cold start from snapshot (`batch-10.json`) | **59.5 s** | 68 s (`batch-8.json`) |
+| Single image, warm GPU (`direct-4.json`) | **45.6 s** | — |
+| Batch of 3 right after a deploy (`batch-9.json`) | 90 s | one-off: writer start-up 25 s |
+| `direct-1/2.json` | 70 / 72 s | GPU snapshot built (twice by Modal) |
+| `direct-3.json` | 26 s | ❌ not valid: identical prompt served from ComfyUI cache; the check now uses a unique prompt |
+
+**Where batch-10's 57 s went:**
+
+| Step | Time | On the path because |
+|---|---|---|
+| Reserve (writer) | 3.6 s | identity before any preparation (A4 contract) |
+| Prompt writing (Gemini) | 17.3 s | FIBO needs it; GPUs restore meanwhile (ready after ~8 s, then wait) |
+| Save runs + publish (writer) | 6.0 s | rule: a GPU never starts for an unsaved run |
+| GPU render (3 in parallel) | 16–17 s | real work |
+| Record results (writer, one at a time) | 5–11 s | archive + history before the user sees it |
+| Final view (writer) | 2.3 s | result shape |
+
+**Not as proposed (disclosed):**
+
+| Proposal | Built | Why |
+|---|---|---|
+| Submit inside the API | One warm function (`render_wait`) | the API image has no registry or preparation code; the API already polls a call ID |
+| Identity = one Postgres row | Writer reservation (existing) + Postgres task row | the reservation is what blocks key reuse across all history |
+| History after the user sees the image | History still saved before GPU and recorded before return | run IDs, media links, deletion and archive checks all read history; changing that is stage 2 |
+
+**Cost note:** the writer and `render_wait` now keep one small CPU container warm each (they are on the user's path).
+
+**Stage 2 (next, ~20 s off a batch):** return as soon as the GPU outputs are in private R2 (hash-checked), serve them from there, and record history in the background. Touches the API job status and media endpoints. A prompt model on the GPU (owner decision 1, later) would cut most of the remaining ~15 s of prompt writing.
 
 ## Goal
 

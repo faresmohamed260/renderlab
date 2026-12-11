@@ -169,7 +169,7 @@ The writer now takes up to 16 requests at once (`@modal.concurrent`) but still w
 
 Measured live (6 at once, QA account, `m4-canary-6.json`): one group of 5 starts in 23.8 s (1 commit), one group of 5 recordings in 26.4 s (1 commit); 6/6 succeeded, verified, deleted; R2 0 objects left; queue wait avg 3.2 s; end to end 106–118 s (was 125–129 s); repeat 0.98 s. Before the change (`m4-canary-5.json`): start 5.2–5.7 s with 2 commits, recording 7.7–18 s with 4 commits.
 
-> 🟡 **Redesign proposed (2026-12-11):** [Direct render path](DIRECT-RENDER-PATH.md), input → GPU → output, waiting for owner approval.
+> 🟠 **Direct path stage 1 live (2026-12-11):** [Direct render path](DIRECT-RENDER-PATH.md): batch of 3 59.5 s (was 68 s); history still on the path.
 
 ### Speed fixes 1–5 - 2026-12-10
 
