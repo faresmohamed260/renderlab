@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Alerts now email you: both servers passed a live test (a problem email, then an "all clear" email from each). Please check the 4 emails arrived.
+
+Detail: owner saved the alerts key to B:/homelab/renderlab-inference/oracle/resend-alerts.key (format checked, never printed); written with ALERT_FROM "RenderLab alerts <alerts@mail.renderlab.faresuniform.uk>" and ALERT_TO owner into /etc/renderlab/alert.env (root 600) on renderlab-api and renderlab-prompt via stdin. Live test per server: stop renderlab-keepbusy → run renderlab-alerts → "RenderLab: 1 problem" (keep-busy is inactive); start → "RenderLab: all clear"; state.json last_sent updated, 0 send failures, keep-busy active again, timers active. Arrival in the inbox not yet confirmed by owner. Next: owner confirms arrival + reset email after key narrowing; P2 left: latency/error metrics.
+
 Nothing changed on the servers: you are narrowing the Supabase email key in place (renamed "RenderLab Supabase SMTP", send-only, domain mail.renderlab.faresuniform.uk); next is a reset-email check and a new Oracle alerts key.
 
 Detail: owner screenshot: Resend lets access be lowered on an existing key (agent was wrong that it could not), so no Supabase password swap is needed. "Onboarding" (full access) edited to name RenderLab Supabase SMTP, Sending access, domain mail.renderlab.faresuniform.uk; S.A.G.A. keys already gone. Risk: if Supabase's sender address is on another domain, the domain limit would block sign-in emails, hence the reset-email check. Sending domain for alerts: mail.renderlab.faresuniform.uk (ALERT_FROM alerts@ that domain). Next: owner checks reset email + creates the Oracle alerts key file; agent writes alert.env on both servers and runs the live test.
