@@ -108,6 +108,8 @@ Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local
 | B · Make each request cheaper first | Cache sign-in checks for a short time, more API workers, fewer DB/TLS round trips; then re-test on the same server | free, code changes + security review of auth caching | 🟠 alone probably not 4× |
 | C · Accept fewer users at once | Lower the 100-user target | free | 🔴 changes the owner's goal |
 
+**Owner choice 2026-12-11: A (Arm A1).** Rule from the earlier attempt: A1 was "out of capacity" in London AD-1/AD-2, and changing zone once silently switched the shape to a paid E5; check "Always Free-eligible" + shape on the review page before every create.
+
 ## Re-measure on Oracle - plan (2026-12-11)
 
 The 2026-12-10 numbers above were against Modal entry points, which are gone. The API now runs on one Oracle Always Free server (2 vCPU, 1 GB). Re-run the same reads-only test against it; no GPU, no renders.

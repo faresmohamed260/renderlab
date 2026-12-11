@@ -159,7 +159,7 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
-- P4 (choose): load test failed on the small Oracle server (8 s vs 0.5 s). Move the API to a free Arm A1 server (recommended), make requests cheaper first, or lower the target? [Options](P4-SCALING.md#load-test-on-oracle---2026-12-11-100-sessions-2-test-accounts--50-60-s-reads-only-from-the-owners-pc-)
+- P4: sign in to the Oracle Console in the Claude browser pane (password is yours to type), so the agent can create the free Arm A1 server you chose.
 - B5 check (2 min, when convenient): Oracle Console → Compute → Instances → `renderlab-api` (then `renderlab-prompt`) → Metrics → CPU utilization: tell the agent the peaks each hour (about 20–25% or about 45–50%). That shows which number Oracle counts.
 
 

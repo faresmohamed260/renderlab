@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+You chose to move the API to Oracle's free Arm server; it's waiting for you to sign in to the Oracle Console in the Claude browser pane.
+
+Detail: no OCI CLI/config on the PC, so the console is the only route. Opened https://cloud.oracle.com in the built-in browser; session picker led to the password page (agent must not enter passwords). Plan after sign-in: VM.Standard.A1.Flex in London (try AD-1..3, verify Always Free + shape on review page each time; earlier E5 mistake), Ubuntu 24.04 aarch64, existing VCN/subnet, RenderLab SSH key; then run deploy/oracle setup + api/writer setup, backup + keep-busy units, switch sslip host/Caddy, re-run tools/load_test.py with 2 new disposable accounts (approved for the load test), then retire renderlab-api E2 Micro (owner OK before terminating).
+
 The 100-user test failed on the small Oracle server: pages took about 8 seconds instead of under half a second, because the server only gets a quarter of a CPU. Test accounts and data are deleted; you need to choose the fix (recommended: move the API to Oracle's free Arm server).
 
 Detail: owner OK'd 2 test accounts. Created via admin API + magic-link verify on renderlab-api (no passwords; tokens only in a local scratch file, deleted after). Seeded 25 settled jobs per account via SQL. New tools/load_test.py (+3 tests). Run 18:06 UTC, 100 sessions × 60 s: library p95 7.76 s (server 6.33), status p95 8.00 s (server 6.71), 2/1,152 status 503; thumbnail not measured (helper uploaded with a 3600 s link lifetime > signer max 900; local fix was not copied before the run). vmstat: us ~21%, st ~50%, id ~30%, free ≥ 99 MB, swap 0 = CPU cap, not memory; keep-busy idle at that time. Cleanup verified: Supabase 1 user, 0 jobs, 0 attempts; R2 test object removed; server /tmp clean. P4 options A (Arm A1, Always Free) / B (cheaper requests) / C (lower target) in P4-SCALING.md. Next: owner choice; no GPU used.
