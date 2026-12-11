@@ -95,6 +95,35 @@ Reuse (owner choice): Modal never displays stored values, so a one-off ephemeral
 
 Known limit: a Modal token can reach the whole Modal workspace (Modal has no narrower token); it lives only in root-owned files read by the RenderLab services.
 
+## H5 design - 2026-12-11
+
+What ties the CPU code to Modal today (from `history_app.py`, `auth_api.py`, `modal_app.py`):
+
+| Coupling | Today | On Oracle |
+|---|---|---|
+| Job-writer state (runs, archive acks, library outbox) | Modal Volume `renderlab-history-state`, group commits | local disk on renderlab-api + R2 backup; one-time copy with a short write freeze |
+| Claims / receipts | Modal Volume `renderlab-inference-state` (also read by the legacy GPU `Inference` app) | stays readable from Modal until legacy readers are confirmed unused |
+| One-writer rule | `history_action`, one container | one systemd service with an in-process queue |
+| Prompt writer | Modal `prepare_workflow`, new process per request; called by URL from the writer's Node child (`renderlab.ts`) | renderlab-prompt service kept loaded (`bria-vgl 0.10.2`, `litellm 1.112.0`, `openai 3.62.2`, Pillow); URL points at 10.0.0.208:8080 |
+| API → writer | Modal SDK calls (`history_action`, `render_wait`, `batch_cancel`, `history_inspect`) | local call on the same server |
+| Scheduled jobs | Modal cron (library rebuild 03:10, media sweep, render dispatch) | systemd timers |
+| Account worker | Modal app calling `history_action` | unchanged for now; points at the Oracle writer in phase 3 |
+| GPU render | `renderlab-render` spawn | **unchanged**, via Modal token; **stubbed in tests** |
+
+Phases (each ends with offline tests + a check that live users are untouched):
+
+| Phase | What | Risk | GPU |
+|---|---|---|---|
+| **5a** | Prompt writer on renderlab-prompt, kept loaded; measure memory on 1 GB and prompt-step time (Gemini only) | low: no user data | none |
+| **5b** | API on renderlab-api behind Caddy, writer calls still going to Modal | low: same database, read paths first | stubbed |
+| **5c** | Job writer + timers on renderlab-api; state copy with write freeze; account worker repointed | **high**: durable runs/acks, no-replay rules; owner OK before the copy | stubbed |
+
+Open risk: 1 GB on renderlab-api for API + writer + Node child; measured in 5b/5c. Fallback: A1 Arm server when London has room.
+
+## Test rule: no real renders until ready
+
+Owner direction 2026-12-11: P7 tests **skip the actual GPU render** to save Modal credits. H5/H6 tests replace the `renderlab-render` call with a stub that returns a fixed test image, so the API, writer, queue, prompt writer and delivery are proven with no GPU spawn. One real render (and the press-Generate → image timing) only after everything else passes and the owner says go.
+
 ## Rules that still apply
 
 No quotas or paid tiers, no local GPU inference, ownership checks, durable receipts and **no automatic replay** of uncertain jobs, verified R2 archives, sign-ups stay off. Nothing switches for real users before the canary passes and the owner approves.

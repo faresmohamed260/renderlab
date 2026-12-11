@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Noted your rule: tests skip the real GPU render until everything else works. I also planned the move in 3 steps, safest first: prompt writer, then the API, then the job writer (that last one copies saved data, so I'll ask you first). Nothing moved yet.
+
+Detail: owner direction 2026-12-11 recorded in CPU-HOST-MOVE.md "Test rule" + memory no-render-until-ready. H5 design: history_app.py depends on Modal Volume renderlab-history-state (group commits), renderlab-inference-state (claims/receipts, also read by legacy GPU Inference), single-container history_action, Modal crons, Node child renderlab.ts calling RENDERLAB_PREP_URL/GPU URL; auth_api.py calls history via Modal SDK; account worker calls history_action. Phases 5a prompt writer (no GPU), 5b API (render stubbed), 5c writer + state copy with write freeze (owner OK). Next: 5a install fibo-2 prep deps (bria-vgl 0.10.2, litellm 1.112.0, openai 3.62.2) on renderlab-prompt, kept-loaded service, measure RAM + prompt time.
+
 All service keys are now on the two free servers, locked so only the RenderLab services can read them, and your key file is deleted. Nothing real runs there yet; next I move the services across (H5), still without touching live users.
 
 Detail: P7 H4 done. `tools/oracle_push_secrets.py --push --delete-owner-file`: 20/20 values OK (11 DPAPI/local, 7 from Modal via ephemeral handoff, 2 owner Modal token); installed api.env (11), writer.env (12), prompt.env (1) as root:renderlab 0640, SHA-256 verified; owner file shredded; `modal app list`: 0 handoff apps. Server check: key names only listed; ubuntu cannot read without sudo; new Modal token resolves `renderlab-history/history_inspect` as user renderlab. Next: H5 (API + writer + prompt writer on Oracle; history_app uses Modal Volumes `renderlab-history-state`/`renderlab-inference-state` and node 22 media tools, so H5 needs a design pass first), then H6 QA canary.
