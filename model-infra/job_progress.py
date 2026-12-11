@@ -14,6 +14,7 @@ docs/architecture/OPERATIONS-RUNBOOK.md#progress-stages); None when not measured
 import hashlib
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 from managed_batch import child_key, owner_key
 
@@ -63,18 +64,41 @@ def typical(stage, route):
 class VolumeReader:
     """Modal Volume API reads (no container, no mount). Raises only on unexpected errors."""
 
-    def __init__(self):
+    def __init__(self, local_history=None):
         import modal
         self._volumes = {n: modal.Volume.from_name(n, environment_name="main")
                          for n in (HISTORY_VOLUME, INFERENCE_VOLUME)}
+        # P7 Oracle host: the job writer's files are on this server (read only here); claims stay on Modal.
+        self._local = Path(local_history) if local_history else None
+
+    def _local_path(self, volume, path):
+        base = getattr(self, "_local", None)
+        if base is None or volume != HISTORY_VOLUME:
+            return None
+        target = (base / path).resolve()
+        if base.resolve() not in target.parents:
+            raise ValueError("Path outside history")
+        return target
 
     def json(self, volume, path):
+        local = self._local_path(volume, path)
+        if local is not None:
+            try:
+                return json.loads(local.read_bytes())
+            except FileNotFoundError:
+                return None
         try:
             return json.loads(b"".join(self._volumes[volume].read_file(path)))
         except FileNotFoundError:
             return None
 
     def mtime(self, volume, path):
+        local = self._local_path(volume, path)
+        if local is not None:
+            try:
+                return int(local.stat().st_mtime)
+            except FileNotFoundError:
+                return None
         import modal
         try:
             entries = self._volumes[volume].listdir(path)

@@ -36,7 +36,18 @@ class ModalTransport:
     def spawn(self, payload):
         return self.function().spawn(payload).object_id
 
+    local_poll = None  # P7 Oracle host: receipts "local-…" belong to the Oracle job writer
+
     def poll(self, receipt):
+        if isinstance(receipt, str) and receipt.startswith("local-"):
+            if self.local_poll is None:
+                raise RuntimeError("Receipt from the Oracle writer, not reachable from this host")
+            try:
+                return self.local_poll(receipt)
+            except TimeoutError as exc:
+                if type(exc) is TimeoutError:
+                    raise Pending() from None
+                raise
         import modal
         try:
             return modal.FunctionCall.from_id(receipt).get(timeout=0)

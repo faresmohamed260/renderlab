@@ -1,0 +1,16 @@
+# renderlab-prompt (P7 5c): private HTTPS for the prompt writer, reachable only from renderlab-api
+# (Oracle security list + host firewall: port 8080 from 10.0.0.244 only). The job writer's Node runner
+# accepts HTTPS origins only; the certificate comes from Caddy's own local authority, whose root is
+# copied to renderlab-api (/etc/renderlab/prep-ca.crt, NODE_EXTRA_CA_CERTS).
+{
+	auto_https disable_redirects
+	skip_install_trust
+	admin off
+}
+
+https://10.0.0.208:8080 {
+	bind 10.0.0.208
+	tls internal
+	header -Server
+	reverse_proxy 127.0.0.1:8081
+}

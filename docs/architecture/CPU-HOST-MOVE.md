@@ -165,6 +165,33 @@ Signed-in speed from Egypt (ms, 3 calls each; first call includes start-up):
 - How: [oracle_api.py](../../model-infra/oracle_api.py) reuses `production_host.production_env` and `validate_production_config` (same fixed production rules, pinned CA); [renderlab-api.service](../../deploy/oracle/renderlab-api.service) (uvicorn on 127.0.0.1:8000, behind Caddy, sandboxed); [api_setup.sh](../../deploy/oracle/api_setup.sh). The placeholder health service is disabled.
 - Not yet measured: per-request speed. The quick curl timing from this PC only had 1 s resolution, so it is not evidence.
 
+## 5c results - job writer on Oracle, isolated (2026-12-11)
+
+Deployed and tested, **isolated and not switched**: live users still use the Modal writer.
+
+```text
+browser ─HTTPS─▶ Caddy ─▶ API (127.0.0.1:8000) ─Unix socket─▶ job writer ─┬─ history files (/var/lib/renderlab/history)
+                                                                          ├─ Node helper ─HTTPS (private CA)─▶ prompt server
+                                                                          └─ GPU: Modal (stubbed: queue off, legacy GPU address *.invalid)
+```
+
+| Check (writer on Oracle vs live Modal writer, QA account) | Result |
+|---|---|
+| App catalog revision | 🟢 same (Oracle 543 ms, Modal 4543 ms cold) |
+| QA run list | 🟢 same 2 runs (Oracle 2532 ms first call incl. Node start, Modal 1010 ms) |
+| Newest run details | 🟢 identical (Oracle 219 ms, Modal 470 ms) |
+| Stubbed render (remove background) | 🟢 prepared, then stopped at the GPU boundary in 6.0 s → **lost** (the safe "unsure" state); no GPU contacted |
+| Same action key sent again | 🟢 not re-run (still lost) |
+| Memory (API + writer + Node helper) | 🟢 ~410 MB used, ~540 MB available, swap unused |
+| Signed-in check through the Oracle API | 🟡 waiting for owner QA sign-in |
+
+- **How**: [oracle_host.py](../../model-infra/oracle_host.py) runs `history_app.py` unchanged in shape (`RENDERLAB_HOST=oracle`): local stand-ins for Modal app/volume/calls (spawned results kept on disk; a call cut by a restart is reported lost, never re-run), schedules off while isolated. API uses `WriterClient` over a Unix socket (`RENDERLAB_WRITER=local`); progress reads local history files. Service [renderlab-writer.service](../../deploy/oracle/renderlab-writer.service), setup [writer_setup.sh](../../deploy/oracle/writer_setup.sh) (Node 22.12.0, checksum verified), check [writer_check.py](../../deploy/oracle/writer_check.py). Offline tests: `model-infra/test_oracle_host.py`.
+- **Isolation**: `RENDERLAB_WRITER_ISOLATED=1` removes the render-queue login at start, so this copy cannot queue, dispatch or record renders owned by the live writer (both share one database). Changing that is the switch (H7, owner approval).
+- **Prompt link now HTTPS**: the Node runner only accepts HTTPS. Caddy on renderlab-prompt serves 10.0.0.208:8080 with its own local authority ([Caddyfile.prompt](../../deploy/oracle/Caddyfile.prompt), [prompt_tls.sh](../../deploy/oracle/prompt_tls.sh)); prompt writer moved to 127.0.0.1:8081. Plain HTTP now refused. No firewall change.
+- **State copy**: snapshot of `renderlab-history-state` (124 app actions, 214 runs, 210 acks, 28 batches; 3.2 MB, 27 s), read-only from Modal. It goes stale; the switch needs a short write freeze and a fresh copy.
+- **Side effects (QA account, disposable)**: the stub run archived its input to R2 and appears as "lost" in the QA library index (shared database).
+- **Known before the switch**: Node helper error details are hidden by design (debugged with a throwaway copy); legacy single-GPU path is off on Oracle (render queue only); account worker still calls the Modal writer.
+
 ## Test rule: no real renders until ready
 
 Owner direction 2026-12-11: P7 tests **skip the actual GPU render** to save Modal credits. H5/H6 tests replace the `renderlab-render` call with a stub that returns a fixed test image, so the API, writer, queue, prompt writer and delivery are proven with no GPU spawn. One real render (and the press-Generate → image timing) only after everything else passes and the owner says go.

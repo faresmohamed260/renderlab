@@ -7,11 +7,10 @@ After=network-online.target
 User=renderlab
 Group=renderlab
 EnvironmentFile=/etc/renderlab/prompt.env
-EnvironmentFile=/etc/renderlab/prep-bind.env
 Environment=RENDERLAB_PREP_WARM=1
 Environment=RENDERLAB_VGL_KEPT=1
 Environment=LITELLM_LOCAL_MODEL_COST_MAP=True
-ExecStart=/opt/renderlab/venv/bin/uvicorn preparation_api:make_app --factory --app-dir /opt/renderlab/prep --host ${BIND_HOST} --port 8080 --no-access-log --timeout-keep-alive 75
+ExecStart=/opt/renderlab/venv/bin/uvicorn preparation_api:make_app --factory --app-dir /opt/renderlab/prep --host 127.0.0.1 --port 8081 --no-access-log --timeout-keep-alive 75
 Restart=always
 RestartSec=3
 NoNewPrivileges=yes

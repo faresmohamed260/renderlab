@@ -1,0 +1,46 @@
+[Unit]
+Description=RenderLab job writer (P7 5c), Unix socket only, isolated until the switch
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=renderlab
+Group=renderlab
+EnvironmentFile=/etc/renderlab/writer.env
+Environment=RENDERLAB_HOST=oracle
+# Isolated: no render queue (removed at start), no timers. Changing this is the H7 switch, owner approval only.
+Environment=RENDERLAB_WRITER_ISOLATED=1
+Environment=RENDERLAB_SCHEDULES=off
+Environment=RENDERLAB_PREP_URL=https://10.0.0.208:8080
+# Root of the prompt server's private certificate authority (deploy/oracle/prompt_tls.sh).
+Environment=NODE_EXTRA_CA_CERTS=/etc/renderlab/prep-ca.crt
+# The Node child requires these names; the Oracle prompt server ignores them and the legacy GPU path is off.
+Environment=MODAL_KEY=unused-on-oracle
+Environment=MODAL_SECRET=unused-on-oracle
+Environment=RENDERLAB_CALLS_DIR=/var/lib/renderlab/calls
+Environment=HOME=/opt/renderlab
+Environment=PATH=/opt/renderlab/node/bin:/usr/bin:/bin
+RuntimeDirectory=renderlab-writer
+RuntimeDirectoryMode=0750
+UMask=0007
+# Same absolute paths as the Modal container.
+BindPaths=/var/lib/renderlab/history:/history
+BindReadOnlyPaths=/opt/renderlab/writer/registry:/registry
+BindReadOnlyPaths=/opt/renderlab/writer/apps/creative:/apps/creative
+ReadWritePaths=/var/lib/renderlab
+ExecStart=/opt/renderlab/venv/bin/uvicorn oracle_host:make_writer_app --factory --app-dir /opt/renderlab/writer/py --uds /run/renderlab-writer/writer.sock --no-access-log --timeout-keep-alive 75
+Restart=always
+RestartSec=3
+TimeoutStopSec=60
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

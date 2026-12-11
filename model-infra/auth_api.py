@@ -437,18 +437,30 @@ def build_runtime():
     ref = os.environ["RENDERLAB_SUPABASE_REF"]
     provider = SupabaseIdentity(ref, os.environ["RENDERLAB_SUPABASE_PUBLISHABLE_KEY"])
 
+    # P7: on the Oracle host the job writer is a local service (Unix socket), not the Modal app.
+    writer_client = None
+    if os.environ.get("RENDERLAB_WRITER") == "local":
+        from oracle_host import WriterClient
+        writer_client = WriterClient()
+
+    def writer_function(name):
+        if writer_client is not None:
+            return writer_client.function(name)
+        return modal.Function.from_name("renderlab-history", name, environment_name="main")
+
     def history():
-        return modal.Function.from_name("renderlab-history", "history_action",
-                                        environment_name="main")
+        return writer_function("history_action")
 
     def invoke(payload):
         return history().remote(payload)
 
     def render_waiter():
-        return modal.Function.from_name("renderlab-history", "render_wait", environment_name="main")
+        return writer_function("render_wait")
     # P4 M4 canary: listed account IDs use the render queue for single app runs (empty = nobody).
     queue_owners = tuple(x.strip() for x in os.environ.get("RENDERLAB_RENDER_QUEUE_OWNERS", "").split(",") if x.strip())
     transport = RoutingTransport(history, render_waiter, queue_owners) if queue_owners else ModalTransport(history)
+    if writer_client is not None:
+        transport.local_poll = writer_client.poll
 
     origins = tuple(x.strip() for x in os.environ.get("RENDERLAB_AUTH_ALLOWED_ORIGINS", "").split(",") if x.strip())
     qualification_users = tuple(x.strip() for x in
@@ -479,8 +491,7 @@ def build_runtime():
     if management and not (job_db or postgres_dsn):
         raise ValueError("Management requires durable receipts")
     def cancel_batch(owner,key,fingerprint):
-        return modal.Function.from_name("renderlab-history","batch_cancel",
-                environment_name="main").remote(owner,key,fingerprint)
+        return writer_function("batch_cancel").remote(owner,key,fingerprint)
     if postgres_dsn:
         from postgres_jobs import PostgresJobStore
         jobs = PostgresJobStore(dsn=postgres_dsn, project_ref=ref,
@@ -491,7 +502,8 @@ def build_runtime():
         jobs = JobStore(job_db, transport) if job_db else None
     if jobs is not None and production:
         from job_progress import Progress, VolumeReader
-        jobs.progress = Progress(VolumeReader())
+        jobs.progress = Progress(VolumeReader(local_history=os.environ.get("RENDERLAB_HISTORY_DIR_LOCAL")
+                                              if writer_client is not None else None))
         jobs.queue_backlog = writer_backlog(history)
     media_redirect = None
     render_previews = None
@@ -511,8 +523,7 @@ def build_runtime():
                                    os.environ["RENDERLAB_AUTH_JOB_DB_CA"], READER_ROLE, "renderlab-library-reader")
         writer_invoke = invoke
         def inspect(payload):
-            return modal.Function.from_name("renderlab-history", "history_inspect",
-                                            environment_name="main").remote(payload)
+            return writer_function("history_inspect").remote(payload)
         def routed(payload):
             return inspect(payload) if payload.get("action") in ("app_catalog", "app_validate") else writer_invoke(payload)
         reader = LibraryReader(config, READER_ROLE, pool_size=2)  # P4: per-container cap

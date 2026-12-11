@@ -6,7 +6,7 @@ import base64, io, json, re, sys, time
 import httpx
 from PIL import Image
 
-URL = "http://10.0.0.208:8080"
+URL = "https://10.0.0.208:8080"  # private HTTPS (prompt_tls.sh), CA in /etc/renderlab/prep-ca.crt
 token = next(re.match(r'RENDERLAB_INFERENCE_TOKEN="(.*)"$', l).group(1)
              for l in open("/etc/renderlab/writer.env") if l.startswith("RENDERLAB_INFERENCE_TOKEN="))
 H = {"Authorization": "Bearer " + token}
@@ -20,7 +20,7 @@ PROMPTS = [  # same as model-infra/qualification/measure_prompt_step.py (P0)
 buf = io.BytesIO(); Image.new("RGB", (1024, 1024), (90, 120, 160)).save(buf, "PNG")
 picture = base64.b64encode(buf.getvalue()).decode()
 
-with httpx.Client(timeout=300) as c:
+with httpx.Client(timeout=300, verify="/etc/renderlab/prep-ca.crt") as c:
     print("unauthenticated:", c.get(URL + "/health").status_code)
     r = c.get(URL + "/health", headers=H); print("health:", r.status_code, r.json().get("gpu_required"))
     t = time.perf_counter()

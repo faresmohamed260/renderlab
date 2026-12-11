@@ -16,9 +16,15 @@ import modal
 
 from history_child import run_history_child
 
-app = modal.App("renderlab-history")
+ORACLE = os.environ.get("RENDERLAB_HOST") == "oracle"  # P7: same code on the Oracle host (see oracle_host.py)
+if ORACLE:
+    from oracle_host import LocalApp, LocalVolume
+    app = LocalApp("renderlab-history")
+    state = LocalVolume()
+else:
+    app = modal.App("renderlab-history")
+    state = modal.Volume.from_name("renderlab-history-state", create_if_missing=True, environment_name="main")
 root = Path(__file__).resolve().parent.parent / "workflow-registry"
-state = modal.Volume.from_name("renderlab-history-state", create_if_missing=True, environment_name="main")
 _TIMING = {"commits": 0, "commit_s": 0.0}
 
 
@@ -48,31 +54,53 @@ def _reload():
 
 def _after_commit(row):
     _group.after(lambda: _library_after_commit(row))
-image = (
-    modal.Image.from_registry("node:22.12.0-bookworm-slim", add_python="3.12")
-    .add_local_file(root / "package.json", "/registry/package.json", copy=True)
-    .add_local_file(root / "package-lock.json", "/registry/package-lock.json", copy=True)
-    .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
-    .pip_install("Pillow==13.0.0","aiohttp==3.14.5","jsonschema==4.26.0","psycopg[binary]==3.3.9","certifi==2026.11.20")
-    .run_commands("pip check")
-    .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
-    .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
-    .add_local_file(Path(__file__).resolve().parent / "managed_batch.py", "/root/managed_batch.py")
-    .add_local_dir(root / "server", "/registry/server")
-    .add_local_dir(root / "apps", "/registry/apps")
-    .add_local_dir(root / "lite", "/registry/lite")
-    .add_local_dir(root / "schema", "/registry/schema")
-)
-for name in ("history_index.py","history_child.py","render_record.py","render_worker.py","render_stage.py","render_queue.py","group_commit.py","queue_db.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
-    image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
-for name in ("model.json","form.json","preparation.py"):
-    for source in sorted((root/"models").glob("*/"+name)):
-        image=image.add_local_file(source,"/registry/models/"+source.parent.name+"/"+name)
-image=image.add_local_dir(root/"packs","/registry/packs")
-creative_root=root.parent/"apps"/"creative"
-image=image.add_local_file(creative_root/"schema/app.schema.json","/apps/creative/schema/app.schema.json")
-for manifest in sorted([*creative_root.glob("*/app.json"),*creative_root.glob("*/template.json"),creative_root/"schema/template.schema.json"]):
-    image=image.add_local_file(manifest,"/apps/creative/"+manifest.parent.name+"/"+manifest.name)
+
+
+def _image():
+    """The Modal container. On the Oracle host the same files are laid out by deploy/oracle/writer_setup.sh."""
+    image = (
+        modal.Image.from_registry("node:22.12.0-bookworm-slim", add_python="3.12")
+        .add_local_file(root / "package.json", "/registry/package.json", copy=True)
+        .add_local_file(root / "package-lock.json", "/registry/package-lock.json", copy=True)
+        .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
+        .pip_install("Pillow==13.0.0","aiohttp==3.14.5","jsonschema==4.26.0","psycopg[binary]==3.3.9","certifi==2026.11.20")
+        .run_commands("pip check")
+        .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
+        .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
+        .add_local_file(Path(__file__).resolve().parent / "managed_batch.py", "/root/managed_batch.py")
+        .add_local_dir(root / "server", "/registry/server")
+        .add_local_dir(root / "apps", "/registry/apps")
+        .add_local_dir(root / "lite", "/registry/lite")
+        .add_local_dir(root / "schema", "/registry/schema")
+    )
+    for name in ("history_index.py","history_child.py","render_record.py","render_worker.py","render_stage.py","render_queue.py","group_commit.py","queue_db.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
+        image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
+    for name in ("model.json","form.json","preparation.py"):
+        for source in sorted((root/"models").glob("*/"+name)):
+            image=image.add_local_file(source,"/registry/models/"+source.parent.name+"/"+name)
+    image=image.add_local_dir(root/"packs","/registry/packs")
+    creative_root=root.parent/"apps"/"creative"
+    image=image.add_local_file(creative_root/"schema/app.schema.json","/apps/creative/schema/app.schema.json")
+    for manifest in sorted([*creative_root.glob("*/app.json"),*creative_root.glob("*/template.json"),creative_root/"schema/template.schema.json"]):
+        image=image.add_local_file(manifest,"/apps/creative/"+manifest.parent.name+"/"+manifest.name)
+    return image
+
+
+image = None if ORACLE else _image()
+
+
+def _prep_url():
+    """Prompt writer address: Modal's prepare_workflow, or the Oracle prompt server (private link)."""
+    if ORACLE:
+        return os.environ["RENDERLAB_PREP_URL"]
+    return modal.Function.from_name("renderlab-inference", "prepare_workflow", environment_name="main").get_web_url()
+
+
+def _legacy_gpu_url():
+    """Old single-run GPU path (claims volume). On Oracle it is off unless an address is configured."""
+    if ORACLE:
+        return os.environ.get("RENDERLAB_GPU_URL", "https://legacy-gpu-disabled.invalid")
+    return modal.Cls.from_name("renderlab-inference", "Inference", environment_name="main")().serve.get_web_url()
 secrets = [
     modal.Secret.from_name("renderlab-r2", environment_name="main",
         required_keys=["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"]),
@@ -551,9 +579,7 @@ def _history_action(request, recovery_directory):
                 # run, do not substitute a guessed file or start another render.
                 request["recovery_blocked"]=True
     _reload()
-    gpu = modal.Cls.from_name("renderlab-inference","Inference",environment_name="main")().serve
-    prep = modal.Function.from_name("renderlab-inference","prepare_workflow",environment_name="main")
-    env = {**os.environ,"RENDERLAB_GPU_URL":gpu.get_web_url(),"RENDERLAB_PREP_URL":prep.get_web_url(),
+    env = {**os.environ,"RENDERLAB_GPU_URL":_legacy_gpu_url(),"RENDERLAB_PREP_URL":_prep_url(),
         "RENDERLAB_HISTORY_DIR":"/history/runs"}
     # The small stdin/stdout checkpoint protocol keeps commit-before-submit and
     # commit-before-success explicit, rather than relying on a periodic flush.
@@ -735,19 +761,19 @@ def _prestage(owner, key, app_request, direct=False):
         _warm_gpus(queue, full_route["modelId"], full_route["batchCount"])
     if full_route["batchCount"] > 1:
         from render_stage import prestage_batch
-        prep_fn = modal.Function.from_name("renderlab-inference", "prepare_workflow", environment_name="main")
+        prep_url = _prep_url()
 
         def run_batch_prepare(request):
             def no_write():
                 raise RuntimeError("Preparation cannot write history")
             with tempfile.TemporaryDirectory(prefix="renderlab-prepare-") as scratch:
                 env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
-                       "RENDERLAB_PREP_URL": prep_fn.get_web_url(), "RENDERLAB_HISTORY_DIR": scratch}
+                       "RENDERLAB_PREP_URL": prep_url, "RENDERLAB_HISTORY_DIR": scratch}
                 return run_history_child(request, env, no_write)
         return prestage_batch(owner, key, full_route, resolved["modelRequest"], queue, run_batch_prepare, Path("/registry"),
                               direct=direct)
     signer = _r2()
-    prep = modal.Function.from_name("renderlab-inference", "prepare_workflow", environment_name="main")
+    prep_url = _prep_url()
 
     def put(object_key, data, ctype):
         status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
@@ -762,7 +788,7 @@ def _prestage(owner, key, app_request, direct=False):
             raise RuntimeError("Preparation cannot write history")
         with tempfile.TemporaryDirectory(prefix="renderlab-prepare-") as scratch:
             env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
-                   "RENDERLAB_PREP_URL": prep.get_web_url(), "RENDERLAB_HISTORY_DIR": scratch}
+                   "RENDERLAB_PREP_URL": prep_url, "RENDERLAB_HISTORY_DIR": scratch}
             return run_history_child(request, env, no_write)
     return prestage(owner, key, full_route, resolved["modelRequest"], queue, run_prepare, put, head, direct=direct)
 

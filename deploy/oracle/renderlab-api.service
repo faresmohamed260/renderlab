@@ -8,6 +8,9 @@ User=renderlab
 Group=renderlab
 EnvironmentFile=/etc/renderlab/api.env
 Environment=HOME=/opt/renderlab
+# P7 5c: job writer on this server (Unix socket), progress read from its files; claims stay on Modal.
+Environment=RENDERLAB_WRITER=local
+Environment=RENDERLAB_HISTORY_DIR_LOCAL=/var/lib/renderlab/history
 RuntimeDirectory=renderlab-api
 RuntimeDirectoryMode=0700
 ExecStart=/opt/renderlab/venv/bin/uvicorn oracle_api:make_app --factory --app-dir /opt/renderlab/api --host 127.0.0.1 --port 8000 --no-access-log --proxy-headers --forwarded-allow-ips 127.0.0.1 --timeout-keep-alive 75
