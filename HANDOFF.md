@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+The Oracle API passed the signed-in test (6 of 6) and answers a bit faster than Modal; nothing is waiting on you. Next is 5c, moving the job writer.
+
+Detail: P7 5b signed-in QA read check (owner sign-in, no render/submit/delete): session, job list (same 3 jobs) and app catalog revision identical on Oracle and Modal. Warm ms Oracle vs Modal: session ~520 vs ~620, jobs ~540 vs ~730, catalog ~845 vs ~1175; first Oracle catalog call 4770 ms (first Modal SDK connection after start). Report: B:/homelab/renderlab-inference/p4-qualification/p7-5b-read-check.json. Owner note 2026-12-11: no real user data, all disposable test data (lowers 5c state-copy risk). Next: 5c job writer + state copy on renderlab-api, render still stubbed.
+
 The API now also runs on the free Oracle server behind HTTPS; the live site still uses Modal. One step waits on you: sign in as the QA account on the check page (read only, no render).
 
 Detail: P7 5b. model-infra/oracle_api.py (reuses production_host fixed rules + config validation, CA in RuntimeDirectory), deploy/oracle/{renderlab-api.service,api_setup.sh}; uvicorn 127.0.0.1:8000 behind Caddy, health placeholder disabled, 84 MB RSS, ~497 MB free. External checks: /health ok; session/jobs without or with bad token 401; CORS preflight production origin 200, other origin 403; Server header hidden. History calls still go to Modal renderlab-history with the Oracle Modal token. Pending: owner QA sign-in at http://127.0.0.1:8775 (model-infra/qualification/oracle_read_check.py: session, job list, app catalog on Oracle vs Modal, 3 timed calls each, no submit/render/delete; report B:/homelab/renderlab-inference/p4-qualification/p7-5b-read-check.json). Next: read the report, then 5c (job writer + state copy, owner OK first).

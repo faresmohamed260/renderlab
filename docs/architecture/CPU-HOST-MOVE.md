@@ -149,7 +149,18 @@ Deployed, **not switched**: the live site still calls the Modal API. Job-writer 
 | Browser preflight from any other site | 🟢 403 |
 | `Server` header | 🟢 hidden |
 | Memory (1 GB server) | 🟢 API 84 MB, ~497 MB available |
-| Signed-in QA read check (session, job list, app catalog, Oracle vs Modal) | 🟡 waiting for owner QA sign-in ([oracle_read_check.py](../../model-infra/qualification/oracle_read_check.py), no render) |
+| Signed-in QA read check (session, job list, app catalog, Oracle vs Modal) | 🟢 6/6 pass: same account, same 3 jobs, same catalog revision ([oracle_read_check.py](../../model-infra/qualification/oracle_read_check.py), no render) |
+
+Signed-in speed from Egypt (ms, 3 calls each; first call includes start-up):
+
+| Call | Oracle (London) | Modal (Dublin) |
+|---|---|---|
+| Who am I | 859 / 509 / 532 | 780 / 632 / 613 |
+| Job list | 560 / 533 / 550 | 733 / 724 / 741 |
+| App list (goes on to the Modal job writer) | 4770 / 847 / 842 | 1890 / 1169 / 1185 |
+
+- Warm: Oracle is about 100–330 ms faster per call. The first app-list call (4.8 s) is the Oracle API's first Modal connection after start; later calls are 0.85 s. That hop goes away in 5c.
+- Owner note (2026-12-11): there is no real user data; all jobs and media are disposable test data. That lowers the risk of the 5c state copy.
 
 - How: [oracle_api.py](../../model-infra/oracle_api.py) reuses `production_host.production_env` and `validate_production_config` (same fixed production rules, pinned CA); [renderlab-api.service](../../deploy/oracle/renderlab-api.service) (uvicorn on 127.0.0.1:8000, behind Caddy, sandboxed); [api_setup.sh](../../deploy/oracle/api_setup.sh). The placeholder health service is disabled.
 - Not yet measured: per-request speed. The quick curl timing from this PC only had 1 s resolution, so it is not evidence.
