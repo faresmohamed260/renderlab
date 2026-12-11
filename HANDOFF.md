@@ -4,6 +4,8 @@
 
 ## Current checkpoint - 2026-12-11
 
+Clarified: you don't need any keys memorized; each one is freshly created on its website and copied from the screen. I offered to open each page and click through it with you (no change yet).
+
 Your move: a key file is ready on this PC for you to fill with 8 new keys (steps are inside it); I then copy them to the servers without showing them and delete the file.
 
 Detail: owner chose "local file, you copy" for P7 H4. Template `B:/homelab/renderlab-inference/oracle/secrets/owner-keys.env` (folder ACL: this Windows user only). New `tools/oracle_push_secrets.py`: DB logins/CA/publishable key from DPAPI files in auth-runtime (decrypted in memory, never printed), owner keys from the file; per-service env files (api.env, writer.env, prompt.env) installed root:renderlab 0640 with SHA-256 verification; owner file shredded after verified push. Check-only run: 11 automatic OK, 9 owner keys missing except prefilled bucket name. Next: owner fills file → `--push --delete-owner-file` → H5.
