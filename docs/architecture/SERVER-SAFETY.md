@@ -29,7 +29,7 @@ Oracle's Always Free rules: a server counts as idle if, over 7 days, **CPU (95th
 | `history_backup.py` + `renderlab-backup.timer` (hourly, ±5 min) | `renderlab-api` | `history_backup.py --check` (newest copy vs live files), `--restore DIR` (empty DIR only) |
 | `keep_busy.py` + `renderlab-keepbusy.service` (Nice 19, CPU weight 1, no network, 64 MB) | both servers | `sudo env STATE_DIRECTORY=/var/lib/private/renderlab-keepbusy python3 /opt/renderlab/ops/keep_busy.py --report` |
 
-Measured: one busy thread = 51% of the 2 vCPUs, of which 26% is taken back by the hypervisor (burstable shape), so ~25% counts as ours. First hour p95 22.7% (48.4% with steal): over the line, thin margin. Oracle's docs don't say whether its metric counts steal. Network is not raised (CPU alone breaks the "all true" idle rule).
+Measured: one busy thread = 51% of the 2 vCPUs, of which 26% is taken back by the hypervisor (burstable shape), so ~25% counts as ours. First hour p95 22.7% (48.4% with steal): over the line, thin margin. Oracle's docs don't say whether its metric counts steal. Network is not raised (CPU alone breaks the "all true" idle rule). Two busy threads give the same ~24% for us and 73% steal, so the margin cannot be raised on this shape. Oracle's monitoring agent (`gomon`, oracle-cloud-agent 1.64) runs inside each server, so Oracle reads the same CPU counters; whether it counts steal is shown by its CPU graph (owner check). The dashboard's "Server safety (Oracle)" line shows backup age and each server's p95 (over SSH, every 5 minutes).
 
 ## Checklist change (owner OK 2026-12-11, gap 2 changed by owner to prevention)
 

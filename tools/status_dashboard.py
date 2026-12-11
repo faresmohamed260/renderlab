@@ -67,6 +67,11 @@ def modal_cached():
     return sd.modal_check()
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def safety_cached():
+    return sd.safety_check()
+
+
 @st.cache_data(ttl=55, show_spinner=False)
 def git_cached():
     return sd.git_check(fetch=True)
@@ -205,7 +210,7 @@ def dashboard():
     # Slow checks last (git fetch, GitHub CI, Modal), rendered into the reserved health slot.
     with health.container():
         with st.spinner("Checking GitHub and Modal…"):
-            snap.checks = [git_cached(), ci_cached(), modal_cached(), sd.oracle_check()]
+            snap.checks = [git_cached(), ci_cached(), modal_cached(), sd.oracle_check(), safety_cached()]
         for c in snap.checks:
             icon, label, color = LEVEL[c.level]
             link = f' · <a href="{escape(c.link)}" target="_blank">open</a>' if c.link else ""

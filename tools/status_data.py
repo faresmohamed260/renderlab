@@ -12,6 +12,7 @@ import json
 import re
 import socket
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -267,6 +268,64 @@ def oracle_check() -> Check:
         return Check("Servers (Oracle)", "ok", "API up", "API, job writer and prompt writer on the Oracle host")
     return Check("Servers (Oracle)", "bad", "API not answering", "Check the Oracle servers (renderlab-api)")
 
+ORACLE_SSH_KEY = Path("B:/homelab/renderlab-inference/oracle/renderlab-oracle")
+ORACLE_HOSTS = {"api": "79.72.92.247", "prompt": "145.241.222.74"}
+KEEP_BUSY_REPORT = ("sudo env STATE_DIRECTORY=/var/lib/private/renderlab-keepbusy "
+                    "python3 /opt/renderlab/ops/keep_busy.py --report")
+BACKUP_STATE = ('echo "$(systemctl show renderlab-backup.service -p Result --value) '
+                '$(date -d "$(systemctl show renderlab-backup.service -p ExecMainExitTimestamp --value)" +%s 2>/dev/null || echo 0)"')
+
+
+def safety_level(backup_result: str, backup_age_h: float, reports: dict) -> tuple[str, str, str]:
+    """B4 + B5 verdict: (level, summary, detail). reports = {host: keep_busy --report dict or None}."""
+    notes, level = [], "ok"
+    if backup_result != "success" or backup_age_h > 2:
+        level = "bad"
+        notes.append(f"Backup problem: last run {backup_result or 'unknown'}, {backup_age_h:.0f} h ago")
+    else:
+        notes.append(f"Backup {backup_age_h * 60:.0f} min ago")
+    for host, r in reports.items():
+        if not r or not r.get("samples"):
+            level = "bad"
+            notes.append(f"{host}: keep-busy not reporting")
+            continue
+        days, p = r["days"], r["p95_cpu"]
+        if p <= 20 and days >= 1:
+            level = "bad"
+            notes.append(f"{host}: CPU p95 {p}% at/below Oracle's 20% idle line")
+        elif days < 7:
+            level = "warn" if level == "ok" else level
+            notes.append(f"{host}: p95 {p}% ({days} of 7 days)")
+        else:
+            notes.append(f"{host}: p95 {p}% over 7 days")
+    summary = {"ok": "Backups fresh, servers above the idle line",
+               "warn": "Backups fresh; keep-busy still building its 7-day record",
+               "bad": "Needs attention"}[level]
+    return level, summary, " · ".join(notes)
+
+
+def safety_check() -> Check:
+    """B4 (history backup freshness) and B5 (keep-busy 7-day CPU p95) on the Oracle servers, over SSH."""
+    if not ORACLE_SSH_KEY.exists():
+        return Check("Server safety (Oracle)", "unknown", "SSH key not found on this PC")
+    ssh = ["ssh", "-i", str(ORACLE_SSH_KEY), "-o", "BatchMode=yes", "-o", "ConnectTimeout=8"]
+    reports, backup_result, backup_age_h = {}, "", 1e9
+    for name, host in ORACLE_HOSTS.items():
+        cmd = (BACKUP_STATE + "; " if name == "api" else "") + KEEP_BUSY_REPORT
+        rc, out = _run(ssh + [f"ubuntu@{host}", cmd], timeout=30)
+        lines = out.splitlines()
+        if name == "api" and lines:
+            parts = (lines.pop(0).split() + ["", "0"])[:2]
+            backup_result = parts[0]
+            backup_age_h = (time.time() - int(parts[1])) / 3600 if parts[1].isdigit() and int(parts[1]) else 1e9
+        try:
+            reports[name] = json.loads(lines[-1]) if rc == 0 and lines else None
+        except ValueError:
+            reports[name] = None
+    level, summary_text, detail = safety_level(backup_result, backup_age_h, reports)
+    return Check("Server safety (Oracle)", level, summary_text, detail)
+
+
 def collect(fetch: bool = True, include_modal: bool = True) -> Snapshot:
     snap = Snapshot()
     snap.milestones = parse_checklist(CHECKLIST.read_text(encoding="utf-8"))
@@ -276,6 +335,7 @@ def collect(fetch: bool = True, include_modal: bool = True) -> Snapshot:
     snap.checks.append(ci_check())
     if include_modal:
         snap.checks.append(modal_check())
+        snap.checks.append(safety_check())
     snap.checks.append(oracle_check())
     snap.actions = parse_owner_actions(CHECKLIST.read_text(encoding="utf-8"))
     return snap
