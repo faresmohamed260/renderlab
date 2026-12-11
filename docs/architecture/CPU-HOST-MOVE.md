@@ -261,8 +261,8 @@ Each step needs a separate owner OK. Deletes are permanent; stops are reversible
 
 | Step | What | Who still uses it | Risk | When |
 |---|---|---|---|---|
-| 1 | Stop app `renderlab-auth-qualification` (old QA login host) | nobody live; likely broken anyway (calls the stopped Modal writer) | 🟢 reversible | now |
-| 2 | Empty the 7 old `qualification-*` folders in volume `renderlab-lab` (keep the volume: the live `renderlab-inference` app names it) | nobody | 🟡 permanent | now |
+| 1 ✅ | Stop app `renderlab-auth-qualification` (old QA login host) | nobody live; likely broken anyway (calls the stopped Modal writer) | 🟢 reversible | **done 2026-12-11** (owner OK): stopped, 0 tasks |
+| 2 ✅ | Empty the 7 old `qualification-*` folders in volume `renderlab-lab` (keep the volume: the live `renderlab-inference` app names it) | nobody | 🟡 permanent | **done 2026-12-11** (owner OK): 7 deleted, volume empty |
 | 3 | Delete rollback-only keys: `renderlab-history-edge`, `-api-production-config`, `-render-rollout`, `-account-worker`, `-account-worker-db`, `-library-db`, `-media-db`, `-render-queue`, `-r2`, `-r2-read` | only the stopped Modal apps | 🟠 ends the quick rollback | after ~2 calm weeks on Oracle |
 | 4 | Remove the rollback code paths' Modal leftovers (`renderlab-history-state` volume contents, `prepare_workflow`) via a source change + redeploy | rollback only | 🟠 needs image rebuild (builder 2025.06) | with step 3 |
 

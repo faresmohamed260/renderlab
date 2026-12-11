@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Modal cleanup steps 1 and 2 are done: the old QA login app is stopped and the old test folders are deleted.
+
+Detail: owner "Yes, do 1 and 2". modal app stop renderlab-auth-qualification -> stopped, 0 tasks (reversible: redeploy auth_host.py). renderlab-lab: listed first (exactly 7 dirs, all qualification-<32 hex>), deleted each with modal volume rm -r; volume now empty (volume kept: modal_app.py names it). Live Modal apps now 2: renderlab-render, renderlab-inference. Steps 3-4 (rollback-only secrets, leftovers) wait ~2 calm weeks on Oracle and need a new owner OK.
+
 Nothing changed on Modal: I wrote a 4-step cleanup plan for you to approve step by step.
 
 Detail: plan in docs/architecture/CPU-HOST-MOVE.md#modal-cleanup-plan-proposal-2026-12-11-nothing-done. Mapped Secret/Volume.from_name to source: live renderlab-inference still names renderlab-lab and renderlab-history-state volumes (so empty lab folders, do not delete volumes); inference-state holds claims read by the Oracle API (keep). Steps: 1 stop renderlab-auth-qualification (reversible, now); 2 empty 7 lab qualification folders (permanent, now); 3 delete 10 rollback-only secrets (after ~2 calm weeks); 4 drop rollback leftovers with a redeploy (builder 2025.06 rebuild). No deletion done; each step needs owner OK.
