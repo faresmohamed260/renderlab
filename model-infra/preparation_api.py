@@ -46,5 +46,8 @@ def make_app():
         except (ValueError,TypeError,KeyError):
             return JSONResponse({"error":"Invalid model or workflow inputs"},status_code=422)
         except RuntimeError as exc:
-            return JSONResponse({"error":str(exc)},status_code=503)
+            # FMEA F10: the observed cause as a code (prompt_*); the caller shows a fixed message for it.
+            code = getattr(exc, "code", None)
+            code = code if isinstance(code, str) and code.startswith("prompt_") else "prompt_failed"
+            return JSONResponse({"error":str(exc),"code":code},status_code=503)
     return app

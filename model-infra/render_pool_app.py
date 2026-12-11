@@ -20,6 +20,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import modal
@@ -255,8 +256,25 @@ class Render:
         shutil.rmtree(getattr(self, "scratch", "/nonexistent"), ignore_errors=True)
 
     def _get(self, key):
-        status, body, _ = self.r2.request("GET", key, timeout=60)
+        from render_worker import StorageError
+        try:
+            status, body, _ = self.r2.request("GET", key, timeout=60)
+        except OSError as exc:
+            raise StorageError(f"Storage read failed ({type(exc).__name__})") from exc
+        if status not in (200, 404):
+            raise StorageError(f"Storage read failed ({status})")
         return status, body
+
+    def _put_new(self, key, data, ctype):
+        """Create-only write: True if this call created the object, False if it already existed."""
+        from render_worker import StorageError
+        try:
+            status, _, _ = self.r2.request("PUT", key, data, ctype, timeout=120, create_only=True)
+        except OSError as exc:
+            raise StorageError(f"Storage write failed ({type(exc).__name__})") from exc
+        if status not in (200, 412):
+            raise StorageError(f"Storage write failed ({status})")
+        return status == 200
 
     def _put(self, key, data, ctype):
         from render_worker import StorageError
@@ -277,6 +295,35 @@ class Render:
             code = "storage_unavailable" if isinstance(exc, StorageError) else "render_error"
             log_event("render_exception", task, code=code, error=type(exc).__name__, worker=self.worker)
             return self._failed(task, code)
+
+    def _accept(self, tasks):
+        """FMEA F14/F15: durable proof that a GPU container is up and has this task (Modal's call status
+        cannot tell a queued input from a running one: probe 2026-12-12). Written before anything else, so
+        no accepted.json means no GPU ever had the task. Returns the tasks whose marker could not be written."""
+        from render_worker import render_key, log_event
+        failed = []
+        body = json.dumps({"worker": self.worker, "accepted": time.time()}).encode()
+        for task in tasks:
+            try:
+                self._put(render_key(task, "accepted.json"), body, "application/json")
+            except Exception as exc:
+                failed.append(task)
+                log_event("accept_write_failed", task, error=type(exc).__name__, worker=self.worker)
+        return failed
+
+    def _direct_one(self, task, t0, unaccepted):
+        """One image of a direct call; never raises (every failure becomes a classified result)."""
+        from render_worker import log_event
+        if task in unaccepted:
+            return self._failed(task, "storage_unavailable")
+        try:
+            published = self._published(task, t0)
+        except Exception as exc:  # R2 unreachable while waiting for the request
+            log_event("publish_wait_failed", task, error=type(exc).__name__, worker=self.worker)
+            return self._failed(task, "storage_unavailable")
+        if published:
+            return self._render_or_fail(task)
+        return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
 
     @modal.method()
     def warm(self) -> dict:
@@ -305,9 +352,7 @@ class Render:
         unused on an abort marker or after DIRECT_WAIT. Nothing is started for an unpublished request."""
         from render_worker import check_task
         check_task(task)
-        if self._published(task, time.monotonic()):
-            return self._render_or_fail(task)
-        return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
+        return self._direct_one(task, time.monotonic(), self._accept([task]))
 
     @modal.method()
     def direct_batch(self, tasks: list) -> list:
@@ -319,17 +364,17 @@ class Render:
             raise ValueError("Invalid batch")
         for task in tasks:
             check_task(task)
-        t0, results = time.monotonic(), []
-        for task in tasks:
-            if self._published(task, t0):  # one image failing must not stop the rest of the batch
-                results.append(self._render_or_fail(task))
-            else:
-                results.append({"version": 1, "task": task, "pool": self.pool, "status": "not_started",
-                                "worker": self.worker})
-        return results
+        t0 = time.monotonic()
+        unaccepted = self._accept(tasks)
+        # one image failing must not stop the rest of the batch
+        return [self._direct_one(task, t0, unaccepted) for task in tasks]
 
     @modal.method()
     def render(self, task: str) -> dict:
+        from render_worker import check_task
+        check_task(task)
+        if self._accept([task]):
+            return self._failed(task, "storage_unavailable")
         return self._render_or_fail(task)
 
     def _failed(self, task, code, status="failed", node=None):
@@ -345,7 +390,8 @@ class Render:
 
     def _render(self, task: str) -> dict:
         from render_worker import (check_task, parse_bundle, check_input, isolate_outputs, start_decision, output_files, output_name,
-                                   manifest, staged_key, render_key, comfy_error_node, BundleError, MAX_OUTPUT_BYTES)
+                                   manifest, staged_key, render_key, comfy_failure, prompt_node_error, BundleError,
+                                   MAX_OUTPUT_BYTES)
         check_task(task)
         # Idempotent: a stored manifest means this task already finished; never render it twice.
         status, body = self._get(render_key(task, "manifest.json"))
@@ -368,21 +414,28 @@ class Render:
                 if s != 200:
                     raise BundleError("Staged input missing")
                 (work / "input" / item["name"]).write_bytes(check_input(item, data))
-            # O3: record the start before any GPU work; a moved input must not render again.
-            status, body = self._get(render_key(task, "started.json"))
-            if start_decision(status, body, self.worker) == "restarted":
-                # Modal re-ran this input after its GPU stopped (crash or preemption): report it, never re-render.
-                return self._failed(task, "gpu_stopped", status="interrupted")
+            # O3 + FMEA F21: claim the task before any GPU work with a create-only write (R2 If-None-Match,
+            # atomic: verified live 2026-12-12, 16 racing writers -> exactly one 200). Whoever loses never
+            # renders: a deployed Modal app re-runs a crashed input even with retries=0 (probe 2026-12-12).
             started = time.time()
-            self._put(render_key(task, "started.json"),
-                      json.dumps({"worker": self.worker, "started": started}).encode(), "application/json")
+            claim = json.dumps({"worker": self.worker, "started": started}).encode()
+            if not self._put_new(render_key(task, "started.json"), claim, "application/json"):
+                _, body = self._get(render_key(task, "started.json"))
+                if start_decision(200, body, self.worker) == "restarted":
+                    # Another attempt already started this task (its GPU stopped and Modal re-ran it).
+                    return self._failed(task, "gpu_stopped", status="interrupted")
             previews = StepPreviews(port, task, self._put)
             previews.start()
             req = Request(f"http://127.0.0.1:{port}/prompt",
                           data=json.dumps({"prompt": graph, "client_id": previews.client}).encode(),
                           headers={"Content-Type": "application/json"})
-            with urlopen(req, timeout=30) as r:
-                prompt_id = json.load(r)["prompt_id"]
+            try:
+                with urlopen(req, timeout=30) as r:
+                    prompt_id = json.load(r)["prompt_id"]
+            except HTTPError as exc:  # ComfyUI refused the graph: name the node it refused
+                if exc.code == 400:
+                    return self._failed(task, "render_error", node=prompt_node_error(exc.read(65536)))
+                raise
             deadline = time.monotonic() + self.limit
             entry = None
             while time.monotonic() < deadline:
@@ -402,7 +455,8 @@ class Render:
             # recorded and its render objects cleaned up, so nothing may be written after it.
             previews.stop()
             if not entry.get("status", {}).get("completed"):
-                return self._failed(task, "render_error", node=comfy_error_node(entry))
+                code, node = comfy_failure(entry)
+                return self._failed(task, code, node=node)
             outputs = []
             for index, (node, path) in enumerate(output_files(entry, work / "output")):
                 data = path.read_bytes()

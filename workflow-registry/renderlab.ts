@@ -52,9 +52,23 @@ export class RenderLabRunner {
     this.prepFetch=protectedFetch(cpu,creds);
   }
   async prepare(modelId: string, inputs: Record<string,unknown>): Promise<Prepared> {
-    const res=await this.prepFetch(this.prepOrigin+"/prepare",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model_id:modelId,inputs}),signal:AbortSignal.timeout(300000)});
-    if(!res.ok) throw new Error("Workflow preparation failed: HTTP "+res.status);
+    // FMEA F9-F11: the error carries what was observed (prompt server code, HTTP status or no connection).
+    // 300 s is the last-resort backstop only (measured prompt step 12-17 s; RENDER-FMEA.md F11).
+    let res: Response;
+    try{
+      res=await this.prepFetch(this.prepOrigin+"/prepare",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({model_id:modelId,inputs}),signal:AbortSignal.timeout(300000)});
+    }catch(e){
+      const timedOut=e instanceof Error&&(e.name==="TimeoutError"||e.name==="AbortError");
+      throw Object.assign(new Error("Workflow preparation unreachable"),{code:timedOut?"prompt_timeout":"prompt_unavailable"});
+    }
+    if(!res.ok){
+      let code: unknown=null;
+      try{code=(await res.json() as {code?:unknown}).code;}catch{/* no JSON body */}
+      if(typeof code!=="string"||!/^prompt_[a-z]+$/.test(code))
+        code=res.status===401||res.status===403?"prompt_setup":res.status===422?"prompt_rejected":"prompt_unavailable";
+      throw Object.assign(new Error("Workflow preparation failed: HTTP "+res.status),{code});
+    }
     return await res.json() as Prepared;
   }
   async submit(workflowId: string, values: Values, key: string, presetId?: string, variant?: Variant) {

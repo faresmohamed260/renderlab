@@ -167,7 +167,8 @@ class QueueTests(unittest.TestCase):
         tid = "ab" * 16
         self.assertEqual(self.q.enqueue(job_id="run-1", owner="a", pool="fibo-2", input_ref=tid, task_id=tid,
                                         action_key="k1"), tid)
-        self.assertEqual(self.q.task_state("a", "k1"), {"id": tid, "phase": "queued", "outcome": None, "call_id": None})
+        self.assertEqual(self.q.task_state("a", "k1"), {"id": tid, "phase": "queued", "outcome": None, "call_id": None,
+                                                            "stage": None, "stage_at": None, "error": None})
         self.assertIsNone(self.q.task_state("b", "k1"))
         with self.assertRaises(QueueError):  # same run, different key: never a second identity
             self.q.enqueue(job_id="run-1", owner="a", pool="fibo-2", input_ref=tid, task_id=tid, action_key="k2")

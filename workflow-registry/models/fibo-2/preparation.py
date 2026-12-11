@@ -115,7 +115,7 @@ def prepare(data, writer=None):
         if data.get("vgl_writer", "gemini") != "gemini":
             raise ValueError("Only Gemini and manual VGL are enabled")
         if writer is None:
-            raise RuntimeError("Gemini is not configured; use manual VGL")
+            raise PromptError("Gemini is not configured; use manual VGL", "prompt_setup")
         written = writer({"mode": mode, "instruction": instruction, "seed": seed,
                           "images": [encode(x) for x in images],
                           "mask": encode(mask) if mask is not None else None,
@@ -162,7 +162,7 @@ class _KeptWorker:
         self._threading.Thread(target=pump, daemon=True).start()
         if self._read(120) != {"ready": True}:
             self.stop()
-            raise RuntimeError("Gemini VGL writer failed to start")
+            raise PromptError("Gemini VGL writer failed to start", "prompt_unavailable")
 
     def _read(self, timeout):
         try:
@@ -187,7 +187,7 @@ class _KeptWorker:
             result = None
         if result is None:
             self.stop()
-            raise RuntimeError("Gemini VGL writer failed or timed out")
+            raise PromptError("Gemini VGL writer failed or timed out", "prompt_unavailable")
         return result
 
 
@@ -221,9 +221,44 @@ def warm():
             pool.put(w)
 
 
+class PromptError(RuntimeError):
+    """Gemini/prompt-writer failure with its observed cause (FMEA F10): code is one of the prompt_* codes."""
+
+    def __init__(self, message, code):
+        super().__init__(message)
+        self.code = code
+
+
+def prompt_code(result):
+    """Prompt failure code from the VGL worker's safe diagnostic (exception types, HTTP statuses, flags)."""
+    causes = result.get("diagnostic") if isinstance(result, dict) else None
+    causes = causes if isinstance(causes, list) else []
+    kinds = {c.get("type") for c in causes if isinstance(c, dict)}
+    statuses = {c.get("status") for c in causes if isinstance(c, dict)}
+    flags = {f for c in causes if isinstance(c, dict) for f in (c.get("flags") or [])}
+    if "RateLimitError" in kinds or 429 in statuses or "resource_exhausted" in flags:
+        return "prompt_busy"
+    if kinds & {"AuthenticationError", "PermissionDeniedError", "NotFoundError", "ModuleNotFoundError",
+                "FileNotFoundError"} or statuses & {401, 403, 404} or flags & {"permission_denied", "api key",
+                                                                              "billing", "model is not found"}:
+        return "prompt_setup"
+    if kinds & {"Timeout", "APIConnectionError", "ServiceUnavailableError", "InternalServerError"} \
+            or statuses & {500, 502, 503, 504}:
+        return "prompt_unavailable"
+    if kinds & {"ContentFilteredError", "UnusableReplyError", "MaxTokensError", "BadRequestError"} \
+            or 400 in statuses or "invalid_argument" in flags:
+        return "prompt_rejected"
+    return "prompt_failed"
+
+
+def _fail(result):
+    message = result.get("error", "Gemini VGL writer failed") if isinstance(result, dict) else "Gemini VGL writer failed"
+    raise PromptError(message, prompt_code(result))
+
+
 def write_vgl(data):
     if not os.environ.get("GEMINI_API_KEY"):
-        raise RuntimeError("Gemini is not configured; use manual VGL")
+        raise PromptError("Gemini is not configured; use manual VGL", "prompt_setup")
     pool = _pool()
     if pool is not None:
         worker = pool.get()
@@ -232,17 +267,19 @@ def write_vgl(data):
         finally:
             pool.put(worker)
         if not isinstance(result, dict) or "error" in result or not result.get("json_instruction"):
-            raise RuntimeError(result.get("error", "Gemini VGL writer failed") if isinstance(result, dict) else "Gemini VGL writer failed")
+            _fail(result)
         return result
     try:
         child = subprocess.run([sys.executable, str(Path(__file__).with_name("vgl_worker.py"))],
                                input=json.dumps(data), capture_output=True,
                                text=True, timeout=240, check=False)
         result = json.loads(child.stdout)
-    except (ValueError, OSError, subprocess.TimeoutExpired):
-        raise RuntimeError("Gemini VGL writer failed or timed out") from None
+    except subprocess.TimeoutExpired:
+        raise PromptError("Gemini VGL writer timed out", "prompt_timeout") from None
+    except (ValueError, OSError):
+        raise PromptError("Gemini VGL writer failed", "prompt_unavailable") from None
     if child.returncode or not isinstance(result, dict) or "error" in result or not result.get("json_instruction"):
-        raise RuntimeError(result.get("error", "Gemini VGL writer failed") if isinstance(result, dict) else "Gemini VGL writer failed")
+        _fail(result)
     return result
 
 

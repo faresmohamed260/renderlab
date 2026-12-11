@@ -142,8 +142,8 @@ def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None
                             put_object(staged_key(task, "abort"), b"{}", "application/json")
                         except Exception:
                             pass
-                        if settle_failed is not None:
-                            settle_failed(task)
+                        if settle_failed is not None:  # FMEA F12: the storage write is what failed
+                            settle_failed(task, {"error": "storage_unavailable"})
                         raise
                     time.sleep(1 + attempt)
         (defer or (lambda fn: fn()))(go)
@@ -163,8 +163,8 @@ def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None
                     # The run is recorded but could not be queued: settle it as "Could not finish. Try again."
                     # rather than leave it starting forever. (If the last insert did land, the render's result
                     # is refused later because the run is already final; nothing is replayed.)
-                    if settle_failed is not None:
-                        settle_failed(task)
+                    if settle_failed is not None:  # the render queue (database) write is what failed
+                        settle_failed(task, {"error": "database_unavailable"})
                     raise
                 time.sleep(1 + attempt)
     (defer or (lambda fn: fn()))(publish)

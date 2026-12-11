@@ -158,6 +158,31 @@ class AppActions:
             self.commit()
         finally:tmp.unlink(missing_ok=True)
 
+    def fail_reserved(self,owner,key,note):
+        """FMEA: a reservation whose render never got a run (it failed before any GPU work, or its writer
+        process restarted) is marked failed with the observed reason. Only while no run/batch exists."""
+        record=self.record(owner,key)
+        check(record is not None,"Unknown app action")
+        route=record["route"]
+        check((self._batch(owner,key) if route["batchCount"]>1 else self._run(owner,key)) is None,
+              "Action already has a run")
+        if record.get("failure"):return record
+        check(isinstance(note,dict) and isinstance(note.get("error"),str),"Invalid failure note")
+        updated={**record,"failure":{k:v for k,v in note.items() if k in ("error","stage","node_type")}}
+        self._write_record(updated)
+        return updated
+
+    def _write_record(self,record):
+        path=self.root/"app-actions"/(owner_key(record["owner"],record["key"])+".json")
+        check(path.exists(),"Unknown app action")
+        tmp=path.with_suffix("."+uuid.uuid4().hex+".tmp")
+        try:
+            with tmp.open("x",encoding="utf-8") as f:
+                json.dump(record,f,separators=(",",":"),allow_nan=False);f.flush();os.fsync(f.fileno())
+            tmp.replace(path)
+            self.commit()
+        finally:tmp.unlink(missing_ok=True)
+
     def _result(self,record):
         owner,key=record["owner"],record["key"]
         route=record["route"]
@@ -171,6 +196,14 @@ class AppActions:
                     result={**result,"status":status,"outputs":[]}
             # The native operator response does not need owner or action hash.
             result={k:v for k,v in result.items() if k not in ("owner","actionHash")}
+        elif record.get("failure") and record.get("deleted"):
+            status="deleted"
+            result={"deleted":True,"inputs":[],"outputs":[],"reservation":True,"creative":route}
+        elif record.get("failure"):
+            failure=record["failure"]
+            status="failed"
+            result={"status":"failed","error":{"code":failure.get("error"),
+                                               **({"stage":failure["stage"]} if failure.get("stage") else {})}}
         else:status="reserved"
         return {"route":route,"status":status,"result":result}
 
@@ -209,6 +242,8 @@ class AppActions:
             def deletion_confirmed(v):
                 result=v["result"]
                 if v["status"]!="deleted" or not isinstance(result,dict):return False
+                if result.get("reservation") is True:  # failed before any run: nothing was stored
+                    return result.get("deleted") is True and result.get("inputs")==[] and result.get("outputs")==[]
                 if old["route"]["batchCount"]>1:
                     children=result.get("children")
                     return (isinstance(children,list) and len(children)==old["route"]["batchCount"]
@@ -219,6 +254,10 @@ class AppActions:
                 return view
             result=view["result"]
             check(result is not None,"Resolve outstanding action before deletion")
+            if old.get("failure") and view["status"]=="failed" and "id" not in result:
+                # A reservation that failed before any run: nothing stored to remove; mark it deleted.
+                self._write_record({**old,"deleted":True})
+                return self._result(self.record(owner,key))
             if old["route"]["batchCount"]>1:
                 check(view["status"] in ("succeeded","failed","canceled","partial","deleting"),"Resolve outstanding batch before deletion")
                 # Native batch deletion verifies every child before removing any.

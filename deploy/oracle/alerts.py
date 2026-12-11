@@ -49,6 +49,26 @@ def unit_problems(spec, run=subprocess.run):
     return out
 
 
+# FMEA X3: free disk the writer can need at once. Each recording copies at most MAX_TOTAL_BYTES (256 MiB,
+# render_record.py) into a temp folder, and the writer runs at most RENDERLAB_WRITER_THREADS (48,
+# oracle_host.py) calls at once: below 48 x 256 MiB = 12 GiB free, a burst of recordings could fill the disk.
+DISK_NEED = int(os.environ.get("RENDERLAB_WRITER_THREADS", "48")) * 256 * 1024 * 1024
+
+
+def disk_problems(paths=("/", "/tmp"), statvfs=None, need=DISK_NEED):
+    statvfs = statvfs or os.statvfs
+    out = {}
+    for path in paths:
+        try:
+            st = statvfs(path)
+        except OSError:
+            continue
+        free = st.f_bavail * st.f_frsize
+        if free < need:
+            out[f"disk:{path}"] = f"Low disk space on {path}: {free // 2**30} GiB free (needs {need // 2**30} GiB)"
+    return out
+
+
 def health_problems(spec, opener=urllib.request.urlopen):
     out = {}
     insecure = ssl.create_default_context()
@@ -203,7 +223,7 @@ def send(mail, host):
 def main(dry_run=False):
     role = os.environ.get("RENDERLAB_ALERT_ROLE", "api")
     spec, now = ROLES[role], time.time()
-    conditions = {**unit_problems(spec), **health_problems(spec)}
+    conditions = {**unit_problems(spec), **health_problems(spec), **disk_problems()}
     events = {}
     if role == "api":
         c, events = job_problems(now)

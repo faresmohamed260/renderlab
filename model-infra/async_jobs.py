@@ -21,25 +21,20 @@ AUTO_EVERY = 15
 RESOLVE_SECONDS = 60  # how long the server keeps checking an unknown outcome before reporting failed
 
 # Owner 2026-12-11: a plain API. The user sees queued / running / succeeded / failed / canceled (plus
-# partial and deleted for batches and deletions) and, on failure, a code with a fixed message.
-FAILURES = {
-    "gpu_stopped": "The GPU stopped unexpectedly. Try again.",
-    "render_error": "The render failed. Try again or change the settings.",
-    "timed_out": "The render took too long and was stopped. Try again.",
-    "no_output": "The render finished without an image. Try again.",
-    "storage_unavailable": "Storage isn't responding, so the image couldn't be saved. Try again.",
-    "not_published": "Your request didn't reach the GPU. Try again.",
-    "not_started": "Could not start. Try again.",
-    "not_finished": "Could not finish. Try again.",
-    "not_confirmed": "We couldn't confirm this render. Try again.",
-    "delete_not_confirmed": "We couldn't confirm the deletion. Try again.",
-    "failed": "The render failed. Try again.",
-}
+# partial and deleted for batches and deletions) and, on failure, a code with a fixed message. The codes and
+# messages are the FMEA table in render_worker.py (one table for the GPU worker, writer and API).
+from render_worker import FAILURE_MESSAGES as FAILURES, STAGES
 NODE_TYPE = re.compile(r"[A-Za-z0-9_ .:+-]{1,64}")
+# Native states in which the render is known to be progressing (a GPU or the recorder still has it): the job
+# stays "running" while the server checks; "not_confirmed" is only for an outcome nobody can see.
+IN_PROGRESS = frozenset({"running", "queued", "archive_pending"})
+# Last-resort backstop for a job reported in progress forever: longer than any path's own limit (the direct
+# path's DIRECT_OWNED_SECONDS, 2700 s). Reaching it is a bug; the job then says not_confirmed.
+IN_PROGRESS_BACKSTOP = 2700
 
 
 def failure_of(value):
-    """Reason of a failed native result, as stored: {"code", "node"?}. Never stores free text."""
+    """Reason of a failed native result, as stored: {"code", "node"?, "stage"?}. Never stores free text."""
     result = value.get("result") if isinstance(value, dict) else None
     err = result.get("error") if isinstance(result, dict) else None
     code = err.get("code") if isinstance(err, dict) else None
@@ -47,6 +42,9 @@ def failure_of(value):
     node = err.get("class_type") if isinstance(err, dict) else None
     if note["code"] == "render_error" and isinstance(node, str) and NODE_TYPE.fullmatch(node):
         note["node"] = node
+    stage = err.get("stage") if isinstance(err, dict) else None
+    if note["code"] == "internal_error" and stage in STAGES:
+        note["stage"] = stage
     return json.dumps(note, separators=(",", ":"))
 
 
@@ -59,7 +57,26 @@ def public_error(stored):
     node = note.get("node")
     if code == "render_error" and isinstance(node, str) and NODE_TYPE.fullmatch(node):
         return {"code": code, "message": f"The render failed at step {node}. Try again or change the settings."}
+    if code == "internal_error" and note.get("stage") in STAGES:
+        return {"code": code, "stage": note["stage"],
+                "message": f"Something went wrong on our side while {STAGES[note['stage']]}. Try again."}
     return {"code": code, "message": FAILURES[code]}
+
+
+def unreachable(exc):
+    """FMEA F4/F6: the writer could not be reached at all (no connection was made), so nothing was sent:
+    httpx ConnectError, a missing socket file or a refused connection. Read/timeout errors do NOT qualify
+    (the request may have been delivered)."""
+    if isinstance(exc, (FileNotFoundError, ConnectionRefusedError)):
+        return True
+    return type(exc).__name__ == "ConnectError" and type(exc).__module__.startswith("httpx")
+
+
+def transport_failure(exc):
+    """Any failure to talk to the writer (connection, read, timeout): says nothing about the job itself."""
+    if unreachable(exc) or isinstance(exc, (ConnectionError, TimeoutError)) and not isinstance(exc, Pending):
+        return True
+    return any(c.__name__ == "TransportError" and c.__module__.startswith("httpx") for c in type(exc).__mro__)
 RUN_ID = re.compile(r"\d{8}-\d{9}-[0-9a-f]{4}")
 TERMINAL = frozenset({"succeeded", "failed", "canceled", "deleted", "partial"})
 NATIVE_STATES = TERMINAL | {"reserved", "running", "queued", "archive_pending",
@@ -264,8 +281,10 @@ class JobStore:
         elif attempt["operation"] == "delete" and phase in ("uncertain", "settled"):
             # A deletion with an unknown outcome: the user retries it with the same operation key.
             status, error = "failed", public_error('{"code":"delete_not_confirmed"}')
-        elif auto_since is not None and now is not None and now - auto_since > RESOLVE_SECONDS:
-            # The server checked for a minute and still cannot confirm it: a plain failure, never a re-run.
+        elif auto_since is not None and now is not None and now - auto_since > RESOLVE_SECONDS and (
+                native not in IN_PROGRESS or now - job["created"] > IN_PROGRESS_BACKSTOP):
+            # The server checked for a minute and nobody can see the render progressing: a plain failure,
+            # never a re-run. A render the native writer reports in progress stays "running" (FMEA lifecycle).
             status, error = "failed", public_error('{"code":"not_confirmed"}')
         elif phase == "dispatching" and attempt["operation"] == "run":
             status = "queued"
@@ -284,7 +303,13 @@ class JobStore:
             receipt = self.transport.spawn(payload)
             if not isinstance(receipt, str) or not receipt or len(receipt)>256:
                 raise ValueError("Invalid receipt")
-        except Exception:
+        except Exception as exc:
+            if unreachable(exc):
+                # FMEA F4: no connection was ever made, so the writer never got it: a definite failure.
+                with self.transaction() as db:
+                    db.execute("""UPDATE attempts SET phase='settled',native_status='failed',error=?
+                        WHERE seq=? AND phase='dispatching'""", ('{"code":"server_unavailable"}', seq))
+                return
             with self.transaction() as db:
                 db.execute("UPDATE attempts SET phase='uncertain' WHERE seq=? AND phase='dispatching'", (seq,))
             return
@@ -355,17 +380,20 @@ class JobStore:
                         native!="deleted" or original is None
                         or set(ids)!=set(json.loads(original["run_ids"]))):
                     raise ValueError("Deletion tombstone or original run identity unconfirmed")
-            except Pending:
-                if self.clock()-attempt["created"] < POLL_UNCERTAIN_AFTER:
+            except Exception as exc:
+                if not isinstance(exc, Pending) and not transport_failure(exc):
+                    # Native may have committed despite a failed/expired receipt.
+                    # Retain receipt for audit; require explicit recovery.
+                    phase,native,ids="uncertain",None,[]
+                    result=None
+                elif self.clock()-attempt["created"] < POLL_UNCERTAIN_AFTER:
+                    # Still running, or the writer is briefly unreachable (FMEA F6): unknown, not failed.
                     return self._with_progress(job,attempt)
-                # Even a remote built-in TimeoutError can look like an empty
-                # poll. After the observation window, expose uncertainty, not
-                # a fabricated failure or another generation.
-                phase="uncertain"
-            except Exception:
-                # Native may have committed despite a failed/expired receipt.
-                # Retain receipt for audit; require explicit recovery.
-                phase,native,ids="uncertain",None,[]
+                else:
+                    # After the observation window, expose uncertainty (the server then checks the
+                    # original itself), not a fabricated failure or another generation.
+                    phase="uncertain"
+                    result=None
             error=failure_of(result) if native=="failed" else None
             with self.transaction() as db:
                 db.execute("""UPDATE attempts SET phase=?,native_status=?,run_ids=?,error=?
@@ -375,7 +403,8 @@ class JobStore:
         now=self.clock()
         if poll and attempt["operation"]!="delete" and self.unresolved(attempt,now):
             since=self._auto_since(jid)
-            if since is None or now-since<=RESOLVE_SECONDS:
+            progressing=attempt["native_status"] in IN_PROGRESS and now-job["created"]<=IN_PROGRESS_BACKSTOP
+            if since is None or now-since<=RESOLVE_SECONDS or progressing:
                 try:  # app_recover only inspects the original; it never starts a render
                     self.recover(owner,jid,AUTO+str(int(now//AUTO_EVERY)))
                 except JobConflict:
@@ -404,10 +433,11 @@ class JobStore:
                 raise ValueError("Invalid deletion tombstone")
             if result.get("creative")!=route:
                 raise ValueError("Deletion route mismatch")
-            if count==1:
+            reservation=result.get("reservation") is True and "id" not in result  # failed before any run
+            if count==1 or reservation:
                 if (result.get("deleted") is not True or result.get("inputs")!=[]
                         or result.get("outputs")!=[] or "children" in result
-                        or not isinstance(result.get("id"),str)):
+                        or not (reservation or isinstance(result.get("id"),str))):
                     raise ValueError("Incomplete single-image tombstone")
             else:
                 children=result.get("children")

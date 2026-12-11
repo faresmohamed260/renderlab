@@ -95,8 +95,17 @@ def _exchange(proc, request, commit, before_commit, after_commit, one_shot):
                 raise RuntimeError("History child failed")
             return message["result"]
         else:
-            raise RuntimeError("History action failed; inspect durable state before retry")
+            raise ChildError(message.get("code"))
     raise RuntimeError("History child terminated before acknowledgment")
+
+
+class ChildError(RuntimeError):
+    """The history child failed. code: the failing step's own reason (e.g. the prompt server's), when it
+    reported one (FMEA classification); never the error text."""
+
+    def __init__(self, code=None):
+        super().__init__("History action failed; inspect durable state before retry")
+        self.code = code if isinstance(code, str) and len(code) <= 40 and code.replace("_", "").isalpha() else None
 
 
 def run_history_child(request, env, commit, before_commit=None, after_commit=None, cwd="/registry"):

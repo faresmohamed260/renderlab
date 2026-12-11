@@ -37,7 +37,7 @@ export type Entry = {
   preset: string | null;
   inputs: { id: string; type: string; file: string; name: string; size_bytes?: number; sha256?: string }[];
   outputs: { file: string; type: string; name: string; node: string; size_bytes?: number; sha256?: string }[];
-  error: { message: string; code?: string | null; class_type?: string | null; node?: string | null } | null;
+  error: { message: string; code?: string | null; class_type?: string | null; node?: string | null; stage?: string | null } | null;
   /** the visitor who started it, on a hosted demo; never sent to the browser */
   owner: string;
   actionHash?: string;
@@ -307,11 +307,11 @@ export class History {
   }
 
   /** The submit failed (bad workflow, backend unreachable, missing models): keep the reason with the run. */
-  fail(entry: Entry, message: string, status: Status = "failed", code?: string, classType?: string): void {
+  fail(entry: Entry, message: string, status: Status = "failed", code?: string, classType?: string, stage?: string): void {
     entry.status = status;
     entry.finished = new Date().toISOString();
     entry.total = secondsBetween(entry.created, entry.finished);
-    entry.error = code ? { message, code, ...(classType ? { class_type: classType } : {}) } : { message };
+    entry.error = code ? { message, code, ...(classType ? { class_type: classType } : {}), ...(stage ? { stage } : {}) } : { message };
     this.save(entry);
     this.live.delete(entry.id);
   }
@@ -525,7 +525,7 @@ export class History {
       if (canceled) this.fail(entry, "Canceled", "canceled");
       else {
         const why = failure ?? { error: "not_finished" };
-        this.fail(entry, failureMessage(why), "failed", why.error, why.node_type);
+        this.fail(entry, failureMessage(why), "failed", why.error, why.node_type, why.stage);
       }
     }
     return this.view(entry);

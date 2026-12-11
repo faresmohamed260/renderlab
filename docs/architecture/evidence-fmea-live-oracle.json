@@ -1,0 +1,113 @@
+{
+ "date": "2026-12-12",
+ "host": "Oracle renderlab-api (79.72.92.247)",
+ "script": "deploy/oracle/fault_check.py",
+ "scope": "isolated: test R2 keys under v1/fmea-test/<run>/ (deleted), render_tasks rows owned by 'fmea-test' (closed; 2 settled rows left for owner deletion). No GPU, no Gemini.",
+ "static": {
+  "mode": "static",
+  "passed": 9,
+  "total": 9,
+  "results": [
+   {
+    "check": "F21 claim race on R2: exactly one winner",
+    "ok": true,
+    "statuses": {
+     "200": 1,
+     "412": 15
+    }
+   },
+   {
+    "check": "F13 first failure note wins on R2",
+    "ok": true
+   },
+   {
+    "check": "F26 R2 listing",
+    "ok": true,
+    "count": 1
+   },
+   {
+    "check": "cleanup: test prefix empty",
+    "ok": true
+   },
+   {
+    "check": "F26 orphan reconciler runs",
+    "ok": true,
+    "report": {
+     "tasks": 0,
+     "cleaned": 0,
+     "active": 0,
+     "unowned": 0,
+     "failed": 0
+    }
+   },
+   {
+    "check": "Postgres: admit/stage/orphan/release/close",
+    "ok": true,
+    "admitted": "direct",
+    "stages": [
+     true,
+     false,
+     true
+    ],
+    "task": "4f675ab409964001a0bdd7f0dfff806b"
+   },
+   {
+    "check": "F4 writer unreachable is classified as not sent",
+    "ok": true,
+    "error": "ConnectError"
+   },
+   {
+    "check": "F2 database unreachable is named",
+    "ok": true,
+    "error": "OperationalError"
+   },
+   {
+    "check": "F12 storage unreachable is named",
+    "ok": true
+   }
+  ]
+ },
+ "restart": {
+  "seed": {
+   "mode": "seed",
+   "passed": 1,
+   "total": 1,
+   "results": [
+    {
+     "check": "F5 seeded orphan task",
+     "ok": true,
+     "task": "c651d71f07db4d17bd379a6dc73f6265"
+    }
+   ]
+  },
+  "writer_boot_reconciled": {
+   "event": "writer_boot_reconciled",
+   "task": null,
+   "t": 1797031150.857,
+   "boot": "00b8e162b8d345a9bf0a87c8c0c95490",
+   "released": 0,
+   "closed": 1,
+   "reservations_failed": 0,
+   "kept": 0
+  },
+  "verify": {
+   "mode": "verify",
+   "passed": 1,
+   "total": 1,
+   "results": [
+    {
+     "check": "F5 restart closed the dead writer's unpublished task and aborted its GPU wait",
+     "ok": true,
+     "phase": "settled",
+     "aborted": true,
+     "seconds_since_seed": 14.3
+    }
+   ]
+  },
+  "after": {
+   "renderlab-writer": "active",
+   "renderlab-api": "active",
+   "health": "health 200"
+  }
+ }
+}

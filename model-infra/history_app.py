@@ -63,6 +63,64 @@ def _prep_url():
 # Renders run only on the GPU pools (renderlab-render, via the render queue / direct path). The Node child
 # still requires a GPU address setting; no GPU is ever called through it (one setup, owner 2026-12-11).
 NO_DIRECT_GPU = "https://render-pools.invalid"
+# FMEA F5: this writer process. It owns the direct renders it starts (render_tasks.owner_boot); after a restart
+# the new process adopts the old process's renders at once (reconcile_boot) instead of waiting for a timeout.
+BOOT = uuid.uuid4().hex
+BOOT_AT = __import__("time").time()
+
+
+def reconcile_boot(queue=None, root=Path("/history"), signer=None, dispatch=None):
+    """FMEA F3/F5/F28: run once when the writer process starts. Everything the previous process was doing
+    in-process is gone (render waiters, reservations being started); nothing is re-run:
+      1. its direct renders with a GPU call are released to the dispatcher (recorded from the call and R2
+         evidence on the next pass, instead of after DIRECT_OWNED_SECONDS);
+      2. its direct tasks that never got a published request are closed and their GPU wait aborted;
+      3. app reservations it never turned into a run (older than this boot) are marked failed,
+         server_restarted: the step that would have started them no longer exists.
+    Returns counts for the log. Safe to repeat."""
+    from creative_execution import AppActions
+    from queue_db import render_queue
+    from render_worker import log_event, staged_key
+    queue = queue if queue is not None else render_queue()
+    report = {"released": 0, "closed": 0, "reservations_failed": 0, "kept": 0}
+    if queue is not None:
+        signer = signer or _r2()
+        for row in queue.orphaned_direct(BOOT):
+            task = row["id"]
+            if row["phase"] == "dispatching":
+                state_ = _published_state(signer, task)
+                if state_ is False:
+                    signer.request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)
+                    queue.close_unstarted(task)
+                    report["closed"] += 1
+                    continue
+            queue.release_direct(task)
+            report["released"] += 1
+    with _writer.exclusive():
+        state.reload()
+        actions = AppActions(str(root), _commit, "/registry", "/apps/creative")
+        folder = Path(root) / "app-actions"
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+            try:
+                if path.stat().st_mtime >= BOOT_AT:
+                    continue  # reserved by this process: alive
+                record = json.loads(path.read_text(encoding="utf-8"))
+                if record.get("failure") or record.get("deleted"):
+                    continue
+                owner, key = record["owner"], record["key"]
+                single = record["route"]["batchCount"] == 1
+                if (actions._run(owner, key) if single else actions._batch(owner, key)) is not None:
+                    report["kept"] += 1
+                    continue
+                actions.fail_reserved(owner, key, {"error": "server_restarted"})
+                report["reservations_failed"] += 1
+                log_event("reservation_failed_on_boot", None, path=path.name)
+            except Exception as exc:  # one bad record must not stop the rest; it stays as it is
+                log_event("reconcile_skipped", None, path=path.name, error=type(exc).__name__)
+    log_event("writer_boot_reconciled", None, boot=BOOT, **report)
+    if dispatch is not None and (report["released"] or report["closed"]):
+        dispatch()
+    return report
 # Keys come from /etc/renderlab/writer.env (systemd), not from function options.
 secrets = queue_secrets = media_secrets = []
 PROJECT_REF = "rashyleshocuvpgcooxy"  # not a secret
@@ -249,7 +307,7 @@ def app_terminal_verified(owner,key,entry):
 @modal.concurrent(max_inputs=16)  # P4: inputs wait in-container so queued starts/recordings can group
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
-    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_run_queued","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record","render_cancel","app_reserve","render_direct_start"} or {"batch_parent","creative"}&set(request):
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_run_queued","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record","render_cancel","app_reserve","render_direct_start","render_fail"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
     if request["action"] in GROUPED:
         return _writer.submit(request)  # one writer lock either way: never two writers at once
@@ -262,7 +320,7 @@ def history_action(request: dict):
         return _handle(request)
 
 
-GROUPED = ("app_run_queued","render_record","render_direct_start")
+GROUPED = ("app_run_queued","render_record","render_direct_start","render_fail")
 
 
 def _drain():
@@ -324,6 +382,8 @@ def _handle(request):
             return cancel_render(request["owner"],request["key"])
         if request["action"]=="render_direct_start":
             return _direct_start(request,actions,invoke)
+        if request["action"]=="render_fail":
+            return _render_fail(request,actions)
         if request["action"]=="render_record":
             # P4 M4: only the dispatcher sends this, after the render call ended. The task must be the
             # one derived from this owner and action key; outputs are verified against R2 checksums.
@@ -350,6 +410,60 @@ def history_inspect(request: dict):
     from creative_execution import AppActions
     def no_write():raise RuntimeError("Inspection cannot write")
     return AppActions("/nonexistent-history",no_write,"/registry","/apps/creative").handle(request,None)
+
+
+def render_orphans(signer=None, queue=None):
+    """FMEA F26: temporary render objects (v1/staged/<task>/, v1/renders/<task>/) whose cleanup never ran or
+    failed. A task the queue has settled or canceled is already recorded in history, so its objects are
+    removed exactly as the recorder would (render_record.cleanup). Objects with no queue row at all cannot be
+    proven unused (a prestage may still be running) and are only counted. Never touches history."""
+    from render_record import cleanup
+    from render_worker import log_event
+    from queue_db import render_queue
+    queue = queue if queue is not None else render_queue()
+    signer = signer or _r2()
+    if queue is None:
+        return {"configured": False}
+    tasks = set()
+    for prefix in ("v1/renders/", "v1/staged/"):
+        for key, _ in signer.list_keys(prefix):
+            part = key[len(prefix):].split("/", 1)[0]
+            if len(part) == 32 and all(c in "0123456789abcdef" for c in part):
+                tasks.add(part)
+
+    def read(object_key):
+        status, body, _ = signer.request("GET", object_key, timeout=60)
+        if status == 404:
+            return None
+        if status != 200:
+            raise RuntimeError(f"Render archive unavailable ({status})")
+        return body
+
+    def delete(object_key):
+        status, _, _ = signer.request("DELETE", object_key, timeout=60)
+        if status not in (200, 204, 404):
+            raise RuntimeError(f"Render cleanup failed ({status})")
+    report = {"tasks": len(tasks), "cleaned": 0, "active": 0, "unowned": 0, "failed": 0}
+    for task in sorted(tasks):
+        phase = queue.task_phase(task)
+        if phase in ("settled", "canceled"):
+            try:
+                cleanup(task, read, delete)
+                report["cleaned"] += 1
+            except Exception as exc:
+                report["failed"] += 1
+                log_event("orphan_cleanup_failed", task, error=type(exc).__name__)
+        elif phase is None:
+            report["unowned"] += 1
+        else:
+            report["active"] += 1
+    log_event("render_orphans", None, **report)
+    return report
+
+
+@app.function(image=image, cpu=0.25, memory=256, timeout=900)
+def render_orphans_daily():
+    return render_orphans()
 
 
 # P1: daily full rebuild of the library index on the single writer (normal updates happen per change).
@@ -583,9 +697,13 @@ def _queue_run(owner, key, payload, route, invoke, staged=None, direct=False):
     signer = _r2()
 
     def put(object_key, data, ctype):
-        status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
+        from render_worker import StorageError  # FMEA F12: named as storage, not a generic error
+        try:
+            status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
+        except OSError as exc:
+            raise StorageError(f"Staging write failed ({type(exc).__name__})") from exc
         if status != 200:
-            raise RuntimeError(f"Staging write failed ({status})")
+            raise StorageError(f"Staging write failed ({status})")
     return queue_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=_settle_failed(owner, key),
                      defer=_group.after, direct=direct)
 
@@ -622,13 +740,48 @@ def _direct_start(request, actions, invoke):
     return actions._result(record)
 
 
+def _render_fail(request, actions):
+    """FMEA F7-F12: the direct path failed before its GPU had the request. Settle what exists as failed with
+    the observed reason: a reservation with no run yet is marked failed; a run whose request was never
+    published (R2 404, strongly consistent) is settled interrupted with the reason. A published request is
+    left alone (its GPU renders it and the recorder decides). Repeatable; never starts or re-runs anything."""
+    from managed_batch import child_key
+    from render_stage import task_for
+    from render_worker import read_failure, staged_key
+    if not isinstance(request, dict) or set(request) != {"action", "owner", "key", "failure"}:
+        raise ValueError("Invalid render fail envelope")
+    owner, key = request["owner"], request["key"]
+    note = read_failure(json.dumps(request["failure"]))
+    if note is None:
+        raise ValueError("Invalid failure note")
+    record = actions.record(owner, key)
+    if record is None:
+        raise ValueError("Render fail needs this action's reservation")
+    count = record["route"]["batchCount"]
+    if (actions._run(owner, key) if count == 1 else actions._batch(owner, key)) is None:
+        actions.fail_reserved(owner, key, note)
+        return actions._result(actions.record(owner, key))
+    signer = _r2()
+    for k in ([key] if count == 1 else [child_key(owner, key, i) for i in range(count)]):
+        task = task_for(owner, k)
+        if signer.request("HEAD", staged_key(task), timeout=30)[0] != 404:
+            continue  # published (or unknown): never cut a render off
+        signer.request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)
+        try:
+            _settle_failed(owner, key)(task, note)
+        except Exception as exc:  # e.g. no run for this child yet; the job shows the rest as not confirmed
+            print(json.dumps({"event": "render_fail_child_skipped", "task": task, "error": type(exc).__name__}),
+                  flush=True)
+    return actions._result(record)
+
+
 def _settle_failed(owner, key):
-    def settle_failed(task):
+    def settle_failed(task, failure=None):
         # Trusted recorder path (invoke strips trusted fields by design). Settles without any GPU contact.
         from render_record import child_request
         env = {**os.environ, "RENDERLAB_GPU_URL": NO_DIRECT_GPU,
                "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
-        result = run_history_child(child_request(owner, key, task, "interrupted"), env, _commit,
+        result = run_history_child(child_request(owner, key, task, "interrupted", failure=failure), env, _commit,
                                    _library_before_commit, _after_commit)
         _settle_batch_child(owner, key, result)
     return settle_failed
@@ -652,9 +805,13 @@ def _queue_batch(owner, key, payload, route, invoke, staged=None, direct=None):
     signer = _r2()
 
     def put(object_key, data, ctype):
-        status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
+        from render_worker import StorageError  # FMEA F12: named as storage, not a generic error
+        try:
+            status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
+        except OSError as exc:
+            raise StorageError(f"Staging write failed ({type(exc).__name__})") from exc
         if status != 200:
-            raise RuntimeError(f"Staging write failed ({status})")
+            raise StorageError(f"Staging write failed ({status})")
 
     from managed_batch import child_key
     index = {child_key(owner, key, i): i for i in range(route["batchCount"])}
@@ -722,9 +879,13 @@ def _prestage(owner, key, app_request, direct=False):
     prep_url = _prep_url()
 
     def put(object_key, data, ctype):
-        status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
+        from render_worker import StorageError  # FMEA F12: named as storage, not a generic error
+        try:
+            status, _, _ = signer.request("PUT", object_key, data, ctype, timeout=120)
+        except OSError as exc:
+            raise StorageError(f"Staging write failed ({type(exc).__name__})") from exc
         if status != 200:
-            raise RuntimeError(f"Staging write failed ({status})")
+            raise StorageError(f"Staging write failed ({status})")
 
     def head(object_key):
         return signer.request("HEAD", object_key, timeout=30)[0]
@@ -937,7 +1098,7 @@ def _render_direct(request):
     from queue_db import render_queue
     from render_record import job_id
     from render_stage import task_for
-    from render_worker import staged_key, log_event
+    from render_worker import staged_key, log_event, classify
     owner, key, app_request = request["owner"], request["key"], request["request"]
     try:
         queue = render_queue()
@@ -961,17 +1122,17 @@ def _render_direct(request):
     tasks = [task_for(owner, k) for k in keys]
     calls = [None] * count
     signer = _r2()
+    group = task_for(owner, key)  # one GPU slot for the whole batch
+    step = {"stage": "starting"}  # the step in progress: a failure names it (FMEA X2)
 
     def abort(task):
         return signer.request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)[0] == 200
-
-    group = task_for(owner, key)  # one GPU slot for the whole batch
 
     def claim():  # runs alongside prompt writing; nothing can render before the writer publishes a request
         admitted = []
         for i, (k, task) in enumerate(zip(keys, tasks)):
             mode = queue.admit_direct(task_id=task, job_id=job_id(task), owner=owner, action_key=k, pool=pool,
-                                      input_ref=task, group=group)
+                                      input_ref=task, group=group, owner_boot=BOOT)
             if mode == "exists":
                 raise RuntimeError("Task exists for a new reservation")
             if mode == "direct":
@@ -982,78 +1143,110 @@ def _render_direct(request):
             Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
             call = _pool_worker(Render, queue.pool(pool)).direct_batch.spawn([tasks[i] for i in admitted]).object_id
             for i in admitted:
+                calls[i] = call
                 if not queue.direct_started(tasks[i], call):
                     raise RuntimeError("Direct task claim lost")
-                calls[i] = call
         except Exception as exc:
             # Not published yet, so no GPU can render them: stop the waiting call, then let the dispatcher run them.
-            print("direct GPU start deferred to queue: " + type(exc).__name__, flush=True)
+            log_event("direct_gpu_deferred", group, error=type(exc).__name__)
             for i in admitted:
                 if not abort(tasks[i]):
                     raise RuntimeError("Direct GPU start unconfirmed")
+                _cancel_call(calls[i])
                 queue.direct_to_queue(tasks[i], tasks[i])
                 calls[i] = None
         return time.monotonic()
 
     staged = None
-    with ThreadPoolExecutor(max_workers=1) as claimer:
-        claimed = claimer.submit(claim)
-        try:  # prompt writing while the GPUs start
-            staged = _prestage(owner, key, app_request, direct=True)
-        except Exception as exc:  # the writer prepares instead
-            print("direct prestage skipped: " + type(exc).__name__, flush=True)
-        t2 = time.monotonic()
-        t1 = claimed.result()  # a claim failure stops here, before anything is published
-    direct = [c is not None for c in calls]
-    start = {"action": "render_direct_start", "owner": owner, "key": key, "request": app_request,
-             "staged": staged, "direct": direct[0] if count == 1 else direct}
-    start_failed = None
     try:
-        history_action.remote(start)
+        with ThreadPoolExecutor(max_workers=1) as claimer:
+            claimed = claimer.submit(claim)
+            step["stage"] = "prompt"
+            try:  # prompt writing while the GPUs start
+                staged = _prestage(owner, key, app_request, direct=True)
+            except Exception as exc:
+                if _definite(exc):  # the prompt server or storage said why: fail now, never write it twice
+                    raise
+                log_event("direct_prestage_skipped", group, error=type(exc).__name__)  # the writer prepares
+            t2 = time.monotonic()
+            step["stage"] = "starting"
+            t1 = claimed.result()  # a claim failure stops here, before anything is published
+        direct = [c is not None for c in calls]
+        step["stage"] = "saving"
+        history_action.remote({"action": "render_direct_start", "owner": owner, "key": key, "request": app_request,
+                               "staged": staged, "direct": direct[0] if count == 1 else direct})
     except Exception as exc:
-        start_failed = type(exc).__name__
-        log_event("direct_start_failed", group, error=start_failed)
+        # FMEA F7-F12: settle with the step's own reason. Only images whose request was never published are
+        # stopped and failed (no GPU can render them); a published one renders and is delivered as usual.
+        note = classify(exc, step["stage"])
+        log_event("direct_failed_before_gpu", group, stage=step["stage"], code=note["error"],
+                  error=type(exc).__name__)
+        direct = [False] * count
+        for task in tasks:
+            _diagnose(queue, task, {**note, "stage": step["stage"]})
+        for i, task in enumerate(tasks):
+            published = _published_state(signer, task)
+            if published is True and calls[i] is not None:
+                direct[i] = True  # its GPU has the request: follow it below
+                continue
+            if published is None:  # cannot tell (storage down): leave it to the dispatcher, never cut it off
+                _release(queue, task)
+                continue
+            try:
+                abort(task)
+            except Exception as abort_exc:  # the GPU stops at its own wait limit (DIRECT_WAIT 300 s)
+                log_event("abort_write_failed", task, error=type(abort_exc).__name__)
+            _cancel_call(calls[i])
+            _close_unstarted(queue, task)
+        failed = history_action.remote({"action": "render_fail", "owner": owner, "key": key, "failure": note})
         if not any(direct):
-            raise
-        for task, call in zip(tasks, calls):  # GPUs must not wait for requests that may never come
-            if call is not None:
-                try:
-                    abort(task)
-                except Exception:
-                    pass
+            return failed
+        t1 = t2 = time.monotonic()
     t3 = time.monotonic()
     if not all(direct):
-        render_dispatch.spawn()  # images without a free slot: the queue takes them now
+        try:
+            render_dispatch.spawn()  # images without a free slot: the queue takes them now
+        except Exception as exc:  # the minute schedule starts them instead
+            log_event("dispatch_kick_deferred", group, error=type(exc).__name__)
+    limit = (queue.pool(pool) or {}).get("start_limit_seconds")
 
     def finish(i):
         task, k = tasks[i], keys[i]
-        result = _deliver(signer, queue, task, calls[i], DIRECT_WAIT_SECONDS + 1900)
-        gpu_s = time.monotonic() - t3
-        status = result.get("status") if isinstance(result, dict) else None
-        outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
-        if status == "not_started":
-            # FMEA F13: the GPU was ready but the request never reached it. Say so; never "GPU stopped".
-            _note_failure(signer, task, "not_published")
-            log_event("render_not_published", task, start_failed=start_failed)
-            outcome = "interrupted"
-        if outcome == "succeeded":
-            queue.mark_rendered(task, json.dumps(result, separators=(",", ":")))
-        for attempt in range(3):
-            try:
-                run = history_action.remote({"action": "render_record", "owner": owner, "key": k, "task": task,
-                                             "outcome": outcome})
-                queue.settle(task, _record_outcome(run, outcome))
-                break
-            except Exception as exc:  # after DIRECT_OWNED_SECONDS the dispatcher records it from R2 evidence
-                print("direct record deferred: " + type(exc).__name__, flush=True)
-                time.sleep(1 + attempt)
-        return {"gpu": round(gpu_s, 2), "recorded": round(time.monotonic() - t3, 2), "outcome": outcome}
+        try:
+            result, cause = _deliver(signer, queue, task, calls[i], DIRECT_WAIT_SECONDS + 1900, start_limit=limit)
+            gpu_s = time.monotonic() - t3
+            status = result.get("status") if isinstance(result, dict) else None
+            outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
+            if status == "not_started":
+                # FMEA F13: the GPU was ready but the request never reached it. Say so; never "GPU stopped".
+                cause = cause or "not_published"
+                outcome = "interrupted"
+            if cause is not None:
+                _note_failure(signer, task, cause, queue)
+            if outcome == "succeeded":
+                queue.mark_rendered(task, json.dumps(result, separators=(",", ":")))
+            for attempt in range(3):
+                try:
+                    run = history_action.remote({"action": "render_record", "owner": owner, "key": k, "task": task,
+                                                 "outcome": outcome})
+                    queue.settle(task, _record_outcome(run, outcome))
+                    queue.set_stage(task, "recorded")
+                    return {"gpu": round(gpu_s, 2), "recorded": round(time.monotonic() - t3, 2), "outcome": outcome}
+                except Exception as exc:
+                    log_event("direct_record_retry", task, attempt=attempt, error=type(exc).__name__)
+                    time.sleep(1 + attempt)
+        except Exception as exc:
+            log_event("direct_finish_failed", task, error=type(exc).__name__)
+        # FMEA F24: hand the task to the dispatcher now (it records from R2 evidence), not after 45 minutes.
+        _release(queue, task)
+        return {"released": True}
 
     with ThreadPoolExecutor(max_workers=count) as pool_exec:
         done = list(pool_exec.map(finish, [i for i in range(count) if direct[i]]))
     t4 = time.monotonic()
+    released = any(d.get("released") for d in done)
     view = _wait_batch(owner, key, count, queue) if count > 1 else (
-        _follow_single(owner, key, queue) if not direct[0] else
+        _follow_single(owner, key, queue) if not direct[0] or released else
         history_action.remote({"action": "app_get", "owner": owner, "key": key}))
     print(json.dumps({"render_direct_seconds": {"images": count, "direct": sum(direct), "reserve": round(reserved_s, 2),
                       "gpu_start": round(t1 - t0 - reserved_s, 2), "prompt": round(t2 - t0 - reserved_s, 2),
@@ -1062,15 +1255,73 @@ def _render_direct(request):
     return view
 
 
-def _note_failure(signer, task, code):
-    """Leave the failure reason for the recorder unless the GPU already left one (its reason wins)."""
+def _published_state(signer, task):
+    """True/False: is this task's request published (R2 strongly consistent: a 404 is final)? None: unknown."""
+    from render_worker import staged_key
+    try:
+        status = signer.request("HEAD", staged_key(task), timeout=30)[0]
+    except Exception:
+        return None
+    return True if status == 200 else False if status == 404 else None
+
+
+def _release(queue, task):
+    try:
+        queue.release_direct(task)
+    except Exception as exc:  # the dispatcher still takes it after DIRECT_OWNED_SECONDS (backstop)
+        print(json.dumps({"event": "direct_release_failed", "task": task, "error": type(exc).__name__}), flush=True)
+
+
+def _close_unstarted(queue, task):
+    """A task whose request was never published and whose GPU call was stopped: free its slot now."""
+    try:
+        queue.close_unstarted(task)
+    except Exception as exc:  # the dispatcher records it later from R2 evidence
+        print(json.dumps({"event": "close_unstarted_failed", "task": task, "error": type(exc).__name__}), flush=True)
+        _release(queue, task)
+
+
+def _definite(exc):
+    """A failure whose cause the failing service itself reported (prompt server code, storage status)."""
+    from render_worker import classify
+    note = classify(exc, "prompt")
+    return note["error"] not in ("internal_error", "database_unavailable")
+
+
+def _cancel_call(call_id):
+    """Stop a GPU call that will never get a request (Modal cancel terminates the input without retrying:
+    probe 2026-12-12). Best effort: the GPU also stops itself at DIRECT_WAIT."""
+    if call_id is None:
+        return
+    try:
+        modal.FunctionCall.from_id(call_id).cancel()
+    except Exception as exc:
+        print(json.dumps({"event": "gpu_cancel_failed", "call": call_id, "error": type(exc).__name__}), flush=True)
+
+
+def _note_failure(signer, task, code, queue=None, stage="rendering"):
+    """Leave the failure reason for the recorder unless the GPU already left one (its reason wins). Create-only,
+    so a GPU note written at the same moment is never overwritten. FMEA X2: also kept on the task row
+    (owner diagnostics: code and step only)."""
     from render_worker import render_key, failure_note
     key = render_key(task, "failure.json")
+    note = failure_note(code, stage=stage)
     try:
-        if signer.request("HEAD", key, timeout=30)[0] != 200:
-            signer.request("PUT", key, json.dumps(failure_note(code)).encode(), "application/json", timeout=60)
+        signer.request("PUT", key, json.dumps(note).encode(), "application/json", timeout=60, create_only=True)
     except Exception as exc:  # no note: the recorder reports the outcome it has
         print(json.dumps({"event": "failure_note_skipped", "task": task, "error": type(exc).__name__}), flush=True)
+    _diagnose(queue, task, {"error": code, "stage": stage})
+
+
+def _diagnose(queue, task, note):
+    """FMEA X2: the observed cause and the step it happened at, on the render_tasks row. Best effort."""
+    if queue is None:
+        return
+    try:
+        queue.set_error(task, json.dumps({k: v for k, v in note.items() if k in ("error", "stage", "node_type")},
+                                         separators=(",", ":")))
+    except Exception as exc:
+        print(json.dumps({"event": "diagnosis_skipped", "task": task, "error": type(exc).__name__}), flush=True)
 
 
 def _transport_error(exc):
@@ -1090,34 +1341,71 @@ def _transport_error(exc):
         return False
 
 
-def _deliver(signer, queue, task, call_id, timeout):
-    """One image of a direct call (a batch renders its images one after another on one GPU): returns its
-    result as soon as ITS manifest is in R2, without waiting for the rest of the batch. Meanwhile passes the
-    GPU's step progress to the queue (the API shows the latest step preview). None: call lost (R2 evidence
-    decides when recording)."""
+def call_failure(exc):
+    """Failure code of a render call that ended with an exception, from Modal's own result status (SDK 1.7.0
+    _process_result; probe 2026-12-12). None: the outcome itself is unknown (R2 evidence decides)."""
+    if isinstance(exc, modal.exception.FunctionTimeoutError):
+        return "timed_out"  # Modal's per-call limit (backstop) stopped it
+    if isinstance(exc, modal.exception.OutputExpiredError):
+        return None
+    if isinstance(exc, modal.exception.FunctionCallError):
+        return "internal_error"  # our worker code raised (it is built never to): a bug, at the render step
+    if isinstance(exc, (modal.exception.InternalFailure, modal.exception.RemoteError)):
+        return "gpu_stopped"  # Modal reports the input's container failed or was terminated
+    if isinstance(exc, modal.exception.Error):
+        return None  # a Modal client/API error says nothing about the render itself
+    return "internal_error"  # a worker exception re-raised here (pickled): a bug, at the render step
+
+
+def _deliver(signer, queue, task, call_id, timeout, start_limit=None):
+    """One image of a direct call (a batch renders its images one after another on one GPU): returns
+    (result, cause) as soon as ITS manifest is in R2, without waiting for the rest of the batch. Meanwhile
+    records the observed stage (GPU accepted, rendering) and passes the GPU's step progress to the queue.
+    result None: no result; cause: the failure code when the call's own status shows it, else None.
+
+    start_limit (seconds, per pool; None = off): FMEA F14/F15. Modal cannot tell a queued input from a
+    running one, and a container that fails at start crash-loops with the call PENDING forever (probe
+    2026-12-12). With no accepted.json by then, the GPU never started: stop the call, report gpu_unavailable."""
     import time
-    from render_worker import render_key, log_event
+    from render_worker import render_key, staged_key, log_event
     call = modal.FunctionCall.from_id(call_id)
-    deadline, shown = time.monotonic() + timeout, 0
+    began = time.monotonic()
+    deadline, shown, stage = began + timeout, 0, "claimed"
     while time.monotonic() < deadline:
         try:
             status, body = signer.request("GET", render_key(task, "manifest.json"), timeout=30)[:2]
             if status == 200:
-                return json.loads(body)
+                return json.loads(body), None
+            if stage == "claimed" and signer.request("HEAD", render_key(task, "accepted.json"), timeout=30)[0] == 200:
+                stage = "gpu_accepted"
+                queue.set_stage(task, stage)
+                log_event("gpu_accepted", task, seconds=round(time.monotonic() - began, 2))
+            if stage == "gpu_accepted" and signer.request("HEAD", render_key(task, "started.json"), timeout=30)[0] == 200:
+                stage = "rendering"
+                queue.set_stage(task, stage)
             status, body = signer.request("GET", render_key(task, "progress.json"), timeout=30)[:2]
             if status == 200:
                 p = json.loads(body)
                 if type(p.get("step")) is int and p["step"] > shown:
                     queue.set_progress(task, p["step"], p["total"])
                     shown = p["step"]
+            if stage == "claimed" and start_limit and time.monotonic() - began > start_limit:
+                # Abort first (a GPU that starts now finds it and stops), then look once more.
+                signer.request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)
+                if signer.request("HEAD", render_key(task, "accepted.json"), timeout=30)[0] != 200:
+                    _cancel_call(call_id)
+                    log_event("gpu_start_limit", task, seconds=round(time.monotonic() - began, 2))
+                    return None, "gpu_unavailable"
+                stage = "gpu_accepted"  # it started at the last moment: it renders or reports not_started
+                queue.set_stage(task, stage)
         except Exception as exc:  # a brief R2/database problem: keep waiting, the call still decides
-            print("direct delivery check deferred: " + type(exc).__name__, flush=True)
+            log_event("delivery_check_deferred", task, error=type(exc).__name__)
         try:
             results = call.get(timeout=0)
         except TimeoutError as exc:
             if type(exc) is not TimeoutError:  # FunctionTimeoutError / OutputExpiredError: a real result
                 log_event("gpu_call_failed", task, error=type(exc).__name__)
-                return None
+                return None, call_failure(exc)
             time.sleep(0.4)
             continue
         except Exception as exc:
@@ -1126,10 +1414,11 @@ def _deliver(signer, queue, task, call_id, timeout):
                 time.sleep(1)
                 continue
             log_event("gpu_call_failed", task, error=type(exc).__name__)
-            return None
+            return None, call_failure(exc)
         results = results if isinstance(results, list) else [results]
-        return next((r for r in results if isinstance(r, dict) and r.get("task") == task), None)
-    return None
+        return next((r for r in results if isinstance(r, dict) and r.get("task") == task), None), None
+    log_event("delivery_backstop", task, seconds=round(time.monotonic() - began, 2))
+    return None, None
 
 
 def _follow_single(owner, key, queue):
@@ -1305,6 +1594,8 @@ def render_dispatch():
         the next one simply asks again: recording is idempotent (an existing ack returns the final run)."""
         task = row["id"]
         if task not in recording:
+            if row.get("cause"):  # the call's own failure status (FMEA: never "GPU stopped" by default)
+                _note_failure(_r2(), task, row["cause"], queue)
             recording[task] = (outcome, history_action.spawn({"action": "render_record", "owner": row["owner"],
                                                               "key": row["action_key"], "task": task, "outcome": outcome}))
             raise CallPending()
@@ -1326,7 +1617,7 @@ def render_dispatch():
     deadline = time.monotonic() + 540
     while time.monotonic() < deadline:
         started = queue.dispatch(spawn)  # start first: free slots never wait on recording
-        collected = queue.collect(poll, record)
+        collected = queue.collect(poll, record, boot=BOOT, cause=call_failure)
         for name, values in (("recorded", collected["recorded"]), ("deferred", collected["deferred"]),
                              ("started", started["started"]), ("uncertain", started["uncertain"])):
             totals[name] += len(values)

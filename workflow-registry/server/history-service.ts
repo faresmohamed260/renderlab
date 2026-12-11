@@ -8,7 +8,7 @@ import {createHash} from "node:crypto";
 import {RenderLabRunner,type Prepared} from "../renderlab.ts";
 import {R2MediaStore} from "./media-storage.ts";
 import type {OriginalMedia,JobLike} from "./history.ts";
-import {readFailure} from "./failures.ts";
+import {readFailure,errorCode} from "./failures.ts";
 import {assertCreativeRoute} from "./creative-route.ts";
 let pending=Buffer.alloc(0);
 function line():string {
@@ -158,6 +158,8 @@ async function main(request:any){
   return runner.runPreparedArchived(history,prep,owner,key,originals,request.variant,request.batch_parent,request.creative);
 }
 const failed={error:"History action failed; inspect durable state before retry"};
+// FMEA: a step that knows why it failed (e.g. the prompt server's reason) passes its code, never its text.
+const failedWith=(e:unknown)=>{const code=errorCode(e);return code?{...failed,code}:failed;};
 if(process.env.RENDERLAB_HISTORY_SERVE==="1"){
   // P4 warm worker: module loading (~1.5 s) is paid once per container, not per action. The Python
   // parent sends only actions that finish all their work before replying, one at a time; every action
@@ -166,8 +168,8 @@ if(process.env.RENDERLAB_HISTORY_SERVE==="1"){
     let request:any;
     try{request=JSON.parse(line());}catch{break;}
     projectRun=()=>null;
-    try{await reply({result:await main(request)});}catch{await reply(failed);process.exit(1);}
+    try{await reply({result:await main(request)});}catch(e){await reply(failedWith(e));process.exit(1);}
   }
 }else{
-  try{await reply({result:await main(JSON.parse(line()))});}catch{await reply(failed);process.exitCode=1;}
+  try{await reply({result:await main(JSON.parse(line()))});}catch(e){await reply(failedWith(e));process.exitCode=1;}
 }

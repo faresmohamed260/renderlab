@@ -1,9 +1,12 @@
-"""FMEA fault injection, layer A (offline; GPU and Modal stubbed). Each test names the FMEA row it
-verifies (docs/architecture/RENDER-FMEA.md). Faults are injected into the real waiter, worker and
-recorder code paths, not into copies."""
+"""FMEA fault injection, layer A (offline; GPU, Modal, R2 and the writer stubbed). Each test names the FMEA
+row it verifies (docs/architecture/RENDER-FMEA.md). Faults are injected into the real waiter, worker,
+recorder, queue, writer and job-store code paths, not into copies."""
 import json
+import os
 import re
 import tempfile
+import threading
+import time as _time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -12,39 +15,58 @@ import modal
 
 import history_app
 import render_pool_app
+from render_queue import RenderQueue, sqlite_transaction, CallPending
 from render_record import record, job_id
-from render_worker import render_key, FAILURE_CODES, StorageError
+from render_worker import (render_key, staged_key, FAILURE_CODES, FAILURE_MESSAGES, StorageError, classify,
+                           comfy_failure, prompt_node_error, StepError)
 
 TASK = "0123456789abcdef0123456789abcdef"
+TASK2 = "fedcba9876543210fedcba9876543210"
 HERE = Path(__file__).resolve().parent
 
 
 class FakeR2:
-    """In-memory R2 with the Signer.request shape: (status, body, headers). Faults by key or method."""
+    """In-memory R2 with the Signer.request shape (status, body, headers), including create-only PUT
+    (If-None-Match: *, 412 when the object exists: R2 behaviour verified live 2026-12-12). Faults by flag."""
 
     def __init__(self):
-        self.objects, self.fail_puts, self.puts = {}, False, []
+        self.objects, self.fail_puts, self.fail_all, self.puts = {}, False, False, []
+        self.lock = threading.Lock()
 
-    def request(self, method, key, data=None, ctype=None, timeout=None):
-        if method == "PUT":
-            if self.fail_puts:
-                return 503, b"", {}
-            self.objects[key] = data
-            self.puts.append(key)
-            return 200, b"", {}
-        if method in ("GET", "HEAD"):
-            if key in self.objects:
-                return 200, (self.objects[key] if method == "GET" else b""), {}
-            return 404, b"", {}
-        if method == "DELETE":
-            self.objects.pop(key, None)
-            return 204, b"", {}
+    def request(self, method, key, data=None, ctype=None, timeout=None, create_only=False):
+        if self.fail_all:
+            raise OSError("network down")
+        with self.lock:
+            if method == "PUT":
+                if self.fail_puts:
+                    return 503, b"", {}
+                if create_only and key in self.objects:
+                    return 412, b"", {}
+                self.objects[key] = data
+                self.puts.append(key)
+                return 200, b"", {}
+            if method in ("GET", "HEAD"):
+                if key in self.objects:
+                    return 200, (self.objects[key] if method == "GET" else b""), {}
+                return 404, b"", {}
+            if method == "DELETE":
+                self.objects.pop(key, None)
+                return 204, b"", {}
         raise AssertionError(method)
+
+    def list_keys(self, prefix, **_):
+        return [(k, "2026-12-12T00:00:00Z") for k in sorted(self.objects) if k.startswith(prefix)]
 
 
 class FakeQueue:
-    def set_progress(self, *a):
-        pass
+    def __init__(self):
+        self.stages, self.progress = [], []
+
+    def set_progress(self, task, step, total):
+        self.progress.append(step)
+
+    def set_stage(self, task, stage):
+        self.stages.append(stage)
 
 
 class FakeCall:
@@ -63,15 +85,45 @@ class FakeCall:
         return item
 
 
-def deliver(r2, call, timeout=30):
+class Clock:
+    """Fake monotonic clock: each read advances `step` seconds."""
+
+    def __init__(self, step=1.0):
+        self.t, self.step = 0.0, step
+
+    def __call__(self):
+        self.t += self.step
+        return self.t
+
+
+def deliver(r2, call, timeout=30, start_limit=None, queue=None, clock=None):
+    queue = queue or FakeQueue()
+    cancels = []
     with patch.object(history_app.modal.FunctionCall, "from_id", return_value=call), \
-            patch("time.sleep", lambda s: None):
-        return history_app._deliver(r2, FakeQueue(), TASK, "fc-test", timeout)
+            patch("time.sleep", lambda s: None), \
+            patch.object(history_app, "_cancel_call", cancels.append), \
+            patch("time.monotonic", clock or Clock(0.001)):
+        out = history_app._deliver(r2, queue, TASK, "fc-test", timeout, start_limit=start_limit)
+    return out, cancels, queue
 
 
 MANIFEST = {"version": 1, "task": TASK, "status": "succeeded"}
 
 
+def sqlite_queue(tmp):
+    q = RenderQueue(lambda: sqlite_transaction(Path(tmp) / "q.db"), clock=Clock(0.001))
+    q.create_schema()
+    q.set_budget(4)
+    q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300)
+    return q
+
+
+def admit(q, task, boot, key="k"):
+    return q.admit_direct(task_id=task, job_id="job-" + task[:8], owner="alice", action_key=key + task[:4],
+                          pool="fibo-2", input_ref=task, owner_boot=boot)
+
+
+# ---------------------------------------------------------------------------------------------------- waiter
 class WaiterFaults(unittest.TestCase):
     def test_F22_modal_unreachable_is_not_a_render_outcome(self):
         """Network/Modal API errors while polling: keep waiting; the image that arrives is delivered."""
@@ -82,15 +134,23 @@ class WaiterFaults(unittest.TestCase):
                 r2.objects[render_key(TASK, "manifest.json")] = json.dumps(MANIFEST).encode()
         faults = [modal.exception.ConnectionError("down"), ConnectionResetError("reset"), OSError("net"),
                   TimeoutError()]
-        got = deliver(r2, FakeCall(faults, on_get=arrive))
-        self.assertEqual(got, MANIFEST)
+        (got, cause), _, _ = deliver(r2, FakeCall(faults, on_get=arrive))
+        self.assertEqual((got, cause), (MANIFEST, None))
 
-    def test_F22_real_call_results_still_decide(self):
-        """A real Modal result (timeout, internal failure, remote/user exception) ends the wait."""
-        for exc in (modal.exception.FunctionTimeoutError("t"), modal.exception.InternalFailure("i"),
-                    modal.exception.RemoteError("r"), modal.exception.OutputExpiredError(), RuntimeError("user")):
+    def test_F15_F16_F23_call_status_names_the_cause(self):
+        """A real Modal result ends the wait with the cause Modal itself reports (SDK 1.7.0, probe 2026-12-12);
+        an unknowable one (expired output) carries no cause, never a guessed one."""
+        cases = [(modal.exception.FunctionTimeoutError("t"), "timed_out"),
+                 (modal.exception.InternalFailure("i"), "gpu_stopped"),
+                 (modal.exception.RemoteError("r"), "gpu_stopped"),
+                 (modal.exception.FunctionCallError("f"), "internal_error"),
+                 (modal.exception.OutputExpiredError(), None),
+                 (RuntimeError("user"), "internal_error")]
+        for exc, code in cases:
             with self.subTest(exc=type(exc).__name__):
-                self.assertIsNone(deliver(FakeR2(), FakeCall([exc])))
+                (got, cause), _, _ = deliver(FakeR2(), FakeCall([exc]))
+                self.assertIsNone(got)
+                self.assertEqual(cause, code)
 
     def test_F22_classifier(self):
         for exc in (OSError(), ConnectionRefusedError(), modal.exception.ConnectionError("x"),
@@ -100,11 +160,72 @@ class WaiterFaults(unittest.TestCase):
                     modal.exception.InternalFailure("x"), ValueError()):
             self.assertFalse(history_app._transport_error(exc), exc)
 
+    def test_F14_lifecycle_stages_are_recorded_in_order(self):
+        """accepted.json -> gpu_accepted, started.json -> rendering, then the manifest is delivered."""
+        r2 = FakeR2()
 
+        def progress(n):
+            if n == 2:
+                r2.objects[render_key(TASK, "accepted.json")] = b"{}"
+            if n == 4:
+                r2.objects[render_key(TASK, "started.json")] = b"{}"
+            if n == 6:
+                r2.objects[render_key(TASK, "manifest.json")] = json.dumps(MANIFEST).encode()
+        (got, _), _, q = deliver(r2, FakeCall([], on_get=progress))
+        self.assertEqual(got, MANIFEST)
+        self.assertEqual(q.stages, ["gpu_accepted", "rendering"])
+
+    def test_F14_no_gpu_within_start_limit_is_gpu_unavailable(self):
+        """No accepted.json by the pool's start limit: abort first, look once more, then stop the call."""
+        r2 = FakeR2()
+        (got, cause), cancels, q = deliver(r2, FakeCall([]), timeout=1000, start_limit=10, clock=Clock(1.0))
+        self.assertEqual((got, cause), (None, "gpu_unavailable"))
+        self.assertIn(staged_key(TASK, "abort"), r2.objects)
+        self.assertEqual(cancels, ["fc-test"])
+        self.assertEqual(q.stages, [])
+
+    def test_F14_gpu_accepting_at_the_last_moment_is_kept(self):
+        """The re-check after the abort finds accepted.json: the call is not cancelled (its GPU stops on the
+        abort marker by itself, or it already renders)."""
+        r2 = FakeR2()
+        real = r2.request
+
+        def request(method, key, *a, **k):
+            if method == "PUT" and key == staged_key(TASK, "abort"):
+                r2.objects[render_key(TASK, "accepted.json")] = b"{}"  # accepted between the checks
+            return real(method, key, *a, **k)
+        r2.request = request
+        (got, cause), cancels, q = deliver(r2, FakeCall([TimeoutError()] * 4 + [{"task": TASK, "status": "not_started"}]),
+                                           timeout=1000, start_limit=2, clock=Clock(1.0))
+        self.assertEqual(cancels, [])
+        self.assertEqual(got, {"task": TASK, "status": "not_started"})
+        self.assertEqual(q.stages, ["gpu_accepted"])
+
+    def test_F14_start_limit_off_never_aborts(self):
+        """start_limit None (until measured live): only the backstop ends the wait, with no cause."""
+        r2 = FakeR2()
+        (got, cause), cancels, _ = deliver(r2, FakeCall([]), timeout=50, start_limit=None, clock=Clock(1.0))
+        self.assertEqual((got, cause, cancels), (None, None, []))
+        self.assertNotIn(staged_key(TASK, "abort"), r2.objects)
+
+    def test_F12_storage_down_while_waiting_does_not_end_the_wait(self):
+        r2 = FakeR2()
+        r2.fail_all = True
+
+        def heal(n):
+            if n == 3:
+                r2.fail_all = False
+                r2.objects[render_key(TASK, "manifest.json")] = json.dumps(MANIFEST).encode()
+        (got, cause), _, _ = deliver(r2, FakeCall([], on_get=heal))
+        self.assertEqual((got, cause), (MANIFEST, None))
+
+
+# ---------------------------------------------------------------------------------------------------- worker
 class WorkerFaults(unittest.TestCase):
-    def worker(self, r2):
-        w = render_pool_app.Render._get_user_cls().__new__(render_pool_app.Render._get_user_cls())
-        w.r2, w.pool, w.worker = r2, "fibo-2", "w-test"
+    def worker(self, r2, name="w-test"):
+        cls = render_pool_app.Render._get_user_cls()
+        w = cls.__new__(cls)
+        w.r2, w.pool, w.worker, w.limit = r2, "fibo-2", name, 60
         return w
 
     def test_F20_storage_failure_is_reported_as_storage(self):
@@ -121,12 +242,95 @@ class WorkerFaults(unittest.TestCase):
         with self.assertRaises(StorageError):
             self.worker(r2)._put("k", b"x", "application/json")
 
+    def test_F20_get_network_failure_raises_storage_error(self):
+        r2 = FakeR2()
+        r2.fail_all = True
+        with self.assertRaises(StorageError):
+            self.worker(r2)._get("k")
+
     def test_other_render_exception_is_render_error(self):
         w = self.worker(FakeR2())
         with patch.object(type(w), "_render", side_effect=KeyError("bad graph")):
             self.assertEqual(w._render_or_fail(TASK)["error"], "render_error")
 
+    def test_F14_acceptance_marker_written_first(self):
+        r2 = FakeR2()
+        w = self.worker(r2)
+        with patch.object(type(w), "_published", return_value=False):
+            out = w._direct_one(TASK, 0, w._accept([TASK]))
+        self.assertEqual(json.loads(r2.objects[render_key(TASK, "accepted.json")])["worker"], "w-test")
+        self.assertEqual(out["status"], "not_started")
 
+    def test_F14_acceptance_write_failure_is_storage_unavailable(self):
+        r2 = FakeR2()
+        r2.fail_puts = True
+        w = self.worker(r2)
+        unaccepted = w._accept([TASK])
+        self.assertEqual(unaccepted, [TASK])
+        self.assertEqual(w._direct_one(TASK, 0, unaccepted)["status"], "failed")
+
+    def test_F12_storage_down_while_waiting_for_request(self):
+        w = self.worker(FakeR2())
+        with patch.object(type(w), "_published", side_effect=OSError("down")):
+            out = w._direct_one(TASK, 0, [])
+        self.assertEqual(out["error"], "storage_unavailable")
+
+    def _render_with_claim(self, r2, w):
+        """Run the real _render up to the claim with the bundle, inputs and ComfyUI stubbed."""
+        import render_worker
+        from render_worker import Slots
+        r2.objects[staged_key(TASK)] = b"bundle"
+        tmp = tempfile.mkdtemp()
+        w.scratch, w.free = Path(tmp), Slots(1)
+        (w.scratch / "0").mkdir()
+
+        def no_comfy(*a, **k):
+            raise AssertionError("ComfyUI must not be called by the losing worker")
+        with patch.object(render_worker, "parse_bundle", return_value=({}, [])), \
+                patch.object(render_worker, "isolate_outputs", side_effect=lambda g, t: g), \
+                patch.object(render_pool_app, "urlopen", no_comfy), \
+                patch.object(render_pool_app, "StepPreviews", side_effect=AssertionError("no previews")):
+            return w._render(TASK)
+
+    def test_F16_F21_rerun_after_crash_never_renders_again(self):
+        """Another worker already claimed (started.json): the re-run reports gpu_stopped, no ComfyUI call."""
+        r2 = FakeR2()
+        r2.objects[render_key(TASK, "started.json")] = json.dumps({"worker": "w-first", "started": 1}).encode()
+        out = self._render_with_claim(r2, self.worker(r2, "w-second"))
+        self.assertEqual((out["status"], out["error"]), ("interrupted", "gpu_stopped"))
+        self.assertEqual(json.loads(r2.objects[render_key(TASK, "started.json")])["worker"], "w-first")
+
+    def test_F21_claim_is_atomic_under_a_race(self):
+        """16 workers claim one task at once: exactly one wins (create-only PUT; R2 behaviour verified live)."""
+        r2 = FakeR2()
+        wins, barrier = [], threading.Barrier(16)
+
+        def claim(i):
+            w = self.worker(r2, f"w{i}")
+            barrier.wait()
+            if w._put_new(render_key(TASK, "started.json"), json.dumps({"worker": w.worker}).encode(), "application/json"):
+                wins.append(i)
+        threads = [threading.Thread(target=claim, args=(i,)) for i in range(16)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(len(wins), 1)
+
+    def test_F17_comfy_failures_are_named(self):
+        oom = {"status": {"status_str": "error", "completed": False, "messages": [
+            ["execution_error", {"node_type": "KSampler", "exception_type": "torch.OutOfMemoryError"}]]}}
+        node = {"status": {"status_str": "error", "completed": False, "messages": [
+            ["execution_error", {"node_type": "VAEDecode", "exception_type": "RuntimeError"}]]}}
+        self.assertEqual(comfy_failure(oom), ("gpu_out_of_memory", None))
+        self.assertEqual(comfy_failure(node), ("render_error", "VAEDecode"))
+        self.assertEqual(comfy_failure(None)[0], "render_error")
+        body = json.dumps({"error": {}, "node_errors": {"7": {"class_type": "CLIPTextEncode", "errors": []}}}).encode()
+        self.assertEqual(prompt_node_error(body), "CLIPTextEncode")
+        self.assertIsNone(prompt_node_error(b"not json"))
+
+
+# -------------------------------------------------------------------------------------------------- recorder
 class RecorderFaults(unittest.TestCase):
     def run_record(self, outcome, r2):
         calls = []
@@ -144,16 +348,273 @@ class RecorderFaults(unittest.TestCase):
         self.assertEqual(self.run_record("interrupted", r2)["failure"], {"error": "not_published"})
 
     def test_F13_gpu_reason_wins_over_waiter_note(self):
+        """Notes are create-only: whoever observed the cause first keeps it (the GPU writes before returning)."""
         r2 = FakeR2()
         r2.objects[render_key(TASK, "failure.json")] = b'{"error":"timed_out"}'
         history_app._note_failure(r2, TASK, "not_published")
         self.assertEqual(self.run_record("interrupted", r2)["failure"], {"error": "timed_out"})
 
-    def test_F13_note_write_failure_is_tolerated(self):
+    def test_no_evidence_says_not_confirmed(self):
+        """Nobody observed why (note write failed): the user is told it could not be confirmed, not a guess."""
         r2 = FakeR2()
         r2.fail_puts = True
         history_app._note_failure(r2, TASK, "not_published")  # no exception
-        self.assertEqual(self.run_record("interrupted", r2)["failure"], {"error": "gpu_stopped"})
+        self.assertEqual(self.run_record("interrupted", r2)["failure"], {"error": "not_confirmed"})
+
+    def test_F26_orphan_reconciler_cleans_only_settled_tasks(self):
+        r2 = FakeR2()
+        for t in (TASK, TASK2, "a" * 32):
+            r2.objects[render_key(t, "started.json")] = b"{}"
+            r2.objects[staged_key(t)] = b"{}"
+
+        class Q:
+            def task_phase(self, t):
+                return {TASK: "settled", TASK2: "submitted"}.get(t)
+        report = history_app.render_orphans(signer=r2, queue=Q())
+        self.assertEqual((report["cleaned"], report["active"], report["unowned"]), (1, 1, 1))
+        self.assertNotIn(render_key(TASK, "started.json"), r2.objects)
+        self.assertIn(render_key(TASK2, "started.json"), r2.objects)  # active: never touched
+        self.assertIn(render_key("a" * 32, "started.json"), r2.objects)  # no row: only counted
+
+
+# ----------------------------------------------------------------------------------------- queue / ownership
+class OwnershipFaults(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.q = sqlite_queue(self.tmp.name)
+
+    def submitted(self, task, boot):
+        self.assertEqual(admit(self.q, task, boot), "direct")
+        self.q.direct_started(task, "fc-" + task[:4])
+
+    def collect(self, boot, poll=None):
+        recorded = []
+        report = self.q.collect(poll or (lambda c: (_ for _ in ()).throw(CallPending())),
+                                lambda row, outcome: recorded.append((row["id"], outcome, row.get("cause"))) or "interrupted",
+                                boot=boot, cause=history_app.call_failure)
+        return report, recorded
+
+    def test_F5_live_owner_keeps_its_task_restarted_owner_loses_it(self):
+        self.submitted(TASK, "boot-old")
+        report, _ = self.collect("boot-old")
+        self.assertIn(TASK, report["pending"])  # its own waiter still follows it
+        report, recorded = self.collect("boot-new", poll=lambda c: {"status": "failed"})
+        self.assertEqual([r[0] for r in recorded], [TASK])  # taken over at once, not after 45 minutes
+
+    def test_F24_released_task_is_recorded_on_the_next_pass(self):
+        self.submitted(TASK, "boot-a")
+        self.assertTrue(self.q.release_direct(TASK))
+        _, recorded = self.collect("boot-a", poll=lambda c: {"status": "failed"})
+        self.assertEqual([r[0] for r in recorded], [TASK])
+
+    def test_F23_dispatcher_passes_the_call_cause(self):
+        self.submitted(TASK, "boot-a")
+        self.q.release_direct(TASK)
+
+        def poll(c):
+            raise modal.exception.FunctionTimeoutError("t")
+        _, recorded = self.collect("boot-a", poll=poll)
+        self.assertEqual(recorded, [(TASK, "lost", "timed_out")])
+
+    def test_stage_moves_forward_only(self):
+        admit(self.q, TASK, "b")
+        self.assertTrue(self.q.set_stage(TASK, "rendering"))
+        self.assertFalse(self.q.set_stage(TASK, "gpu_accepted"))
+        self.assertTrue(self.q.set_stage(TASK, "recorded"))
+
+    def test_X2_observed_cause_is_kept_on_the_task_row(self):
+        admit(self.q, TASK, "b")
+        history_app._note_failure(FakeR2(), TASK, "timed_out", self.q)
+        with self.q.transaction() as db:
+            error = db.execute("SELECT error FROM render_tasks WHERE id=?", (TASK,)).fetchone()["error"]
+        self.assertEqual(json.loads(error), {"error": "timed_out", "stage": "rendering"})
+
+    def test_F12_close_unstarted_frees_the_slot(self):
+        admit(self.q, TASK, "b")
+        self.assertTrue(self.q.close_unstarted(TASK))
+        self.assertEqual(self.q.task_phase(TASK), "settled")
+        self.assertFalse(self.q.close_unstarted(TASK))  # idempotent
+
+
+# --------------------------------------------------------------------------------------- writer: render_fail
+class FakeActions:
+    def __init__(self, count=1, run=None):
+        self.rec = {"owner": "alice", "key": "k", "route": {"batchCount": count}}
+        self.run, self.failed = run, []
+
+    def record(self, owner, key):
+        return self.rec
+
+    def _run(self, owner, key):
+        return self.run
+
+    def _batch(self, owner, key):
+        return self.run
+
+    def fail_reserved(self, owner, key, note):
+        self.failed.append(note)
+
+    def _result(self, record):
+        return {"status": "failed" if self.failed else "running"}
+
+
+class RenderFailFaults(unittest.TestCase):
+    def call(self, actions, r2, settled):
+        with patch.object(history_app, "_r2", return_value=r2), \
+                patch.object(history_app, "_settle_failed",
+                             lambda o, k: (lambda task, note: settled.append((task, note)))):
+            return history_app._render_fail({"action": "render_fail", "owner": "alice", "key": "k",
+                                             "failure": {"error": "prompt_busy"}}, actions)
+
+    def test_F7_F10_reservation_without_run_is_failed_with_its_reason(self):
+        actions = FakeActions(run=None)
+        out = self.call(actions, FakeR2(), [])
+        self.assertEqual(actions.failed, [{"error": "prompt_busy"}])
+        self.assertEqual(out["status"], "failed")
+
+    def test_F12_unpublished_run_is_aborted_and_settled(self):
+        from render_stage import task_for
+        r2, settled = FakeR2(), []
+        self.call(FakeActions(run={"id": "r"}), r2, settled)
+        task = task_for("alice", "k")
+        self.assertIn(staged_key(task, "abort"), r2.objects)
+        self.assertEqual(settled, [(task, {"error": "prompt_busy"})])
+
+    def test_published_run_is_never_cut_off(self):
+        from render_stage import task_for
+        r2, settled = FakeR2(), []
+        task = task_for("alice", "k")
+        r2.objects[staged_key(task)] = b"{}"
+        self.call(FakeActions(run={"id": "r"}), r2, settled)
+        self.assertEqual(settled, [])
+        self.assertNotIn(staged_key(task, "abort"), r2.objects)
+
+    def test_bad_note_is_rejected(self):
+        with self.assertRaises(ValueError):
+            history_app._render_fail({"action": "render_fail", "owner": "a", "key": "k",
+                                      "failure": {"error": "made_up"}}, FakeActions())
+
+
+# -------------------------------------------------------------------------------------- writer: boot recovery
+class BootRecovery(unittest.TestCase):
+    def test_F3_F5_restart_takes_over_tasks_and_fails_lost_reservations(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        q = sqlite_queue(tmp.name)
+        r2 = FakeR2()
+        unpublished, published = TASK, TASK2
+        admit(q, unpublished, "boot-old", key="a")
+        admit(q, published, "boot-old", key="b")
+        r2.objects[staged_key(published)] = b"{}"
+        root = Path(tmp.name) / "history"
+        (root / "app-actions").mkdir(parents=True)
+        lost, alive = root / "app-actions" / "lost.json", root / "app-actions" / "alive.json"
+        for p, k in ((lost, "lost"), (alive, "alive")):
+            p.write_text(json.dumps({"owner": "alice", "key": k, "route": {"batchCount": 1}}))
+        old = history_app.BOOT_AT - 60
+        os.utime(lost, (old, old))
+        failed = []
+
+        class Actions:
+            def __init__(self, *a, **k):
+                pass
+
+            def _run(self, owner, key):
+                return {"id": "r"} if key == "alive" else None
+
+            def fail_reserved(self, owner, key, note):
+                failed.append((key, note))
+
+        class Writer:
+            def exclusive(self):
+                import contextlib
+                return contextlib.nullcontext()
+        dispatched = []
+        with patch("creative_execution.AppActions", Actions), patch.object(history_app, "_writer", Writer()):
+            report = history_app.reconcile_boot(queue=q, root=root, signer=r2, dispatch=lambda: dispatched.append(1))
+        self.assertEqual(q.task_phase(unpublished), "settled")  # never published: closed, GPU wait aborted
+        self.assertIn(staged_key(unpublished, "abort"), r2.objects)
+        self.assertEqual(q.orphaned_direct("boot-new"), [])  # published one released to the dispatcher
+        self.assertEqual(failed, [("lost", {"error": "server_restarted"})])  # alive.json is newer than boot
+        self.assertEqual((report["closed"], report["released"], report["reservations_failed"]), (1, 1, 1))
+        self.assertEqual(dispatched, [1])
+
+
+# ---------------------------------------------------------------------------------------- job store / API
+class JobStoreFaults(unittest.TestCase):
+    def test_F4_unreachable_vs_unknown(self):
+        from async_jobs import unreachable, transport_failure, Pending
+        import httpx
+        self.assertTrue(unreachable(FileNotFoundError()))
+        self.assertTrue(unreachable(ConnectionRefusedError()))
+        self.assertTrue(unreachable(httpx.ConnectError("x")))
+        self.assertFalse(unreachable(httpx.ReadTimeout("x")))  # may have been delivered: unknown
+        self.assertTrue(transport_failure(httpx.ReadTimeout("x")))
+        self.assertFalse(transport_failure(Pending()))
+        self.assertFalse(transport_failure(ValueError()))
+
+    def test_F2_database_outage_is_named(self):
+        import psycopg
+        from auth_api import unavailable
+        r = unavailable(psycopg.OperationalError("down"), "generic")
+        self.assertEqual((r.status_code, json.loads(r.body)["code"]), (503, "database_unavailable"))
+        self.assertNotIn("code", json.loads(unavailable(RuntimeError("x"), "generic").body))
+
+    def test_internal_error_names_the_step_never_details(self):
+        from async_jobs import public_error, failure_of
+        stored = failure_of({"result": {"error": {"code": "internal_error", "stage": "prompt", "message": "secret"}}})
+        self.assertEqual(json.loads(stored), {"code": "internal_error", "stage": "prompt"})
+        self.assertEqual(public_error(stored)["message"], "Something went wrong on our side while writing the prompt. Try again.")
+
+    def test_classify(self):
+        import psycopg
+        self.assertEqual(classify(StorageError("x"), "saving")["error"], "storage_unavailable")
+        self.assertEqual(classify(psycopg.OperationalError("x"), "saving")["error"], "database_unavailable")
+        self.assertEqual(classify(StepError("prompt_busy"), "prompt")["error"], "prompt_busy")
+        self.assertEqual(classify(KeyError("x"), "prompt"), {"error": "internal_error", "stage": "prompt"})
+
+
+# --------------------------------------------------------------------------------------------- prompt codes
+class PromptFaults(unittest.TestCase):
+    def test_F10_prompt_causes_map_to_codes(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "fibo_prep", HERE.parent / "workflow-registry/models/fibo-2/preparation.py")
+        prep = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prep)
+        d = lambda **c: {"error": "x", "diagnostic": [c]}  # noqa: E731
+        self.assertEqual(prep.prompt_code(d(type="RateLimitError", status=429)), "prompt_busy")
+        self.assertEqual(prep.prompt_code(d(type="APIError", status=503)), "prompt_unavailable")
+        self.assertEqual(prep.prompt_code(d(type="PermissionDeniedError", status=403)), "prompt_setup")
+        self.assertEqual(prep.prompt_code(d(type="ContentFilteredError")), "prompt_rejected")
+        self.assertEqual(prep.prompt_code({"error": "x"}), "prompt_failed")
+        for code in ("prompt_busy", "prompt_unavailable", "prompt_setup", "prompt_rejected", "prompt_failed",
+                     "prompt_timeout"):
+            self.assertIn(code, FAILURE_CODES)
+
+    def test_F9_child_failure_keeps_only_a_valid_code(self):
+        from history_child import ChildError
+        self.assertEqual(ChildError("prompt_busy").code, "prompt_busy")
+        self.assertIsNone(ChildError("rm -rf /").code)
+        self.assertIsNone(ChildError(None).code)
+        self.assertEqual(classify(ChildError("prompt_busy"), "prompt")["error"], "prompt_busy")
+
+
+# ------------------------------------------------------------------------------------------------- host / X3
+class HostFaults(unittest.TestCase):
+    def test_X3_low_disk_alert(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("alerts", HERE.parent / "deploy/oracle/alerts.py")
+        alerts = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(alerts)
+
+        class St:
+            def __init__(self, free):
+                self.f_bavail, self.f_frsize = free, 1
+        self.assertEqual(alerts.disk_problems(("/",), statvfs=lambda p: St(10 * 2**30), need=12 * 2**30).keys(),
+                         {"disk:/"})
+        self.assertEqual(alerts.disk_problems(("/",), statvfs=lambda p: St(40 * 2**30), need=12 * 2**30), {})
 
 
 class MessageParity(unittest.TestCase):
@@ -163,7 +624,8 @@ class MessageParity(unittest.TestCase):
         ts_map = dict(re.findall(r'^\s+(\w+): "([^"]+)",$', ts, re.M))
         for code in FAILURE_CODES:
             self.assertIn(code, ts_map, code)
-            self.assertEqual(FAILURES[code], ts_map[code], code)
+            self.assertEqual(FAILURES[code], ts_map[code].replace('\\"', '"'), code)
+        self.assertIs(FAILURES, FAILURE_MESSAGES)
 
 
 if __name__ == "__main__":

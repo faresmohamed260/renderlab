@@ -134,7 +134,7 @@ class StageTests(unittest.TestCase):
         try:
             with self.assertRaises(OSError):
                 queue_run("a", "k", {}, {"modelId": "fibo-2", "batchCount": 1}, lambda p: staged(), Full(),
-                          lambda *_: None, settle_failed=settled.append)
+                          lambda *_: None, settle_failed=lambda task, failure=None: settled.append(task))
         finally:
             render_stage_time.sleep = original
         self.assertEqual(settled, [task_for("a", "k")])
@@ -180,7 +180,7 @@ class DirectStageTests(unittest.TestCase):
             puts.append(key)
         from unittest import mock
         self.assertTrue(queue_run("alice", "k", {}, {"modelId": "fibo-2", "batchCount": 1}, lambda p: staged(), q, put,
-                                  settle_failed=settled.append, defer=lambda fn: setattr(self, "go", fn), direct=True))
+                                  settle_failed=lambda task, failure=None: settled.append(task), defer=lambda fn: setattr(self, "go", fn), direct=True))
         with mock.patch("time.sleep"), self.assertRaises(RuntimeError):
             self.go()
         task = task_for("alice", "k")

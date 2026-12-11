@@ -97,6 +97,38 @@ class JobTests(unittest.TestCase):
         self.assertEqual(self.recover(jid).json(),r.json())
         self.assertEqual(len(self.transport.calls),1)
 
+    def test_F4_writer_unreachable_fails_at_once_and_never_resubmits(self):
+        """FMEA F4: no connection to the writer was ever made, so nothing was sent: a definite, named failure."""
+        import httpx
+        spawn=self.transport.spawn
+        self.transport.spawn=lambda p:(self.transport.calls.append(p),(_ for _ in ()).throw(httpx.ConnectError("refused")))[1]
+        r=self.post()
+        jid=r.json()["id"]
+        s=self.status(jid).json()
+        self.assertEqual(s["status"],"failed")
+        self.assertEqual(s["error"]["code"],"server_unavailable")
+        self.transport.spawn=spawn
+        self.assertEqual(self.post().json()["id"],jid)  # same key: the same failed job, never sent again
+        self.assertEqual(len(self.transport.calls),1)
+
+    def test_F4_unknown_delivery_stays_uncertain(self):
+        """A read timeout may have delivered the request: never called a failure, never resubmitted."""
+        import httpx
+        self.transport.spawn=lambda p:(_ for _ in ()).throw(httpx.ReadTimeout("slow"))
+        jid=self.post().json()["id"]
+        self.assertNotEqual(self.status(jid).json().get("error",{}).get("code"),"server_unavailable")
+
+    def test_F6_writer_briefly_unreachable_while_polling_keeps_running(self):
+        import httpx
+        jid=self.submit()
+        self.transport.results["fc-private-1"]=httpx.ConnectError("writer restarting")
+        self.now+=30
+        self.assertEqual(self.status(jid).json()["status"],"running")
+        self.transport.results["fc-private-1"]=native()
+        self.now+=30
+        self.assertEqual(self.status(jid).json()["status"],"succeeded")
+        self.assertEqual(len(self.transport.calls),1)
+
     def test_failed_job_returns_a_plain_error_in_place_of_the_result(self):
         """Owner 2026-12-11: like any API call, a failure is an error code and a fixed message."""
         cases=[({"code":"gpu_stopped","message":"The GPU stopped unexpectedly. Try again."},

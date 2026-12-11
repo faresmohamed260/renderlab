@@ -33,14 +33,21 @@ UNCERTAIN_HOLDS_SLOT_SECONDS = 3600  # an uncertain render may still be running;
 # then records the result itself. The dispatcher leaves such a task alone for this long, then (submit
 # function lost) records it from R2 evidence like any other. It never starts a direct task again.
 DIRECT_PREFIX = "direct:"
+# FMEA F5/F24: a direct task is owned by the writer process that started it (owner_boot = that process's boot
+# ID). The dispatcher records a direct task at once when its owner is gone (writer restarted) or gave it up
+# (release_direct). DIRECT_OWNED_SECONDS is only the last-resort backstop for a live owner that never finishes.
 DIRECT_OWNED_SECONDS = 2700  # > GPU wait for the request (300 s) + render limit (1800 s)
+# Lifecycle stage of a task as observed (FMEA lifecycle tracking): claimed -> gpu_accepted -> rendering ->
+# recorded. Each comes from evidence (queue claim, the GPU's accepted.json/started.json, the recorder).
+STAGES = ("claimed", "gpu_accepted", "rendering", "recorded")
 
 SCHEMA = (
     """CREATE TABLE IF NOT EXISTS render_pools (
         id TEXT PRIMARY KEY, gpu TEXT NOT NULL, max_gpus INTEGER NOT NULL CHECK (max_gpus >= 0),
         renders_per_gpu INTEGER NOT NULL CHECK (renders_per_gpu BETWEEN 1 AND 8),
         keep_warm_seconds INTEGER NOT NULL CHECK (keep_warm_seconds BETWEEN 0 AND 3600),
-        render_limit_seconds INTEGER NOT NULL DEFAULT 60 CHECK (render_limit_seconds BETWEEN 30 AND 1800))""",
+        render_limit_seconds INTEGER NOT NULL DEFAULT 60 CHECK (render_limit_seconds BETWEEN 30 AND 1800),
+        start_limit_seconds INTEGER CHECK (start_limit_seconds BETWEEN 10 AND 1800))""",
     """CREATE TABLE IF NOT EXISTS render_budget (
         id INTEGER PRIMARY KEY CHECK (id = 1), max_gpus INTEGER NOT NULL CHECK (max_gpus >= 0))""",
     """CREATE TABLE IF NOT EXISTS render_tasks (
@@ -49,7 +56,8 @@ SCHEMA = (
         pool TEXT NOT NULL REFERENCES render_pools(id), input_ref TEXT NOT NULL,
         phase TEXT NOT NULL, call_id TEXT, outcome TEXT, manifest TEXT,
         created REAL NOT NULL, dispatched REAL, finished REAL,
-        gpu_group TEXT, progress_step INTEGER, progress_total INTEGER)""",
+        gpu_group TEXT, progress_step INTEGER, progress_total INTEGER,
+        owner_boot TEXT, stage TEXT, stage_at REAL, error TEXT)""",
 )
 
 
@@ -88,8 +96,15 @@ class RenderQueue:
             db.execute("DELETE FROM render_budget WHERE id=1")
             db.execute("INSERT INTO render_budget(id,max_gpus) VALUES(1,?)", (max_gpus,))
 
-    def set_pool(self, pool, *, gpu, max_gpus, renders_per_gpu, keep_warm_seconds, render_limit_seconds=60):
-        """render_limit_seconds: how long one image may render (about 2.5x its slowest measured time); then it fails."""
+    def set_pool(self, pool, *, gpu, max_gpus, renders_per_gpu, keep_warm_seconds, render_limit_seconds=60,
+                 start_limit_seconds=None):
+        """render_limit_seconds: how long one image may render (about 2.5x its slowest measured time); then it fails.
+        start_limit_seconds: how long a direct render waits for a GPU to accept it (FMEA F14/F15); None = off
+        until measured (live GPU qualification plan)."""
+        if start_limit_seconds is not None and (not isinstance(start_limit_seconds, int)
+                                                or isinstance(start_limit_seconds, bool)
+                                                or not 10 <= start_limit_seconds <= 1800):
+            raise QueueError("Invalid pool setting")
         if not isinstance(pool, str) or not POOL_ID.fullmatch(pool) or gpu not in GPU_TYPES:
             raise QueueError("Invalid pool")
         for value, low, high in ((max_gpus, 0, 1000), (renders_per_gpu, 1, 8), (keep_warm_seconds, 0, 3600),
@@ -99,12 +114,14 @@ class RenderQueue:
         with self.transaction() as db:
             if db.execute("SELECT id FROM render_pools WHERE id=?", (pool,)).fetchone():
                 db.execute("""UPDATE render_pools SET gpu=?,max_gpus=?,renders_per_gpu=?,keep_warm_seconds=?,
-                    render_limit_seconds=? WHERE id=?""",
-                           (gpu, max_gpus, renders_per_gpu, keep_warm_seconds, render_limit_seconds, pool))
+                    render_limit_seconds=?,start_limit_seconds=? WHERE id=?""",
+                           (gpu, max_gpus, renders_per_gpu, keep_warm_seconds, render_limit_seconds,
+                            start_limit_seconds, pool))
             else:
                 db.execute("""INSERT INTO render_pools(id,gpu,max_gpus,renders_per_gpu,keep_warm_seconds,
-                    render_limit_seconds) VALUES(?,?,?,?,?,?)""",
-                           (pool, gpu, max_gpus, renders_per_gpu, keep_warm_seconds, render_limit_seconds))
+                    render_limit_seconds,start_limit_seconds) VALUES(?,?,?,?,?,?,?)""",
+                           (pool, gpu, max_gpus, renders_per_gpu, keep_warm_seconds, render_limit_seconds,
+                            start_limit_seconds))
 
     def has_pool(self, pool):
         """Does this model have a render pool with at least one GPU allowed? (else: existing path)"""
@@ -150,7 +167,7 @@ class RenderQueue:
             return tid
 
     # ---- direct path ------------------------------------------------------------------------
-    def admit_direct(self, *, task_id, job_id, owner, action_key, pool, input_ref, group=None):
+    def admit_direct(self, *, task_id, job_id, owner, action_key, pool, input_ref, group=None, owner_boot="-"):
         """Claim a free GPU slot for one task, committed before its GPU call starts (commit before submit).
 
         Returns "direct" (row inserted as `dispatching`), "exists" (this action already has a task: never
@@ -174,8 +191,9 @@ class RenderQueue:
                                                for r in self._occupying(db, now))
             if joined:
                 db.execute("""INSERT INTO render_tasks(id,job_id,owner,action_key,pool,input_ref,phase,created,dispatched,
-                    gpu_group) VALUES(?,?,?,?,?,?,'dispatching',?,?,?)""",
-                           (task_id, job_id, owner, action_key, pool, DIRECT_PREFIX + input_ref, now, now, group))
+                    gpu_group,owner_boot,stage,stage_at) VALUES(?,?,?,?,?,?,'dispatching',?,?,?,?,'claimed',?)""",
+                           (task_id, job_id, owner, action_key, pool, DIRECT_PREFIX + input_ref, now, now, group,
+                            owner_boot, now))
                 return "direct"
             if pool not in pools or db.execute("SELECT id FROM render_tasks WHERE pool=? AND phase='queued' LIMIT 1",
                                                (pool,)).fetchone():
@@ -191,9 +209,53 @@ class RenderQueue:
             if sum(math.ceil(n / pools[pid]["renders_per_gpu"]) for pid, n in running.items() if n and pid in pools) > budget:
                 return "queue"
             db.execute("""INSERT INTO render_tasks(id,job_id,owner,action_key,pool,input_ref,phase,created,dispatched,
-                gpu_group) VALUES(?,?,?,?,?,?,'dispatching',?,?,?)""",
-                       (task_id, job_id, owner, action_key, pool, DIRECT_PREFIX + input_ref, now, now, group))
+                gpu_group,owner_boot,stage,stage_at) VALUES(?,?,?,?,?,?,'dispatching',?,?,?,?,'claimed',?)""",
+                       (task_id, job_id, owner, action_key, pool, DIRECT_PREFIX + input_ref, now, now, group,
+                        owner_boot, now))
         return "direct"
+
+    def release_direct(self, task_id):
+        """FMEA F24: the owner gives a direct task up (it could not record it): the dispatcher records it on
+        its next pass instead of after DIRECT_OWNED_SECONDS. Idempotent."""
+        with self.transaction() as db:
+            cur = db.execute("""UPDATE render_tasks SET owner_boot=NULL WHERE id=? AND owner_boot IS NOT NULL
+                AND phase IN ('dispatching','submitted','rendered')""", (task_id,))
+            return cur.rowcount == 1
+
+    def close_unstarted(self, task_id):
+        """A task that provably never rendered (request unpublished, GPU call stopped, or still queued):
+        settle it as interrupted so its slot is free and the dispatcher never starts it."""
+        with self.transaction() as db:
+            cur = db.execute("""UPDATE render_tasks SET phase='settled', outcome='interrupted', finished=?
+                WHERE id=? AND phase IN ('queued','dispatching','submitted')""", (self.clock(), task_id))
+            return cur.rowcount == 1
+
+    def orphaned_direct(self, boot):
+        """FMEA F5: direct tasks whose owning writer process is gone (another boot ID), still unrecorded."""
+        with self.transaction() as db:
+            rows = db.execute("""SELECT * FROM render_tasks WHERE input_ref LIKE ? AND owner_boot IS NOT NULL
+                AND owner_boot<>? AND phase IN ('dispatching','submitted','rendered')""",
+                              (DIRECT_PREFIX + "%", boot)).fetchall()
+        return [dict(r) for r in rows]
+
+    def set_stage(self, task_id, stage):
+        """Record an observed lifecycle stage (forward only; never after the task is settled)."""
+        if stage not in STAGES:
+            raise QueueError("Invalid stage")
+        rank = STAGES.index(stage)
+        lower = [s for s in STAGES[:rank]]
+        with self.transaction() as db:
+            cur = db.execute(f"""UPDATE render_tasks SET stage=?, stage_at=? WHERE id=?
+                AND (stage IS NULL OR stage IN ({",".join("?" * len(lower)) or "''"}))""",
+                             (stage, self.clock(), task_id, *lower))
+            return cur.rowcount == 1
+
+    def set_error(self, task_id, note_json):
+        """Diagnostic failure note for the owner (code + stage; never user text)."""
+        if not isinstance(note_json, str) or len(note_json) > 500:
+            raise QueueError("Invalid error note")
+        with self.transaction() as db:
+            db.execute("UPDATE render_tasks SET error=? WHERE id=?", (note_json, task_id))
 
     def set_progress(self, task_id, step, total):
         """Latest sampling step shown to the user (step previews). Only while the task renders."""
@@ -315,7 +377,7 @@ class RenderQueue:
         return report
 
     # ---- results ----------------------------------------------------------------------------
-    def collect(self, poll, record):
+    def collect(self, poll, record, boot=None, cause=None):
         """Read finished render calls and record them in history (M4). One pass; safe to repeat.
 
         poll(call_id) -> the call's return value, raises CallPending while it runs, or raises
@@ -324,6 +386,9 @@ class RenderQueue:
         starts a render. A task is settled only after its run is recorded, so a writer failure just
         means "try again next pass". Uncertain tasks are recorded once their slot hold has passed:
         by then a render that did start has finished (worker timeout < hold), so R2 evidence decides.
+        boot: this writer process's boot ID; a direct task is left to its submit function only while that
+        function's process (owner_boot) is this one. cause(exc) -> failure code of a failed render call (or
+        None); passed to record as row["cause"].
         """
         now = self.clock()
         with self.transaction() as db:
@@ -332,9 +397,11 @@ class RenderQueue:
                               (now - UNCERTAIN_HOLDS_SLOT_SECONDS,)).fetchall()
         report = {"recorded": [], "pending": [], "deferred": []}
         for row in rows:
+            row = dict(row)
+            owned = row.get("owner_boot") is not None and (boot is None or row.get("owner_boot") == boot)
             if (str(row["input_ref"]).startswith(DIRECT_PREFIX) and row["phase"] in ("submitted", "rendered")
-                    and (row["dispatched"] or row["created"]) > now - DIRECT_OWNED_SECONDS):
-                report["pending"].append(row["id"])  # its submit function records it
+                    and owned and (row["dispatched"] or row["created"]) > now - DIRECT_OWNED_SECONDS):
+                report["pending"].append(row["id"])  # its submit function (alive) records it
                 continue
             outcome = "lost"
             if row["phase"] == "rendered":
@@ -345,8 +412,9 @@ class RenderQueue:
                 except CallPending:
                     report["pending"].append(row["id"])
                     continue
-                except Exception:
+                except Exception as exc:
                     outcome = "lost"
+                    row["cause"] = cause(exc) if cause is not None else None
                 else:
                     status = result.get("status") if isinstance(result, dict) else None
                     outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
@@ -364,10 +432,15 @@ class RenderQueue:
             report["recorded"].append(row["id"])
         return report
 
+    def task_phase(self, task_id):
+        with self.transaction() as db:
+            row = db.execute("SELECT phase FROM render_tasks WHERE id=?", (task_id,)).fetchone()
+        return row["phase"] if row else None
+
     def task_state(self, owner, action_key):
         """Phase and outcome of the task for one app action (the waiter's poll), or None."""
         with self.transaction() as db:
-            row = db.execute("SELECT id, phase, outcome, call_id FROM render_tasks WHERE owner=? AND action_key=?",
+            row = db.execute("SELECT id, phase, outcome, call_id, stage, stage_at, error FROM render_tasks WHERE owner=? AND action_key=?",
                              (owner, action_key)).fetchone()
         return dict(row) if row else None
 

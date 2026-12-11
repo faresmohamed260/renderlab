@@ -87,6 +87,17 @@ def error(status, message):
                         headers={"Cache-Control": "no-store"})
 
 
+def unavailable(exc, message):
+    """FMEA F2: a 503 that names its observed cause (database_unavailable when Postgres itself failed);
+    anything else keeps the generic message (cause not observed, not guessed)."""
+    from render_worker import classify, FAILURE_MESSAGES
+    note = classify(exc, "starting")
+    if note["error"] == "database_unavailable":
+        return JSONResponse({"error": FAILURE_MESSAGES["database_unavailable"], "code": "database_unavailable"},
+                            status_code=503, headers={"Cache-Control": "no-store", "Retry-After": "60"})
+    return error(503, message)
+
+
 def strict_object(pairs):
     result = {}
     for key, value in pairs:
@@ -254,8 +265,8 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             return error(404, "Job not found")
         except JobConflict as exc:
             return error(409, str(exc))
-        except Exception:
-            return error(503, "Job receipt unavailable; retry only with the original action key")
+        except Exception as exc:
+            return unavailable(exc, "Job receipt unavailable; retry only with the original action key")
 
     @app.get("/v1/jobs")
     async def list_jobs(request: Request):
@@ -274,8 +285,8 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             return error(exc.status,str(exc))
         except JobMissing:
             return error(404,"Job not found")
-        except Exception:
-            return error(503,"Job receipt unavailable")
+        except Exception as exc:
+            return unavailable(exc,"Job receipt unavailable")
 
     @app.get("/v1/jobs/{job_id}")
     async def job_status(request: Request, job_id: str):
@@ -295,8 +306,8 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             return error(exc.status, str(exc))
         except JobMissing:
             return error(404, "Job not found")
-        except Exception:
-            return error(503, "Job receipt unavailable")
+        except Exception as exc:
+            return unavailable(exc, "Job receipt unavailable")
 
     @app.post("/v1/jobs/{job_id}/recover")
     async def recover_job(request: Request, job_id: str):

@@ -175,6 +175,7 @@ def cleanup(task, read_object, delete_object):
         except (ValueError, AttributeError):
             pass
     names.append(render_key(task, "started.json"))
+    names.append(render_key(task, "accepted.json"))  # GPU acceptance marker (FMEA F14)
     names.append(render_key(task, "failure.json"))  # why it failed (usually absent)
     names.append(staged_key(task, "abort"))  # direct path: a stopped GPU wait (usually absent)
     names += [render_key(task, "preview.jpg"), render_key(task, "progress.json")]  # step previews (may be absent)
@@ -209,10 +210,11 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
         if outcome == "succeeded":
             committed = materialize(task, read_object(render_key(task, "manifest.json")), read_object, scratch)
         elif outcome != "canceled":
-            # The worker's own reason; none at all means the GPU call ended without one (it stopped).
+            # The reason observed where it happened (GPU worker, waiter or dispatcher). None at all means
+            # nobody saw why: say exactly that, never guess "GPU stopped" (FMEA, owner standard 2026-12-12).
             failure = read_failure(read_object(render_key(task, "failure.json")))
             if failure is None and reported in (LOST, "interrupted"):
-                failure = {"error": "gpu_stopped"}
+                failure = {"error": "not_confirmed"}
         result = run_child(child_request(owner, key, task, outcome, committed, failure))
         ack = acknowledgment(task, owner, result)
         if ack:

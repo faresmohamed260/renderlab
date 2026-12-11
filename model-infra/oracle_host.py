@@ -27,7 +27,7 @@ CALL_ID = re.compile(r"local-[0-9a-f]{32}")
 API_FUNCTIONS = frozenset({"history_action", "render_wait", "batch_cancel", "history_inspect"})
 # Schedules from history_app.py, written out here so a new one is noticed (start-up check below).
 SCHEDULES = {"library_reconcile_daily": ("daily", 3, 10), "media_derive_sweep": ("daily", 3, 40),
-             "render_dispatch": ("every", 60, None)}
+             "render_dispatch": ("every", 60, None), "render_orphans_daily": ("daily", 4, 10)}
 KNOWN_ERRORS = {"ValueError": ValueError, "KeyError": KeyError, "PermissionError": PermissionError,
                 "TypeError": TypeError, "FileNotFoundError": FileNotFoundError, "TimeoutError": TimeoutError}
 
@@ -243,6 +243,13 @@ def make_writer_app():
     stop = threading.Event()
     if os.environ.get("RENDERLAB_SCHEDULES") == "on":
         threading.Thread(target=run_schedules, args=(history_app.app, stop), daemon=True).start()
+
+        def reconcile():  # FMEA F5: take over what the previous writer process left in flight, at once
+            try:
+                history_app.reconcile_boot(dispatch=functions["render_dispatch"].spawn)
+            except Exception as exc:  # noqa: BLE001 - the minute dispatcher still records released work
+                print(json.dumps({"event": "writer_boot_reconcile_failed", "error": type(exc).__name__}), flush=True)
+        threading.Thread(target=reconcile, daemon=True).start()
 
     @app.post("/call")
     async def call(request: Request):

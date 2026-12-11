@@ -55,6 +55,42 @@ class Signer:
         sig = hmac.new(_key(self._secret, date, self.region, "s3"), sts.encode(), hashlib.sha256).hexdigest()
         return scope, signed, sig, canon_query
 
+    def list_keys(self, prefix, *, timeout=60, limit=10000):
+        """[(key, last_modified_iso)] under prefix (ListObjectsV2, paged). Raises on any non-200."""
+        import xml.etree.ElementTree as ET
+        out, token = [], None
+        while len(out) < limit:
+            query = {"list-type": "2", "prefix": prefix, "max-keys": "1000"}
+            if token:
+                query["continuation-token"] = token
+            now = datetime.now(timezone.utc)
+            payload = hashlib.sha256(b"").hexdigest()
+            headers = {"host": self.host, "x-amz-content-sha256": payload, "x-amz-date": now.strftime("%Y%m%dT%H%M%SZ")}
+            path = ("/" + _enc(self.bucket)) if self._path_style else "/"
+            scope, signed, sig, canon_query = self._sign("GET", path, query, headers, payload, now)
+            headers["authorization"] = (f"AWS4-HMAC-SHA256 Credential={self._access}/{scope}, "
+                                        f"SignedHeaders={signed}, Signature={sig}")
+            req = Request(f"https://{self.host}{path}?{canon_query}", method="GET",
+                          headers={k: v for k, v in headers.items() if k != "host"})
+            import ssl
+            try:
+                import certifi
+                context = ssl.create_default_context(cafile=certifi.where())
+            except ImportError:
+                context = ssl.create_default_context()
+            with urlopen(req, timeout=timeout, context=context) as r:
+                root = ET.fromstring(r.read())
+            ns = {"s": root.tag.split("}")[0].strip("{")} if root.tag.startswith("{") else {}
+            find = (lambda el, name: el.find("s:" + name, ns)) if ns else (lambda el, name: el.find(name))
+            for item in (root.findall("s:Contents", ns) if ns else root.findall("Contents")):
+                out.append((find(item, "Key").text, find(item, "LastModified").text))
+            truncated = find(root, "IsTruncated")
+            token_el = find(root, "NextContinuationToken")
+            if truncated is None or truncated.text != "true" or token_el is None:
+                break
+            token = token_el.text
+        return out
+
     def presign(self, key, expires=300, *, filename=None, cache_seconds=None, now=None, check_key=True):
         """Query-signed GET for exactly one object."""
         if check_key and not KEY.fullmatch(key) and not re.fullmatch(
@@ -77,13 +113,20 @@ class Signer:
         _, _, sig, canon_query = self._sign("GET", path, query, {"host": self.host}, "UNSIGNED-PAYLOAD", now)
         return f"https://{self.host}{path}?{canon_query}&X-Amz-Signature={sig}"
 
-    def request(self, method, key, body=b"", content_type=None, metadata=None, timeout=30):
-        """Header-signed request; returns (status, body bytes, headers). Raises on network errors."""
+    def request(self, method, key, body=b"", content_type=None, metadata=None, timeout=30, create_only=False):
+        """Header-signed request; returns (status, body bytes, headers). Raises on network errors.
+
+        create_only (PUT): `If-None-Match: *`, so the write succeeds only if the object does not exist yet;
+        otherwise R2 answers 412 and nothing is written (FMEA F21: one claim per render task)."""
         now = datetime.now(timezone.utc)
         payload = hashlib.sha256(body).hexdigest()
         headers = {"host": self.host, "x-amz-content-sha256": payload, "x-amz-date": now.strftime("%Y%m%dT%H%M%SZ")}
         if content_type:
             headers["content-type"] = content_type
+        if create_only:
+            if method != "PUT":
+                raise ValueError("create_only is for PUT")
+            headers["if-none-match"] = "*"
         for k, v in (metadata or {}).items():
             headers["x-amz-meta-" + k] = v
         path = self._path(key)

@@ -128,7 +128,7 @@ class RecordTests(unittest.TestCase):
         _, calls, _ = self.run_record("failed", result, store=note)
         self.assertEqual(calls[0]["failure"], {"error": "render_error", "node_type": "KSampler"})
         _, calls, _ = self.run_record("lost", result, store=Store())  # no note, no image: the GPU stopped
-        self.assertEqual(calls[0]["failure"], {"error": "gpu_stopped"})
+        self.assertEqual(calls[0]["failure"], {"error": "not_confirmed"})  # no evidence: never guess "GPU stopped"
         _, calls, _ = self.run_record("failed", result, store=Store())  # older worker: default message
         self.assertNotIn("failure", calls[0])
         bad = Store({render_key(TASK, "failure.json"): b'{"error": "rm -rf /", "node_type": "x"}'})
@@ -202,7 +202,7 @@ class RecordTests(unittest.TestCase):
         def delete(k):
             order.append(k)
             store.pop(k, None)
-        self.assertEqual(cleanup(TASK, store.read, delete), 7)  # output, started, failure note, abort, 2 step-preview files, manifest
+        self.assertEqual(cleanup(TASK, store.read, delete), 8)  # output, started, accepted, failure note, abort, 2 step-preview files, manifest
         self.assertEqual(order[-1], render_key(TASK, "manifest.json"))
         self.assertEqual(dict(store), {})
 

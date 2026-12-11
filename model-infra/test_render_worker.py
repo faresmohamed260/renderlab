@@ -136,7 +136,7 @@ class FailureNoteTests(unittest.TestCase):
         src = (Path(__file__).resolve().parent / "render_pool_app.py").read_text(encoding="utf-8")
         for required in ('self._failed(task, "gpu_stopped", status="interrupted")', 'self._failed(task, "timed_out")',
                          "/interrupt", "deadline = time.monotonic() + self.limit",
-                         'self._failed(task, "render_error", node=comfy_error_node(entry))',
+                         'self._failed(task, code, node=node)',
                          'self._failed(task, "no_output")', "limit: int = modal.parameter(default=RENDER_LIMIT)"):
             self.assertIn(required, src)
         self.assertNotIn("exception_message", src)  # ComfyUI's free text never leaves the GPU
