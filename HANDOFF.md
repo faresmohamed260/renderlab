@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+You chose option A: the web app will be a static app on Vercel that talks to the Oracle API. It's recorded; nothing is built yet.
+
+Detail: owner "Option A". Recorded in WEB-APP-HOSTING.md (status decided), AGENTS.md (owner decision line), AUTH-READINESS E2 row, target-system.svg (hosting box now green "chosen"), visual index. Sub-recommendations (React+TS+Vite+Tailwind, api.renderlab.faresuniform.uk, Supabase JS + strict CSP, Vercel previews) are still recommendations, not decisions. Building/deploying needs separate owner go-ahead + security review. Still open from the target discussion: 2 gaps (no copy of job history; Oracle may reclaim idle free servers). Next: settle the 2 gaps or run the timed single + batch render (P7).
+
 Vercel can't fully replace Oracle for free: the job writer and prompt writer need always-on processes with their own disk, which Vercel's free plan doesn't offer. I recommend Vercel for the web app and Oracle for the writers.
 
 Detail: checked Vercel docs (functions/limitations, daemons, limits, cron usage, plans/hobby): Hobby functions max 300 s / 2 GB, no persistent disk (functions or daemons), monthly 4 CPU-hrs + 360 GB-hrs memory, 1M invocations, cron once a day ±59 min; daemons public beta, all plans, billed from the same memory pool per running hour. Verdict per job added to docs/architecture/WEB-APP-HOSTING.md: API possible (render waits ~40-70 s use memory pool), job writer red (rewrite + whole pool), prompt writer red (pool or cold start), daily account pass fits. Hobby commercial-use terms not confirmed from the docs pages read. Next: owner picks the hosting option; then the timed single + batch render (P7).

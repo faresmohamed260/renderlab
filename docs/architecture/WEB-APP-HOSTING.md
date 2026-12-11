@@ -1,6 +1,6 @@
-# Web app hosting — options (PROPOSAL, 2026-12-11)
+# Web app hosting — decided: option A (2026-12-11)
 
-**Status: discussion only. Nothing chosen or built.** Building or deploying the web app needs the owner's approval and a security/contract review first (AGENTS.md). [Target system](../visuals/target-system.svg) · [Stack today](DEV-STACK.md)
+**Status: 🟢 Owner chose option A (static app on Vercel) on 2026-12-11. ⚪ Nothing built yet.** Building or deploying the web app needs the owner's approval and a security/contract review first (AGENTS.md). [Target system](../visuals/target-system.svg) · [Stack today](DEV-STACK.md)
 
 ## Today
 
@@ -12,7 +12,7 @@
 
 ## Options
 
-| | A · Static app on Vercel (recommended) | B · Everything on Oracle | C · Next.js server app on Vercel |
+| | A · Static app on Vercel (✅ chosen) | B · Everything on Oracle | C · Next.js server app on Vercel |
 |---|---|---|---|
 | How | Browser app (React + TypeScript, built once) on Vercel; it calls the Oracle API directly | Caddy on the Oracle API server also serves the web app files | Vercel runs server code that sits between browser and API |
 | Fits what exists | 🟢 domain, email-link page and API origin rule already match | 🟡 new origin rule, site moves off Vercel | 🟡 adds a server layer |
