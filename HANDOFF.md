@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+I made a mistake creating the Oracle server: London had no free Arm servers, and the one I created is a paid type (AMD E5), now stopped; it used trial credit only. Your OK is needed to delete it.
+
+Detail: owner signed in (Free Trial, home region UK South London) and asked the agent to finish setup. Created VCN `vcn-20261211-1355` + public subnet. VM.Standard.A1.Flex (2 OCPU / 12 GB, Ubuntu 24.04) failed "Out of capacity" in AD-1 and AD-2. Switching to AD-3 silently reset the shape to VM.Standard.E5.Flex (1 OCPU / 12 GB, not Always Free); the agent did not re-check the shape on the review page and created it (`renderlab-cpu`, ocid ...gte3h33n74dia, launched 11:57 UTC, ephemeral public IP 132.145.33.36). SSH with the RenderLab key works (Ubuntu 24.04.5, x86_64, AMD EPYC 9J14); E5 found via metadata, stopped via console ~12:05 UTC (trial credit, not card; boot volume within free 200 GB). Nothing installed. Next: owner OK to terminate it (permanent, server is empty); then get A1 capacity (retry later / other zone times), never a non-free shape. Lesson: verify shape on the review page after any change.
+
 Answered your question: Oracle needs a card to verify you even for the free tier, but it isn't charged unless you upgrade (no change on our side).
 
 Detail: card verification is required for Oracle Free Tier sign-up (temporary small hold, reversed; prepaid/virtual cards often refused). Stay on Free Tier, never upgrade. If no usable card: fall back to a no-card host (owner decision). P7 H1 still open.
