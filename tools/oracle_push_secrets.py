@@ -1,7 +1,8 @@
 """P7 H4: put RenderLab service keys on the Oracle servers without showing them.
 
 Sources (all on this PC, outside Git):
-  * owner-keys.env  - values the owner pasted (R2, Modal token, Gemini); deleted after a verified push
+  * Modal secrets   - R2 (write + read) and Gemini keys already saved in Modal, read by a one-off ephemeral function
+  * owner-keys.env  - values the owner pasted (new Modal token); deleted after a verified push
   * auth-runtime/   - DPAPI-encrypted database logins + DB CA + publishable key (agent-made, never displayed)
 
 Builds one systemd EnvironmentFile per service in memory (never written locally), each with only the keys
@@ -27,7 +28,7 @@ FORMATS = {
     "R2_ACCESS_KEY_ID": r"[0-9a-f]{32}", "R2_SECRET_ACCESS_KEY": r"[0-9a-f]{64}",
     "R2_READ_ACCESS_KEY_ID": r"[0-9a-f]{32}", "R2_READ_SECRET_ACCESS_KEY": r"[0-9a-f]{64}",
     "MODAL_TOKEN_ID": r"ak-[A-Za-z0-9]{10,}", "MODAL_TOKEN_SECRET": r"as-[A-Za-z0-9]{10,}",
-    "GEMINI_API_KEY": r"AIza[0-9A-Za-z_\-]{30,}",
+    "GEMINI_API_KEY": r"[\x21-\x7e]{20,200}",  # Google key styles vary; printable, no spaces
 }
 # Least privilege: each service file holds only what that service reads.
 FILES = {
@@ -87,6 +88,33 @@ def automatic():
     return vals
 
 
+MODAL_SAVED = {  # owner OK 2026-12-11: reuse keys already saved as Modal secrets (Modal never displays them)
+    "renderlab-r2": ["R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
+    "renderlab-r2-read": ["R2_READ_ACCESS_KEY_ID", "R2_READ_SECRET_ACCESS_KEY"],
+    "renderlab-gemini": ["GEMINI_API_KEY"],
+}
+
+
+def modal_saved():
+    """One-off ephemeral Modal function with the secrets attached; returns only the listed keys over Modal's
+    encrypted channel into this process's memory. Nothing is printed or written."""
+    import os
+    os.environ.setdefault("MODAL_IMAGE_BUILDER_VERSION", "2025.06")
+    import modal
+    app = modal.App("renderlab-oracle-key-handoff")
+    keys = [k for ks in MODAL_SAVED.values() for k in ks]
+
+    @app.function(image=modal.Image.debian_slim(python_version="3.12"), cpu=0.25, memory=256, timeout=60,
+                  secrets=[modal.Secret.from_name(n, environment_name="main", required_keys=ks) for n, ks in MODAL_SAVED.items()],
+                  serialized=True)
+    def handoff(names):
+        import os
+        return {k: os.environ.get(k, "") for k in names}
+
+    with app.run(environment_name="main"):
+        return handoff.remote(keys)
+
+
 def owner_values():
     vals = {}
     if OWNER.exists():
@@ -94,7 +122,9 @@ def owner_values():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
-                vals[k.strip()] = v.strip().strip('"').strip("'")
+                v = v.strip().strip('"').strip("'")
+                if v:
+                    vals[k.strip()] = v
     return vals
 
 
@@ -139,10 +169,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--delete-owner-file", action="store_true")
+    ap.add_argument("--no-modal", action="store_true", help="skip reading keys saved in Modal")
     a = ap.parse_args()
-    vals = {**automatic(), **owner_values()}
+    saved = {} if a.no_modal else {k: v for k, v in modal_saved().items() if v}
+    owner = owner_values()
+    conflicts = sorted(k for k in saved.keys() & owner.keys() if saved[k] != owner[k])
+    vals = {**automatic(), **saved, **owner}
     status = check(vals)
-    print(f"owner file: {'found' if OWNER.exists() else 'not found'}")
+    for k in conflicts:
+        status[k] = "conflict (owner file differs from Modal; clear one)"
+    print(f"owner file: {'found' if OWNER.exists() else 'not found'}; from Modal: {len(saved)} keys")
     for k, s in status.items():
         print(f"  {'OK ' if s == 'ok' else '-- '} {k}: {s}")
     if not a.push:

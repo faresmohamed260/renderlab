@@ -83,13 +83,13 @@ Owner chose: **local file, agent copies** (2026-12-11).
 | Key group | Source | Who |
 |---|---|---|
 | 5 database logins (job writer, library, render queue, media) + DB CA + publishable key + project ref | already on this PC, DPAPI-encrypted in `auth-runtime/` (agent-made earlier) | automatic |
-| R2 read/write token (job writer), R2 read-only token (API) | **new** Cloudflare tokens, bucket `renderlab-media` only | owner |
+| R2 read/write token (job writer), R2 read-only token (API) | **reused** from Modal secrets `renderlab-r2`, `renderlab-r2-read` (owner OK 2026-12-11) | automatic |
 | Modal token `renderlab-oracle` (start GPU renders) | **new** Modal API token | owner |
-| Gemini key (prompt writer) | Google AI Studio | owner |
+| Gemini key (prompt writer) | **reused** from Modal secret `renderlab-gemini` | automatic |
 
-New tokens rather than copies: Modal does not show stored secret values, and separate keys let the Oracle servers be cut off without touching the Modal apps (rollback stays intact).
+Reuse (owner choice): Modal never displays stored values, so a one-off ephemeral Modal function (`renderlab-oracle-key-handoff`, 0.25 CPU, stops itself) reads the three secrets and returns only the listed keys over Modal's encrypted channel into the push script's memory. Trade-off: Modal and Oracle share these keys, so rotating one affects both. The Modal SDK token is new because no Modal secret holds one.
 
-[`tools/oracle_push_secrets.py`](../../tools/oracle_push_secrets.py): builds each service's file in memory with **only its own keys** (`api.env`, `writer.env` on renderlab-api; `prompt.env` on renderlab-prompt), installs as `root:renderlab 0640`, checks SHA-256 + owner/mode, prints only key names and ok/missing, then overwrites and deletes the owner file. Check-only run 2026-12-11: 11 automatic values OK, owner values missing (expected).
+[`tools/oracle_push_secrets.py`](../../tools/oracle_push_secrets.py): builds each service's file in memory with **only its own keys** (`api.env`, `writer.env` on renderlab-api; `prompt.env` on renderlab-prompt), installs as `root:renderlab 0640`, checks SHA-256 + owner/mode, prints only key names and ok/missing, then overwrites and deletes the owner file. Check-only run 2026-12-11: 18/20 OK (11 from this PC, 7 from Modal); only `MODAL_TOKEN_ID`/`MODAL_TOKEN_SECRET` missing. Closeout: no `renderlab-oracle-key-handoff` app left running.
 
 Known limit: a Modal token can reach the whole Modal workspace (Modal has no narrower token); it lives only in root-owned files read by the RenderLab services.
 

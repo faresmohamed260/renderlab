@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Your move is now just one Modal token: the old storage and Gemini keys saved in Modal are reused automatically, so 18 of 20 values are ready. Nothing copied to the servers yet.
+
+Detail: tools/oracle_push_secrets.py gained a Modal step (ephemeral `renderlab-oracle-key-handoff` function with renderlab-r2, renderlab-r2-read, renderlab-gemini attached; returns values to process memory only; MODAL_IMAGE_BUILDER_VERSION=2025.06 needed by client 1.7.0). Check run: 7 keys from Modal OK (Gemini format rule relaxed: key style is not AIza), 11 local OK, conflict check owner-vs-Modal in place. Owner file trimmed to MODAL_TOKEN_ID/SECRET. Modal app list after run: no handoff app left. Next: owner pastes token → `--push --delete-owner-file` → H5.
+
 Answered: the old R2 and Gemini keys saved in Modal can be reused. A one-off Modal job can hand them straight to the copy script without anyone seeing them; only a new Modal token would still be needed from you (waiting on your OK; no change yet).
 
 Detail: `modal secret list` shows renderlab-r2, renderlab-r2-read, renderlab-gemini (+ renderlab-r2-render) in env main. Modal never displays values, but a function with the secret attached can read them at runtime and return them over Modal's encrypted channel to tools/oracle_push_secrets.py (memory only, never printed). Trade-off: same keys on Modal and Oracle (revoking one cuts both). No Modal SDK token exists in Modal secrets (history-edge holds proxy-auth MODAL_KEY/SECRET, not an SDK token), so a new `renderlab-oracle` token (≈1 min) is still needed.
