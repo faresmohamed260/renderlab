@@ -20,7 +20,7 @@ Oracle's Always Free rules: a server counts as idle if, over 7 days, **CPU (95th
 |---|---|---|
 | **A · Detect + rebuild fast (recommended)** | Alert the owner when either server stops answering (part of P2); a written rebuild runbook using the existing setup scripts (`deploy/oracle/`) + restore from Gap 1's copy; target: back in under 1 hour | 🟢 |
 | B · Upgrade the account to Pay As You Go | Oracle's page doesn't say this stops reclaiming, and it breaks the owner's rule "never upgrade Oracle to paid" | 🔴 not allowed |
-| C · Keep the CPU artificially busy | Games Oracle's rule, wastes power, may break their terms | 🔴 no |
+| C · Keep the CPU busy on a schedule | **Owner's choice 2026-12-11 (B5):** prevent instead of wait. Agent's earlier caution kept for the record: it works around Oracle's idle rule and Oracle's terms were not checked | ✅ chosen |
 
 ## Built (2026-12-11)
 
