@@ -8,6 +8,10 @@ Answered: yes, Oracle's small always-free AMD servers are available now; I sugge
 
 Detail: Always Free now = up to 2× VM.Standard.E2.1.Micro (AMD, 1/8 OCPU burstable to 1, 1 GB RAM, 0.48 Gbps), London AD-1 only (console warning). Proposed: micro 1 = API + job writer, micro 2 = prompt writer (litellm + Bria SDK kept loaded; memory fit unmeasured, add swap). Same Ubuntu 24.04; later move to A1 Arm (2 OCPU / 12 GB) when capacity frees. Google e2-micro free tier is US-only (far from the Ireland database), not better.
 
+Answered: yes, Oracle's small always-free AMD servers are available now; I suggest starting on two of them and moving to the bigger Arm server when London has room (waiting on your OK; no change yet).
+
+Detail: Always Free now = up to 2× VM.Standard.E2.1.Micro (AMD, 1/8 OCPU burstable to 1, 1 GB RAM, 0.48 Gbps), London AD-1 only (console warning). Proposed: micro 1 = API + job writer, micro 2 = prompt writer (litellm + Bria SDK kept loaded; memory fit unmeasured, add swap). Same Ubuntu 24.04; later move to A1 Arm (2 OCPU / 12 GB) when capacity frees. Google e2-micro free tier is US-only (far from the Ireland database), not better.
+
 The mistaken paid server is deleted, with its disk; nothing paid is left in the Oracle account. Next you choose how we get the free Arm server.
 
 Detail: owner OK'd termination. `renderlab-cpu` (VM.Standard.E5.Flex, AD-3) terminated with "permanently delete the attached boot volume"; instance list shows Terminated, boot volume `renderlab-cpu (Boot Volume)` Terminated (checked ~12:10 UTC). Remaining: VCN `vcn-20261211-1355` + public subnet (free networking, reused for the A1 server). Trial credit used: ~8 min of 1 OCPU E5 (not card). Next: owner picks A1 approach (retry / auto-retry script with owner-created API key / Pay As You Go).
