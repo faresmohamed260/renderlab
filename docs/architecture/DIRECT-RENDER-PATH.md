@@ -59,7 +59,7 @@ The dispatcher hop, result polling and duplicate recording are gone. The dispatc
 
 **Still on the path:** prompt writing (Gemini, 12-17 s) and the writer's reserve + save (~5-9 s) before the GPU can start.
 
-**Next options:** a prompt model on the GPU (owner decision 1, later; needs a quality check), and a frontend that shows `previews`.
+**Next options:** a prompt model on our own GPU ([plan](PROMPT-MODEL-PLAN.md); owner decision 1; needs a quality check), and a frontend that shows `previews`.
 
 **Earlier stage 2 idea (superseded by the above):** return as soon as the GPU outputs are in private R2 (hash-checked), serve them from there, and record history in the background. Touches the API job status and media endpoints. A prompt model on the GPU (owner decision 1, later) would cut most of the remaining ~15 s of prompt writing.
 

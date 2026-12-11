@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+A plan to cut prompt writing time is ready for your approval: measure first, then test running Bria's prompt step on our own GPU instead of Gemini. Nothing was built or run.
+
+Detail (2026-12-11): [PROMPT-MODEL-PLAN.md](docs/architecture/PROMPT-MODEL-PLAN.md) + [visual](docs/visuals/prompt-model-plan.svg). Found: `bria-vgl` 0.10.2 accepts any litellm model (Bria's prompts and schema kept); `briaai/FIBO-edit-vlm` (Qwen3-VL 4.4 B, card has no license, older FIBO schema); Bria prompt blocks CC BY-NC 4.0 like FIBO 2.0; FIBO 2.0 + 4 B model do not fit one A10G unquantized, so a separate prompt GPU. Steps P0 measure → P1 quick check (Gemini thinking level / warm worker) → P2 benchmark (ephemeral, owned) → P3 owner quality pick → P4 canary → P5 rollout. No GPU or Modal changes this turn. Next action: owner approves P0–P2.
+
 Images now appear about 40 s after you press Generate, while saving to history finishes in the background (batch of 3 done at 54.5 s, was 68 s this morning). Prompt writing (~15 s) is now the biggest wait.
 
 Detail (2026-12-11, stage 2): API `GET /v1/jobs/{id}` adds `previews` while a job runs (`library_index.render_previews`: owner from session, this job's key + batch child keys, `rendered` rows, output keys checked against the task, 300 s signed links via the existing read-only R2 key). Migration `render_previews_read_grant`: `renderlab_job_writer` SELECT on 6 `render_tasks` columns (no RLS on that table; API filters by owner). API redeployed (`MODAL_IMAGE_BUILDER_VERSION=2025.06`). Live QA `preview-1.json` (visible 39.2 s / done 43.9 s) and `preview-batch-1.json` (40.6/41.4/47.6 s / 54.5 s), preview bytes checksum-verified, repeat-safe, deleted. Not verified through a signed-in browser call (side app ran the same code, role and key). Closeout: side app `renderlab-preview-check` stopped; no tasks in flight; nothing else stopped. Next: owner decision on the on-GPU prompt model; frontend must show `previews`. [Stage 2](docs/architecture/DIRECT-RENDER-PATH.md#stage-2-images-before-history---2026-12-11).

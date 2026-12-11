@@ -1,0 +1,46 @@
+# Prompt model on our own GPU: plan (PROPOSAL, not built)
+
+> 🟡 **Status (2026-12-11): plan for owner approval. Nothing built, no GPU run.** Follows [Direct render path](DIRECT-RENDER-PATH.md) stage 2; decision 1 there ("prompt model on the GPU, later").
+
+![Prompt step: today vs proposed](../visuals/prompt-model-plan.svg)
+
+## Why
+
+After stage 2, a batch of 3 shows images at ~40 s. The biggest wait is now **prompt writing: 12–17 s** (`/prepare`, measured 2026-12-11). FIBO 2.0 cannot render a short prompt directly: Bria's official `bria-vgl` package expands it into a long structured JSON prompt (VGL) by calling **Gemini 3.5 Flash-Lite** over the internet.
+
+## What we found
+
+| Fact | Source | What it means |
+|---|---|---|
+| `bria-vgl` 0.10.2 calls any model through litellm (`create(..., llm=...)`); non-Gemini models get Bria's schema as `response_format` | package source (`api.py`, `gateway.py`) | we can keep **Bria's own prompts and schema** and swap only the model |
+| Bria publishes `briaai/FIBO-edit-vlm`: Qwen3-VL, 4.4 B, bf16, 8.9 GB | Hugging Face | a ready open prompt model; license not stated on the card, made for the older FIBO schema |
+| Bria's prompt-to-JSON blocks are CC BY-NC 4.0 | Hugging Face cards | same non-commercial terms as FIBO 2.0 itself |
+| Generic Qwen3-VL instruct models | Hugging Face | Apache-2.0 option; quality with Bria's prompts unknown |
+| FIBO 2.0 (8 B) plus a 4 B prompt model do not fit one A10G (24 GB) unquantized | sizes above | "on the GPU" means **our own Modal GPU next to the render GPU**, not the same card (no custom quantization) |
+| We do not yet know how the 15 s splits (Gemini reply vs worker start-up, image upload, retries) | not measured | **measure first**; part of it may be cheap to remove |
+
+## Plan
+
+| Step | What | Cost / risk | Gate to continue |
+|---|---|---|---|
+| **P0** Measure | Split today's prompt time: worker start, Gemini call, output tokens, retries (logs + 3 QA runs) | ~3 QA renders | know where the 15 s goes |
+| **P1** Quick check | If Gemini thinking or start-up is a big share: try Bria's `thinking_level` / keep the worker warm (QA only) | no new model | same quality, faster → may be enough on its own |
+| **P2** Benchmark | Short-lived Modal app serves 2 candidates (`FIBO-edit-vlm`, one Apache-2.0 Qwen3-VL) with vLLM; run Bria's prompts on a fixed set (30 generate + 20 edit); stopped after | small paid GPU time, owned ephemeral app | 100 % schema-valid; warm ≤ 6 s; cold start measured |
+| **P3** Quality review | Same seeds, Gemini vs candidate, images side by side; **you pick** | your time (~15 min) | you approve the quality |
+| **P4** Canary | Prompt GPU starts at reserve time (in parallel, like the render GPU); QA account only; per-owner switch | one more warm GPU while in use | live times better than Gemini, no failures |
+| **P5** Roll out | Switch for everyone; Gemini kept as an explicit option or retired (your call) | — | your approval |
+
+**Safety:** the prompt step runs before any GPU render and before the run is published, so switching models changes no recovery, ownership or archive rules. No silent fallback: if the chosen model fails, the job fails clearly (current rule) unless you approve a fallback.
+
+## Expected gain (estimate, to be measured in P0/P2)
+
+| | Prompt step | Images visible (batch of 3) |
+|---|---|---|
+| Today (Gemini, measured) | 12–17 s | ~40 s |
+| Own prompt GPU, warm (estimate) | ~4–8 s | ~30–35 s |
+| Own prompt GPU, cold start (risk) | could be slower than Gemini | — |
+
+## Decisions for you
+
+1. **Approve P0–P2** (measure, quick check, small paid benchmark). Nothing changes for users.
+2. Later, after P3: accept the quality, the extra GPU cost while in use, and the non-commercial license terms (same as FIBO 2.0).
