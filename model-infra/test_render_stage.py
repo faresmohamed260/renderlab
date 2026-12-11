@@ -319,9 +319,12 @@ class QueuedAppRunTests(unittest.TestCase):
         with self.assertRaises(ValueError):                  # same key, other inputs
             self.actions.handle({**self.request, "action": "app_reserve",
                                  "request": {**self.request["request"], "values": {"instruction": "B"}}}, lambda p: None)
-        with self.assertRaises(ValueError):                  # batches keep their own path
+        batch = self.actions.handle({**self.request, "key": "b", "action": "app_reserve",
+                                     "request": {**self.request["request"], "batchCount": 2}}, lambda p: self.fail("ran"))
+        self.assertEqual((batch["new"], batch["status"]), (True, "reserved"))  # parent + child keys reserved
+        with self.assertRaises(ValueError):                  # a reserved child key is never reused
             self.actions.handle({**self.request, "key": "b", "action": "app_reserve",
-                                 "request": {**self.request["request"], "batchCount": 2}}, lambda p: None)
+                                 "request": {**self.request["request"], "values": {"instruction": "C"}}}, lambda p: None)
 
     def test_plain_app_run_keeps_existing_path(self):
         sent = []

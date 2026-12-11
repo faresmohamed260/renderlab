@@ -624,21 +624,28 @@ def _direct_start(request, actions, invoke):
     for the dispatcher (direct=False: pool was busy). Repeatable: an existing run is returned unchanged."""
     from creative_routing import resolve
     from managed_batch import digest
-    if not isinstance(request, dict) or set(request) != {"action", "owner", "key", "request", "staged", "direct"} \
-            or type(request["direct"]) is not bool:
+    if not isinstance(request, dict) or set(request) != {"action", "owner", "key", "request", "staged", "direct"}:
         raise ValueError("Invalid direct start envelope")
-    owner, key, staged = request["owner"], request["key"], request["staged"]
+    owner, key, staged, direct = request["owner"], request["key"], request["staged"], request["direct"]
     record = actions.record(owner, key)
-    if record is None or record["route"]["batchCount"] != 1 or record["route"]["requestHash"] != digest(request["request"]):
-        raise ValueError("Direct start needs this single action's reservation")
+    if record is None or record["route"]["requestHash"] != digest(request["request"]):
+        raise ValueError("Direct start needs this action's reservation")
+    count = record["route"]["batchCount"]
+    if not ((count == 1 and type(direct) is bool) or (count > 1 and isinstance(direct, list) and len(direct) == count
+                                                       and all(type(d) is bool for d in direct))):
+        raise ValueError("Invalid direct start envelope")
     if staged is not None and not (isinstance(staged, dict) and set(staged) == {"prepared", "inputs"}
                                    and isinstance(staged["prepared"], dict) and isinstance(staged["inputs"], list)):
         raise ValueError("Invalid staged render")
-    if actions._run(owner, key) is None:
+    if staged is not None and count > 1 and staged["inputs"] != []:
+        raise ValueError("Invalid staged batch")
+    if (actions._run(owner, key) if count == 1 else actions._batch(owner, key)) is None:
         resolved = resolve(request["request"], app_root=Path("/apps/creative"), registry=Path("/registry"))
         route = record["route"]
-        if not _queue_run(owner, key, {**resolved["modelRequest"], "creative": route}, route, invoke, staged,
-                          direct=request["direct"]):
+        payload = {**resolved["modelRequest"], "creative": route}
+        started = (_queue_run(owner, key, payload, route, invoke, staged, direct=direct) if count == 1 else
+                   _queue_batch(owner, key, payload, route, invoke, staged, direct=direct))
+        if not started:
             raise RuntimeError("Render pool unavailable for a direct run")
     return actions._result(record)
 
@@ -655,7 +662,7 @@ def _settle_failed(owner, key):
     return settle_failed
 
 
-def _queue_batch(owner, key, payload, route, invoke, staged=None):
+def _queue_batch(owner, key, payload, route, invoke, staged=None, direct=None):
     """P4: a creative batch on the render queue (managed_batch.queue_batch). False: use the existing path."""
     from managed_batch import BatchStore, queue_batch
     from queue_db import render_queue
@@ -677,10 +684,14 @@ def _queue_batch(owner, key, payload, route, invoke, staged=None):
         if status != 200:
             raise RuntimeError(f"Staging write failed ({status})")
 
+    from managed_batch import child_key
+    index = {child_key(owner, key, i): i for i in range(route["batchCount"])}
+
     def stage_child(child):
         ckey = child["key"]
         if not queue_run(owner, ckey, child, {"modelId": pool, "batchCount": 1}, invoke, queue, put, None,
-                         settle_failed=_settle_failed(owner, ckey), defer=_group.after):
+                         settle_failed=_settle_failed(owner, ckey), defer=_group.after,
+                         direct=bool(direct and direct[index[ckey]])):
             raise RuntimeError("Render pool unavailable for batch child")
 
     def prepare(p):  # CPU preparation only (no GPU); straight to the history child, like run_batch
@@ -733,7 +744,8 @@ def _prestage(owner, key, app_request, direct=False):
                 env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
                        "RENDERLAB_PREP_URL": prep_fn.get_web_url(), "RENDERLAB_HISTORY_DIR": scratch}
                 return run_history_child(request, env, no_write)
-        return prestage_batch(owner, key, full_route, resolved["modelRequest"], queue, run_batch_prepare, Path("/registry"))
+        return prestage_batch(owner, key, full_route, resolved["modelRequest"], queue, run_batch_prepare, Path("/registry"),
+                              direct=direct)
     signer = _r2()
     prep = modal.Function.from_name("renderlab-inference", "prepare_workflow", environment_name="main")
 
@@ -934,18 +946,22 @@ DIRECT_WAIT_SECONDS = 300  # the GPU waits this long for the request (prompt + r
 
 
 def _render_direct(request):
-    """Owner direction 2026-12-11: input -> GPU -> output. One function drives the whole single run:
+    """Owner direction 2026-12-11: input -> GPU -> output. One function drives the whole run (one image, or
+    a batch with one GPU per image):
 
-      reserve (writer, before any preparation) -> claim a GPU slot and start the GPU now -> write the prompt
-      while it starts -> writer records the run and, once durable, publishes the request -> the waiting GPU
-      renders -> record the result -> return. No dispatcher hop, no polling, no second recorder.
+      reserve (writer, before any preparation) -> claim GPU slots and start the GPUs now -> write the prompt
+      while they start -> writer records the run(s) and, once durable, publishes each request -> the
+      waiting GPUs render -> each image is recorded as soon as its GPU returns -> return.
+      No dispatcher hop, no polling for GPU results, no second recorder.
 
     None (before anything was reserved): use the existing path. After the reservation it never falls back:
-    it returns the run's view or raises (the API then shows "needs recovery"; nothing is ever re-run)."""
+    it returns the run's view or raises (the API then shows "needs recovery"; nothing is ever re-run).
+    Images that find no free GPU slot go to the queue and the dispatcher, exactly as before."""
     import time
+    from concurrent.futures import ThreadPoolExecutor
     from creative_execution import ROUTE_FIELDS
     from creative_routing import resolve
-    from managed_batch import digest
+    from managed_batch import child_key
     from queue_db import render_queue
     from render_record import job_id
     from render_stage import task_for
@@ -957,9 +973,10 @@ def _render_direct(request):
             return None
         resolved = resolve(app_request, app_root=Path("/apps/creative"), registry=Path("/registry"))
         route = {k: resolved[k] for k in ROUTE_FIELDS}
-        pool = route.get("modelId")
-        if route["batchCount"] != 1 or not isinstance(pool, str) or not queue.has_pool(pool) \
-                or queue.task_state(owner, key) is not None:
+        pool, count = route.get("modelId"), route["batchCount"]
+        keys = [key] if count == 1 else [child_key(owner, key, i) for i in range(count)]
+        if not isinstance(pool, str) or not queue.has_pool(pool) or any(queue.task_state(owner, k) is not None
+                                                                           for k in keys):
             return None
         t0 = time.monotonic()
         reserved = history_action.remote({"action": "app_reserve", "owner": owner, "key": key, "request": app_request})
@@ -969,75 +986,99 @@ def _render_direct(request):
     if not isinstance(reserved, dict) or reserved.get("new") is not True:
         return None  # an existing action: the existing path returns or follows it, never re-runs it
     reserved_s = time.monotonic() - t0
-    task = task_for(owner, key)
-    mode = queue.admit_direct(task_id=task, job_id=job_id(task), owner=owner, action_key=key, pool=pool,
-                              input_ref=task)
-    call_id = None
-    if mode == "direct":
-        try:
-            Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
-            call_id = _pool_worker(Render, queue.pool(pool)).direct.spawn(task).object_id
-            if not queue.direct_started(task, call_id):
-                raise RuntimeError("Direct task claim lost")
-        except Exception as exc:
-            # The request is not published yet, so no GPU can render. Stop any waiting call first, then hand
-            # the task to the dispatcher (it publishes the same request later).
-            print("direct GPU start deferred to queue: " + type(exc).__name__, flush=True)
-            status, _, _ = _r2().request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)
-            if status != 200:
-                raise RuntimeError("Direct GPU start unconfirmed")
-            queue.direct_to_queue(task, task)
-            mode, call_id = "queue", None
-    elif mode == "exists":
-        raise RuntimeError("Task exists for a new reservation")
-    t1 = time.monotonic()
+    tasks = [task_for(owner, k) for k in keys]
+    calls = [None] * count
+    signer = _r2()
+
+    def abort(task):
+        return signer.request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)[0] == 200
+
+    def claim():  # runs alongside prompt writing; nothing can render before the writer publishes a request
+        worker = None
+        for i, (k, task) in enumerate(zip(keys, tasks)):
+            mode = queue.admit_direct(task_id=task, job_id=job_id(task), owner=owner, action_key=k, pool=pool,
+                                      input_ref=task)
+            if mode == "exists":
+                raise RuntimeError("Task exists for a new reservation")
+            if mode != "direct":
+                continue
+            try:
+                if worker is None:
+                    Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
+                    worker = _pool_worker(Render, queue.pool(pool))
+                calls[i] = worker.direct.spawn(task).object_id
+                if not queue.direct_started(task, calls[i]):
+                    raise RuntimeError("Direct task claim lost")
+            except Exception as exc:
+                # Not published yet, so no GPU can render it: stop any waiting call, then let the dispatcher run it.
+                print("direct GPU start deferred to queue: " + type(exc).__name__, flush=True)
+                if not abort(task):
+                    raise RuntimeError("Direct GPU start unconfirmed")
+                queue.direct_to_queue(task, task)
+                calls[i] = None
+        return time.monotonic()
+
     staged = None
-    try:  # prompt writing while the GPU starts
-        staged = _prestage(owner, key, app_request, direct=True)
-    except Exception as exc:  # the writer prepares instead
-        print("direct prestage skipped: " + type(exc).__name__, flush=True)
-    t2 = time.monotonic()
+    with ThreadPoolExecutor(max_workers=1) as claimer:
+        claimed = claimer.submit(claim)
+        try:  # prompt writing while the GPUs start
+            staged = _prestage(owner, key, app_request, direct=True)
+        except Exception as exc:  # the writer prepares instead
+            print("direct prestage skipped: " + type(exc).__name__, flush=True)
+        t2 = time.monotonic()
+        t1 = claimed.result()  # a claim failure stops here, before anything is published
+    direct = [c is not None for c in calls]
     start = {"action": "render_direct_start", "owner": owner, "key": key, "request": app_request,
-             "staged": staged, "direct": mode == "direct"}
+             "staged": staged, "direct": direct[0] if count == 1 else direct}
     try:
         history_action.remote(start)
     except Exception as exc:
         print("direct start failed: " + type(exc).__name__, flush=True)
-        if call_id is None:
+        if not any(direct):
             raise
-        try:  # the GPU must not wait for a request that may never come
-            _r2().request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)
-        except Exception:
-            pass
+        for task, call in zip(tasks, calls):  # GPUs must not wait for requests that may never come
+            if call is not None:
+                try:
+                    abort(task)
+                except Exception:
+                    pass
     t3 = time.monotonic()
-    if mode != "direct":
-        render_dispatch.spawn()
-        return _follow_single(owner, key, queue)
-    try:
-        result = modal.FunctionCall.from_id(call_id).get(timeout=DIRECT_WAIT_SECONDS + 1900)
-    except Exception as exc:  # call lost: R2 evidence decides (complete manifest = success, else interrupted)
-        print("direct GPU result lost: " + type(exc).__name__, flush=True)
-        result = None
-    t4 = time.monotonic()
-    status = result.get("status") if isinstance(result, dict) else None
-    outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
-    if outcome == "succeeded":
-        queue.mark_rendered(task, json.dumps(result, separators=(",", ":")))
-    for attempt in range(3):
+    if not all(direct):
+        render_dispatch.spawn()  # images without a free slot: the queue takes them now
+
+    def finish(i):
+        task, k = tasks[i], keys[i]
         try:
-            run = history_action.remote({"action": "render_record", "owner": owner, "key": key, "task": task,
-                                         "outcome": outcome})
-            final = _record_outcome(run, outcome)
-            queue.settle(task, final)
-            break
-        except Exception as exc:  # after DIRECT_OWNED_SECONDS the dispatcher records it from R2 evidence
-            print("direct record deferred: " + type(exc).__name__, flush=True)
-            time.sleep(1 + attempt)
-    view = history_action.remote({"action": "app_get", "owner": owner, "key": key})
-    print(json.dumps({"render_direct_seconds": {"reserve": round(reserved_s, 2), "gpu_start": round(t1 - t0 - reserved_s, 2),
-                      "prompt": round(t2 - t1, 2), "record_start": round(t3 - t2, 2), "gpu": round(t4 - t3, 2),
-                      "record_result": round(time.monotonic() - t4, 2), "total": round(time.monotonic() - t0, 2),
-                      "outcome": outcome}}), flush=True)
+            result = modal.FunctionCall.from_id(calls[i]).get(timeout=DIRECT_WAIT_SECONDS + 1900)
+        except Exception as exc:  # call lost: R2 evidence decides (complete manifest = success, else interrupted)
+            print("direct GPU result lost: " + type(exc).__name__, flush=True)
+            result = None
+        gpu_s = time.monotonic() - t3
+        status = result.get("status") if isinstance(result, dict) else None
+        outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
+        if outcome == "succeeded":
+            queue.mark_rendered(task, json.dumps(result, separators=(",", ":")))
+        for attempt in range(3):
+            try:
+                run = history_action.remote({"action": "render_record", "owner": owner, "key": k, "task": task,
+                                             "outcome": outcome})
+                queue.settle(task, _record_outcome(run, outcome))
+                break
+            except Exception as exc:  # after DIRECT_OWNED_SECONDS the dispatcher records it from R2 evidence
+                print("direct record deferred: " + type(exc).__name__, flush=True)
+                time.sleep(1 + attempt)
+        return {"gpu": round(gpu_s, 2), "recorded": round(time.monotonic() - t3, 2), "outcome": outcome}
+
+    with ThreadPoolExecutor(max_workers=count) as pool_exec:
+        done = list(pool_exec.map(finish, [i for i in range(count) if direct[i]]))
+    t4 = time.monotonic()
+    view = _wait_batch(owner, key, count, queue) if count > 1 else (
+        _follow_single(owner, key, queue) if not direct[0] else
+        history_action.remote({"action": "app_get", "owner": owner, "key": key}))
+    print(json.dumps({"render_direct_seconds": {"images": count, "direct": sum(direct), "reserve": round(reserved_s, 2),
+                      "gpu_start": round(t1 - t0 - reserved_s, 2), "prompt": round(t2 - t0 - reserved_s, 2),
+                      "record_start": round(t3 - t2, 2), "per_image": done, "all_recorded": round(t4 - t0, 2),
+                      "total": round(time.monotonic() - t0, 2)}}), flush=True)
     return view
 
 
@@ -1114,8 +1155,11 @@ def _wait_batch(owner, key, count, queue):
     from managed_batch import child_key
     keys = [child_key(owner, key, i) for i in range(count)]
     follower = _Follower(queue)
+    first = True
     while True:
-        time.sleep(1)
+        if not first:  # direct path: everything may already be recorded
+            time.sleep(1)
+        first = False
         try:
             rows = {k: queue.task_state(owner, k) for k in keys}
         except Exception as exc:  # a brief database problem must not fail a batch that is still rendering

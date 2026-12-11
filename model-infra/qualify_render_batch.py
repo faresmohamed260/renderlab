@@ -47,7 +47,8 @@ def main():
     history = modal.Function.from_name("renderlab-history", "history_action", environment_name="main")
     waiter = modal.Function.from_name("renderlab-history", "render_wait", environment_name="main")
     catalog = history.remote({"action": "app_catalog", "owner": QA_OWNER})
-    request = {"appId": "create-image", "values": {"instruction": "A small red cube on a white table"}, "files": {},
+    # A unique prompt per run: an identical graph would be served from ComfyUI's cache (no real render).
+    request = {"appId": "create-image", "values": {"instruction": "A small red cube on a white table, " + key[-6:]}, "files": {},
                "catalogRevision": catalog["catalogRevision"], **({} if single else {"batchCount": args.count})}
     try:
         t0 = time.monotonic()

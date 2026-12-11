@@ -259,7 +259,6 @@ class AppActions:
         route={k:resolved[k] for k in ROUTE_FIELDS}
         route["requestHash"]=fingerprint
         children=[child_key(owner,key,i) for i in range(route["batchCount"])] if route["batchCount"]>1 else []
-        check(not reserve_only or not children,"Direct reservation is for single runs")
         for reserved in [key,*children]:self._available(owner,reserved)
         record={"version":1,"owner":owner,"key":key,"route":route,"childKeys":children}
         # Commit before any actual preparation. No media or native payload persisted here.
