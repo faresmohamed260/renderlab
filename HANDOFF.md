@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Nothing changed: your Resend account already has an unused "RenderLab Modal production monitor" key, but its full value isn't stored anywhere I can reach, so alerts still need the key file.
+
+Detail: owner screenshot of Resend API keys: "RenderLab Modal production monitor" and "RenderLab Vercel production 2026-11-21" (both Sending access, created ~21 days ago, never used), plus older S.A.G.A. and Onboarding keys. No Modal secret holds a monitor key (modal secret list: r2, r2-read, r2-ren…, account…, huggin…, gemini; names only) and no repo/git reference to it; Resend shows only the prefix, never the full key. Options for owner: paste that key into B:/homelab/renderlab-inference/oracle/resend-alerts.key if they saved it, else create a new Sending-access key (and optionally delete the two unused RenderLab keys). Next: unchanged.
+
 Nothing changed: yes, a Resend key already exists, but it is locked inside Supabase's email settings and not saved on the PC, so alerts still need a key file from you.
 
 Detail: owner asked "don't we have one already in use?". The existing Resend key is Supabase Auth's SMTP password (sign-up/recovery emails); Supabase never shows it again and no resend key file exists under B:/homelab (searched by name, nothing read). Options: owner pastes that same key into the key file if they kept a copy, or creates a second send-only key (recommended: revoking one never breaks the other). Restored HANDOFF after a conversation rewind dropped the committed P2 paragraph. Next: unchanged (key file + domain, then live alert test).
