@@ -56,4 +56,7 @@ ALTER ROLE renderlab_render_queue SET statement_timeout = '15s';
 GRANT USAGE ON SCHEMA renderlab_jobs TO renderlab_render_queue;
 GRANT SELECT ON renderlab_jobs.render_pools, renderlab_jobs.render_budget TO renderlab_render_queue;
 GRANT SELECT, INSERT, UPDATE ON renderlab_jobs.render_tasks TO renderlab_render_queue;
+-- Stage 2 (2026-12-11): the API shows finished images while history records them. Read-only, these
+-- columns only; the API filters by the verified session owner.
+GRANT SELECT (id, owner, action_key, phase, outcome, manifest) ON renderlab_jobs.render_tasks TO renderlab_job_writer;
 COMMIT;

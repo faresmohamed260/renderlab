@@ -247,6 +247,43 @@ class MediaLinks:
         return view
 
 
+RENDER_OUT = re.compile(r"v1/renders/([0-9a-f]{32})/out-[0-9]{2}\.(png|jpg|jpeg|webp)")
+_PREVIEW_SQL = ("SELECT id, action_key, manifest FROM renderlab_jobs.render_tasks WHERE owner=%s AND action_key = ANY(%s) "
+                "AND manifest IS NOT NULL AND (phase='rendered' OR (phase='settled' AND outcome='succeeded'))")
+
+
+def render_previews(reader, signer, owner, key, seconds=LINK_SECONDS):
+    """Stage 2 (direct path): short-lived links to finished images straight from private render storage,
+    while history is still recording them. Owner from the verified session; only this action's own tasks
+    (the action key and its batch child keys); only GPU outputs whose key belongs to that task. The image
+    bytes were checksummed by the GPU; history re-verifies them when it archives (render_record)."""
+    from managed_batch import child_key
+    if not isinstance(owner, str) or not owner or not isinstance(key, str) or not 0 < len(key) <= 200:
+        return []
+    keys = [key] + [child_key(owner, key, i) for i in range(4)]
+    with reader.statement() as db:
+        rows = db.execute(_PREVIEW_SQL, (owner, keys)).fetchall()
+    previews = []
+    for row in rows:
+        try:
+            manifest = json.loads(row["manifest"])
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(manifest, dict) or manifest.get("status") != "succeeded" or manifest.get("task") != row["id"]:
+            continue
+        index = keys.index(row["action_key"]) - 1 if row["action_key"] != key else 0
+        for out in manifest.get("outputs") or []:
+            k = out.get("key") if isinstance(out, dict) else None
+            m = RENDER_OUT.fullmatch(k) if isinstance(k, str) else None
+            if not m or m.group(1) != row["id"]:
+                continue
+            previews.append({"index": index, "contentType": out.get("contentType"), "size": out.get("size"),
+                             "sha256": out.get("sha256"), "expiresIn": seconds,
+                             "url": signer.presign(k, seconds, filename=k.rsplit("/", 1)[1], cache_seconds=seconds,
+                                                   check_key=False)})
+    return sorted(previews, key=lambda p: (p["index"], p["url"]))
+
+
 def reading_invoke(reader, fallback, log=print, links=None):
     """Serve list/get from the index; everything else (and any index failure) uses the writer path."""
     def show(row):

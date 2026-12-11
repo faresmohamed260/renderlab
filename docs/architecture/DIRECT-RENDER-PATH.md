@@ -1,6 +1,6 @@
 # Direct render path — redesign
 
-> 🟠 **Status (2026-12-11): stage 1 built and live (canary QA account). Batch of 3: 68 s → 59.5 s measured.** Stage 2 (history off the path) not built. See [Stage 1 results](#stage-1-built-and-measured---2026-12-11). The proposal below was owner-approved the same day.
+> 🟠 **Status (2026-12-11): stage 1 built and live (canary QA account). Batch of 3: 68 s → 59.5 s measured.** Stage 2 live: finished images are shown while history is still recording them (batch of 3: first image at 40.6 s, done 54.5 s). See [Stage 1](#stage-1-built-and-measured---2026-12-11) and [Stage 2](#stage-2-images-before-history---2026-12-11). The proposal below was owner-approved the same day.
 
 ![Today vs target render path](../visuals/direct-render-path.svg)
 
@@ -39,7 +39,29 @@ The dispatcher hop, result polling and duplicate recording are gone. The dispatc
 
 **Cost note:** the writer and `render_wait` now keep one small CPU container warm each (they are on the user's path).
 
-**Stage 2 (next, ~20 s off a batch):** return as soon as the GPU outputs are in private R2 (hash-checked), serve them from there, and record history in the background. Touches the API job status and media endpoints. A prompt model on the GPU (owner decision 1, later) would cut most of the remaining ~15 s of prompt writing.
+## Stage 2: images before history - 2026-12-11
+
+**What runs now:** as soon as a GPU returns, its task row is marked `rendered` with the GPU manifest. While a job is still running, `GET /v1/jobs/{id}` adds `previews`: short-lived (300 s) signed links to those images in private render storage.
+
+| Safety rule | How it holds |
+|---|---|
+| Only your own images | owner from the verified session; only this job's action key and its batch child keys |
+| Only finished GPU work | `rendered` or settled-succeeded rows; output keys must belong to that task |
+| No new write access | API reads 6 columns of `render_tasks` (read-only grant) and signs with its existing read-only R2 key |
+| History unchanged | the run is still saved and verified (checksums) before the job reports `succeeded`; a preview failure never breaks job status |
+
+| Live run (QA, checksums of preview bytes verified, repeat-safe, deleted) | Image visible | Job done |
+|---|---|---|
+| Single image (`preview-1.json`) | **39.2 s** | 43.9 s |
+| Batch of 3 (`preview-batch-1.json`) | **40.6 / 41.4 / 47.6 s** | 54.5 s |
+
+**Not as planned (disclosed):** the job still finishes only after history records (no early return), so run IDs, deletion and archive checks are unchanged. The previews were measured with the API's own preview code, database role and R2 key in a short-lived side app, not through a signed-in browser call; the API endpoint change is covered by offline tests.
+
+**Still on the path:** prompt writing (Gemini, 12-17 s) and the writer's reserve + save (~5-9 s) before the GPU can start.
+
+**Next options:** a prompt model on the GPU (owner decision 1, later; needs a quality check), and a frontend that shows `previews`.
+
+**Earlier stage 2 idea (superseded by the above):** return as soon as the GPU outputs are in private R2 (hash-checked), serve them from there, and record history in the background. Touches the API job status and media endpoints. A prompt model on the GPU (owner decision 1, later) would cut most of the remaining ~15 s of prompt writing.
 
 ## Goal
 

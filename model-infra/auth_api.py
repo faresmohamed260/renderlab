@@ -114,7 +114,7 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None, production=False, media_redirect=None):
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None, production=False, media_redirect=None, render_previews=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
     # B2 production mode: every signed-in user is admitted, but creative work only through durable
@@ -282,6 +282,14 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
         try:
             identity = await job_identity(request)
             value = await run_in_threadpool(job_store.status, identity.owner, job_id)
+            if render_previews is not None and value.get("status") == "submitted" and value.get("operation") == "run":
+                # Stage 2: finished images are shown while history is still recording them (best effort).
+                try:
+                    previews = await run_in_threadpool(render_previews, identity.owner, value["key"])
+                except Exception:
+                    previews = []
+                if previews:
+                    value = {**value, "previews": previews}
             return job_reply(value)
         except AuthError as exc:
             return error(exc.status, str(exc))
@@ -486,6 +494,7 @@ def build_runtime():
         jobs.progress = Progress(VolumeReader())
         jobs.queue_backlog = writer_backlog(history)
     media_redirect = None
+    render_previews = None
     session_check = None
     if production:
         # P4 phase 3: token signature checked locally (Supabase public ES256 keys), session checked in the
@@ -512,6 +521,10 @@ def build_runtime():
                                   os.environ["R2_READ_ACCESS_KEY_ID"], os.environ["R2_READ_SECRET_ACCESS_KEY"]))
         invoke = reading_invoke(reader, routed, links=links)
         media_redirect = redirect_for(reader, links)
+        from library_index import render_previews as previews_for
+
+        def render_previews(owner, key):
+            return previews_for(reader, links.signer, owner, key)
     export_links = None
     if os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker":
         # Presigning happens inside the account worker app (it already holds R2); the host holds no R2 key.
@@ -522,4 +535,5 @@ def build_runtime():
                       qualification_users=qualification_users, job_store=jobs,
                       management=management,cancel_batch=cancel_batch if management else None,
                       deletion_enabled=deletion_enabled,deletion_job_ids=deletion_job_ids,
-                      export_links=export_links, production=production, media_redirect=media_redirect)
+                      export_links=export_links, production=production, media_redirect=media_redirect,
+                      render_previews=render_previews)

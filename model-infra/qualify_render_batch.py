@@ -11,6 +11,7 @@ Not covered live: canceling queued children (needs a full pool; offline tests on
 """
 import argparse
 import base64
+import contextlib
 import hashlib
 import json
 import time
@@ -32,6 +33,8 @@ def main():
     parser.add_argument("--i-understand-this-uses-gpu", action="store_true", required=True)
     parser.add_argument("--journal", required=True)
     parser.add_argument("--count", type=int, default=3)
+    parser.add_argument("--previews", action="store_true",
+                        help="stage 2: also time when each image's preview link appears (read-only side app)")
     args = parser.parse_args()
     journal = Path(args.journal)
     if journal.exists():
@@ -50,7 +53,14 @@ def main():
     # A unique prompt per run: an identical graph would be served from ComfyUI's cache (no real render).
     request = {"appId": "create-image", "values": {"instruction": "A small red cube on a white table, " + key[-6:]}, "files": {},
                "catalogRevision": catalog["catalogRevision"], **({} if single else {"batchCount": args.count})}
+    stack, watcher = contextlib.ExitStack(), None
     try:
+        if args.previews:
+            from qualification.check_render_previews import app as preview_app, watch
+            stack.enter_context(preview_app.run())
+            watcher = watch.spawn(QA_OWNER, key, args.count)
+            time.sleep(3)  # the watcher container is polling before the run starts
+        wall0 = time.time()
         t0 = time.monotonic()
         call = waiter.spawn({"action": "app_run", "owner": QA_OWNER, "key": key, "request": request})
         report["callId"] = call.object_id
@@ -60,6 +70,11 @@ def main():
         parent = view.get("result") or {}
         report["status"] = view["status"]
         report["queue"] = parent.get("queue")
+        if watcher is not None:
+            seen = watcher.get(timeout=120)["previews"]
+            report["previews"] = {i: {"seconds": round(p["at"] - wall0, 1), "bytes_match": p["bytes_match"]}
+                                  for i, p in seen.items()}
+            assert len(seen) == args.count and all(p["bytes_match"] for p in seen.values()), "previews incomplete"
         save()
         assert view["status"] == "succeeded", view["status"]
         if single:
@@ -116,6 +131,7 @@ def main():
         report["error"] = f"{type(exc).__name__}: {exc}"
         report["ok"] = False
     finally:
+        stack.close()
         report["finished"] = time.time()
         save()
     print(json.dumps({k: v for k, v in report.items() if k != "children"}, indent=1))
