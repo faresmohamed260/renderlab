@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+I compared 3 ways to host the web app and recommend a static app on Vercel that calls the Oracle API directly; nothing is chosen or built yet.
+
+Detail: docs/architecture/WEB-APP-HOSTING.md (proposal). Checked today's setup: site/ on Vercel (maintenance + /auth/confirm, strict CSP), API on Oracle sslip.io with origin fixed to https://renderlab.faresuniform.uk. Options: A static React app on Vercel (recommended), B everything on Oracle (one server = single failure point), C Next.js server on Vercel (extra hop, against direct-path rule). Sub-recommendations for A: React+TS+Vite+Tailwind rebuilt from Stitch designs (no pasted Stitch HTML), API at api.renderlab.faresuniform.uk, Supabase JS with strict CSP, Vercel deploys from main with previews. Building/deploying needs owner approval + security review (AGENTS). Next: owner picks an option; then the timed single + batch render (P7).
+
 We are discussing the finished-system target before testing; I listed 5 open points with a recommendation each. Nothing was changed.
 
 Detail: points raised (agent recommendations, not decisions): (1) web app build/hosting: keep Vercel for the site, API on its own subdomain; owner approval + security review first. (2) Two gaps not on the checklist: job-writer history lives on one Oracle disk with no copy (proposal: nightly copy to R2), and Oracle may reclaim idle Always Free servers (proposal: covered by P2 alerts plus that copy). (3) Server size: measure in P4 before deciding on the Arm upgrade (API server now: 339 MB of 952 MB used, load 0.02, disk 10%). (4) Own API address: decide with the web app. (5) Order: P7 test, then P4, then the web app. Next: owner picks which points to settle; then the timed single + batch render (P7).
