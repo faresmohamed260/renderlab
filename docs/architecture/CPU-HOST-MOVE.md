@@ -238,7 +238,7 @@ Modal after the switch: `renderlab-render` (GPU) and `renderlab-inference` deplo
 
 | Gap | Effect | Next |
 |---|---|---|
-| 🔴 Found 2026-12-11 (after the switch): only the QA account's **single** runs use the direct render path (`renderlab-render`). Everything else (the other 2 accounts, and every batch) goes through the old GPU path in `renderlab-inference`, which the Oracle writer has turned off (`legacy-gpu-disabled.invalid`) | those renders would fail | owner choice: point the Oracle writer at the old GPU path again (needs Modal proxy keys on Oracle), or send every account's single runs to the direct path (batches still need the old path) |
+| 🔴 Found 2026-12-11 (after the switch): only the QA account's **single** runs use the direct render path (`renderlab-render`). Everything else (the other 2 accounts, and every batch) goes through the old GPU path in `renderlab-inference`, which the Oracle writer has turned off (`legacy-gpu-disabled.invalid`) | those renders would fail | superseded by owner direction (one setup): fix = [One setup cleanup](ONE-SETUP-CLEANUP.md) step 1, every render on the GPU pools |
 | ✅ Account worker moved to Oracle (2026-12-11, [below](#account-worker-on-oracle---2026-12-11)) | daily pass uses the live local writer | first real pass 02:40 UTC 12 Dec |
 | ✅ `prepare_workflow` no longer kept warm (owner 2026-12-11) | live autoscaler set to `min_containers=0` (no rebuild; source matches for the next deploy); 0 Modal containers running | if rolling back to the Modal writer, set it to 1 again |
 | 🟡 Old QA scripts (`p4_*`, `qualify_*`) still name the Modal API/writer | historical tools only | update when next used |

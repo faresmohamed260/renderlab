@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+I wrote an 8-step plan to turn RenderLab into one single production setup (no QA, canary or old path); step 1 fixes the broken renders. Nothing is changed yet.
+
+Detail: owner direction 2026-12-11: no prod/QA/dev/test split, no old/new path, only owner + agent, all data disposable (memory one-environment). Plan: docs/architecture/ONE-SETUP-CLEANUP.md. Verified: all 8 creative apps resolve to fibo-2 / kandinsky-imagesr-2 / birefnet, all with render pools; render_wait direct path already handles batches (one GPU, measured 54.5 s). Live split points: auth_api.py RENDER_QUEUE_OWNERS/RoutingTransport + qualification users; history_app _legacy_gpu_url; production_host render_rollout; auth_host QA host; renderlab-api.service owner list; 43 qualification scripts. Next: owner OK for step 1 (code + tests + Oracle restart), then one real single render and one batch.
+
 Problem found: since the switch, only the QA account's single renders can work; the other 2 accounts and all batches would fail until fixed.
 
 Detail: found while explaining the two remaining Modal apps (read-only). auth_api routes only RENDERLAB_RENDER_QUEUE_OWNERS (QA 548102c5 only) single app runs to render_wait -> renderlab-render. All other app runs and batches go through history_action -> legacy GPU (renderlab-inference Inference.serve), which the Oracle writer has disabled (RENDERLAB_LEGACY_GPU_URL default legacy-gpu-disabled.invalid; MODAL_KEY/SECRET placeholders). auth.users = 3 (1 QA). No user render attempted since switch (unverified either way). Fix options for owner: (a) give the Oracle writer the real legacy GPU URL + Modal proxy token, restoring pre-switch behaviour; (b) list all accounts for the direct path (single runs only; batches still need (a)). Recorded as red gap in CPU-HOST-MOVE.md. Nothing changed.
