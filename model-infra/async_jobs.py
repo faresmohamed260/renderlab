@@ -13,7 +13,50 @@ from pathlib import Path
 from managed_batch import digest
 
 JOB_ID = re.compile(r"[0-9a-f]{32}")
-POLL_UNCERTAIN_AFTER = 9 * 3600  # native timeout is eight hours; queued work can still settle
+# Renders are bounded per image (render pools, default 5 min) and by Modal's call limit; a call still
+# running after an hour has gone wrong. The server then checks it itself (auto-recover, never a re-run).
+POLL_UNCERTAIN_AFTER = 3600
+AUTO = "auto-"  # operation key prefix of the server's own recovery check (at most one a minute)
+RESOLVE_SECONDS = 600  # how long the server keeps checking an unknown outcome before reporting failed
+
+# Owner 2026-12-11: a plain API. The user sees queued / running / succeeded / failed / canceled (plus
+# partial and deleted for batches and deletions) and, on failure, a code with a fixed message.
+FAILURES = {
+    "gpu_stopped": "The GPU stopped unexpectedly. Try again.",
+    "render_error": "The render failed. Try again or change the settings.",
+    "timed_out": "The render took too long and was stopped. Try again.",
+    "no_output": "The render finished without an image. Try again.",
+    "not_started": "Could not start. Try again.",
+    "not_finished": "Could not finish. Try again.",
+    "not_confirmed": "We couldn't confirm this render. Try again.",
+    "delete_not_confirmed": "We couldn't confirm the deletion. Try again.",
+    "failed": "The render failed. Try again.",
+}
+NODE_TYPE = re.compile(r"[A-Za-z0-9_ .:+-]{1,64}")
+
+
+def failure_of(value):
+    """Reason of a failed native result, as stored: {"code", "node"?}. Never stores free text."""
+    result = value.get("result") if isinstance(value, dict) else None
+    err = result.get("error") if isinstance(result, dict) else None
+    code = err.get("code") if isinstance(err, dict) else None
+    note = {"code": code if code in FAILURES else "failed"}
+    node = err.get("class_type") if isinstance(err, dict) else None
+    if note["code"] == "render_error" and isinstance(node, str) and NODE_TYPE.fullmatch(node):
+        note["node"] = node
+    return json.dumps(note, separators=(",", ":"))
+
+
+def public_error(stored):
+    try:
+        note = json.loads(stored) if stored else {}
+    except ValueError:
+        note = {}
+    code = note.get("code") if note.get("code") in FAILURES else "failed"
+    node = note.get("node")
+    if code == "render_error" and isinstance(node, str) and NODE_TYPE.fullmatch(node):
+        return {"code": code, "message": f"The render failed at step {node}. Try again or change the settings."}
+    return {"code": code, "message": FAILURES[code]}
 RUN_ID = re.compile(r"\d{8}-\d{9}-[0-9a-f]{4}")
 TERMINAL = frozenset({"succeeded", "failed", "canceled", "deleted", "partial"})
 NATIVE_STATES = TERMINAL | {"reserved", "running", "queued", "archive_pending",
@@ -92,8 +135,10 @@ class JobStore:
                 job_id TEXT NOT NULL REFERENCES jobs(id),
                 operation TEXT NOT NULL, operation_key TEXT NOT NULL,
                 phase TEXT NOT NULL, receipt TEXT, native_status TEXT,
-                run_ids TEXT NOT NULL DEFAULT '[]', created REAL NOT NULL,
+                run_ids TEXT NOT NULL DEFAULT '[]', created REAL NOT NULL, error TEXT,
                 UNIQUE(job_id,operation,operation_key))""")
+            if "error" not in {r[1] for r in db.execute("PRAGMA table_info(attempts)").fetchall()}:
+                db.execute("ALTER TABLE attempts ADD COLUMN error TEXT")
 
     @contextmanager
     def read_transaction(self):
@@ -190,20 +235,44 @@ class JobStore:
         return value
 
     @staticmethod
-    def view(job, attempt):
+    def unresolved(attempt, now):
+        """The outcome is not known and nothing is running for it: the server must check (never re-run)."""
+        phase = attempt["phase"]
+        return (phase == "uncertain" or (phase == "settled" and attempt["native_status"] not in TERMINAL)
+                or (phase == "dispatching" and now - attempt["created"] >= 60))
+
+    def _auto_since(self, jid):
+        """When the server started checking this job itself (its first auto-recover), else None."""
+        with self.read_transaction() as db:
+            row = db.execute("SELECT MIN(created) AS t FROM attempts WHERE job_id=? AND operation_key LIKE ?",
+                             (jid, AUTO + "%")).fetchone()
+        return row["t"] if row is not None else None
+
+    @staticmethod
+    def view(job, attempt, now=None, auto_since=None):
         phase = attempt["phase"]
         native = attempt["native_status"]
-        if phase == "dispatching":
-            status = "submission_unknown"
-        elif phase == "submitted":
-            status = "submitted"
-        elif phase == "settled" and native in TERMINAL:
+        keys = attempt.keys() if hasattr(attempt, "keys") else ()
+        error = None
+        if phase == "settled" and native in TERMINAL:
             status = native
+            if native == "failed":
+                error = public_error(attempt["error"] if "error" in keys else None)
+        elif attempt["operation"] == "delete" and phase in ("uncertain", "settled"):
+            # A deletion with an unknown outcome: the user retries it with the same operation key.
+            status, error = "failed", public_error('{"code":"delete_not_confirmed"}')
+        elif auto_since is not None and now is not None and now - auto_since > RESOLVE_SECONDS:
+            # The server checked for ten minutes and still cannot confirm it: a plain failure, never a re-run.
+            status, error = "failed", public_error('{"code":"not_confirmed"}')
+        elif phase == "dispatching" and attempt["operation"] == "run":
+            status = "queued"
         else:
-            status = "needs_recovery"
-        return {"id": job["id"], "key": job["action_key"], "status": status,
-                "nativeStatus": native, "runIds": json.loads(attempt["run_ids"]),
-                "operation": attempt["operation"]}
+            status = "running"  # submitted, or an unknown outcome the server is checking (auto-recover)
+        value = {"id": job["id"], "key": job["action_key"], "status": status,
+                 "runIds": json.loads(attempt["run_ids"]), "operation": attempt["operation"]}
+        if error is not None:
+            value["error"] = error
+        return value
 
     def _dispatch(self, seq, payload):
         # Committed dispatching intent precedes any external call. If the
@@ -243,8 +312,9 @@ class JobStore:
             raise ValueError("Invalid receipt page size")
         # First page = one statement (one database trip); a cursor page also reads the cursor job: snapshot.
         with (self.read_statement() if before is None else self.read_transaction()) as db:
-            params=[owner]
-            sql="""SELECT j.*, a.phase, a.native_status, a.run_ids, a.operation
+            params=[AUTO+"%",owner]
+            sql="""SELECT j.*, a.phase, a.native_status, a.run_ids, a.operation, a.operation_key, a.error,
+                (SELECT MIN(c.created) FROM attempts c WHERE c.job_id=j.id AND c.operation_key LIKE ?) AS auto_since
                 FROM jobs j LEFT JOIN attempts a ON a.seq=(
                     SELECT MAX(b.seq) FROM attempts b WHERE b.job_id=j.id)
                 WHERE j.owner=?"""
@@ -257,7 +327,8 @@ class JobStore:
             rows=db.execute(sql,tuple(params)).fetchall()
             if any(j["phase"] is None for j in rows):
                 raise RuntimeError("Incomplete receipt journal")
-            items=[self.view(j,j) for j in rows[:limit]]
+            now=self.clock()
+            items=[self.view(j,j,now,j["auto_since"]) for j in rows[:limit]]
             return {"items":items,"nextCursor":rows[limit-1]["id"] if len(rows)>limit else None}
 
     def status(self, owner, jid, *, poll=True):
@@ -292,11 +363,24 @@ class JobStore:
                 # Native may have committed despite a failed/expired receipt.
                 # Retain receipt for audit; require explicit recovery.
                 phase,native,ids="uncertain",None,[]
+            error=failure_of(result) if native=="failed" else None
             with self.transaction() as db:
-                db.execute("""UPDATE attempts SET phase=?,native_status=?,run_ids=?
+                db.execute("""UPDATE attempts SET phase=?,native_status=?,run_ids=?,error=?
                     WHERE seq=? AND phase='submitted'""",
-                    (phase,native,json.dumps(ids),attempt["seq"]))
-                return self.view(self._job(db,owner,jid),self._latest(db,jid))
+                    (phase,native,json.dumps(ids),error,attempt["seq"]))
+                job,attempt=self._job(db,owner,jid),self._latest(db,jid)
+        now=self.clock()
+        if poll and attempt["operation"]!="delete" and self.unresolved(attempt,now):
+            since=self._auto_since(jid)
+            if since is None or now-since<=RESOLVE_SECONDS:
+                try:  # app_recover only inspects the original; it never starts a render
+                    self.recover(owner,jid,AUTO+str(int(now//60)))
+                except JobConflict:
+                    pass
+                with self.read_transaction() as db:
+                    job,attempt=self._job(db,owner,jid),self._latest(db,jid)
+                since=self._auto_since(jid)
+            return self.view(job,attempt,now,since)
         return self.view(job,attempt)
 
     @staticmethod

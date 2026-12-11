@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS renderlab_jobs.render_pools (
     gpu text NOT NULL CHECK (gpu IN ('T4','L4','A10G','L40S','A100-40GB','A100-80GB','H100','H200','B200')),
     max_gpus integer NOT NULL CHECK (max_gpus BETWEEN 0 AND 1000),
     renders_per_gpu integer NOT NULL CHECK (renders_per_gpu BETWEEN 1 AND 8),
-    keep_warm_seconds integer NOT NULL CHECK (keep_warm_seconds BETWEEN 0 AND 3600)
+    keep_warm_seconds integer NOT NULL CHECK (keep_warm_seconds BETWEEN 0 AND 3600),
+    render_limit_seconds integer NOT NULL DEFAULT 300 CHECK (render_limit_seconds BETWEEN 30 AND 1800)
 );
 CREATE TABLE IF NOT EXISTS renderlab_jobs.render_budget (
     id integer PRIMARY KEY CHECK (id = 1),

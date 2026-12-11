@@ -109,6 +109,41 @@ class SlotTests(unittest.TestCase):
             Slots(0)
 
 
+class FailureNoteTests(unittest.TestCase):
+    """Owner 2026-12-11: failures reported natively (ComfyUI /history, Modal re-run), codes only."""
+    def test_note_codes_and_node_type(self):
+        from render_worker import failure_note, read_failure
+        self.assertEqual(failure_note("timed_out"), {"error": "timed_out"})
+        self.assertEqual(failure_note("render_error", "KSampler"), {"error": "render_error", "node_type": "KSampler"})
+        self.assertEqual(failure_note("render_error", "/root/secret prompt?"), {"error": "render_error"})
+        with self.assertRaises(ValueError):
+            failure_note("anything")
+        self.assertEqual(read_failure(b'{"error":"no_output"}'), {"error": "no_output"})
+        for bad in (None, b"", b"[]", b'{"error":"x"}', b"not json"):
+            self.assertIsNone(read_failure(bad))
+
+    def test_comfy_error_node(self):
+        from render_worker import comfy_error_node
+        entry = {"status": {"status_str": "error", "messages": [
+            ["execution_start", {"prompt_id": "p"}],
+            ["execution_error", {"prompt_id": "p", "node_id": "7", "node_type": "VAEDecode",
+                                 "exception_message": "CUDA out of memory at /root/x"}]]}}
+        self.assertEqual(comfy_error_node(entry), "VAEDecode")
+        self.assertIsNone(comfy_error_node({"status": {"messages": "odd"}}))
+        self.assertIsNone(comfy_error_node(None))
+
+    def test_worker_reports_failures_and_pool_limit(self):
+        src = (Path(__file__).resolve().parent / "render_pool_app.py").read_text(encoding="utf-8")
+        for required in ('self._failed(task, "gpu_stopped", status="interrupted")', 'self._failed(task, "timed_out")',
+                         "/interrupt", "deadline = time.monotonic() + self.limit",
+                         'self._failed(task, "render_error", node=comfy_error_node(entry))',
+                         'self._failed(task, "no_output")', "limit: int = modal.parameter(default=RENDER_LIMIT)"):
+            self.assertIn(required, src)
+        self.assertNotIn("exception_message", src)  # ComfyUI's free text never leaves the GPU
+        hist = (Path(__file__).resolve().parent / "history_app.py").read_text(encoding="utf-8")
+        self.assertIn('limit=int(pool.get("render_limit_seconds") or 300)', hist)
+
+
 class PoolAppBoundaryTests(unittest.TestCase):
     def test_worker_boundaries(self):
         src = (Path(__file__).resolve().parent / "render_pool_app.py").read_text(encoding="utf-8")

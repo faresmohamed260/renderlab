@@ -39,7 +39,8 @@ SCHEMA = (
     """CREATE TABLE IF NOT EXISTS render_pools (
         id TEXT PRIMARY KEY, gpu TEXT NOT NULL, max_gpus INTEGER NOT NULL CHECK (max_gpus >= 0),
         renders_per_gpu INTEGER NOT NULL CHECK (renders_per_gpu BETWEEN 1 AND 8),
-        keep_warm_seconds INTEGER NOT NULL CHECK (keep_warm_seconds BETWEEN 0 AND 3600))""",
+        keep_warm_seconds INTEGER NOT NULL CHECK (keep_warm_seconds BETWEEN 0 AND 3600),
+        render_limit_seconds INTEGER NOT NULL DEFAULT 300 CHECK (render_limit_seconds BETWEEN 30 AND 1800))""",
     """CREATE TABLE IF NOT EXISTS render_budget (
         id INTEGER PRIMARY KEY CHECK (id = 1), max_gpus INTEGER NOT NULL CHECK (max_gpus >= 0))""",
     """CREATE TABLE IF NOT EXISTS render_tasks (
@@ -87,19 +88,23 @@ class RenderQueue:
             db.execute("DELETE FROM render_budget WHERE id=1")
             db.execute("INSERT INTO render_budget(id,max_gpus) VALUES(1,?)", (max_gpus,))
 
-    def set_pool(self, pool, *, gpu, max_gpus, renders_per_gpu, keep_warm_seconds):
+    def set_pool(self, pool, *, gpu, max_gpus, renders_per_gpu, keep_warm_seconds, render_limit_seconds=300):
+        """render_limit_seconds: how long one image may render (about 5x its normal time); then it fails."""
         if not isinstance(pool, str) or not POOL_ID.fullmatch(pool) or gpu not in GPU_TYPES:
             raise QueueError("Invalid pool")
-        for value, low, high in ((max_gpus, 0, 1000), (renders_per_gpu, 1, 8), (keep_warm_seconds, 0, 3600)):
+        for value, low, high in ((max_gpus, 0, 1000), (renders_per_gpu, 1, 8), (keep_warm_seconds, 0, 3600),
+                                 (render_limit_seconds, 30, 1800)):
             if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
                 raise QueueError("Invalid pool setting")
         with self.transaction() as db:
             if db.execute("SELECT id FROM render_pools WHERE id=?", (pool,)).fetchone():
-                db.execute("UPDATE render_pools SET gpu=?,max_gpus=?,renders_per_gpu=?,keep_warm_seconds=? WHERE id=?",
-                           (gpu, max_gpus, renders_per_gpu, keep_warm_seconds, pool))
+                db.execute("""UPDATE render_pools SET gpu=?,max_gpus=?,renders_per_gpu=?,keep_warm_seconds=?,
+                    render_limit_seconds=? WHERE id=?""",
+                           (gpu, max_gpus, renders_per_gpu, keep_warm_seconds, render_limit_seconds, pool))
             else:
-                db.execute("INSERT INTO render_pools VALUES(?,?,?,?,?)",
-                           (pool, gpu, max_gpus, renders_per_gpu, keep_warm_seconds))
+                db.execute("""INSERT INTO render_pools(id,gpu,max_gpus,renders_per_gpu,keep_warm_seconds,
+                    render_limit_seconds) VALUES(?,?,?,?,?,?)""",
+                           (pool, gpu, max_gpus, renders_per_gpu, keep_warm_seconds, render_limit_seconds))
 
     def has_pool(self, pool):
         """Does this model have a render pool with at least one GPU allowed? (else: existing path)"""

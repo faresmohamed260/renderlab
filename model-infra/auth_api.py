@@ -229,7 +229,7 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
     def job_reply(value):
         # No native call ID, credentials, payload, or inferred progress.
         return JSONResponse(value, status_code=202 if value["status"] in (
-            "submitted", "submission_unknown", "needs_recovery") else 200,
+            "queued", "running") else 200,
             headers={"Location": "/v1/jobs/" + value["id"]})
 
     async def job_identity(request):
@@ -282,7 +282,7 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
         try:
             identity = await job_identity(request)
             value = await run_in_threadpool(job_store.status, identity.owner, job_id)
-            if render_previews is not None and value.get("status") == "submitted" and value.get("operation") == "run":
+            if render_previews is not None and value.get("status") == "running" and value.get("operation") == "run":
                 # Stage 2: finished images are shown while history is still recording them (best effort).
                 try:
                     previews = await run_in_threadpool(render_previews, identity.owner, value["key"])

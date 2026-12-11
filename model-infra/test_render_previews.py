@@ -111,7 +111,7 @@ class JobStatusTests(unittest.TestCase):
                                        qualification_users=(A, B), job_store=self.store,
                                        render_previews=lambda o, k: 1 / 0), base_url=LOOP)
         r = broken.get("/v1/jobs/" + jid, headers=self.h)
-        self.assertEqual((r.status_code, r.json()["status"]), (202, "submitted"))
+        self.assertEqual((r.status_code, r.json()["status"]), (202, "running"))
         self.assertNotIn("previews", r.json())
 
 

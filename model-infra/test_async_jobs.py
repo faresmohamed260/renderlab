@@ -60,7 +60,7 @@ class JobTests(unittest.TestCase):
     def submit(self):
         r=self.post()
         self.assertEqual(r.status_code,202,r.text)
-        self.assertEqual(r.json()["status"],"submitted")
+        self.assertEqual(r.json()["status"],"running")
         self.assertEqual(r.headers["location"],"/v1/jobs/"+r.json()["id"])
         return r.json()["id"]
 
@@ -81,7 +81,7 @@ class JobTests(unittest.TestCase):
         self.assertEqual(self.transport.calls,[{"owner":OWNER,"action":"app_run",**REQ}])
         self.assertFalse(self.transport.polls)
         self.assertNotIn("fc-private",self.status(jid).text)
-        self.assertEqual(self.status(jid).json()["status"],"submitted")
+        self.assertEqual(self.status(jid).json()["status"],"running")
         self.make_store()
         self.assertEqual(self.post().json()["id"],jid)
         self.assertEqual(len(self.transport.calls),1)
@@ -96,6 +96,28 @@ class JobTests(unittest.TestCase):
         self.assertEqual(len(self.transport.calls),1)
         self.assertEqual(self.recover(jid).json(),r.json())
         self.assertEqual(len(self.transport.calls),1)
+
+    def test_failed_job_returns_a_plain_error_in_place_of_the_result(self):
+        """Owner 2026-12-11: like any API call, a failure is an error code and a fixed message."""
+        cases=[({"code":"gpu_stopped","message":"The GPU stopped unexpectedly. Try again."},
+                {"code":"gpu_stopped","message":"The GPU stopped unexpectedly. Try again."}),
+               ({"code":"render_error","class_type":"KSampler","message":"x"},
+                {"code":"render_error","message":"The render failed at step KSampler. Try again or change the settings."}),
+               ({"code":"render_error","class_type":"<b>/root/x</b>"},
+                {"code":"render_error","message":"The render failed. Try again or change the settings."}),
+               ({"message":"Traceback: /root/private prompt"},
+                {"code":"failed","message":"The render failed. Try again."})]
+        for i,(stored,shown) in enumerate(cases):
+            with self.subTest(stored=stored):
+                key="fail-%d"%i
+                r=self.post({**REQ,"key":key})
+                receipt="fc-private-%d"%len(self.transport.calls)
+                self.transport.results[receipt]=native("failed",result={"id":RID,"error":stored})
+                body=self.status(r.json()["id"]).json()
+                self.assertEqual(body["status"],"failed")
+                self.assertEqual(body["error"],shown)
+                self.assertNotIn("private",json.dumps(body))
+        self.assertTrue(all(c["action"]=="app_run" for c in self.transport.calls))  # nothing retried
 
     def test_owner_isolation_revocation_and_conflicts(self):
         jid=self.submit()
@@ -132,16 +154,16 @@ class JobTests(unittest.TestCase):
         self.transport.error=True
         r=self.post()
         self.assertEqual(r.status_code,202)
-        self.assertEqual(r.json()["status"],"needs_recovery")
+        self.assertEqual(r.json()["status"],"running")  # the user never sees an internal recovery state
         jid=r.json()["id"]
         self.make_store()
         self.assertEqual(self.post().json()["id"],jid)
         self.assertEqual(len(self.transport.calls),1)
         self.transport.error=False
-        self.assertEqual(self.recover(jid).json()["status"],"submitted")
+        # The server checks the unknown start itself on the next status read: an inspection, never app_run.
+        self.assertEqual(self.status(jid).json()["status"],"running")
         self.assertEqual(self.transport.calls[-1],{"action":"app_recover","owner":OWNER,"key":REQ["key"]})
-        self.assertEqual(self.recover(jid).status_code,202)
-        self.assertEqual(self.recover(jid,"another").status_code,409)
+        self.assertEqual(self.recover(jid,"another").status_code,409)  # its check is still running
         self.assertEqual(len(self.transport.calls),2)
         self.transport.results["fc-private-2"]=native()
         self.assertEqual(self.status(jid).json()["status"],"succeeded")
@@ -153,17 +175,28 @@ class JobTests(unittest.TestCase):
             with self.assertRaises(Crash):self.store.submit({"action":"app_run","owner":OWNER,**REQ})
         self.make_store()
         r=self.post()
-        self.assertEqual(r.json()["status"],"submission_unknown")
+        self.assertEqual(r.json()["status"],"queued")
         jid=r.json()["id"]
         self.assertFalse(self.transport.calls)
-        self.assertEqual(self.recover(jid).status_code,409)
+        self.assertEqual(self.status(jid).json()["status"],"queued")  # too early to judge
+        self.assertFalse(self.transport.calls)
         self.now+=61
-        self.assertEqual(self.recover(jid).json()["status"],"submitted")
-        self.assertEqual(self.transport.calls[0]["action"],"app_recover")
-        self.transport.results["fc-private-1"]=None
-        self.assertEqual(self.status(jid).json()["status"],"needs_recovery")
-        self.assertEqual(self.recover(jid).json()["status"],"needs_recovery")
-        self.assertEqual(len(self.transport.calls),1)
+        self.assertEqual(self.status(jid).json()["status"],"running")
+        self.assertEqual([c["action"] for c in self.transport.calls],["app_recover"])
+        self.transport.results["fc-private-1"]=None  # the check cannot confirm anything yet
+        self.assertEqual(self.status(jid).json()["status"],"running")
+        self.assertEqual(len(self.transport.calls),1)  # at most one check a minute
+        for _ in range(11):  # keeps checking for ten minutes, then reports a plain failure
+            self.now+=61
+            self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
+            r=self.status(jid).json()
+        self.assertEqual(r["status"],"failed")
+        self.assertEqual(r["error"],{"code":"not_confirmed","message":"We couldn't confirm this render. Try again."})
+        calls=len(self.transport.calls)
+        self.now+=3600
+        self.assertEqual(self.status(jid).json()["status"],"failed")
+        self.assertEqual(len(self.transport.calls),calls)  # no more checks after giving up
+        self.assertTrue(all(c["action"]=="app_recover" for c in self.transport.calls))  # never app_run again
 
     def test_concurrent_duplicate_during_spawn(self):
         ready,release=threading.Event(),threading.Event()
@@ -179,7 +212,7 @@ class JobTests(unittest.TestCase):
                     self.assertTrue(ready.wait(3))
                     other=JobStore(self.path,self.transport,clock=lambda:self.now)
                     r=self.post(client=self.client_for((A,B),other))
-                    self.assertEqual(r.json()["status"],"submission_unknown")
+                    self.assertEqual(r.json()["status"],"queued")
                 finally:release.set()
                 self.assertEqual(f.result(timeout=6).json()["id"],r.json()["id"])
         self.assertEqual(len(self.transport.calls),1)
@@ -188,16 +221,17 @@ class JobTests(unittest.TestCase):
         jid=self.submit()
         self.transport.results["fc-private-1"]=RuntimeError("private expired detail")
         r=self.status(jid)
-        self.assertEqual(r.json()["status"],"needs_recovery")
+        self.assertEqual(r.json()["status"],"running")  # the server is checking it (auto-recover)
         self.assertNotIn("private",r.text)
-        self.recover(jid)
+        self.assertNotIn("nativeStatus",r.json())
         self.transport.results["fc-private-2"]=native("archive_pending")
-        self.assertEqual(self.status(jid).json()["nativeStatus"],"archive_pending")
-        self.recover(jid,"second")
+        self.assertEqual(self.status(jid).json()["status"],"running")
+        self.now+=61
+        self.status(jid)
         self.transport.results["fc-private-3"]=native(request={"wrong":True})
-        self.assertEqual(self.status(jid).json()["status"],"needs_recovery")
-        self.assertIsNone(self.status(jid).json()["nativeStatus"])
-        self.recover(jid,"third")
+        self.assertEqual(self.status(jid).json()["status"],"running")
+        self.now+=61
+        self.status(jid)
         self.transport.results["fc-private-4"]=native()
         self.assertEqual(self.status(jid).json()["status"],"succeeded")
         self.assertEqual([p["action"] for p in self.transport.calls],["app_run"]+["app_recover"]*3)
@@ -215,12 +249,10 @@ class JobTests(unittest.TestCase):
 
     def test_long_pending_becomes_uncertain_without_replay(self):
         jid=self.submit()
-        self.now+=9*3600+1
-        self.assertEqual(self.status(jid).json()["status"],"needs_recovery")
+        self.now+=3600+1
+        self.assertEqual(self.status(jid).json()["status"],"running")
         self.assertEqual(self.post().json()["id"],jid)
-        self.assertEqual(len(self.transport.calls),1)
-        self.recover(jid)
-        self.assertEqual(self.transport.calls[-1]["action"],"app_recover")
+        self.assertEqual([c["action"] for c in self.transport.calls],["app_run","app_recover"])
 
     def test_modal_adapter_only_exact_poll_timeout_is_pending(self):
         import modal

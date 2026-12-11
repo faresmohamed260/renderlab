@@ -8,6 +8,7 @@ import {createHash} from "node:crypto";
 import {RenderLabRunner,type Prepared} from "../renderlab.ts";
 import {R2MediaStore} from "./media-storage.ts";
 import type {OriginalMedia,JobLike} from "./history.ts";
+import {readFailure} from "./failures.ts";
 import {assertCreativeRoute} from "./creative-route.ts";
 let pending=Buffer.alloc(0);
 function line():string {
@@ -82,7 +83,7 @@ async function main(request:any){
     // P4: trusted Python parent proved no GPU job exists for this action (gateway claim + queue).
     if(request.unstarted===true)return history.settleUnstarted(existing.id,owner);
     if(typeof request.job_id!=="string")return existing;
-    if(request.interrupted_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id);
+    if(request.interrupted_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id,false,readFailure(request.failure));
     // P4: a render canceled while still queued (trusted render-queue recorder only; never reached a GPU).
     if(request.canceled_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id,true);
     if(request.recovery_blocked)return existing;

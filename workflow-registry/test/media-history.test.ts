@@ -8,6 +8,7 @@ import {History,type JobLike} from "../server/history.ts";
 import {R2MediaStore,type MediaStore} from "../server/media-storage.ts";
 import {loadRegistry} from "../server/registry.ts";
 import {RenderLabRunner,type Prepared} from "../renderlab.ts";
+import {readFailure} from "../server/failures.ts";
 const app=loadRegistry().apps.find(a=>a.id==="fibo-edit-1")!;
 const image=new Uint8Array([137,80,78,71,1,2,3]);
 const result=new Uint8Array([137,80,78,71,4,5,6]);
@@ -86,6 +87,25 @@ test("proven interruption settles the original run without GPU or another render
     const canceled=settler.settleInterrupted(queued.id,"alice","queue-job",true);
     assert.equal(canceled.status,"canceled");assert.equal(canceled.error?.message,"Canceled");
     assert.equal(settler.settleInterrupted(queued.id,"alice","queue-job").status,"canceled");
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("a failed render carries the worker's reason as a fixed message",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const history=new History(dir,store);
+    const a=await history.start(app,values,undefined,"alice");
+    const stopped=new History(dir,store).settleInterrupted(a.id,"alice","job-a",false,readFailure({error:"gpu_stopped"}));
+    assert.equal(stopped.error?.code,"gpu_stopped");assert.equal(stopped.error?.message,"The GPU stopped unexpectedly. Try again.");
+    const b=await history.start(app,values,undefined,"alice");
+    const node=new History(dir,store).settleInterrupted(b.id,"alice","job-b",false,readFailure({error:"render_error",node_type:"KSampler"}));
+    assert.equal(node.error?.message,"The render failed at step KSampler. Try again or change the settings.");
+    assert.equal(node.error?.class_type,"KSampler");
+    // Anything unknown or unsafe falls back to the default message; free text never reaches the user.
+    assert.equal(readFailure({error:"oops /etc/passwd"}),null);
+    assert.deepEqual(readFailure({error:"render_error",node_type:"<script>"}),{error:"render_error"});
+    const c=await history.start(app,values,undefined,"alice");
+    const plain=new History(dir,store).settleInterrupted(c.id,"alice","job-c",false,readFailure(null));
+    assert.equal(plain.error?.code,"not_finished");assert.equal(plain.error?.message,"Could not finish. Try again.");
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test("failed archive remains recoverable from the existing GPU job",async()=>{

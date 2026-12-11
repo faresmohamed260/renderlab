@@ -144,7 +144,7 @@ class StoreIntegration(unittest.TestCase):
         calls = []
         self.store.progress = lambda owner, key, created: calls.append((owner, key)) or {"stage": "generating"}
         v = self.store.status(OWNER, jid)
-        self.assertEqual((v["status"], v["progress"]), ("submitted", {"stage": "generating"}))
+        self.assertEqual((v["status"], v["progress"]), ("running", {"stage": "generating"}))
         self.assertEqual(calls, [(OWNER, KEY)])
         self.assertEqual(len(self.transport.spawned), 1)
 
@@ -154,7 +154,7 @@ class StoreIntegration(unittest.TestCase):
             raise RuntimeError("volume unavailable")
         self.store.progress = broken
         v = self.store.status(OWNER, jid)
-        self.assertEqual(v["status"], "submitted")
+        self.assertEqual(v["status"], "running")
         self.assertNotIn("progress", v)
         self.assertEqual(len(self.transport.spawned), 1)
 

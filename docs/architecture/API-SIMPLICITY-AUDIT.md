@@ -37,7 +37,9 @@ So a crashed GPU is already detected natively: Modal restarts the input within s
 
 **Recommendation:** remove both, which is about 150 lines plus 12 tests.
 
-## Proposed changes (need owner OK: user-facing status contract)
+## Changes: approved 2026-12-11 (all 6), built + deployed same day
+
+Live GPU check pending (final render tests). Not changed: the user may still call `/recover` explicitly; batches keep `partial`; a deletion with an unknown outcome is `failed` `delete_not_confirmed` (retry the delete).
 
 | # | Change | User sees |
 |---|---|---|

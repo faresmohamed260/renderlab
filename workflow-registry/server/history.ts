@@ -15,6 +15,7 @@ import {assertCreativeRoute,type CreativeRoute} from "./creative-route.ts";
 import type { ComfyEvent } from "@comfyorg/sdk";
 import { isFileInput, type App } from "./registry.ts";
 import type { FileValue, Frame, Values } from "./runner.ts";
+import {failureMessage,type Failure} from "./failures.ts";
 
 export type Status = "starting" | "queued" | "running" | "succeeded" | "failed" | "canceled" | "expired" | "lost" | "archive_pending" | "deleting";
 const TERMINAL = new Set<Status>(["succeeded", "failed", "canceled", "expired", "lost", "deleting"]);
@@ -36,7 +37,7 @@ export type Entry = {
   preset: string | null;
   inputs: { id: string; type: string; file: string; name: string; size_bytes?: number; sha256?: string }[];
   outputs: { file: string; type: string; name: string; node: string; size_bytes?: number; sha256?: string }[];
-  error: { message: string; class_type?: string | null; node?: string | null } | null;
+  error: { message: string; code?: string | null; class_type?: string | null; node?: string | null } | null;
   /** the visitor who started it, on a hosted demo; never sent to the browser */
   owner: string;
   actionHash?: string;
@@ -306,11 +307,11 @@ export class History {
   }
 
   /** The submit failed (bad workflow, backend unreachable, missing models): keep the reason with the run. */
-  fail(entry: Entry, message: string, status: Status = "failed"): void {
+  fail(entry: Entry, message: string, status: Status = "failed", code?: string, classType?: string): void {
     entry.status = status;
     entry.finished = new Date().toISOString();
     entry.total = secondsBetween(entry.created, entry.finished);
-    entry.error = { message };
+    entry.error = code ? { message, code, ...(classType ? { class_type: classType } : {}) } : { message };
     this.save(entry);
     this.live.delete(entry.id);
   }
@@ -513,14 +514,20 @@ export class History {
 
   /** Settle a proven worker interruption without contacting or resubmitting the GPU.
    * canceled: the render was canceled while still queued (it never reached a GPU). */
-  settleInterrupted(id: string, owner: string, job: string, canceled = false) {
+  settleInterrupted(id: string, owner: string, job: string, canceled = false, failure?: Failure | null) {
     const entry = this.read(id, owner);
     if (!owner?.trim() || !entry || entry.deleted || entry.status === "deleting" || this.live.has(id))
       throw new Error("Run cannot be recovered");
     if (entry.job && entry.job !== job) throw new Error("Job identity mismatch");
     if (entry.status === "succeeded" || entry.status === "canceled") return this.view(entry);
     entry.job = job;
-    if (entry.status !== "failed") this.fail(entry, canceled ? "Canceled" : "Could not finish. Try again.", canceled ? "canceled" : "failed");
+    if (entry.status !== "failed") {
+      if (canceled) this.fail(entry, "Canceled", "canceled");
+      else {
+        const why = failure ?? { error: "not_finished" };
+        this.fail(entry, failureMessage(why), "failed", why.error, why.node_type);
+      }
+    }
     return this.view(entry);
   }
 
@@ -532,7 +539,7 @@ export class History {
       throw new Error("Run cannot be recovered");
     if (entry.job) throw new Error("Run has a job; recover it instead");
     if (entry.status === "succeeded" || entry.status === "failed" || entry.status === "canceled") return this.view(entry);
-    this.fail(entry, "Could not start. Try again.", "failed");
+    this.fail(entry, "Could not start. Try again.", "failed", "not_started");
     return this.view(entry);
   }
 

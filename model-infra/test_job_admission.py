@@ -54,10 +54,10 @@ class SubmissionTests(unittest.TestCase):
     def test_uncertain_job_never_replayed_and_does_not_block_other_jobs(self):
         self.transport.error=True
         first=self.submit()
-        self.assertEqual(first["status"],"needs_recovery")
+        self.assertEqual(first["status"],"running")  # internal uncertainty is never a user-facing state
         self.assertEqual(self.submit(),first)
         self.transport.error=False
-        self.assertEqual(self.submit("new-key")["status"],"submitted")
+        self.assertEqual(self.submit("new-key")["status"],"running")
         self.assertEqual(len(self.transport.calls),2)
 
     def test_more_than_former_hourly_limit(self):
@@ -76,7 +76,7 @@ class SubmissionTests(unittest.TestCase):
             a=pool.submit(run,self.store,"one")
             b=pool.submit(run,second,"two")
             jobs=[a.result(timeout=5),b.result(timeout=5)]
-        self.assertEqual([j["status"] for j in jobs],["submitted","submitted"])
+        self.assertEqual([j["status"] for j in jobs],["running","running"])
         self.assertNotEqual(jobs[0]["id"],jobs[1]["id"])
         self.assertEqual(len(self.transport.calls),2)
 
@@ -117,8 +117,8 @@ class SubmissionTests(unittest.TestCase):
     def test_partial_remains_unresolved(self):
         j=self.submit()
         self.settle(j,status="partial")
-        self.assertEqual(self.store.status(OWNER,j["id"])["status"],"needs_recovery")
-        self.assertEqual(self.submit("new")["status"],"submitted")
+        self.assertEqual(self.store.status(OWNER,j["id"])["status"],"running")  # server checks it
+        self.assertEqual(self.submit("new")["status"],"running")
     def test_verified_partial_is_terminal(self):
         job=self.submit()
         route={**native()["route"],"batchCount":2}
@@ -128,7 +128,7 @@ class SubmissionTests(unittest.TestCase):
         self.transport.results["fc-private-1"]={"route":route,"status":"partial",
             "result":{"status":"partial","creative":route,"children":[child,skipped]}}
         self.assertEqual(self.store.status(OWNER,job["id"])["status"],"partial")
-        self.assertEqual(self.submit("new")["status"],"submitted")
+        self.assertEqual(self.submit("new")["status"],"running")
 
     def test_partial_with_unsettled_child_remains_unresolved(self):
         job=self.submit()
@@ -138,7 +138,7 @@ class SubmissionTests(unittest.TestCase):
              {"index":0,"status":"succeeded","creative":route,"runId":"20261207-123456789-abcd",
               "jobId":"11111111-1111-4111-8111-111111111111"},
              {"index":1,"status":"running","creative":route}]}}
-        self.assertEqual(self.store.status(OWNER,job["id"])["status"],"needs_recovery")
-        self.assertEqual(self.submit("new")["status"],"submitted")
+        self.assertEqual(self.store.status(OWNER,job["id"])["status"],"running")  # server checks it
+        self.assertEqual(self.submit("new")["status"],"running")
 
 if __name__=="__main__":unittest.main()

@@ -68,6 +68,16 @@ class QueueTests(unittest.TestCase):
         self.assertGreater(bire, 0)
         self.assertEqual(sum(1 for p in ph.values() if p == "submitted"), len(started))
 
+    def test_pool_render_limit(self):
+        self.assertEqual(self.q.pool("fibo-2")["render_limit_seconds"], 300)  # default: ~5x a normal render
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300,
+                        render_limit_seconds=120)
+        self.assertEqual(self.q.pool("fibo-2")["render_limit_seconds"], 120)
+        for bad in (10, 4000, "60"):
+            with self.assertRaises(Exception):
+                self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300,
+                                render_limit_seconds=bad)
+
     def test_pool_cap(self):
         self.q.set_pool("fibo-2", gpu="A10G", max_gpus=1, renders_per_gpu=1, keep_warm_seconds=300)
         self.add(5, "a", "fibo-2")

@@ -121,6 +121,25 @@ class RecordTests(unittest.TestCase):
         _, calls, _ = self.run_record("lost", result, store=Store())  # nothing in R2: interrupted
         self.assertEqual(calls[0]["interrupted_job"], job_id(TASK))
 
+    def test_failure_reason_reaches_history(self):
+        """Owner 2026-12-11: the worker's reason code becomes the user's error message (history service)."""
+        result = {"id": "r", "job": job_id(TASK), "status": "failed", "outputs": []}
+        note = Store({render_key(TASK, "failure.json"): json.dumps({"error": "render_error", "node_type": "KSampler"}).encode()})
+        _, calls, _ = self.run_record("failed", result, store=note)
+        self.assertEqual(calls[0]["failure"], {"error": "render_error", "node_type": "KSampler"})
+        _, calls, _ = self.run_record("lost", result, store=Store())  # no note, no image: the GPU stopped
+        self.assertEqual(calls[0]["failure"], {"error": "gpu_stopped"})
+        _, calls, _ = self.run_record("failed", result, store=Store())  # older worker: default message
+        self.assertNotIn("failure", calls[0])
+        bad = Store({render_key(TASK, "failure.json"): b'{"error": "rm -rf /", "node_type": "x"}'})
+        _, calls, _ = self.run_record("failed", result, store=bad)  # never passes unknown text on
+        self.assertNotIn("failure", calls[0])
+        _, calls, _ = self.run_record("lost", self.succeeded, store=Store({
+            render_key(TASK, "manifest.json"): manifest_for(), render_key(TASK, "out-00.png"): PNG,
+            render_key(TASK, "failure.json"): b'{"error": "gpu_stopped"}'}))  # an image wins over a note
+        self.assertIn("committed_job", calls[0])
+        self.assertNotIn("failure", calls[0])
+
     def test_cleanup_after_ack_and_safe_retry(self):
         import json as _json
         from render_worker import staged_key
@@ -183,7 +202,7 @@ class RecordTests(unittest.TestCase):
         def delete(k):
             order.append(k)
             store.pop(k, None)
-        self.assertEqual(cleanup(TASK, store.read, delete), 7)  # output, started, abort, 2 step-preview files, heartbeat, manifest
+        self.assertEqual(cleanup(TASK, store.read, delete), 7)  # output, started, failure note, abort, 2 step-preview files, manifest
         self.assertEqual(order[-1], render_key(TASK, "manifest.json"))
         self.assertEqual(dict(store), {})
 

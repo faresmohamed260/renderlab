@@ -20,7 +20,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from render_worker import EXT_TYPES, INPUT_NAME, MAX_OUTPUT_BYTES, MAX_OUTPUTS, check_task, render_key, staged_key
+from render_worker import EXT_TYPES, INPUT_NAME, MAX_OUTPUT_BYTES, MAX_OUTPUTS, check_task, read_failure, render_key, staged_key
 
 OUTCOMES = {"succeeded", "failed", "interrupted", "canceled"}  # canceled: only while still queued
 # "lost": the render call itself failed (worker gone) or its start was uncertain. A complete manifest
@@ -108,7 +108,7 @@ def materialize(task, manifest_bytes, read_object, destination):
             "outputs": verified}
 
 
-def child_request(owner, key, task, outcome, committed=None):
+def child_request(owner, key, task, outcome, committed=None, failure=None):
     """History-writer request. Built only here, by the trusted recorder: never from caller input."""
     if not isinstance(owner, str) or not owner.strip() or len(owner) > 200:
         raise RecordError("Trusted owner required")
@@ -125,8 +125,11 @@ def child_request(owner, key, task, outcome, committed=None):
     elif outcome == "canceled":
         request["canceled_job"] = job  # never reached a GPU: settles as canceled
     else:
-        # Settles as failed ("Could not finish. Try again.") without contacting any GPU.
+        # Settles as failed without contacting any GPU; the message comes from the worker's reason code
+        # (default "Could not finish. Try again.").
         request["interrupted_job"] = job
+        if failure is not None:
+            request["failure"] = failure
     return request
 
 
@@ -172,9 +175,9 @@ def cleanup(task, read_object, delete_object):
         except (ValueError, AttributeError):
             pass
     names.append(render_key(task, "started.json"))
+    names.append(render_key(task, "failure.json"))  # why it failed (usually absent)
     names.append(staged_key(task, "abort"))  # direct path: a stopped GPU wait (usually absent)
-    names += [render_key(task, "preview.jpg"), render_key(task, "progress.json"),  # step previews (may be absent)
-              render_key(task, "alive.json")]  # P3 heartbeat (may be absent)
+    names += [render_key(task, "preview.jpg"), render_key(task, "progress.json")]  # step previews (may be absent)
     # Independent deletes in parallel; the manifest strictly last (see above).
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -199,13 +202,18 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
     if recorded is not None and recorded(job_id(task)):
         result = run_child({"action": "recover", "owner": owner, "key": key})
     else:
-        committed = None
+        committed, failure, reported = None, None, outcome
         if outcome == LOST:
             manifest = read_object(render_key(task, "manifest.json"))
             outcome = "succeeded" if manifest is not None else "interrupted"
         if outcome == "succeeded":
             committed = materialize(task, read_object(render_key(task, "manifest.json")), read_object, scratch)
-        result = run_child(child_request(owner, key, task, outcome, committed))
+        elif outcome != "canceled":
+            # The worker's own reason; none at all means the GPU call ended without one (it stopped).
+            failure = read_failure(read_object(render_key(task, "failure.json")))
+            if failure is None and reported in (LOST, "interrupted"):
+                failure = {"error": "gpu_stopped"}
+        result = run_child(child_request(owner, key, task, outcome, committed, failure))
         ack = acknowledgment(task, owner, result)
         if ack:
             write_ack(ack["job_id"], ack)

@@ -52,7 +52,7 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual(r.status_code,202)
         self.assertEqual(r.json(),{"id":self.jid,"requested":True,"confirmed":False,"status":"stop_requested"})
         self.cancel_batch.assert_called_once_with(OWNER,REQ["key"],native()["route"]["requestHash"])
-        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"submitted")
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"running")
         self.assertEqual(len(self.transport.calls),1)
 
     def test_native_refusal_never_reports_canceled(self):
@@ -61,7 +61,7 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual(self.cancel().status_code,409)
         self.cancel_batch.return_value={"requested":True,"confirmed":True}
         self.assertEqual(self.cancel().status_code,503)
-        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"submitted")
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"running")
 
     def tombstone(self, rid=RID):
         value=native("deleted",result={"id":rid,"deleted":True,"inputs":[],"outputs":[]})
@@ -80,8 +80,8 @@ class ManagementTests(unittest.TestCase):
             elif change=="route":value["result"]["creative"]={}
             self.transport.results["fc-private-"+str(len(self.transport.calls))]=value
             result=self.client.get(self.url,headers=self.h).json()
-            self.assertEqual(result["status"],"needs_recovery",change)
-            self.assertIsNone(result["nativeStatus"])
+            self.assertEqual(result["status"],"failed",change)  # a plain error; the user retries the delete
+            self.assertEqual(result["error"]["code"],"delete_not_confirmed")
             self.now+=61
             self.assertEqual(self.delete("retry-"+change).status_code,202)
         self.transport.results["fc-private-"+str(len(self.transport.calls))]=self.tombstone()
@@ -106,13 +106,13 @@ class ManagementTests(unittest.TestCase):
         bad=copy.deepcopy(tombstone)
         bad["result"]["children"][1]["status"]="succeeded"
         self.transport.results["fc-private-2"]=bad
-        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"needs_recovery")
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"failed")
         self.now+=61
         self.delete("retry")
         bad=copy.deepcopy(tombstone)
         bad["result"]["children"][1].update(status="skipped",runId=None,jobId=None)
         self.transport.results["fc-private-3"]=bad
-        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"needs_recovery")
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"failed")
         self.now+=61
         self.delete("retry-again")
         self.transport.results["fc-private-4"]=tombstone
@@ -142,7 +142,8 @@ class ManagementTests(unittest.TestCase):
         self.delete()
         self.transport.results["fc-private-2"]=native() # not a tombstone
         r=self.client.get(self.url,headers=self.h)
-        self.assertEqual(r.json()["status"],"needs_recovery")
+        self.assertEqual(r.json()["status"],"failed")
+        self.assertEqual(r.json()["error"]["message"],"We couldn't confirm the deletion. Try again.")
         self.assertEqual(self.delete("new-key").status_code,409)
         self.now+=61
         self.assertEqual(self.delete("new-key").status_code,202)
