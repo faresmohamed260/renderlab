@@ -270,12 +270,12 @@ def app_terminal_verified(owner,key,entry):
 
 
 @app.function(image=image, cpu=1, memory=2048, timeout=8*3600,
-    min_containers=0, max_containers=1, scaledown_window=300,  # P4 fix 3: stay warm (identity index, warm worker)
+    min_containers=1, max_containers=1, scaledown_window=300,  # direct path: always warm (it is on the user's path)
     volumes={"/history":state}, secrets=secrets+queue_secrets)
 @modal.concurrent(max_inputs=16)  # P4: inputs wait in-container so queued starts/recordings can group
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
-    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_run_queued","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record","render_cancel"} or {"batch_parent","creative"}&set(request):
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_run_queued","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record","render_cancel","app_reserve","render_direct_start"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
     if request["action"] in GROUPED:
         return _writer.submit(request)  # one writer lock either way: never two writers at once
@@ -288,7 +288,7 @@ def history_action(request: dict):
         return _handle(request)
 
 
-GROUPED = ("app_run_queued","render_record")
+GROUPED = ("app_run_queued","render_record","render_direct_start")
 
 
 def _drain():
@@ -348,6 +348,8 @@ def _handle(request):
             from managed_batch import owner_key
             owner_key(request["owner"],request["key"])
             return cancel_render(request["owner"],request["key"])
+        if request["action"]=="render_direct_start":
+            return _direct_start(request,actions,invoke)
         if request["action"]=="render_record":
             # P4 M4: only the dispatcher sends this, after the render call ended. The task must be the
             # one derived from this owner and action key; outputs are verified against R2 checksums.
@@ -599,7 +601,7 @@ def _r2():
     return Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_ACCESS_KEY_ID"], e["R2_SECRET_ACCESS_KEY"])
 
 
-def _queue_run(owner, key, payload, route, invoke, staged=None):
+def _queue_run(owner, key, payload, route, invoke, staged=None, direct=False):
     """P4 M4: stage one app run and queue it (render_stage.queue_run). False: use the existing path."""
     from queue_db import render_queue
     from render_stage import queue_run
@@ -613,7 +615,32 @@ def _queue_run(owner, key, payload, route, invoke, staged=None):
         if status != 200:
             raise RuntimeError(f"Staging write failed ({status})")
     return queue_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=_settle_failed(owner, key),
-                     defer=_group.after)
+                     defer=_group.after, direct=direct)
+
+
+def _direct_start(request, actions, invoke):
+    """Direct path, in the writer: record the reserved single run (inputs archived, status "starting") and,
+    once that is durable, publish its request to the GPU already waiting for it (direct=True) or queue it
+    for the dispatcher (direct=False: pool was busy). Repeatable: an existing run is returned unchanged."""
+    from creative_routing import resolve
+    from managed_batch import digest
+    if not isinstance(request, dict) or set(request) != {"action", "owner", "key", "request", "staged", "direct"} \
+            or type(request["direct"]) is not bool:
+        raise ValueError("Invalid direct start envelope")
+    owner, key, staged = request["owner"], request["key"], request["staged"]
+    record = actions.record(owner, key)
+    if record is None or record["route"]["batchCount"] != 1 or record["route"]["requestHash"] != digest(request["request"]):
+        raise ValueError("Direct start needs this single action's reservation")
+    if staged is not None and not (isinstance(staged, dict) and set(staged) == {"prepared", "inputs"}
+                                   and isinstance(staged["prepared"], dict) and isinstance(staged["inputs"], list)):
+        raise ValueError("Invalid staged render")
+    if actions._run(owner, key) is None:
+        resolved = resolve(request["request"], app_root=Path("/apps/creative"), registry=Path("/registry"))
+        route = record["route"]
+        if not _queue_run(owner, key, {**resolved["modelRequest"], "creative": route}, route, invoke, staged,
+                          direct=request["direct"]):
+            raise RuntimeError("Render pool unavailable for a direct run")
+    return actions._result(record)
 
 
 def _settle_failed(owner, key):
@@ -677,7 +704,7 @@ def _settle_batch_child(owner, key, result):
         print("batch parent update deferred: " + type(exc).__name__, flush=True)
 
 
-def _prestage(owner, key, app_request):
+def _prestage(owner, key, app_request, direct=False):
     """Runs in the render waiter (no history volume): prepare + stage inputs in parallel with other users."""
     from creative_routing import resolve
     from queue_db import render_queue
@@ -692,7 +719,7 @@ def _prestage(owner, key, app_request):
     full_route["requestHash"] = digest(app_request)
     from managed_batch import child_key
     first_key = child_key(owner, key, 0) if full_route["batchCount"] > 1 else key
-    if isinstance(full_route.get("modelId"), str) and queue.has_pool(full_route["modelId"]) \
+    if not direct and isinstance(full_route.get("modelId"), str) and queue.has_pool(full_route["modelId"]) \
             and queue.task_state(owner, first_key) is None:  # a repeat of a queued/finished action never warms
         _warm_gpus(queue, full_route["modelId"], full_route["batchCount"])
     if full_route["batchCount"] > 1:
@@ -725,7 +752,7 @@ def _prestage(owner, key, app_request):
             env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
                    "RENDERLAB_PREP_URL": prep.get_web_url(), "RENDERLAB_HISTORY_DIR": scratch}
             return run_history_child(request, env, no_write)
-    return prestage(owner, key, full_route, resolved["modelRequest"], queue, run_prepare, put, head)
+    return prestage(owner, key, full_route, resolved["modelRequest"], queue, run_prepare, put, head, direct=direct)
 
 
 def _unstarted(owner, key, run):
@@ -865,8 +892,8 @@ def history_security_versions():
 TERMINAL_APP = {"succeeded", "failed", "canceled", "deleted", "deleting", "partial"}
 
 
-@app.function(image=image, cpu=1, memory=4096, timeout=8*3600, min_containers=0, max_containers=6,
-    scaledown_window=60, secrets=secrets[:3]+queue_secrets)
+@app.function(image=image, cpu=1, memory=4096, timeout=8*3600, min_containers=1, max_containers=6,
+    scaledown_window=300, secrets=secrets[:3]+queue_secrets)
 @modal.concurrent(max_inputs=40)
 def render_wait(request: dict):
     """The API spawns this instead of history_action for a canary owner's single app run, and polls it
@@ -876,6 +903,9 @@ def render_wait(request: dict):
     from queue_db import render_queue
     if not isinstance(request, dict) or request.get("action") != "app_run" or set(request) != {"action", "owner", "key", "request"}:
         raise ValueError("Invalid render wait envelope")
+    direct = _render_direct(request)
+    if direct is not None:
+        return direct
     staged = None
     t0 = time.monotonic()
     try:  # parallel part: preparation + input upload, off the single writer
@@ -897,6 +927,123 @@ def render_wait(request: dict):
     count = (first.get("route") or {}).get("batchCount")
     if type(count) is int and count > 1:
         return _wait_batch(owner, key, count, queue)
+    return _follow_single(owner, key, queue)
+
+
+DIRECT_WAIT_SECONDS = 300  # the GPU waits this long for the request (prompt + record), then stops unused
+
+
+def _render_direct(request):
+    """Owner direction 2026-12-11: input -> GPU -> output. One function drives the whole single run:
+
+      reserve (writer, before any preparation) -> claim a GPU slot and start the GPU now -> write the prompt
+      while it starts -> writer records the run and, once durable, publishes the request -> the waiting GPU
+      renders -> record the result -> return. No dispatcher hop, no polling, no second recorder.
+
+    None (before anything was reserved): use the existing path. After the reservation it never falls back:
+    it returns the run's view or raises (the API then shows "needs recovery"; nothing is ever re-run)."""
+    import time
+    from creative_execution import ROUTE_FIELDS
+    from creative_routing import resolve
+    from managed_batch import digest
+    from queue_db import render_queue
+    from render_record import job_id
+    from render_stage import task_for
+    from render_worker import staged_key
+    owner, key, app_request = request["owner"], request["key"], request["request"]
+    try:
+        queue = render_queue()
+        if queue is None:
+            return None
+        resolved = resolve(app_request, app_root=Path("/apps/creative"), registry=Path("/registry"))
+        route = {k: resolved[k] for k in ROUTE_FIELDS}
+        pool = route.get("modelId")
+        if route["batchCount"] != 1 or not isinstance(pool, str) or not queue.has_pool(pool) \
+                or queue.task_state(owner, key) is not None:
+            return None
+        t0 = time.monotonic()
+        reserved = history_action.remote({"action": "app_reserve", "owner": owner, "key": key, "request": app_request})
+    except Exception as exc:  # nothing reserved by us: the existing path decides
+        print("direct path skipped: " + type(exc).__name__, flush=True)
+        return None
+    if not isinstance(reserved, dict) or reserved.get("new") is not True:
+        return None  # an existing action: the existing path returns or follows it, never re-runs it
+    reserved_s = time.monotonic() - t0
+    task = task_for(owner, key)
+    mode = queue.admit_direct(task_id=task, job_id=job_id(task), owner=owner, action_key=key, pool=pool,
+                              input_ref=task)
+    call_id = None
+    if mode == "direct":
+        try:
+            Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
+            call_id = _pool_worker(Render, queue.pool(pool)).direct.spawn(task).object_id
+            if not queue.direct_started(task, call_id):
+                raise RuntimeError("Direct task claim lost")
+        except Exception as exc:
+            # The request is not published yet, so no GPU can render. Stop any waiting call first, then hand
+            # the task to the dispatcher (it publishes the same request later).
+            print("direct GPU start deferred to queue: " + type(exc).__name__, flush=True)
+            status, _, _ = _r2().request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)
+            if status != 200:
+                raise RuntimeError("Direct GPU start unconfirmed")
+            queue.direct_to_queue(task, task)
+            mode, call_id = "queue", None
+    elif mode == "exists":
+        raise RuntimeError("Task exists for a new reservation")
+    t1 = time.monotonic()
+    staged = None
+    try:  # prompt writing while the GPU starts
+        staged = _prestage(owner, key, app_request, direct=True)
+    except Exception as exc:  # the writer prepares instead
+        print("direct prestage skipped: " + type(exc).__name__, flush=True)
+    t2 = time.monotonic()
+    start = {"action": "render_direct_start", "owner": owner, "key": key, "request": app_request,
+             "staged": staged, "direct": mode == "direct"}
+    try:
+        history_action.remote(start)
+    except Exception as exc:
+        print("direct start failed: " + type(exc).__name__, flush=True)
+        if call_id is None:
+            raise
+        try:  # the GPU must not wait for a request that may never come
+            _r2().request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)
+        except Exception:
+            pass
+    t3 = time.monotonic()
+    if mode != "direct":
+        render_dispatch.spawn()
+        return _follow_single(owner, key, queue)
+    try:
+        result = modal.FunctionCall.from_id(call_id).get(timeout=DIRECT_WAIT_SECONDS + 1900)
+    except Exception as exc:  # call lost: R2 evidence decides (complete manifest = success, else interrupted)
+        print("direct GPU result lost: " + type(exc).__name__, flush=True)
+        result = None
+    t4 = time.monotonic()
+    status = result.get("status") if isinstance(result, dict) else None
+    outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
+    if outcome == "succeeded":
+        queue.mark_rendered(task, json.dumps(result, separators=(",", ":")))
+    for attempt in range(3):
+        try:
+            run = history_action.remote({"action": "render_record", "owner": owner, "key": key, "task": task,
+                                         "outcome": outcome})
+            final = _record_outcome(run, outcome)
+            queue.settle(task, final)
+            break
+        except Exception as exc:  # after DIRECT_OWNED_SECONDS the dispatcher records it from R2 evidence
+            print("direct record deferred: " + type(exc).__name__, flush=True)
+            time.sleep(1 + attempt)
+    view = history_action.remote({"action": "app_get", "owner": owner, "key": key})
+    print(json.dumps({"render_direct_seconds": {"reserve": round(reserved_s, 2), "gpu_start": round(t1 - t0 - reserved_s, 2),
+                      "prompt": round(t2 - t1, 2), "record_start": round(t3 - t2, 2), "gpu": round(t4 - t3, 2),
+                      "record_result": round(time.monotonic() - t4, 2), "total": round(time.monotonic() - t0, 2),
+                      "outcome": outcome}}), flush=True)
+    return view
+
+
+def _follow_single(owner, key, queue):
+    """Follow one queued single run until history has its final state (existing path loop)."""
+    import time
     missing_since = time.monotonic()
     follower = _Follower(queue)
     while True:

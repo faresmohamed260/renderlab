@@ -213,6 +213,47 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.q.position(ids[5]), {"ahead": 1, "running": 4})
         self.assertIsNone(self.q.position(ids[0]))
 
+    def admit(self, key, owner="a", pool="fibo-2"):
+        task = ("%032x" % abs(hash((owner, key))))[-32:]
+        return task, self.q.admit_direct(task_id=task, job_id="job-" + task, owner=owner, action_key=key,
+                                         pool=pool, input_ref=task)
+
+    def test_direct_claims_a_slot_before_the_gpu_call(self):
+        task, mode = self.admit("k1")
+        self.assertEqual(mode, "direct")
+        self.assertEqual(self.phases()[task], "dispatching")  # committed before the GPU call
+        self.assertTrue(self.q.direct_started(task, "fc-1"))
+        self.assertFalse(self.q.direct_started(task, "fc-2"))  # claimed once
+        self.assertEqual(self.admit("k1")[1], "exists")       # the same action never starts again
+        self.assertEqual(self.q.task_state("a", "k1")["phase"], "submitted")
+
+    def test_direct_respects_capacity_budget_and_waiting_tasks(self):
+        modes = [self.admit(f"k{i}")[1] for i in range(5)]
+        self.assertEqual(modes, ["direct"] * 4 + ["queue"])   # pool max 4 GPUs
+        with self.q.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) AS n FROM render_tasks").fetchone()["n"], 4)
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=8, renders_per_gpu=1, keep_warm_seconds=300)
+        self.assertEqual(self.admit("k9")[1], "queue")        # budget 4 GPUs in total
+        self.q.set_budget(8)
+        self.add(1, "b", "fibo-2")                            # someone is waiting: never jump ahead
+        self.assertEqual(self.admit("k10")[1], "queue")
+
+    def test_direct_falls_back_to_queue_only_before_publishing(self):
+        task, _ = self.admit("k1")
+        self.assertTrue(self.q.direct_to_queue(task, task))
+        self.assertEqual(self.phases()[task], "queued")
+        self.assertEqual(self.q.dispatch(self.spawn)["started"], [task])  # dispatcher takes it from here
+
+    def test_collect_leaves_direct_tasks_to_their_submit_function(self):
+        import render_queue as rq
+        task, _ = self.admit("k1")
+        self.q.direct_started(task, "fc-1")
+        record = lambda row, outcome: "succeeded"
+        poll = lambda call: {"status": "succeeded"}
+        self.assertEqual(self.q.collect(poll, record)["recorded"], [])
+        self.clock.t += rq.DIRECT_OWNED_SECONDS + 1  # submit function lost: the dispatcher records it
+        self.assertEqual(self.q.collect(poll, record)["recorded"], [task])
+
     def test_settings_validated(self):
         with self.assertRaises(QueueError):
             self.q.set_pool("FIBO!", gpu="A10G", max_gpus=1, renders_per_gpu=1, keep_warm_seconds=0)

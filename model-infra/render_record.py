@@ -172,6 +172,7 @@ def cleanup(task, read_object, delete_object):
         except (ValueError, AttributeError):
             pass
     names.append(render_key(task, "started.json"))
+    names.append(staged_key(task, "abort"))  # direct path: a stopped GPU wait (usually absent)
     # Independent deletes in parallel; the manifest strictly last (see above).
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=8) as pool:

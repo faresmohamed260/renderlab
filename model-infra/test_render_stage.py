@@ -159,6 +159,44 @@ class StageTests(unittest.TestCase):
                 check_record_request({**good, **change})
 
 
+class DirectStageTests(unittest.TestCase):
+    def test_direct_publishes_request_only_after_commit_and_never_queues(self):
+        q, puts, deferred = FakeQueue(), [], []
+        route = {"modelId": "fibo-2", "batchCount": 1}
+        self.assertTrue(queue_run("alice", "k", {"inputs": {}}, route, lambda p: staged(), q,
+                                  lambda key, data, ctype: puts.append(key), defer=deferred.append, direct=True))
+        task = task_for("alice", "k")
+        self.assertEqual(puts, [staged_key(task, "input-0.png")])  # GPU not told yet: run not durable
+        self.assertEqual(q.tasks, [])                                # the task row already exists
+        deferred[0]()                                                # after the group commit
+        self.assertEqual(puts[-1], staged_key(task))
+
+    def test_direct_publish_failure_settles_and_stops_the_gpu(self):
+        q, puts, settled = FakeQueue(), [], []
+
+        def put(key, data, ctype):
+            if key.endswith("request.json"):
+                raise RuntimeError("R2 down")
+            puts.append(key)
+        from unittest import mock
+        self.assertTrue(queue_run("alice", "k", {}, {"modelId": "fibo-2", "batchCount": 1}, lambda p: staged(), q, put,
+                                  settle_failed=settled.append, defer=lambda fn: setattr(self, "go", fn), direct=True))
+        with mock.patch("time.sleep"), self.assertRaises(RuntimeError):
+            self.go()
+        task = task_for("alice", "k")
+        self.assertIn(staged_key(task, "abort"), puts)
+        self.assertEqual(settled, [task])
+
+    def test_direct_prestage_ignores_its_own_claim_but_not_a_published_request(self):
+        q = FakeQueue()
+        q.tasks.append({"owner": "alice", "action_key": "k"})
+        prep = lambda r: {"prepared": {"p": 1}, "stage": staged()["stage"]}
+        route = {"modelId": "fibo-2", "batchCount": 1}
+        self.assertIsNone(prestage("alice", "k", route, {}, q, prep, lambda *a: None, lambda key: 404))
+        self.assertIsNotNone(prestage("alice", "k", route, {}, q, prep, lambda *a: None, lambda key: 404, direct=True))
+        self.assertIsNone(prestage("alice", "k", route, {}, q, prep, lambda *a: None, lambda key: 200, direct=True))
+
+
 class PrestageBatchTests(unittest.TestCase):
     """P4: a batch's shared preparation runs in the waiter, outside the writer."""
     def setUp(self):
@@ -271,6 +309,19 @@ class QueuedAppRunTests(unittest.TestCase):
                                 lambda p: self.fail("old"))
         with self.assertRaises(ValueError):  # only the waiter's queued action may carry a staged render
             self.actions.handle({**self.request, "key": "action-3", "staged": good}, lambda p: self.fail("old"))
+
+    def test_reserve_only_commits_identity_and_prepares_nothing(self):
+        first = self.actions.handle({**self.request, "action": "app_reserve"}, lambda p: self.fail("prepared"))
+        self.assertEqual((first["new"], first["status"]), (True, "reserved"))
+        self.assertEqual(self.queued, [])
+        again = self.actions.handle({**self.request, "action": "app_reserve"}, lambda p: self.fail("prepared"))
+        self.assertIs(again["new"], False)                   # a repeat never gets a second GPU
+        with self.assertRaises(ValueError):                  # same key, other inputs
+            self.actions.handle({**self.request, "action": "app_reserve",
+                                 "request": {**self.request["request"], "values": {"instruction": "B"}}}, lambda p: None)
+        with self.assertRaises(ValueError):                  # batches keep their own path
+            self.actions.handle({**self.request, "key": "b", "action": "app_reserve",
+                                 "request": {**self.request["request"], "batchCount": 2}}, lambda p: None)
 
     def test_plain_app_run_keeps_existing_path(self):
         sent = []

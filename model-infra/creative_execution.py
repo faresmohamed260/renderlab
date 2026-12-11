@@ -184,6 +184,10 @@ class AppActions:
             if action=="app_catalog":return catalog(self.app_root,self.registry)
             resolved=resolve(request["request"],app_root=self.app_root,registry=self.registry)
             return {k:v for k,v in resolved.items() if k!="modelRequest"}
+        # Direct path: the submit function reserves first (commit before any preparation), prepares and
+        # starts the GPU itself, then asks the writer to record the run (render_direct_start).
+        reserve_only=action=="app_reserve"
+        if reserve_only:action="app_run"
         queued=action=="app_run_queued"  # P4 M4: only the render waiter asks for the queue
         staged=request.get("staged") if queued else None
         if queued:
@@ -250,15 +254,17 @@ class AppActions:
         fingerprint=digest(request["request"])
         if old:
             check(old["route"]["requestHash"]==fingerprint,"App action key already used with different inputs")
-            return self._result(old)
+            return {**self._result(old),"new":False} if reserve_only else self._result(old)
         resolved=resolve(request["request"],app_root=self.app_root,registry=self.registry)
         route={k:resolved[k] for k in ROUTE_FIELDS}
         route["requestHash"]=fingerprint
         children=[child_key(owner,key,i) for i in range(route["batchCount"])] if route["batchCount"]>1 else []
+        check(not reserve_only or not children,"Direct reservation is for single runs")
         for reserved in [key,*children]:self._available(owner,reserved)
         record={"version":1,"owner":owner,"key":key,"route":route,"childKeys":children}
         # Commit before any actual preparation. No media or native payload persisted here.
         self._save(record)
+        if reserve_only:return {**self._result(record),"new":True}
         native=resolved["modelRequest"]
         if queued and not children and self.queue_run and self.queue_run(owner,key,{**native,"creative":route},route,invoke,staged):
             return self._result(record)

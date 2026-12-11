@@ -29,6 +29,11 @@ POOL_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 GPU_TYPES = {"T4", "L4", "A10G", "L40S", "A100-40GB", "A100-80GB", "H100", "H200", "B200"}
 STALE_DISPATCH_SECONDS = 120    # a `dispatching` row older than this belonged to a dead dispatcher
 UNCERTAIN_HOLDS_SLOT_SECONDS = 3600  # an uncertain render may still be running; hold its slot this long
+# Direct path (owner direction 2026-12-11): the submit function claims the task and starts its GPU itself,
+# then records the result itself. The dispatcher leaves such a task alone for this long, then (submit
+# function lost) records it from R2 evidence like any other. It never starts a direct task again.
+DIRECT_PREFIX = "direct:"
+DIRECT_OWNED_SECONDS = 2700  # > GPU wait for the request (300 s) + render limit (1800 s)
 
 SCHEMA = (
     """CREATE TABLE IF NOT EXISTS render_pools (
@@ -138,6 +143,58 @@ class RenderQueue:
                 VALUES(?,?,?,?,?,?,'queued',?)""", (tid, job_id, owner, action_key, pool, input_ref, self.clock()))
             return tid
 
+    # ---- direct path ------------------------------------------------------------------------
+    def admit_direct(self, *, task_id, job_id, owner, action_key, pool, input_ref):
+        """Claim a free GPU slot for one task, committed before its GPU call starts (commit before submit).
+
+        Returns "direct" (row inserted as `dispatching`), "exists" (this action already has a task: never
+        start it again) or "queue" (pool busy or others waiting: nothing inserted, use the queue).
+        Same capacity and budget rules as plan(); never jumps ahead of tasks already waiting."""
+        if not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id):
+            raise QueueError("Invalid task ID")
+        if not all(isinstance(v, str) and v and len(v) <= 256 for v in (job_id, owner, pool, input_ref)) \
+                or not isinstance(action_key, str) or not 0 < len(action_key) <= 200:
+            raise QueueError("Invalid task")
+        now = self.clock()
+        with self.transaction() as db:
+            if db.execute("SELECT id FROM render_tasks WHERE job_id=? OR id=? OR (owner=? AND action_key=?)",
+                          (job_id, task_id, owner, action_key)).fetchone():
+                return "exists"
+            pools = {p["id"]: p for p in db.execute("SELECT * FROM render_pools").fetchall()}
+            if pool not in pools or db.execute("SELECT id FROM render_tasks WHERE pool=? AND phase='queued' LIMIT 1",
+                                               (pool,)).fetchone():
+                return "queue"
+            budget_row = db.execute("SELECT max_gpus FROM render_budget WHERE id=1").fetchone()
+            budget = budget_row["max_gpus"] if budget_row else 0
+            running = {pid: 0 for pid in pools}
+            for row in self._occupying(db, now):
+                running[row["pool"]] = running.get(row["pool"], 0) + 1
+            running[pool] += 1
+            if running[pool] > pools[pool]["max_gpus"] * pools[pool]["renders_per_gpu"]:
+                return "queue"
+            if sum(math.ceil(n / pools[pid]["renders_per_gpu"]) for pid, n in running.items() if n and pid in pools) > budget:
+                return "queue"
+            db.execute("""INSERT INTO render_tasks(id,job_id,owner,action_key,pool,input_ref,phase,created,dispatched)
+                VALUES(?,?,?,?,?,?,'dispatching',?,?)""",
+                       (task_id, job_id, owner, action_key, pool, DIRECT_PREFIX + input_ref, now, now))
+        return "direct"
+
+    def direct_started(self, task_id, call_id):
+        if not isinstance(call_id, str) or not call_id or len(call_id) > 256:
+            raise QueueError("Invalid call ID")
+        with self.transaction() as db:
+            cur = db.execute("UPDATE render_tasks SET phase='submitted', call_id=? WHERE id=? AND phase='dispatching'",
+                             (call_id, task_id))
+            return cur.rowcount == 1
+
+    def direct_to_queue(self, task_id, input_ref):
+        """The direct GPU call could not be confirmed and its request was never published (so no GPU can
+        render it yet): hand the task to the dispatcher instead. Its request is published later anyway."""
+        with self.transaction() as db:
+            cur = db.execute("""UPDATE render_tasks SET phase='queued', input_ref=?, call_id=NULL, dispatched=NULL
+                WHERE id=? AND phase IN ('dispatching','submitted')""", (input_ref, task_id))
+            return cur.rowcount == 1
+
     # ---- dispatcher -------------------------------------------------------------------------
     def _occupying(self, db, now):
         """Tasks that may be using a GPU right now: active ones, plus recent uncertain ones."""
@@ -242,6 +299,10 @@ class RenderQueue:
                               (now - UNCERTAIN_HOLDS_SLOT_SECONDS,)).fetchall()
         report = {"recorded": [], "pending": [], "deferred": []}
         for row in rows:
+            if (str(row["input_ref"]).startswith(DIRECT_PREFIX) and row["phase"] in ("submitted", "rendered")
+                    and (row["dispatched"] or row["created"]) > now - DIRECT_OWNED_SECONDS):
+                report["pending"].append(row["id"])  # its submit function records it
+                continue
             outcome = "lost"
             if row["phase"] == "rendered":
                 outcome = "succeeded"

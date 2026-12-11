@@ -48,7 +48,7 @@ def bundle(task, stage):
     return request, files
 
 
-def prestage(owner, key, route, native, queue, run_prepare, put_object, head_object):
+def prestage(owner, key, route, native, queue, run_prepare, put_object, head_object, direct=False):
     """Outside the writer (render waiter, many in parallel): prepare the run, build its graph and upload
     its inputs. Returns {"prepared", "inputs"} for the writer, or None (the writer then stages itself).
     Nothing here records a run or queues a task; a stop at any point leaves only unreferenced inputs."""
@@ -56,7 +56,8 @@ def prestage(owner, key, route, native, queue, run_prepare, put_object, head_obj
     if route.get("batchCount") != 1 or not isinstance(pool, str) or not queue.has_pool(pool):
         return None
     task = task_for(owner, key)
-    if queue.task_state(owner, key) is not None or head_object(staged_key(task)) != 404:
+    # direct: the caller itself just claimed this task (its row exists); a published request still stops us.
+    if (not direct and queue.task_state(owner, key) is not None) or head_object(staged_key(task)) != 404:
         return None  # already queued/finished (staged files may be cleaned up) or staged: never touch it
     out = run_prepare({**native, "creative": route, "action": "render_prepare", "owner": owner, "key": key})
     if not isinstance(out, dict) or out.get("prepared") is None or not isinstance(out.get("stage"), dict):
@@ -93,13 +94,15 @@ def prestage_batch(owner, key, route, native, queue, run_prepare, registry):
 
 
 def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None, clock=None, settle_failed=None,
-              defer=None):
+              defer=None, direct=False):
     """Queue one single (non-batch) app run when its model has a render pool. Returns False to use the
     existing path (batches, models without a pool). Raises on failure after the run was recorded.
 
     staged: the waiter's prestage result. The writer then skips preparation and, when its own bundle
     lists exactly the same inputs (name, checksum, size), skips uploading them.
-    defer(fn): runs fn once the recorded run is durable (group commit); default: now."""
+    defer(fn): runs fn once the recorded run is durable (group commit); default: now.
+    direct: the task row already exists and its GPU is waiting for request.json, so the request itself is
+    published (not queued) only once the recorded run is durable. A GPU never starts for an unsaved run."""
     import time
     clock = clock or time.monotonic
     t0 = clock()
@@ -125,6 +128,28 @@ def queue_run(owner, key, payload, route, invoke, queue, put_object, staged=None
         for name, data, ctype in files:
             put_object(staged_key(task, name), data, ctype)
     t2 = clock()
+    if direct:
+        def go():  # the waiting GPU starts on this object
+            for attempt in range(3):
+                try:
+                    put_object(staged_key(task), request, "application/json")
+                    return
+                except Exception:
+                    if attempt == 2:
+                        # Recorded but not published: no GPU will render it. Settle "Could not finish" and
+                        # tell the waiting GPU to stop (best effort; it also stops at its wait limit).
+                        try:
+                            put_object(staged_key(task, "abort"), b"{}", "application/json")
+                        except Exception:
+                            pass
+                        if settle_failed is not None:
+                            settle_failed(task)
+                        raise
+                    time.sleep(1 + attempt)
+        (defer or (lambda fn: fn()))(go)
+        print(json.dumps({"render_stage_seconds": {"record_and_graph": round(t1 - t0, 2), "inputs": round(t2 - t1, 2),
+                          "direct": True, "prestaged": staged is not None}}), flush=True)
+        return True
     put_object(staged_key(task), request, "application/json")  # last: the worker reads only this first
 
     def publish():  # only after the recorded run is durable: a GPU never starts for an unsaved run

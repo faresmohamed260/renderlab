@@ -44,6 +44,7 @@ render_secret = modal.Secret.from_name("renderlab-r2-render", environment_name="
     "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_RENDER_ACCESS_KEY_ID", "R2_RENDER_SECRET_ACCESS_KEY"])
 BASE_PORT = 8188
 RENDER_TIMEOUT = 1800
+DIRECT_WAIT = 300  # direct path: how long a started GPU waits for its request (prompt + record)
 
 
 def _wait_http(url, proc, timeout):
@@ -181,7 +182,28 @@ class Render:
         return {"pool": self.pool, "ready": True}
 
     @modal.method()
+    def direct(self, task: str) -> dict:
+        """Direct path: started before the prompt is written, so the GPU boots while it is written. Renders
+        only once the request is published (the writer does that after the run is durably recorded); stops
+        unused on an abort marker or after DIRECT_WAIT. Nothing is started for an unpublished request."""
+        from render_worker import check_task, staged_key
+        check_task(task)
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < DIRECT_WAIT:
+            if self.r2.request("HEAD", staged_key(task, "abort"), timeout=30)[0] == 200:
+                break
+            if self.r2.request("HEAD", staged_key(task), timeout=30)[0] == 200:
+                print(json.dumps({"render_direct_wait_seconds": round(time.monotonic() - t0, 2), "pool": self.pool}),
+                      flush=True)
+                return self._render(task)
+            time.sleep(0.25)
+        return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
+
+    @modal.method()
     def render(self, task: str) -> dict:
+        return self._render(task)
+
+    def _render(self, task: str) -> dict:
         from render_worker import (check_task, parse_bundle, check_input, isolate_outputs, start_decision, output_files, output_name,
                                    manifest, staged_key, render_key, BundleError, MAX_OUTPUT_BYTES)
         check_task(task)

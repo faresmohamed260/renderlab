@@ -37,7 +37,8 @@ def main():
     if journal.exists():
         raise SystemExit("journal exists: never re-run a journaled qualification")
     key = "p4-batch-" + uuid.uuid4().hex
-    children = [child_key(QA_OWNER, key, i) for i in range(args.count)]
+    single = args.count == 1  # direct path: one image, no batch parent
+    children = [key] if single else [child_key(QA_OWNER, key, i) for i in range(args.count)]
     report = {"started": time.time(), "key": key, "children": [{"key": k, "task": task_for(QA_OWNER, k)} for k in children]}
 
     def save():
@@ -47,7 +48,7 @@ def main():
     waiter = modal.Function.from_name("renderlab-history", "render_wait", environment_name="main")
     catalog = history.remote({"action": "app_catalog", "owner": QA_OWNER})
     request = {"appId": "create-image", "values": {"instruction": "A small red cube on a white table"}, "files": {},
-               "batchCount": args.count, "catalogRevision": catalog["catalogRevision"]}
+               "catalogRevision": catalog["catalogRevision"], **({} if single else {"batchCount": args.count})}
     try:
         t0 = time.monotonic()
         call = waiter.spawn({"action": "app_run", "owner": QA_OWNER, "key": key, "request": request})
@@ -60,6 +61,29 @@ def main():
         report["queue"] = parent.get("queue")
         save()
         assert view["status"] == "succeeded", view["status"]
+        if single:
+            run = history.remote({"action": "get", "owner": QA_OWNER, "id": parent["id"]})
+            assert run["job"] == job_id(report["children"][0]["task"]), "run job is not the derived task"
+            assert len(run["outputs"]) >= 1
+            for f in run["inputs"] + run["outputs"]:
+                b = base64.b64decode(history.remote({"action": "file", "owner": QA_OWNER, "id": run["id"],
+                                                     "file": f["file"]})["data_base64"])
+                assert sha(b) == f["sha256"] and len(b) == f["size_bytes"], "archive bytes mismatch"
+            report["children"][0].update(runId=run["id"], checked=True)
+            save()
+            t1 = time.monotonic()
+            again = waiter.remote({"action": "app_run", "owner": QA_OWNER, "key": key, "request": request})
+            report["repeat"] = {"same_run": (again.get("result") or {}).get("id") == run["id"],
+                                "seconds": round(time.monotonic() - t1, 2)}
+            save()
+            assert report["repeat"]["same_run"]
+            deleted = history.remote({"action": "app_delete", "owner": QA_OWNER, "key": key,
+                                      "requestHash": digest(request)})
+            report["deleted"] = deleted["status"] == "deleted"
+            save()
+            assert report["deleted"]
+            report["ok"] = True
+            return
         assert parent.get("queue") is True, "batch did not use the render queue"
         runs = []
         for row, child in zip(report["children"], parent["children"]):
