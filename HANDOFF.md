@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Nothing changed: I only looked through the Modal workspace (read-only) and summarized it for you.
+
+Detail: Modal audit (owner request), environment main only. Apps live 3: renderlab-render (GPU render pools), renderlab-inference (model files tools, legacy GPU path, rollback prompt writer; warm count 0), renderlab-auth-qualification (old QA auth host; likely depends on the stopped Modal writer). Stopped 10: renderlab-history, renderlab-api, renderlab-account-worker (rollback-ready), 7x renderlab-oracle-key-handoff (one-off key transfers). 0 containers running. Volumes 4: renderlab-models (model weights), renderlab-inference-state (inputs/outputs/claims), renderlab-history-state (pre-switch history copy, now stale), renderlab-lab (old qualification scratch). 15 secrets (names only listed). No dicts/queues. Cleanup candidates (owner decision, none done): renderlab-auth-qualification, renderlab-lab, Modal-only secrets after the rollback window.
+
 The unused prompt writer on Modal is no longer kept warm, so Modal now has no containers running while idle.
 
 Detail: owner "Yes, stop it". Redeploy of renderlab-inference refused (client needs image builder 2025.06 = full image rebuild incl. GPU), so used Function.update_autoscaler(min_containers=0) on the live prepare_workflow instead; model-infra/modal_app.py now says min_containers=0 so the next deploy matches (comment: set 1 again for a Modal-writer rollback). modal container list: 0 active. Apps deployed: renderlab-render, renderlab-inference, renderlab-auth-qualification (all 0 tasks); history/api/account-worker stopped. Next: watch first real render through Oracle and the 02:40 UTC account pass.
