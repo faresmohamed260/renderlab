@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Owner direction: only the time from pressing Generate to seeing the image counts. Today that is ~40 s for a batch of 3 (once a screen shows previews); the levers are ranked by seconds removed from that path.
+
+Detail (2026-12-11): no code or cloud change. Ranked levers: P1 keep prompt worker loaded (~6 s), split the unexplained 2–6 s in `/prepare`, overlap the writer's save with prompt writing (~3–6 s, keeps "GPU never starts for an unsaved run"), faster render GPU test (unmeasured), and a screen that shows `previews` (without it the user waits for job done, ~55 s). Saved as memory `perceived-time-only`. Next action: owner OK to build P1.
+
 Measured: Gemini itself takes only ~4 s; 6–7 s of the ~10.5 s prompt step is our own worker starting up for every request. Keeping it loaded should save ~6 s with no quality change.
 
 Detail (2026-12-11, P0): `model-infra/qualification/measure_prompt_step.py` in ephemeral `renderlab-prompt-measure` (CPU, same SDK pins + Gemini secret, no render): production `write_vgl` 10.1–10.9 s; SDK Gemini time 3.8–4.3 s; new process importing litellm + bria-vgl 6.2–7.3 s. In-process token counts not captured (parameter check). First attempt crash-looped ~50 min at start-up without running (import guard bug), stopped; closeout: both measuring apps stopped, no ephemeral apps running, nothing else touched. P2 (own prompt GPU) now unlikely to beat ~4 s. Next action: owner OK to build P1 (long-lived Bria SDK worker in the preparation service). [P0 results](docs/architecture/PROMPT-MODEL-PLAN.md#p0-results---2026-12-11).
