@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Nothing changed on Modal: I wrote a 4-step cleanup plan for you to approve step by step.
+
+Detail: plan in docs/architecture/CPU-HOST-MOVE.md#modal-cleanup-plan-proposal-2026-12-11-nothing-done. Mapped Secret/Volume.from_name to source: live renderlab-inference still names renderlab-lab and renderlab-history-state volumes (so empty lab folders, do not delete volumes); inference-state holds claims read by the Oracle API (keep). Steps: 1 stop renderlab-auth-qualification (reversible, now); 2 empty 7 lab qualification folders (permanent, now); 3 delete 10 rollback-only secrets (after ~2 calm weeks); 4 drop rollback leftovers with a redeploy (builder 2025.06 rebuild). No deletion done; each step needs owner OK.
+
 Nothing changed: I only looked through the Modal workspace (read-only) and summarized it for you.
 
 Detail: Modal audit (owner request), environment main only. Apps live 3: renderlab-render (GPU render pools), renderlab-inference (model files tools, legacy GPU path, rollback prompt writer; warm count 0), renderlab-auth-qualification (old QA auth host; likely depends on the stopped Modal writer). Stopped 10: renderlab-history, renderlab-api, renderlab-account-worker (rollback-ready), 7x renderlab-oracle-key-handoff (one-off key transfers). 0 containers running. Volumes 4: renderlab-models (model weights), renderlab-inference-state (inputs/outputs/claims), renderlab-history-state (pre-switch history copy, now stale), renderlab-lab (old qualification scratch). 15 secrets (names only listed). No dicts/queues. Cleanup candidates (owner decision, none done): renderlab-auth-qualification, renderlab-lab, Modal-only secrets after the rollback window.

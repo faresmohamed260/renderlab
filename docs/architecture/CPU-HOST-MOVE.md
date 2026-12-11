@@ -255,6 +255,19 @@ Owner: "Yes, move it". Same worker code and limits as the Modal app; only the hi
 
 Not yet seen: a real pass (first run 02:40 UTC 12 Dec) and a real export link.
 
+### Modal cleanup plan (proposal, 2026-12-11; nothing done)
+
+Each step needs a separate owner OK. Deletes are permanent; stops are reversible (redeploy).
+
+| Step | What | Who still uses it | Risk | When |
+|---|---|---|---|---|
+| 1 | Stop app `renderlab-auth-qualification` (old QA login host) | nobody live; likely broken anyway (calls the stopped Modal writer) | 🟢 reversible | now |
+| 2 | Empty the 7 old `qualification-*` folders in volume `renderlab-lab` (keep the volume: the live `renderlab-inference` app names it) | nobody | 🟡 permanent | now |
+| 3 | Delete rollback-only keys: `renderlab-history-edge`, `-api-production-config`, `-render-rollout`, `-account-worker`, `-account-worker-db`, `-library-db`, `-media-db`, `-render-queue`, `-r2`, `-r2-read` | only the stopped Modal apps | 🟠 ends the quick rollback | after ~2 calm weeks on Oracle |
+| 4 | Remove the rollback code paths' Modal leftovers (`renderlab-history-state` volume contents, `prepare_workflow`) via a source change + redeploy | rollback only | 🟠 needs image rebuild (builder 2025.06) | with step 3 |
+
+**Keep:** `renderlab-render`, `renderlab-inference` (model tools), volumes `renderlab-models` + `renderlab-inference-state` (uploads, outputs, ownership claims read by the Oracle API), keys `renderlab-r2-render`, `-huggingface`, `-inference-auth`, `-gemini` (until step 4). Stopped one-off apps (`renderlab-oracle-key-handoff`) cost nothing and cannot be deleted.
+
 **Rollback (minutes)**: on renderlab-api `sudo systemctl stop renderlab-api renderlab-writer`; copy `/var/lib/renderlab/history` back with `modal volume put renderlab-history-state <dir> / --force`; from this PC `modal deploy model-infra/history_app.py` and `modal deploy model-infra/production_host.py`; set the bridge `API` back. Never run both writers live at once.
 
 ## Test rule: no real renders until ready
