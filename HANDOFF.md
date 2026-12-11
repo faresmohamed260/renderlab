@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+No code changed: I explained the "job never answers" case (10-minute safety net) and proposed tying it to each job's size instead of a fixed number; waiting for your choice.
+
+Detail: async_jobs POLL_UNCERTAIN_AFTER (600 s) applies only while the whole job call (reserve → prompt → GPU → record) returns neither a result nor an error, e.g. the Oracle writer restarts mid-job or a network call hangs. Every GPU failure already ends in seconds via its own signal. Longest normal job: batch of 4 FIBO at the 60 s limit + ~30 s prompt + ~40 s save/record ≈ 5 min. Proposal: per-job deadline = 2 min + images × pool limit (single FIBO 3 min, batch of 4 FIBO 6 min, single Kandinsky 2.5 min).
+
 Time limits shortened as you asked: a stuck image now fails after 30–60 s depending on the model (was 5 min), and an unclear result is settled within about a minute (was 10 min).
 
 Detail: limits = ~2.5× slowest measured GPU execution (KANDINSKY-IMAGESR.md table): fibo-2 60 s (Full 25.6 s), kandinsky-imagesr-2 30 s (10.9 s), birefnet 30 s (1.9 s, 30 s floor); default 60. async_jobs: AUTO_EVERY 15 s, RESOLVE_SECONDS 60, POLL_UNCERTAIN_AFTER 600 s. Live: Supabase migration renderlab_render_limits_measured (values verified), renderlab-render redeployed (0 tasks), Oracle writer/API updated + restarted (health 200 after start-up; one 502 during start-up only). Gate 425 + 89, docs 0 errors. Risk to watch in the live render test: a first render after a cold GPU start must finish within the limit (GPU snapshot should cover model loading). Backstops unchanged (Modal call 35 min).
