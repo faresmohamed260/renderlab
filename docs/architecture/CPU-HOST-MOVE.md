@@ -47,7 +47,7 @@ Sources (secondary, confirm on Oracle's page at sign-up): [2026 guide](https://w
 | H3 ✅ | Server setup: Python 3.12 venv with the same pins (`tools/requirements-auth.txt`, `pip check` clean), Caddy, services restart on boot, logs. Prompt-writer packages come from the registry in H5 | agent | `https://79-72-92-247.sslip.io/healthz` ✅ (Let's Encrypt), api → prompt private health ✅, both back by themselves after reboot (41 s) ✅ |
 | H4 ✅ | Secrets: database writer, R2, Gemini, Modal token placed on the server without passing through chat. Method (owner, 2026-12-11): [local file, agent copies](#h4-keys---method) | owner + agent | files installed + hash-verified, nothing printed ✅ (2026-12-11) |
 | H5 ✅ | Run API + writer + prompt writer on the server; render still spawned on Modal (phases [5a](#5a-results---prompt-writer-kept-loaded-2026-12-11), [5b](#5b-results---api-on-oracle-2026-12-11), [5c](#5c-results---job-writer-on-oracle-isolated-2026-12-11)) | agent | offline tests pass ✅, signed-in QA check 6/6 ✅, writer isolated until H7 |
-| H6 | Canary: QA account only, live Studio bridge pointed at the new API; measure press-Generate → image | agent | faster than today, no failures |
+| H6 ⏭️ | Canary: QA account only, live Studio bridge pointed at the new API; measure press-Generate → image | agent | **skipped by owner 2026-12-11** ("no skip render tests"): no real render through Oracle before the switch |
 | H7 | Switch real users; Modal CPU apps kept stopped-ready for rollback, then retired | owner OK | owner approval |
 
 ## H2 security review - 2026-12-11
@@ -201,6 +201,17 @@ The app list is about 2× faster than on Modal now that the API → writer hop i
 - **State copy**: snapshot of `renderlab-history-state` (124 app actions, 214 runs, 210 acks, 28 batches; 3.2 MB, 27 s), read-only from Modal. It goes stale; the switch needs a short write freeze and a fresh copy.
 - **Side effects (QA account, disposable)**: the stub run archived its input to R2 and appears as "lost" in the QA library index (shared database).
 - **Known before the switch**: Node helper error details are hidden by design (debugged with a throwaway copy); legacy single-GPU path is off on Oracle (render queue only); account worker still calls the Modal writer.
+
+## H6 skipped - what the switch then carries (2026-12-11)
+
+Owner decision: no real render test. Verified without a GPU: API, auth, CORS, job list, catalog, run details, prompt writer, durable reservation, safe stop at the GPU boundary, no re-run. **Not verified on Oracle**: the render queue path itself (queue, GPU start, recording the result, delivery) and press-Generate → image time. The first real render after H7 is that test.
+
+| Before H7 (agent) | Why |
+|---|---|
+| Write freeze on the Modal writer, fresh history copy | the 5c copy is a snapshot and goes stale |
+| Un-isolate the Oracle writer (render queue login, timers on) and stop the Modal writer's dispatcher together | two dispatchers on one queue must never record into two histories |
+| Point the site and account worker at Oracle | today both still call Modal |
+| Keep Modal CPU apps stopped-ready | rollback in minutes if the first renders fail |
 
 ## Test rule: no real renders until ready
 

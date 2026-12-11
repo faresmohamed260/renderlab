@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+You chose to skip the real render test (H6), so that is recorded and nothing was rendered. The next step is the switch (H7), which needs your approval; the first real render through Oracle would happen then.
+
+Detail: owner 2026-12-11 "no skip render tests" in reply to the H6 QA-render OK request. CPU-HOST-MOVE.md: H6 row skipped, new section listing what is verified without GPU, what is not (render queue path on Oracle, press-Generate -> image time) and the H7 prerequisites (write freeze + fresh copy, un-isolate Oracle writer and stop Modal dispatcher together, repoint site + account worker, Modal CPU apps stopped-ready for rollback). Memory no-render-until-ready updated. No code or server change this turn.
+
 The Oracle setup passed your signed-in test (6 of 6), and the app list is now about twice as fast as on Modal; all of step H5 is done. The next step (H6) is the first real render on Oracle, which needs your OK because it uses Modal GPU credits.
 
 Detail: P7 5c signed-in QA read check through the Oracle API with the local writer: session, job list (same 3 jobs), catalog revision identical vs Modal. Warm ms Oracle vs Modal: session ~513 vs ~625, jobs ~545 vs ~750, catalog ~594 vs ~1166. Report B:/homelab/renderlab-inference/p4-qualification/p7-5c-read-check.json. Check page stopped. Writer still isolated (no render queue, schedules off). Next: H6 QA canary = one real render through Oracle (needs un-isolating for the QA owner only or a fresh-copy switch rehearsal; owner OK for GPU credits per the no-render-until-ready rule), then H7 switch with write freeze + fresh history copy.
