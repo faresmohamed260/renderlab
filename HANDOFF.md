@@ -4,7 +4,7 @@
 
 ## Current checkpoint - 2026-12-11
 
-Started the full failure analysis you asked for: every step of a render is mapped (28 failure modes), and the first 3 places where users would get a false "GPU stopped" message are fixed, fault-tested offline and live. Nothing is marked resolved until it's tested live.
+Started the full failure analysis you asked for: every step of a render is mapped (28 failure modes), and the first 3 places where users would get a false "GPU stopped" message are fixed and deployed (fault-tested offline only so far). Nothing is marked resolved until it's tested live.
 
 Detail: [RENDER-FMEA.md](docs/architecture/RENDER-FMEA.md) (lifecycle S1–S12, provider facts with sources incl. Modal SDK 1.7.0 source, matrix F1–F28 + X1–X6, fault-injection layers A/B/C, build order). Phase 1 fixes: F22 Modal unreachable while polling no longer ends the wait (`_transport_error`, waiter + dispatcher poll); F13 `not_started` → `not_published` note (GPU reason wins); F20 worker storage failure → `storage_unavailable` (`StorageError`, `_render_or_fail`). Structured `log_event` lines with the task ID on the changed paths. Message parity test (Python ↔ TS). Tests: `test_fault_injection.py` 10 OK; gate 435 + 89, registry 26, docs 0 errors. Deployed: renderlab-render (0 tasks), Oracle writer/API + failures.ts, health 200. Standard recorded in AGENTS.md + memory. Not done: F2–F12, F14–F15, F21, F24, F26–F28, X1 remainder, X3; layers B (Oracle, no GPU) and C (live GPU, needs owner OK). Credits: N/A (no billing exists).
 
