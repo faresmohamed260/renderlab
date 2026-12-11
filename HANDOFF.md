@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Problem found: since the switch, only the QA account's single renders can work; the other 2 accounts and all batches would fail until fixed.
+
+Detail: found while explaining the two remaining Modal apps (read-only). auth_api routes only RENDERLAB_RENDER_QUEUE_OWNERS (QA 548102c5 only) single app runs to render_wait -> renderlab-render. All other app runs and batches go through history_action -> legacy GPU (renderlab-inference Inference.serve), which the Oracle writer has disabled (RENDERLAB_LEGACY_GPU_URL default legacy-gpu-disabled.invalid; MODAL_KEY/SECRET placeholders). auth.users = 3 (1 QA). No user render attempted since switch (unverified either way). Fix options for owner: (a) give the Oracle writer the real legacy GPU URL + Modal proxy token, restoring pre-switch behaviour; (b) list all accounts for the direct path (single runs only; batches still need (a)). Recorded as red gap in CPU-HOST-MOVE.md. Nothing changed.
+
 Modal cleanup steps 1 and 2 are done: the old QA login app is stopped and the old test folders are deleted.
 
 Detail: owner "Yes, do 1 and 2". modal app stop renderlab-auth-qualification -> stopped, 0 tasks (reversible: redeploy auth_host.py). renderlab-lab: listed first (exactly 7 dirs, all qualification-<32 hex>), deleted each with modal volume rm -r; volume now empty (volume kept: modal_app.py names it). Live Modal apps now 2: renderlab-render, renderlab-inference. Steps 3-4 (rollback-only secrets, leftovers) wait ~2 calm weeks on Oracle and need a new owner OK.
