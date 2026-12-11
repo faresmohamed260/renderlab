@@ -27,7 +27,7 @@ from pathlib import Path
 
 from aiohttp import ClientSession, ClientTimeout, WSMsgType, web
 
-API = "https://faresmohamed260-main--renderlab-api.eu-west.modal.run"
+API = "https://79-72-92-247.sslip.io"  # P7 H7 (2026-12-11): API on the Oracle host; Modal API stopped
 REF = "rashyleshocuvpgcooxy"
 QA_USER = "548102c5-fd40-4d8a-9dd2-03bb4fc9b9f6"
 OWNER = f"supabase:{REF}:{QA_USER}"
@@ -277,6 +277,14 @@ class Bridge:
             who = await r.json(content_type=None) if r.status == 200 else {}
         if who.get("userId") != QA_USER:
             return web.json_response({"error": "QA account only"}, status=403)
+        if self.revision is None:  # P7 H7: catalog version from the API (the Modal writer is stopped)
+            async with self.session.post(API + "/v1/actions", headers={"Authorization": "Bearer " + token},
+                                         json={"action": "app_catalog"}) as r:
+                body = await r.json(content_type=None) if r.status == 200 else {}
+            revision = (body.get("result") or {}).get("catalogRevision")
+            if not isinstance(revision, str):
+                return web.json_response({"error": "App catalog unavailable"}, status=502)
+            self.revision = revision
         self.token = token  # memory only
         return web.json_response({"ok": True})
 
@@ -292,9 +300,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--journal", required=True)
     journal = Path(parser.parse_args().journal)
-    import modal
-    history = modal.Function.from_name("renderlab-history", "history_action", environment_name="main")
-    revision = history.remote({"action": "app_catalog", "owner": OWNER})["catalogRevision"]
+    revision = None  # read through the API at sign-in (take_session)
     publishable = json.loads((RUNTIME / "qa-config.json").read_text(encoding="utf-8-sig"))["key"]
     if not publishable.startswith("sb_publishable_"):
         raise SystemExit("publishable key expected")

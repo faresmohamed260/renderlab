@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+RenderLab now runs its API, job writer and prompt writer on the free Oracle servers; Modal only renders. The old Modal job writer and API are stopped (rollback ready), and the first real render through Oracle has not happened yet.
+
+Detail: P7 H7 (owner "Yes, switch (H7)"). Pre-check: no render tasks or job receipts in flight. modal app stop renderlab-history + renderlab-api (--yes) at 16:25:52; fresh history copy (124/214/210/28/4); Oracle writer un-isolated (queue + schedules on), API with RENDERLAB_RENDER_QUEUE_OWNERS=QA; live 16:27:51. library_reconcile 214 runs = 214 index rows (5c stub row gone). Catalog 8 apps; QA runs 2. Fibo Studio bridge repointed to Oracle API (catalog revision read via API at sign-in), running on 7875. Memory ~484 MB used. check_regressions all OK. Modal now: renderlab-render, renderlab-inference, renderlab-account-worker, renderlab-auth-qualification deployed; renderlab-history, renderlab-api stopped. Old isolated copy kept at /var/lib/renderlab/history-isolated-5c. Gaps: account worker still calls Modal history_action (stopped) -> export/deletion blocked until moved; prepare_workflow min_containers=1 still costs credits. Rollback steps in CPU-HOST-MOVE.md#h7-switch---2026-12-11. Next: watch first real render (journalctl -u renderlab-writer), move account worker to Oracle.
+
 You chose to skip the real render test (H6), so that is recorded and nothing was rendered. The next step is the switch (H7), which needs your approval; the first real render through Oracle would happen then.
 
 Detail: owner 2026-12-11 "no skip render tests" in reply to the H6 QA-render OK request. CPU-HOST-MOVE.md: H6 row skipped, new section listing what is verified without GPU, what is not (render queue path on Oracle, press-Generate -> image time) and the H7 prerequisites (write freeze + fresh copy, un-isolate Oracle writer and stop Modal dispatcher together, repoint site + account worker, Modal CPU apps stopped-ready for rollback). Memory no-render-until-ready updated. No code or server change this turn.

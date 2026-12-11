@@ -48,7 +48,7 @@ Sources (secondary, confirm on Oracle's page at sign-up): [2026 guide](https://w
 | H4 ✅ | Secrets: database writer, R2, Gemini, Modal token placed on the server without passing through chat. Method (owner, 2026-12-11): [local file, agent copies](#h4-keys---method) | owner + agent | files installed + hash-verified, nothing printed ✅ (2026-12-11) |
 | H5 ✅ | Run API + writer + prompt writer on the server; render still spawned on Modal (phases [5a](#5a-results---prompt-writer-kept-loaded-2026-12-11), [5b](#5b-results---api-on-oracle-2026-12-11), [5c](#5c-results---job-writer-on-oracle-isolated-2026-12-11)) | agent | offline tests pass ✅, signed-in QA check 6/6 ✅, writer isolated until H7 |
 | H6 ⏭️ | Canary: QA account only, live Studio bridge pointed at the new API; measure press-Generate → image | agent | **skipped by owner 2026-12-11** ("no skip render tests"): no real render through Oracle before the switch |
-| H7 | Switch real users; Modal CPU apps kept stopped-ready for rollback, then retired | owner OK | owner approval |
+| H7 ✅ | Switch real users; Modal CPU apps kept stopped-ready for rollback, then retired | owner OK | owner approval 2026-12-11 ✅, [switched](#h7-switch---2026-12-11) |
 
 ## H2 security review - 2026-12-11
 
@@ -212,6 +212,37 @@ Owner decision: no real render test. Verified without a GPU: API, auth, CORS, jo
 | Un-isolate the Oracle writer (render queue login, timers on) and stop the Modal writer's dispatcher together | two dispatchers on one queue must never record into two histories |
 | Point the site and account worker at Oracle | today both still call Modal |
 | Keep Modal CPU apps stopped-ready | rollback in minutes if the first renders fail |
+
+## H7 switch - 2026-12-11
+
+Owner approval: "Yes, switch (H7)". **Live API: `https://79-72-92-247.sslip.io`** (Oracle). Downtime ≈ 2 min (freeze 16:25:52 → live 16:27:51 Cairo time).
+
+| Step | Result |
+|---|---|
+| Before: render tasks / job receipts in flight | 🟢 none (99 settled + 1 canceled tasks; 15 jobs all settled) |
+| Stop Modal `renderlab-history` (writer, dispatcher, timers) and `renderlab-api` | 🟢 both stopped, 0 tasks |
+| Fresh history copy from Modal (after the stop) | 🟢 124 app actions, 214 runs, 210 acks, 28 batches, 4 batch-cancel |
+| Oracle writer live: render queue on, timers on (`RENDERLAB_WRITER_ISOLATED=0`, `RENDERLAB_SCHEDULES=on`) | 🟢 `isolated: false`, no errors |
+| Oracle API: same render routing as Modal (QA account on the direct path) | 🟢 health 200 |
+| Library index rebuilt from history (removes the 5c stub row) | 🟢 214 rows = 214 runs |
+| Catalog / QA runs through the live writer | 🟢 8 apps, same revision; QA 2 |
+| Fibo Studio bridge (QA tool) → Oracle API; catalog version read via the API at sign-in | 🟢 running on 127.0.0.1:7875 |
+| Memory after switch | 🟢 ~484 MB used, ~467 MB available, swap unused |
+| Offline tests | 🟢 all pass |
+
+Modal after the switch: `renderlab-render` (GPU) and `renderlab-inference` deployed (GPU renders and the old `prepare_workflow`); `renderlab-account-worker`, `renderlab-auth-qualification` deployed; `renderlab-history`, `renderlab-api` **stopped**.
+
+**Not yet verified**: a real render through Oracle (H6 skipped by owner). The first one is the test; watch `journalctl -u renderlab-writer`.
+
+**Open gaps**
+
+| Gap | Effect | Next |
+|---|---|---|
+| 🟠 Account worker (Modal) still calls the stopped Modal writer | account export/deletion requests cannot finish until moved (sign-ups closed; only owner/QA accounts) | move account worker to Oracle |
+| 🟡 `renderlab-inference` keeps `prepare_workflow` warm (`min_containers=1`) though nothing calls it now | Modal CPU credits | stop the warm container |
+| 🟡 Old QA scripts (`p4_*`, `qualify_*`) still name the Modal API/writer | historical tools only | update when next used |
+
+**Rollback (minutes)**: on renderlab-api `sudo systemctl stop renderlab-api renderlab-writer`; copy `/var/lib/renderlab/history` back with `modal volume put renderlab-history-state <dir> / --force`; from this PC `modal deploy model-infra/history_app.py` and `modal deploy model-infra/production_host.py`; set the bridge `API` back. Never run both writers live at once.
 
 ## Test rule: no real renders until ready
 

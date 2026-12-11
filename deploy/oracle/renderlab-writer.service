@@ -1,5 +1,5 @@
 [Unit]
-Description=RenderLab job writer (P7 5c), Unix socket only, isolated until the switch
+Description=RenderLab job writer (P7), Unix socket only, live since the H7 switch
 Wants=network-online.target
 After=network-online.target
 
@@ -8,9 +8,10 @@ User=renderlab
 Group=renderlab
 EnvironmentFile=/etc/renderlab/writer.env
 Environment=RENDERLAB_HOST=oracle
-# Isolated: no render queue (removed at start), no timers. Changing this is the H7 switch, owner approval only.
-Environment=RENDERLAB_WRITER_ISOLATED=1
-Environment=RENDERLAB_SCHEDULES=off
+# Live (H7, owner approval 2026-12-11): render queue + timers on. Only ONE writer may be live: the Modal app
+# renderlab-history must stay stopped while this runs (rollback: docs/architecture/CPU-HOST-MOVE.md#h7-switch).
+Environment=RENDERLAB_WRITER_ISOLATED=0
+Environment=RENDERLAB_SCHEDULES=on
 Environment=RENDERLAB_PREP_URL=https://10.0.0.208:8080
 # Root of the prompt server's private certificate authority (deploy/oracle/prompt_tls.sh).
 Environment=NODE_EXTRA_CA_CERTS=/etc/renderlab/prep-ca.crt
