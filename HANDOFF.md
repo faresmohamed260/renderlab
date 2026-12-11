@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Nothing changed: yes, a Resend key already exists, but it is locked inside Supabase's email settings and not saved on the PC, so alerts still need a key file from you.
+
+Detail: owner asked "don't we have one already in use?". The existing Resend key is Supabase Auth's SMTP password (sign-up/recovery emails); Supabase never shows it again and no resend key file exists under B:/homelab (searched by name, nothing read). Options: owner pastes that same key into the key file if they kept a copy, or creates a second send-only key (recommended: revoking one never breaks the other). Restored HANDOFF after a conversation rewind dropped the committed P2 paragraph. Next: unchanged (key file + domain, then live alert test).
+
 Nothing changed: the status dashboard was opened in the app's browser; still waiting on your Resend key for alerts.
 
 Detail: owner asked to start the dev server from .claude/launch.json (status-dashboard). The script reported the watched dashboard already running at http://127.0.0.1:8790 and exited 0; opened it in the built-in browser, content matches status_data (16/34, latest update = P2 alerts line). Next: unchanged (owner Resend key for P2; Arm retry continues).
