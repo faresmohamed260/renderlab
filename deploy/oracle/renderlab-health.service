@@ -1,0 +1,24 @@
+[Unit]
+Description=RenderLab health placeholder (P7 H3)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=renderlab
+Group=renderlab
+EnvironmentFile=/etc/renderlab/health.env
+ExecStart=/opt/renderlab/venv/bin/uvicorn health:app --app-dir /opt/renderlab/app --host ${BIND_HOST} --port ${BIND_PORT} --no-access-log
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+The two free servers are locked down and set up: only secure web traffic and key-only login get in, and a test page answers over HTTPS. Nothing real runs on them yet; next we agree how the service keys get there.
+
+Detail: P7 H2+H3 done. deploy/oracle/{harden.sh,setup.sh,Caddyfile,health.py,renderlab-health.service}. Oracle security list: +TCP 443 from 0.0.0.0/0, +TCP 8080 from 10.0.0.244/32. Host iptables (persisted): api +443, prompt +8080 from 10.0.0.244 only. sshd drop-in 00-renderlab.conf (no root, no X11/agent fwd, MaxAuthTries 3, AllowUsers ubuntu); rpcbind masked; journald 200M cap; unattended upgrades on (no auto reboot). Venv /opt/renderlab/venv (Python 3.12.3, requirements-auth pins, pip check clean), user `renderlab`, systemd sandboxed health service; Caddy 79-72-92-247.sslip.io TLS-ALPN only, Let's Encrypt cert obtained. First Caddy start failed (log file created as root by `caddy validate`), fixed + script updated. External port scan, root SSH refusal, api→prompt private health and reboot recovery (41 s) verified. Open: idle-reclaim risk before day 7 (2026-12-18) if no traffic; H4 secrets method needs owner.
+
 Two free Oracle servers are up and I can log in to both; nothing has moved onto them yet. Next I do the security review, then set them up.
 
 Detail: owner chose AMD Micros. Created `renderlab-api` and `renderlab-prompt`, both VM.Standard.E2.1.Micro "Always Free-eligible" (checked on review page; instance metadata confirms shape + UK-LONDON-1-AD-1), Ubuntu 24.04.5 Minimal, 45 GB disk, existing VCN/subnet, public IPv4, our ed25519 key. Added 2 GB /swapfile (fstab) on each: ~612–735 MB RAM available idle. Micro quota now 2/2. Oracle's cost panel lists boot volume at list price (€1.85/mo) without free allowance; 2×47 GB is within the 200 GB Always Free storage. Next: P7 H2 security review (ports 443 + SSH key only, firewall, updates, secrets storage), then H3 setup; measure prompt writer memory on the Micro before any cutover. (Previous commit ef74880 accidentally duplicated the "Answered" paragraph below; removed here.)
