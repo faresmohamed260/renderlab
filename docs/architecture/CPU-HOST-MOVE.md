@@ -42,7 +42,7 @@ Sources (secondary, confirm on Oracle's page at sign-up): [2026 guide](https://w
 | # | Step | Who | Done when |
 |---|---|---|---|
 | H0 | Plan, SSH key, sign-up steps | agent | this page ✅ |
-| H1 | Create Oracle account (London home region) and one A1 Ubuntu server with the public key; send the server's IP | **owner** | agent can log in |
+| H1 ✅ | Oracle account (owner, London) + servers. A1 Arm was out of capacity, so (owner OK 2026-12-11) two Always Free `VM.Standard.E2.1.Micro` servers: `renderlab-api` (API + job writer) and `renderlab-prompt` (prompt writer, kept loaded), AD-1, Ubuntu 24.04 Minimal, 1 GB RAM + 2 GB swap each; shape verified on the review page and from instance metadata. Move to one A1 server later when London has room. | owner + agent | agent logs in by key ✅ |
 | H2 | Security review: open ports (443 only + SSH by key), firewall, updates, secrets storage, least-privilege keys | agent | review recorded here |
 | H3 | Server setup: Python 3.12 venv with the same pins, Caddy, services restart on boot, logs | agent | health check over HTTPS |
 | H4 | Secrets: database writer, R2, Gemini, Modal token placed on the server without passing through chat (method agreed with owner) | owner + agent | services start, nothing printed |

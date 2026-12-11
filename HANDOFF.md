@@ -4,9 +4,9 @@
 
 ## Current checkpoint - 2026-12-11
 
-Answered: yes, Oracle's small always-free AMD servers are available now; I suggest starting on two of them and moving to the bigger Arm server when London has room (waiting on your OK; no change yet).
+Two free Oracle servers are up and I can log in to both; nothing has moved onto them yet. Next I do the security review, then set them up.
 
-Detail: Always Free now = up to 2× VM.Standard.E2.1.Micro (AMD, 1/8 OCPU burstable to 1, 1 GB RAM, 0.48 Gbps), London AD-1 only (console warning). Proposed: micro 1 = API + job writer, micro 2 = prompt writer (litellm + Bria SDK kept loaded; memory fit unmeasured, add swap). Same Ubuntu 24.04; later move to A1 Arm (2 OCPU / 12 GB) when capacity frees. Google e2-micro free tier is US-only (far from the Ireland database), not better.
+Detail: owner chose AMD Micros. Created `renderlab-api` and `renderlab-prompt`, both VM.Standard.E2.1.Micro "Always Free-eligible" (checked on review page; instance metadata confirms shape + UK-LONDON-1-AD-1), Ubuntu 24.04.5 Minimal, 45 GB disk, existing VCN/subnet, public IPv4, our ed25519 key. Added 2 GB /swapfile (fstab) on each: ~612–735 MB RAM available idle. Micro quota now 2/2. Oracle's cost panel lists boot volume at list price (€1.85/mo) without free allowance; 2×47 GB is within the 200 GB Always Free storage. Next: P7 H2 security review (ports 443 + SSH key only, firewall, updates, secrets storage), then H3 setup; measure prompt writer memory on the Micro before any cutover. (Previous commit ef74880 accidentally duplicated the "Answered" paragraph below; removed here.)
 
 Answered: yes, Oracle's small always-free AMD servers are available now; I suggest starting on two of them and moving to the bigger Arm server when London has room (waiting on your OK; no change yet).
 
