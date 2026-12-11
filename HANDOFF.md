@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Your own Fibo 2.0 Studio page now runs on RenderLab's cloud for testing at http://127.0.0.1:7875: sign in as the QA account (panel, bottom right) and use Text to Image as usual.
+
+Detail (2026-12-11): `model-infra/qualification/fibo_studio_bridge.py` serves `B:/ComfyUI/Fibo-2.0-Local/upstream/studio.html` unchanged (read at start, not copied into the repo) and answers its `/local/*` calls from the RenderLab API: Text to Image prompt/VGL, 1–4 images, size, seed/random, steps, negative prompt; each finished image appears on its own (Studio `images` list + `batch_image`), and step previews are replayed over the Studio's own preview socket (progress events + JPEG frames, its blur-to-sharp). Not wired: Edit, inspiration image, cancel, history, upscale, background removal (clear message). Token held in memory only; local only (127.0.0.1, Host/Origin checked); every submission journaled to `B:/homelab/renderlab-inference/p4-qualification/studio-bridge.json` for clean-up via app_delete. Checked: page loads, no console errors, Text to Image ready, unsigned Generate refused. Not yet checked: a real signed-in render through the bridge. The basic test page (8774) was stopped. Server runs in this session's background. Next: owner tests; then P1.
+
 A local test page is running at http://127.0.0.1:8774: sign in as the QA account, press Generate and watch step previews and final images arrive with timings.
 
 Detail (2026-12-11): `model-infra/qualification/p4_test_page.py` (local only, Host-checked, token forwarded not stored; create-image app, 1–4 images, polls the real API every 0.5 s; every submission journaled to `B:/homelab/renderlab-inference/p4-qualification/test-page.json` for clean-up via app_delete). Server running in the background of this session; stops when the session ends. Owner runs go into the QA account's history; not deleted automatically. Next: owner tests; then P1.
