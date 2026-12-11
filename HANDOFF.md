@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Measured: Gemini itself takes only ~4 s; 6–7 s of the ~10.5 s prompt step is our own worker starting up for every request. Keeping it loaded should save ~6 s with no quality change.
+
+Detail (2026-12-11, P0): `model-infra/qualification/measure_prompt_step.py` in ephemeral `renderlab-prompt-measure` (CPU, same SDK pins + Gemini secret, no render): production `write_vgl` 10.1–10.9 s; SDK Gemini time 3.8–4.3 s; new process importing litellm + bria-vgl 6.2–7.3 s. In-process token counts not captured (parameter check). First attempt crash-looped ~50 min at start-up without running (import guard bug), stopped; closeout: both measuring apps stopped, no ephemeral apps running, nothing else touched. P2 (own prompt GPU) now unlikely to beat ~4 s. Next action: owner OK to build P1 (long-lived Bria SDK worker in the preparation service). [P0 results](docs/architecture/PROMPT-MODEL-PLAN.md#p0-results---2026-12-11).
+
 No changes: I explained how ComfyUI's repeat cache works and why it rarely speeds up real use. Prompt model plan P0–P2 is still waiting for your approval.
 
 Detail (2026-12-11): answer only. ComfyUI caches node outputs in one container's memory (seen live: `direct-3`, 0.12 s); lost on scale-down, not shared between GPUs; misses whenever the Gemini prompt or seed differs. Possible follow-up: cache the written prompt (VGL) per owner for exact repeats. Next action: owner decides on P0–P2.
