@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Nothing changed on the servers: you are narrowing the Supabase email key in place (renamed "RenderLab Supabase SMTP", send-only, domain mail.renderlab.faresuniform.uk); next is a reset-email check and a new Oracle alerts key.
+
+Detail: owner screenshot: Resend lets access be lowered on an existing key (agent was wrong that it could not), so no Supabase password swap is needed. "Onboarding" (full access) edited to name RenderLab Supabase SMTP, Sending access, domain mail.renderlab.faresuniform.uk; S.A.G.A. keys already gone. Risk: if Supabase's sender address is on another domain, the domain limit would block sign-in emails, hence the reset-email check. Sending domain for alerts: mail.renderlab.faresuniform.uk (ALERT_FROM alerts@ that domain). Next: owner checks reset email + creates the Oracle alerts key file; agent writes alert.env on both servers and runs the live test.
+
 Nothing changed: the Resend key Supabase uses is most likely "Onboarding" (full access, used 2 days ago); the plan is to replace it with a send-only key, check a reset email still arrives, then add a separate Oracle alerts key.
 
 Detail: owner asked which key Supabase uses, to rename/narrow it and make a consistent Oracle key. Evidence: "Onboarding" (Full access) last used 2 days ago = the 2026-12-09 live reset-email test; "S.A.G.A. Supabase SMTP" last used 3 months ago (another project's era). Supabase never shows the SMTP password, so owner confirms in Resend Logs. Resend shows a key's value only once and (as far as known) access cannot be narrowed after creation, so replace instead of edit. Agent must not type keys into Supabase (owner does it). Unused candidates to delete after the swap: RenderLab Modal production monitor (never used), RenderLab Vercel production 2026-11-21 (never used; recreate when the web app is built), S.A.G.A. Setup / S.A.G.A. Supabase SMTP (3 months idle; only if the S.A.G.A. project is retired). Next: owner steps in AUTH-READINESS "Waiting on owner", then agent installs alert.env and runs the live alert test.

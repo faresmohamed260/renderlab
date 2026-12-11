@@ -159,7 +159,7 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
-- P2 keys (10 min), in order: (1) Resend → Logs → open the newest password/sign-in email → note which API key sent it (likely "Onboarding", Full access, last used 2 days ago). (2) Create API key `RenderLab Supabase SMTP`, **Sending access**, your domain → Supabase → Authentication → Emails → SMTP settings → paste it as the password → Save. (3) Request a password reset for yourself and check the email arrives. (4) Only then delete the old key from step 1. (5) Create `RenderLab Oracle alerts`, **Sending access** → paste it (only the key) into `B:\homelab\renderlab-inference\oracle\resend-alerts.key`; tell the agent the domain under Domains. Never paste keys in chat. (6) Delete unused keys (see HANDOFF).
+- P2 keys (5 min): (1) after saving the narrowed "RenderLab Supabase SMTP" key, request a password reset for yourself and check the email arrives (Supabase sender must be @mail.renderlab.faresuniform.uk). (2) Create API key `RenderLab Oracle alerts`, **Sending access**, domain mail.renderlab.faresuniform.uk → paste only the key into `B:\homelab\renderlab-inference\oracle\resend-alerts.key`. Never paste keys in chat. (3) Delete RenderLab Modal production monitor (never used); Vercel key optional.
 - B5 check (2 min, when convenient): Oracle Console → Compute → Instances → `renderlab-api` (then `renderlab-prompt`) → Metrics → CPU utilization: tell the agent the peaks each hour (about 20–25% or about 45–50%). That shows which number Oracle counts.
 
 
