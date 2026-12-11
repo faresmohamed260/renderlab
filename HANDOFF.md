@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Research only, nothing changed: no free all-in-one host beats the Oracle servers; Northflank's free plan is the only always-on backup worth knowing.
+
+Detail: owner asked for other free all-in-one options. Checked Northflank pricing page (Sandbox free: 2 services, 2 jobs, 1 DB, up to $20/mo resources, always on) in the built-in browser; web search for Render (sleeps 15 min), Railway (sleeps), Koyeb (conflicting: no free plan for new users vs free instance with card hold), Cloud Run (scale to zero, 240k vCPU-s), e2-micro (US only), Cloudflare Workers (10 ms CPU). Table in WEB-APP-HOSTING.md. Arm retry still running every 5 min. Next: owner's direction.
+
 Research only, nothing changed: AWS Amplify's free plan could host the web app (like Vercel) but cannot run the API or job writer. The Arm-server retry keeps running.
 
 Detail: owner paused work for research ("tell me about AWS Amplify"). Read the official pricing page in the built-in browser: Basic $0 (25 apps, 5 vCPU-h hosting compute, backend PostgreSQL 1 GB sleeping after 5 min, never bills), Pro $20, Pro Plus $45. Summary table added to WEB-APP-HOSTING.md. Arm retry first scheduled round 18:55 UTC: AD-1/AD-2 no capacity, AD-3 zone limit, exit OK. Next: owner's direction after research.

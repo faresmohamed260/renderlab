@@ -55,3 +55,20 @@ Read from [AWS Amplify pricing](https://aws.amazon.com/amplify/pricing/) on 2026
 | Long-running daemons, Unix sockets, keep-busy, local history disk | 🔴 not offered | 🔴 needed by the job writer |
 
 Verdict: Amplify could replace Vercel for the static app only; it cannot replace the Oracle servers. Paid Pro is $20/month (owner rule: no paid plans unless approved).
+
+## Research: other free all-in-one options (2026-12-11, owner asked; no decision)
+
+Need: always-on CPU for the API + job writer + prompt writer, no sleeping (sleep adds wait after pressing Generate), no paid plan.
+
+| Option | Always on? | Fit | Notes |
+|---|---|---|---|
+| **Oracle Always Free** (current) | 🟢 yes | 🟢 already live | Arm A1 (4 cores / 24 GB) is the big free allowance; retry job running |
+| [Northflank Sandbox](https://northflank.com/pricing) | 🟢 "always on, no sleeping" (official page) | 🟠 possible backup | 2 services + 2 jobs + 1 database, up to $20/mo of resources; card for identity check reported by third parties (unverified) |
+| Google Cloud free e2-micro | 🟢 yes | 🟠 weaker than now | 1 small VM, US regions only (third-party source); same class as our E2 Micro |
+| Google Cloud Run free tier | 🔴 scales to zero | 🔴 | 240k vCPU-s/month ≈ 67 h; long-running writer does not fit |
+| Cloudflare Workers free | 🔴 per-request only | 🔴 | 10 ms CPU per request, no background daemon |
+| Render free | 🔴 sleeps after 15 min | 🔴 | |
+| Railway / Koyeb | 🔴 sleep or no free plan for new users (sources conflict) | 🔴 | |
+| AWS Amplify Basic | 🔴 | 🔴 | see section above |
+
+Verdict: nothing free beats Oracle for always-on CPU. Northflank Sandbox is the only credible free backup (2 always-on services). Supabase (DB/auth), R2 (files), Vercel (static app) and Modal (GPU) remain separate pieces.
