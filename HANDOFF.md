@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Answered: the old R2 and Gemini keys saved in Modal can be reused. A one-off Modal job can hand them straight to the copy script without anyone seeing them; only a new Modal token would still be needed from you (waiting on your OK; no change yet).
+
+Detail: `modal secret list` shows renderlab-r2, renderlab-r2-read, renderlab-gemini (+ renderlab-r2-render) in env main. Modal never displays values, but a function with the secret attached can read them at runtime and return them over Modal's encrypted channel to tools/oracle_push_secrets.py (memory only, never printed). Trade-off: same keys on Modal and Oracle (revoking one cuts both). No Modal SDK token exists in Modal secrets (history-edge holds proxy-auth MODAL_KEY/SECRET, not an SDK token), so a new `renderlab-oracle` token (≈1 min) is still needed.
+
 Clarified: you don't need any keys memorized; each one is freshly created on its website and copied from the screen. I offered to open each page and click through it with you (no change yet).
 
 Your move: a key file is ready on this PC for you to fill with 8 new keys (steps are inside it); I then copy them to the servers without showing them and delete the file.
