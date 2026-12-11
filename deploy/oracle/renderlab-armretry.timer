@@ -1,0 +1,9 @@
+[Unit]
+Description=Every 5 minutes: try to create the free Arm server (P4)
+
+[Timer]
+OnCalendar=*:0/5
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target

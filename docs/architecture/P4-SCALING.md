@@ -112,6 +112,25 @@ Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local
 
 **Attempt 2026-12-11 ~18:30 UTC:** `renderlab-arm`, VM.Standard.A1.Flex 2 OCPU / 12 GB ("Always Free-eligible"), Ubuntu 24.04 Minimal aarch64, existing VCN/subnet, RenderLab SSH key. AD-1 and AD-2: "Out of capacity for shape VM.Standard.A1.Flex". AD-3: no free shape offered for this image at all. Form cancelled; instance list checked: nothing created (still 2 E2 Micros + the old terminated E5). Free Arm capacity in London has to be retried.
 
+**Automatic retry (owner 2026-12-11):** `deploy/oracle/arm_retry.py` + `renderlab-armretry.timer` on `renderlab-prompt` (every 5 min; oci SDK 2.194.0 in its own venv). Shape fixed to VM.Standard.A1.Flex 2 OCPU / 12 GB and refused otherwise (tests in `tools/test_arm_retry.py`); tries AD-1..3; stops for good once `renderlab-arm` exists. Waits for the owner to add the API key (public key generated on the server, private key never left it, `/etc/renderlab/oci`, root only). Owner deletes the key afterwards.
+
+## Speed-up + load test 2 on Oracle - 2026-12-11 18:38 UTC (same test, after the fix)
+
+Profile on the server (one signed-in request, no load): token check 0.2 ms CPU; session check 12 ms, library list 36 ms (3 database trips), status 47 ms (4 trips); database round trip London → Ireland 11 ms. **The time was database trips while holding one of only 2 shared connections**, not CPU.
+
+Fix (owner chose "speed up", 2026-12-11): library first page and job status are now ONE statement each (one trip, no BEGIN/COMMIT; deletion status keeps its 3-read snapshot); API database pool 2 → 6 (about 10 connections used by everything else, Supabase Free allows 60). Session check unchanged (security). Tests: +1 status equivalence test, +1 one-trip/pool test; gate 419 + 75 OK.
+
+| Measure (p95) | Target | Before (server time) | After: server time | After: end-to-end from the owner's PC |
+|---|---|---|---|---|
+| Library list | < 0.5 s | 🔴 6.33 s | 🟢 **0.22 s** (p50 0.03) | 🔴 2.19 s (p50 0.76) |
+| Job status | < 0.5 s | 🔴 6.71 s | 🟢 **0.21 s** (p50 0.03) | 🔴 1.98 s (p50 0.76) |
+| Thumbnail (Cloudflare R2, not our server) | < 0.3 s | — | — | 🔴 4.96 s, 25 timeouts / 1,176 |
+| API errors | 0 | 🟠 2 | 🟢 **0 / 2,352** | — |
+
+- Throughput doubled (2,352 vs 1,152 requests in 60 s). Server: CPU ours ≤ 16%, steal ≤ 50%, idle ≥ 34%, ≥ 108 MB free, no swap.
+- **Server now meets the targets. End-to-end does not, and the thumbnail result shows why:** R2 files come straight from Cloudflare, not our server, yet took 5 s. 100 sessions in one Python process on one home connection (new TLS handshake per request) is the bottleneck. Same pattern as 2026-12-10. Needs a load generator that is not the owner's PC before P4 can close.
+- Clean-up done again: 2 test accounts deleted (1 user left), 50 jobs + 50 attempts deleted (0 left), R2 test object removed, tokens deleted.
+
 ## Re-measure on Oracle - plan (2026-12-11)
 
 The 2026-12-10 numbers above were against Modal entry points, which are gone. The API now runs on one Oracle Always Free server (2 vCPU, 1 GB). Re-run the same reads-only test against it; no GPU, no renders.

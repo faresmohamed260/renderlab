@@ -1,0 +1,22 @@
+[Unit]
+Description=RenderLab P4: try to create the free Arm server (shape fixed to Always Free); stops once created
+ConditionPathExists=/etc/renderlab/oci/config
+ConditionPathExists=!/var/lib/renderlab-armretry/created
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/renderlab/armretry-venv/bin/python /opt/renderlab/ops/arm_retry.py
+StateDirectory=renderlab-armretry
+TimeoutStartSec=300
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes

@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 from fastapi.testclient import TestClient
-from async_jobs import JobStore, ModalTransport, Pending, JobConflict
+from async_jobs import JobStore, ModalTransport, Pending, JobConflict, JobMissing
 from auth_api import create_app
 from managed_batch import digest
 from test_auth_api import A,B,REF,Provider,ORIGIN
@@ -63,6 +63,18 @@ class JobTests(unittest.TestCase):
         self.assertEqual(r.json()["status"],"submitted")
         self.assertEqual(r.headers["location"],"/v1/jobs/"+r.json()["id"])
         return r.json()["id"]
+
+    def test_one_statement_status_matches_two_reads(self):
+        jid=self.submit()
+        self.recover(jid)  # a second attempt: "latest" must be the newest one
+        with self.store.read_transaction() as db:
+            job,attempt=self.store._job_latest(db,OWNER,jid)
+            self.assertEqual(job,dict(self.store._job(db,OWNER,jid)))
+            self.assertEqual(attempt,dict(self.store._latest(db,jid)))
+            with self.assertRaises(JobMissing):
+                self.store._job_latest(db,"supabase:aaaaaaaaaaaaaaaaaaaa:00000000-0000-0000-0000-000000000000",jid)
+            with self.assertRaises(JobMissing):
+                self.store._job_latest(db,OWNER,"not-a-job")
 
     def test_submit_no_wait_and_restart(self):
         jid=self.submit()

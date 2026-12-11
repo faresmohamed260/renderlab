@@ -102,6 +102,13 @@ class JobStore:
             yield db
 
     @contextmanager
+    def read_statement(self):
+        """P4 (Oracle): for exactly ONE read statement, which is consistent on its own, so stores can skip
+        the snapshot BEGIN/COMMIT round trips. Multi-statement reads must use read_transaction."""
+        with self.read_transaction() as db:
+            yield db
+
+    @contextmanager
     def transaction(self):
         db = sqlite3.connect(str(self.path), timeout=5, isolation_level=None)
         db.row_factory = sqlite3.Row
@@ -129,6 +136,22 @@ class JobStore:
     def _latest(self, db, jid):
         return db.execute("SELECT * FROM attempts WHERE job_id=? ORDER BY seq DESC LIMIT 1",
                           (jid,)).fetchone()
+
+    def _job_latest(self, db, owner, jid):
+        """The owner's job and its latest attempt in ONE statement (same result as _job + _latest)."""
+        if not isinstance(jid, str) or not JOB_ID.fullmatch(jid):
+            raise JobMissing()
+        row = db.execute("""SELECT j.id AS jj_id, j.owner AS jj_owner, j.action_key AS jj_action_key,
+                j.fingerprint AS jj_fingerprint, j.created AS jj_created, a.*
+            FROM jobs j LEFT JOIN attempts a ON a.seq=(SELECT MAX(b.seq) FROM attempts b WHERE b.job_id=j.id)
+            WHERE j.owner=? AND j.id=?""", (owner, jid)).fetchone()
+        if row is None:
+            raise JobMissing()
+        row = {k: row[k] for k in row.keys()}
+        job = {k[3:]: row.pop(k) for k in [k for k in row if k.startswith("jj_")]}
+        if row.get("seq") is None:
+            raise RuntimeError("Incomplete receipt journal")
+        return job, row
 
     def _insert(self, db, jid, operation, key):
         return db.execute("""INSERT INTO attempts(job_id,operation,operation_key,phase,created)
@@ -218,7 +241,8 @@ class JobStore:
         """Bounded, owner-scoped, last-observed receipts; no provider fan-out."""
         if type(limit) is not int or not 1<=limit<=50:
             raise ValueError("Invalid receipt page size")
-        with self.read_transaction() as db:
+        # First page = one statement (one database trip); a cursor page also reads the cursor job: snapshot.
+        with (self.read_statement() if before is None else self.read_transaction()) as db:
             params=[owner]
             sql="""SELECT j.*, a.phase, a.native_status, a.run_ids, a.operation
                 FROM jobs j LEFT JOIN attempts a ON a.seq=(
@@ -237,11 +261,14 @@ class JobStore:
             return {"items":items,"nextCursor":rows[limit-1]["id"] if len(rows)>limit else None}
 
     def status(self, owner, jid, *, poll=True):
-        with self.read_transaction() as db:  # P4: one snapshot, no writer lock; the update below keeps it
-            job=self._job(db,owner,jid)
-            attempt=self._latest(db,jid)
-            original=None
-            if attempt["operation"]=="delete":
+        with self.read_statement() as db:  # P4: one statement, one database trip, no writer lock
+            job,attempt=self._job_latest(db,owner,jid)
+        original=None
+        if attempt["operation"]=="delete":
+            # Deletions also need the original run identity: read all three from one snapshot.
+            with self.read_transaction() as db:
+                job=self._job(db,owner,jid)
+                attempt=self._latest(db,jid)
                 original=db.execute("""SELECT run_ids FROM attempts WHERE job_id=? AND
                     operation<>'delete' AND phase='settled' ORDER BY seq DESC LIMIT 1""",
                     (jid,)).fetchone()

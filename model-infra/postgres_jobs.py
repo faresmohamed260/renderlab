@@ -60,8 +60,9 @@ class PostgresJobStore(JobStore):
             if row is None or row["version"] not in ((2,) if require_management_schema else (1,2)):
                 raise RuntimeError("Job receipt schema is not qualified")
 
-    # P4 phase 1: at most POOL_SIZE open connections per container (hard cap, Supabase Free = 60 total).
-    POOL_SIZE = 2
+    # P4: at most POOL_SIZE open connections (hard cap). One API process on Oracle (2026-12-11 load test:
+    # 2 was the queue under 100 users); Supabase Free allows 60 in total, ~10 used by everything else.
+    POOL_SIZE = 6
 
     def _open(self):
         """New session: role and limits are checked/set once, then the connection is reused (B3 item 6)."""
@@ -100,6 +101,13 @@ class PostgresJobStore(JobStore):
     def read_transaction(self):
         """P4 phase 2: reads take one consistent snapshot and no lock, so status checks never queue."""
         with self._session(read_only=True) as conn:
+            yield _Connection(conn)
+
+    @contextmanager
+    def read_statement(self):
+        """P4 (Oracle): exactly one read statement in autocommit: consistent on its own, one database trip
+        (no BEGIN/COMMIT). Callers with more than one statement use read_transaction."""
+        with self._session(read_only=None) as conn:
             yield _Connection(conn)
 
     @contextmanager

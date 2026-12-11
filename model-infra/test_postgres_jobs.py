@@ -98,6 +98,12 @@ class PostgresAdapterTests(unittest.TestCase):
             s.session_active(ident)
             calls=[x.args[0] for x in c.execute.call_args_list]
             self.assertEqual(len(calls),1); self.assertIn("api_session_active",calls[0])
+            # P4 (Oracle): a one-statement read is one trip: no BEGIN/COMMIT, no lock.
+            c.execute.reset_mock()
+            with s.read_statement() as db: db.execute("SELECT 1",())
+            calls=[x.args[0] for x in c.execute.call_args_list]
+            self.assertEqual(calls,["SELECT 1"])
+            self.assertEqual(s.POOL_SIZE,6)
 
     def test_pooler_role_and_session_port(self):
         host="aws-0-eu-west-1.pooler.supabase.com"
