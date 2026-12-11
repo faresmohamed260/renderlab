@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+No changes: I explained how ComfyUI's repeat cache works and why it rarely speeds up real use. Prompt model plan P0–P2 is still waiting for your approval.
+
+Detail (2026-12-11): answer only. ComfyUI caches node outputs in one container's memory (seen live: `direct-3`, 0.12 s); lost on scale-down, not shared between GPUs; misses whenever the Gemini prompt or seed differs. Possible follow-up: cache the written prompt (VGL) per owner for exact repeats. Next action: owner decides on P0–P2.
+
 No changes: I explained the render steps and which ones could move into ComfyUI or the browser. Prompt model plan P0–P2 is still waiting for your approval.
 
 Detail (2026-12-11): answer only, no code, Modal or database change. Options discussed: prompt model inside the render container on a larger GPU (fits [PROMPT-MODEL-PLAN.md](docs/architecture/PROMPT-MODEL-PLAN.md) P2 as a variant); preview/thumbnail files made by the render worker; browser-side upload resizing, instant form checks (server still re-checks) and a push connection instead of polling. Trusted steps (identity, ownership, checksum verification, archive, history) stay on the server; in-browser prompt models conflict with the no-local-inference rule. Next action: owner decides on P0–P2.
