@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+The 100-user test failed on the small Oracle server: pages took about 8 seconds instead of under half a second, because the server only gets a quarter of a CPU. Test accounts and data are deleted; you need to choose the fix (recommended: move the API to Oracle's free Arm server).
+
+Detail: owner OK'd 2 test accounts. Created via admin API + magic-link verify on renderlab-api (no passwords; tokens only in a local scratch file, deleted after). Seeded 25 settled jobs per account via SQL. New tools/load_test.py (+3 tests). Run 18:06 UTC, 100 sessions × 60 s: library p95 7.76 s (server 6.33), status p95 8.00 s (server 6.71), 2/1,152 status 503; thumbnail not measured (helper uploaded with a 3600 s link lifetime > signer max 900; local fix was not copied before the run). vmstat: us ~21%, st ~50%, id ~30%, free ≥ 99 MB, swap 0 = CPU cap, not memory; keep-busy idle at that time. Cleanup verified: Supabase 1 user, 0 jobs, 0 attempts; R2 test object removed; server /tmp clean. P4 options A (Arm A1, Always Free) / B (cheaper requests) / C (lower target) in P4-SCALING.md. Next: owner choice; no GPU used.
+
 A daily check now watches the backups and the keep-busy job until B5 can close on 2026-12-18. The next item (P4 load test) is planned and needs your OK to create 2 throwaway test accounts.
 
 Detail: scheduled task `renderlab-b5-monitor` (desktop app, daily ~10:00 local, saved in Auto mode; runs only while the app is open): runs status_data.safety_check, may restart keep-busy / start a backup once if bad, closes B5 in the checklist on/after 2026-12-18 if both servers have 7 days above 20%, writes a handoff line and commits. P4: old load-test script was never committed and the QA accounts were wiped, so plan written in P4-SCALING.md (2 admin-made test accounts + fake library entries, new tools/load_test.py, 100 sessions reads-only, watch 1 GB server, clean up). Next: owner yes/no on test accounts, then build and run the load test (no GPU).

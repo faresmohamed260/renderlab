@@ -86,13 +86,35 @@ Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local
 - **Server meets both targets. End-to-end from Egypt does not**, for two reasons outside the server: (1) Modal 1.4.2 has no routing-region option, so every request enters at us-east and crosses the Atlantic twice before reaching the EU container; (2) all 100 users ran in one Python process on one home PC, which inflates p95 (thumbnails from Cloudflare show the same pattern: p50 0.11 s, p95 1.38 s).
 - Next to close the gap: Modal client upgrade (1.4.2 → 1.7.0) if it offers an EU entry point (dependency + security review), then rerun the load test from an independent EU load generator as well as the PC.
 
-## Re-measure on Oracle - plan (2026-12-11, waiting on owner OK)
+## Load test on Oracle - 2026-12-11 (100 sessions, 2 test accounts × 50, 60 s, reads only, from the owner's PC) 🔴
+
+| Measure (p95) | Target | End-to-end | Server time (`Server-Timing`) |
+|---|---|---|---|
+| Library list | < 0.5 s | 🔴 7.76 s (p50 5.47) | 🔴 6.33 s (p50 4.23) |
+| Job status | < 0.5 s | 🔴 8.00 s (p50 5.57) | 🔴 6.71 s (p50 4.61) |
+| Thumbnail (R2 direct) | < 0.3 s | not measured (test link helper failed; R2 is not our server) | — |
+| Errors | 0 | 🟠 2 / 1,152 (status 503) | — |
+
+- **Cause: the server's CPU allowance.** While loaded, `renderlab-api` (VM.Standard.E2.1.Micro) showed ~21% user CPU, ~50% taken by the hypervisor (steal) and ~30% idle. That is the same ~25% cap measured for B5. Memory was fine (≥ 99 MB free, no swap). Requests queued: one request alone takes ~0.1 s of server time, and 100 users need ~20 requests/s, about 4× what this shape gives us. The keep-busy job was not running (18:06 UTC, outside its minute 0–15 window).
+- Unloaded single requests from Egypt: library 0.09–0.10 s server time.
+- Clean-up done: 2 test accounts deleted (Supabase back to 1 user), 50 fake jobs + 50 attempts deleted (0 left), R2 test object removed, token files deleted.
+- Tool: [`tools/load_test.py`](../../tools/load_test.py) (+ tests), reusable.
+
+**Options (owner to choose):**
+
+| Option | What | Cost | Verdict |
+|---|---|---|---|
+| **A · Move the API to an Arm server (recommended)** | Oracle Always Free also includes Ampere A1 (up to 4 cores, 24 GB, not throttled like E2 Micro). New A1 server, same setup scripts; then re-run this test | free (Always Free); A1 capacity can be "out of stock" in a region, retry needed | 🟢 |
+| B · Make each request cheaper first | Cache sign-in checks for a short time, more API workers, fewer DB/TLS round trips; then re-test on the same server | free, code changes + security review of auth caching | 🟠 alone probably not 4× |
+| C · Accept fewer users at once | Lower the 100-user target | free | 🔴 changes the owner's goal |
+
+## Re-measure on Oracle - plan (2026-12-11)
 
 The 2026-12-10 numbers above were against Modal entry points, which are gone. The API now runs on one Oracle Always Free server (2 vCPU, 1 GB). Re-run the same reads-only test against it; no GPU, no renders.
 
 | Step | What | Needs |
 |---|---|---|
-| 1 | 2 disposable test accounts made with the Supabase admin API (sign-ups stay off), deleted after | 🟠 **owner OK** (creating accounts) |
+| 1 | 2 disposable test accounts made with the Supabase admin API (sign-ups stay off), deleted after | 🟢 owner OK 2026-12-11; done and deleted |
 | 2 | A few fake library entries per test account (test data, no render) so list / status / thumbnail have something to read | from step 1 |
 | 3 | `tools/load_test.py` (new; the 2026-12-10 script was never saved): 100 sessions (2 × 50), 60 s, `GET /v1/jobs`, `GET /v1/jobs/{id}`, thumbnail; p50/p95 end-to-end + `Server-Timing`, errors | none |
 | 4 | Watch the server while it runs (CPU, memory, swap); if 1 GB is not enough, report it before changing anything | none |
