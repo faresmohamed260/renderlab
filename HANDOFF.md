@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Nothing changed: the status dashboard was opened in the app's browser; still waiting on your Resend key for alerts.
+
+Detail: owner asked to start the dev server from .claude/launch.json (status-dashboard). The script reported the watched dashboard already running at http://127.0.0.1:8790 and exited 0; opened it in the built-in browser, content matches status_data (16/34, latest update = P2 alerts line). Next: unchanged (owner Resend key for P2; Arm retry continues).
+
 Alerts are built and running on both servers; they start emailing you once you add one Resend key. Everything is healthy right now (0 problems).
 
 Detail: owner said stick with Oracle and continue; P4 waits on Arm capacity (retry log: AD-1/AD-2 no capacity, AD-3 zone limit, every 5 min), so started P2. Owner chose email via Resend. deploy/oracle/alerts.py + renderlab-alerts.service/.timer (*:0/2) on renderlab-api (role api: units, local API health, prompt server liveness via 10.0.0.208:8080 any non-5xx, attempts via job DSN, render_tasks via queue DSN; CA from *_CA_PEM) and renderlab-prompt (role prompt: units, public API health). State /var/lib/renderlab-alerts/state.json, unchanged while no key so the first email still goes out. Fixed on the way: CA given as PEM (KeyError), job role has no render_tasks grant (InsufficientPrivilege) → queue role. Tests 5 OK. Next: owner saves Resend send-only key to B:/homelab/renderlab-inference/oracle/resend-alerts.key and names the domain; agent writes /etc/renderlab/alert.env (root 600; RESEND_API_KEY, ALERT_FROM alerts@<domain>, ALERT_TO owner) on both servers and runs a live test.
