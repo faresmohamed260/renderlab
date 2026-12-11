@@ -1,0 +1,26 @@
+[Unit]
+Description=RenderLab P2 alerts: check services, health and stuck jobs; email the owner on changes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=renderlab
+Group=renderlab
+EnvironmentFile=-/etc/renderlab/api.env
+EnvironmentFile=-/etc/renderlab/writer.env
+EnvironmentFile=/etc/renderlab/alert-role.env
+EnvironmentFile=-/etc/renderlab/alert.env
+StateDirectory=renderlab-alerts
+ExecStart=/opt/renderlab/venv/bin/python /opt/renderlab/ops/alerts.py
+TimeoutStartSec=90
+Nice=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes

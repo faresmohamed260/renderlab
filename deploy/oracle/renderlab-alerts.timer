@@ -1,0 +1,9 @@
+[Unit]
+Description=Every 2 minutes: RenderLab alert check (P2)
+
+[Timer]
+OnCalendar=*:0/2
+RandomizedDelaySec=20
+
+[Install]
+WantedBy=timers.target

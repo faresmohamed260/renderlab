@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Alerts are built and running on both servers; they start emailing you once you add one Resend key. Everything is healthy right now (0 problems).
+
+Detail: owner said stick with Oracle and continue; P4 waits on Arm capacity (retry log: AD-1/AD-2 no capacity, AD-3 zone limit, every 5 min), so started P2. Owner chose email via Resend. deploy/oracle/alerts.py + renderlab-alerts.service/.timer (*:0/2) on renderlab-api (role api: units, local API health, prompt server liveness via 10.0.0.208:8080 any non-5xx, attempts via job DSN, render_tasks via queue DSN; CA from *_CA_PEM) and renderlab-prompt (role prompt: units, public API health). State /var/lib/renderlab-alerts/state.json, unchanged while no key so the first email still goes out. Fixed on the way: CA given as PEM (KeyError), job role has no render_tasks grant (InsufficientPrivilege) → queue role. Tests 5 OK. Next: owner saves Resend send-only key to B:/homelab/renderlab-inference/oracle/resend-alerts.key and names the domain; agent writes /etc/renderlab/alert.env (root 600; RESEND_API_KEY, ALERT_FROM alerts@<domain>, ALERT_TO owner) on both servers and runs a live test.
+
 Research only, nothing changed: Northflank's free plan needs a card, allows 2 always-on programs of about half a core each, and says it is not for production, so it stays a backup idea.
 
 Detail: read Northflank pricing tooltip ("A valid payment method is required to help prevent abuse"), billing docs (Developer Sandbox: 2 services, 2 jobs, 1 addon, 1 BYOC; card for all users; not for production) and quotas (free projects: no GPU, one active job run). Details added to WEB-APP-HOSTING.md. Arm retry still running. Next: owner's direction.

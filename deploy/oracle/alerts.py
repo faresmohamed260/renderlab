@@ -1,0 +1,194 @@
+"""P2 (owner 2026-12-11): email the owner when something on the Oracle servers needs attention.
+
+Runs every 2 minutes on both servers (renderlab-alerts.timer). Each server checks its own services and the
+other server's health address; renderlab-api also checks the job and render tables (read-only). One email per
+change: new problems, problems that cleared, a reminder every 12 h while something stays broken, and each
+failed GPU render once. Emails carry counts and names only: no prompts, owners, ids of people or secrets.
+Sent through Resend with a send-only key in /etc/renderlab/alert.env. Without a key it only logs.
+
+  python3 alerts.py            check, update state, email if needed
+  python3 alerts.py --dry-run  check and print, change nothing, send nothing
+"""
+import json
+import os
+import ssl
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+STATE = Path(os.environ.get("STATE_DIRECTORY", "/var/lib/renderlab-alerts")) / "state.json"
+REMIND_S = 12 * 3600
+STUCK_S = 15 * 60
+ROLES = {
+    "api": {"daemons": ["renderlab-api", "renderlab-writer", "caddy", "renderlab-keepbusy"],
+            "oneshots": ["renderlab-account", "renderlab-backup"],
+            "timers": ["renderlab-account.timer", "renderlab-backup.timer"],
+            "health": [("API (local)", "http://127.0.0.1:8000/health", 200),
+                       ("prompt server", "https://10.0.0.208:8080/health", None)]},
+    "prompt": {"daemons": ["renderlab-prep", "caddy", "renderlab-keepbusy"],
+               "oneshots": ["renderlab-armretry"],
+               "timers": [],
+               "health": [("API (public)", "https://79-72-92-247.sslip.io/health", 200)]},
+}
+LABELS = {"renderlab-api": "API", "renderlab-writer": "job writer", "renderlab-prep": "prompt writer",
+          "renderlab-account": "daily account pass", "renderlab-backup": "hourly history backup",
+          "renderlab-keepbusy": "keep-busy", "renderlab-armretry": "Arm server retry", "caddy": "web front (Caddy)"}
+
+
+def unit_problems(spec, run=subprocess.run):
+    out = {}
+    for unit in spec["daemons"] + spec["timers"]:
+        state = run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip()
+        if state != "active":
+            out[f"unit:{unit}"] = f"{LABELS.get(unit.split('.')[0], unit)} is {state or 'unknown'}"
+    for unit in spec["oneshots"]:
+        if run(["systemctl", "is-failed", "--quiet", unit]).returncode == 0:
+            out[f"unit:{unit}"] = f"{LABELS.get(unit, unit)}: last run failed"
+    return out
+
+
+def health_problems(spec, opener=urllib.request.urlopen):
+    out = {}
+    insecure = ssl.create_default_context()
+    insecure.check_hostname, insecure.verify_mode = False, ssl.CERT_NONE  # liveness only; nothing sent
+    for name, url, want in spec["health"]:
+        try:
+            ctx = insecure if url.startswith("https://10.") else None
+            code = opener(url, timeout=10, context=ctx).status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        except Exception as e:
+            out[f"health:{name}"] = f"{name} not reachable ({type(e).__name__})"
+            continue
+        if (want is not None and code != want) or code >= 500:
+            out[f"health:{name}"] = f"{name} answered {code}"
+    return out
+
+
+def _connect(prefix_dsn, host, ca_pem, app):
+    sys.path.insert(0, "/opt/renderlab/api")
+    import tempfile
+    import psycopg
+    from psycopg.conninfo import conninfo_to_dict
+    from db_ca import normalize_ca_pem
+    from library_index import connection_config
+    with tempfile.NamedTemporaryFile("w", encoding="ascii", suffix=".pem", delete=False) as f:
+        f.write(normalize_ca_pem(ca_pem))
+    ca = f.name
+    dsn = os.environ[prefix_dsn]
+    role = conninfo_to_dict(dsn)["user"].split(".")[0]
+    return psycopg.connect(**connection_config(dsn, "rashyleshocuvpgcooxy", host, ca, role, app), autocommit=True)
+
+
+def job_problems(now):
+    """(conditions, events): stuck/uncertain jobs and renders; failed renders as one-off events."""
+    conditions, events = {}, {}
+    cut = now - STUCK_S
+    try:
+        with _connect("RENDERLAB_AUTH_JOB_DSN", os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
+                      os.environ["RENDERLAB_AUTH_JOB_DB_CA_PEM"], "renderlab-alerts") as db:
+            uncertain, stuck = db.execute("""SELECT count(*) FILTER (WHERE a.phase='uncertain'),
+                    count(*) FILTER (WHERE a.phase IN ('dispatching','submitted') AND a.created < %s)
+                FROM renderlab_jobs.attempts a
+                WHERE a.seq=(SELECT MAX(b.seq) FROM renderlab_jobs.attempts b WHERE b.job_id=a.job_id)""",
+                                          (cut,)).fetchone()
+            if uncertain:
+                conditions["jobs:uncertain"] = f"{uncertain} job(s) need recovery (uncertain; never auto-replayed)"
+            if stuck:
+                conditions["jobs:stuck"] = f"{stuck} job(s) unfinished for over {STUCK_S // 60} min"
+    except Exception as e:
+        conditions["db:jobs"] = f"job database check failed ({type(e).__name__})"
+    try:
+        from psycopg.conninfo import conninfo_to_dict
+        q_host = conninfo_to_dict(os.environ["RENDERLAB_QUEUE_DSN"]).get("host", "")
+        with _connect("RENDERLAB_QUEUE_DSN", q_host, os.environ["RENDERLAB_QUEUE_DB_CA_PEM"],
+                      "renderlab-alerts") as db:
+            for tid, pool, outcome in db.execute("""SELECT id, pool, outcome FROM renderlab_jobs.render_tasks
+                    WHERE phase='settled' AND outcome IN ('failed','lost','interrupted') AND finished > %s""",
+                                                 (now - 86400,)).fetchall():
+                events[f"render:{tid}"] = f"GPU render {outcome} (pool {pool})"
+            r_unc, r_stuck = db.execute("""SELECT count(*) FILTER (WHERE phase='uncertain'),
+                    count(*) FILTER (WHERE phase IN ('queued','dispatching','submitted','rendered') AND created < %s)
+                FROM renderlab_jobs.render_tasks""", (cut,)).fetchone()
+            if r_unc:
+                conditions["renders:uncertain"] = f"{r_unc} GPU render(s) uncertain (need recovery)"
+            if r_stuck:
+                conditions["renders:stuck"] = f"{r_stuck} GPU render(s) waiting or running for over {STUCK_S // 60} min"
+    except Exception as e:
+        conditions["db:renders"] = f"render queue check failed ({type(e).__name__})"
+    return conditions, events
+
+
+def plan(state, conditions, events, now):
+    """Decide the email (or None) and the next state. Pure: no I/O."""
+    old = state.get("conditions", {})
+    sent_events = set(state.get("events", []))
+    new = {k: v for k, v in conditions.items() if k not in old}
+    cleared = {k: v["text"] for k, v in old.items() if k not in conditions}
+    fresh_events = {k: v for k, v in events.items() if k not in sent_events}
+    remind = bool(conditions) and now - state.get("last_sent", 0) >= REMIND_S
+    nxt = {"conditions": {k: {"text": v, "since": old.get(k, {}).get("since", now)} for k, v in conditions.items()},
+           "events": sorted((sent_events & set(events)) | set(fresh_events)),
+           "last_sent": state.get("last_sent", 0)}
+    if not (new or cleared or fresh_events or remind):
+        return None, nxt
+    lines = []
+    if new or fresh_events:
+        lines += ["NEW:"] + [f"  🔴 {t}" for t in list(new.values()) + list(fresh_events.values())]
+    still = [v for k, v in conditions.items() if k not in new]
+    if still:
+        lines += ["STILL BROKEN:"] + [f"  🟠 {t} (since {time.strftime('%d %b %H:%M UTC', time.gmtime(nxt['conditions'][k]['since']))})"
+                                      for k, t in conditions.items() if k not in new]
+    if cleared:
+        lines += ["FIXED:"] + [f"  🟢 {t}" for t in cleared.values()]
+    n = len(conditions)
+    subject = f"RenderLab: {n} problem{'s' if n != 1 else ''}" if n else "RenderLab: all clear"
+    if fresh_events and not n:
+        subject = f"RenderLab: {len(fresh_events)} GPU render error{'s' if len(fresh_events) != 1 else ''}"
+    nxt["last_sent"] = now
+    return {"subject": subject, "text": "\n".join(lines) + "\n\nDashboard: http://127.0.0.1:8790 (on your PC)\n"}, nxt
+
+
+def send(mail, host):
+    key = os.environ.get("RESEND_API_KEY")
+    if not key:
+        print("no RESEND_API_KEY; not sent:", mail["subject"])
+        return False
+    body = json.dumps({"from": os.environ["ALERT_FROM"], "to": [os.environ["ALERT_TO"]],
+                       "subject": f"{mail['subject']} [{host}]", "text": mail["text"]}).encode()
+    req = urllib.request.Request("https://api.resend.com/emails", data=body, method="POST", headers={
+        "Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "renderlab-alerts"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return 200 <= r.status < 300
+
+
+def main(dry_run=False):
+    role = os.environ.get("RENDERLAB_ALERT_ROLE", "api")
+    spec, now = ROLES[role], time.time()
+    conditions = {**unit_problems(spec), **health_problems(spec)}
+    events = {}
+    if role == "api":
+        c, events = job_problems(now)
+        conditions.update(c)
+    state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    mail, nxt = plan(state, conditions, events, now)
+    print(json.dumps({"role": role, "problems": list(conditions.values()), "events": len(events),
+                      "email": mail["subject"] if mail else None}))
+    if dry_run:
+        return 0
+    if mail:  # not sent (no key yet, or Resend failed): keep the old state so the next run tries again
+        try:
+            if not send(mail, role):
+                return 0
+        except Exception as e:
+            print("send failed:", type(e).__name__)
+            return 1
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(nxt))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(dry_run="--dry-run" in sys.argv))
