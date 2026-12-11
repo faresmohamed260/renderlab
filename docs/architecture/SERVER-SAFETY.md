@@ -1,6 +1,6 @@
-# Server safety — 2 gaps (PROPOSAL, 2026-12-11)
+# Server safety — 2 gaps (decided and built, 2026-12-11)
 
-**Status: options only, owner to decide. Nothing built.** Found while reviewing the [finished-system target](../visuals/target-system.svg). [Stack](DEV-STACK.md) · [Checklist](AUTH-READINESS.md)
+**Status: 🟢 Gap 1 live (B4, option A). 🟠 Gap 2: owner chose prevention (B5): a scheduled keep-busy job, now running on both servers; proven after 7 days of CPU log.** Found while reviewing the [finished-system target](../visuals/target-system.svg). [Stack](DEV-STACK.md) · [Checklist](AUTH-READINESS.md)
 
 ## Gap 1 · The job history has no copy
 
@@ -22,11 +22,20 @@ Oracle's Always Free rules: a server counts as idle if, over 7 days, **CPU (95th
 | B · Upgrade the account to Pay As You Go | Oracle's page doesn't say this stops reclaiming, and it breaks the owner's rule "never upgrade Oracle to paid" | 🔴 not allowed |
 | C · Keep the CPU artificially busy | Games Oracle's rule, wastes power, may break their terms | 🔴 no |
 
-## Proposed checklist change (owner OK needed)
+## Built (2026-12-11)
+
+| Piece | Where | Check |
+|---|---|---|
+| `history_backup.py` + `renderlab-backup.timer` (hourly, ±5 min) | `renderlab-api` | `history_backup.py --check` (newest copy vs live files), `--restore DIR` (empty DIR only) |
+| `keep_busy.py` + `renderlab-keepbusy.service` (Nice 19, CPU weight 1, no network, 64 MB) | both servers | `sudo env STATE_DIRECTORY=/var/lib/private/renderlab-keepbusy python3 /opt/renderlab/ops/keep_busy.py --report` |
+
+Measured: one busy thread = 51% of the 2 vCPUs, of which 26% is taken back by the hypervisor (burstable shape), so ~25% counts as ours. First hour p95 22.7% (48.4% with steal): over the line, thin margin. Oracle's docs don't say whether its metric counts steal. Network is not raised (CPU alone breaks the "all true" idle rule).
+
+## Checklist change (owner OK 2026-12-11, gap 2 changed by owner to prevention)
 
 | New | Task | Acceptance |
 |---|---|---|
 | B4 | Job history backup | Hourly copy to R2, 30 days kept, restore tested once on a copy |
-| B5 | Server loss recovery | Runbook + alert when a server stops answering; rebuild proven from scripts + backup |
+| B5 | Keep the servers out of "idle" | Keep-busy on both servers; 7-day CPU p95 above 20% from its own log |
 
-This would make the count 15/34.
+Count after adding: 16/34 (B4 complete, B5 in progress).

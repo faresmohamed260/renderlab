@@ -32,7 +32,7 @@ BOXES = [
     (64, 600, 304, 58, "Model preparation", "Model-owned inputs", "live"),
     (392, 600, 304, 58, "Managed history", "Durable run / recovery · archive", "live"),
     (40, 702, 332, 58, "Model files & tools (Modal)", "Weights · run on demand", "live"),
-    (40, 782, 216, 58, "Private R2", "Verified media bytes", "live"),
+    (40, 782, 216, 58, "Private R2", "Media · hourly history backups (B4)", ["B4"]),
     (272, 782, 216, 58, "Modal volume", "Model weights", "live"),
     (504, 782, 216, 58, "Media speed-ups", "Direct links · thumbnails · B3", ["B3"]),
     (40, 896, 128, 58, "Library reads", "P1 · skip the line", ["P1"]),
@@ -42,7 +42,7 @@ BOXES = [
     (592, 896, 128, 58, "DB backups", "P6 · owner decision", ["P6"]),
     # Appended (not inserted) so LINKS box indexes stay valid.
     (388, 702, 332, 58, "GPU render pools · P4", "Modal A10G · every render · one setup", ["P4"]),
-    (500, 384, 196, 40, "Oracle always-on host · P7", "", ["P7"]),
+    (500, 384, 196, 40, "Oracle host · P7 · keep-busy B5", "", ["P7", "B5"]),
 ]
 # Section frames: (x, y, w, h, label)
 FRAMES = [

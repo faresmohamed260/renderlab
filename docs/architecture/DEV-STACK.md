@@ -44,4 +44,5 @@ Browser ──HTTPS──► Oracle "renderlab-api" (Caddy ► API) ──socket
 | 🟠 `deploy/oracle/health.py` + `renderlab-health.service` | Placeholder from setup step H3; disabled on both servers, still installed by `setup.sh` |
 | 🟠 `typer`/`click` pins in `tools/requirements-ci.txt` | Comment says "Modal 1.4.2 compatibility"; Modal is now 1.7.0 |
 | 🟠 `huggingface-hub` on both Oracle servers | Only the Modal model tools use it; not needed on Oracle |
+| 🟢 Added 2026-12-11 | Hourly history backup to R2 (B4) and keep-busy on both Oracle servers (B5): [Server safety](SERVER-SAFETY.md) |
 | 🟠 `renderlab-inference-state` volume | Empty; kept because older reads still name it |

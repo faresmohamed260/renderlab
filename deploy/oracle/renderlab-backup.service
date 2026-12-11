@@ -1,0 +1,25 @@
+[Unit]
+Description=RenderLab history backup to private R2 (B4), hourly; keeps 30 days
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=renderlab
+Group=renderlab
+EnvironmentFile=/etc/renderlab/writer.env
+Environment=HOME=/opt/renderlab
+Environment=RENDERLAB_HISTORY_DIR_LOCAL=/var/lib/renderlab/history
+WorkingDirectory=/opt/renderlab/writer/py
+ExecStart=/opt/renderlab/venv/bin/python /opt/renderlab/writer/py/history_backup.py
+TimeoutStartSec=900
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes

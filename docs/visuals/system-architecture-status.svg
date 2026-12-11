@@ -65,7 +65,7 @@
 <text x="206.0" y="746" fill="#c6d4cb" font-size="12" text-anchor="middle">Weights · run on demand</text>
 <rect x="40" y="782" width="216" height="58" rx="10" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
 <text x="148.0" y="806" fill="#f0f6f2" font-size="15" font-weight="600" text-anchor="middle">Private R2</text>
-<text x="148.0" y="826" fill="#c6d4cb" font-size="12" text-anchor="middle">Verified media bytes</text>
+<text x="148.0" y="826" fill="#c6d4cb" font-size="12" text-anchor="middle">Media · hourly history backups (B4)</text>
 <rect x="272" y="782" width="216" height="58" rx="10" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
 <text x="380.0" y="806" fill="#f0f6f2" font-size="15" font-weight="600" text-anchor="middle">Modal volume</text>
 <text x="380.0" y="826" fill="#c6d4cb" font-size="12" text-anchor="middle">Model weights</text>
@@ -91,7 +91,7 @@
 <text x="554.0" y="726" fill="#fbf3e2" font-size="15" font-weight="600" text-anchor="middle">GPU render pools · P4</text>
 <text x="554.0" y="746" fill="#e2cfa6" font-size="12" text-anchor="middle">Modal A10G · every render · one setup</text>
 <rect x="500" y="384" width="196" height="40" rx="10" fill="#3d2f14" stroke="#d29922" stroke-width="1.4"/>
-<text x="598.0" y="409.0" fill="#fbf3e2" font-size="15" font-weight="600" text-anchor="middle">Oracle always-on host · P7</text>
+<text x="598.0" y="409.0" fill="#fbf3e2" font-size="15" font-weight="600" text-anchor="middle">Oracle host · P7 · keep-busy B5</text>
 <rect x="150" y="1002" width="16" height="16" rx="4" fill="#1f3a28" stroke="#2ea043" stroke-width="1.4"/>
 <text x="174" y="1015" fill="#c6d4cb" font-size="13">Live and qualified</text>
 <rect x="340" y="1002" width="16" height="16" rx="4" fill="#3d2f14" stroke="#d29922" stroke-width="1.4"/>
