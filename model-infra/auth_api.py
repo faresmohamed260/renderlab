@@ -537,7 +537,12 @@ def build_runtime():
         def render_previews(owner, key):
             return previews_for(reader, links.signer, owner, key)
     export_links = None
-    if os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker":
+    if os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker" and os.environ.get("RENDERLAB_EXPORT_SIGNING") == "local":
+        # P7 Oracle host: presign the GET with the API's read-only R2 key (bucket read only), no Modal call.
+        from account_worker import R2Exports
+        export_links = R2Exports(os.environ["R2_ACCOUNT_ID"], os.environ["R2_READ_ACCESS_KEY_ID"],
+                                 os.environ["R2_READ_SECRET_ACCESS_KEY"], os.environ["R2_BUCKET_NAME"]).download_url
+    elif os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker":
         # Presigning happens inside the account worker app (it already holds R2); the host holds no R2 key.
         def export_links(ref, expires_at):
             return modal.Function.from_name("renderlab-account-worker", "export_download_link",

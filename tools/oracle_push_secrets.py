@@ -30,6 +30,7 @@ FORMATS = {
     "MODAL_TOKEN_ID": r"ak-[A-Za-z0-9]{10,}", "MODAL_TOKEN_SECRET": r"as-[A-Za-z0-9]{10,}",
     "GEMINI_API_KEY": r"[\x21-\x7e]{20,200}",  # Google key styles vary; printable, no spaces
     "RENDERLAB_INFERENCE_TOKEN": r"[A-Za-z0-9_\-]{40,}",
+    "RENDERLAB_SUPABASE_SECRET_KEY": r"sb_secret_[A-Za-z0-9_\-]{10,}",
 }
 # Least privilege: each service file holds only what that service reads.
 FILES = {
@@ -41,6 +42,10 @@ FILES = {
                             "RENDERLAB_QUEUE_DSN", "RENDERLAB_QUEUE_DB_CA_PEM", "RENDERLAB_MEDIA_DSN", "RENDERLAB_MEDIA_DB_CA_PEM",
                             "RENDERLAB_INFERENCE_TOKEN"],
     ("prompt", "prompt.env"): ["GEMINI_API_KEY", "RENDERLAB_INFERENCE_TOKEN"],
+    # P7: account worker pass (renderlab-account.service); same keys as its Modal secrets.
+    ("api", "account.env"): ["R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
+                             "RENDERLAB_ACCOUNT_WORKER_DSN", "RENDERLAB_ACCOUNT_WORKER_DB_CA_PEM",
+                             "RENDERLAB_SUPABASE_SECRET_KEY"],
 }
 
 
@@ -104,7 +109,7 @@ def automatic():
             "RENDERLAB_AUTH_JOB_DSN": _job_writer_dsn(), "RENDERLAB_AUTH_JOB_DB_HOST": DB_HOST,
             "RENDERLAB_AUTH_JOB_DB_CA_PEM": ca, "RENDERLAB_INFERENCE_TOKEN": _internal_token()}
     for prefix, mod in (("LIBRARY", "library_writer_credential"), ("QUEUE", "render_queue_credential"),
-                        ("MEDIA", "media_writer_credential")):
+                        ("MEDIA", "media_writer_credential"), ("ACCOUNT_WORKER", "a9_worker_credential")):
         user, pw = _module_password(mod)
         vals[f"RENDERLAB_{prefix}_DSN"] = f"host={DB_HOST} port=5432 dbname=postgres user={user} password={pw} sslmode=verify-full"
         vals[f"RENDERLAB_{prefix}_DB_CA_PEM"] = ca
@@ -115,6 +120,7 @@ MODAL_SAVED = {  # owner OK 2026-12-11: reuse keys already saved as Modal secret
     "renderlab-r2": ["R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
     "renderlab-r2-read": ["R2_READ_ACCESS_KEY_ID", "R2_READ_SECRET_ACCESS_KEY"],
     "renderlab-gemini": ["GEMINI_API_KEY"],
+    "renderlab-account-worker": ["RENDERLAB_SUPABASE_SECRET_KEY"],
 }
 
 
@@ -151,9 +157,9 @@ def owner_values():
     return vals
 
 
-def check(vals):
+def check(vals, files=None):
     status = {}
-    for k in sorted({k for keys in FILES.values() for k in keys}):
+    for k in sorted({k for keys in (files or FILES).values() for k in keys}):
         v = vals.get(k, "")
         if not v:
             status[k] = "missing"
@@ -226,7 +232,11 @@ def main():
     ap.add_argument("--add", metavar="KEY", help="insert one automatically made key into existing server files")
     ap.add_argument("--delete-owner-file", action="store_true")
     ap.add_argument("--no-modal", action="store_true", help="skip reading keys saved in Modal")
+    ap.add_argument("--file", metavar="NAME", help="check/push only this server file, e.g. account.env")
     a = ap.parse_args()
+    files = {f: k for f, k in FILES.items() if a.file in (None, f[1])}
+    if not files:
+        sys.exit(f"{a.file}: unknown server file")
     if a.add:
         vals = automatic()
         if a.add not in vals or check(vals).get(a.add) != "ok":
@@ -236,7 +246,7 @@ def main():
     owner = owner_values()
     conflicts = sorted(k for k in saved.keys() & owner.keys() if saved[k] != owner[k])
     vals = {**automatic(), **saved, **owner}
-    status = check(vals)
+    status = check(vals, files)
     for k in conflicts:
         status[k] = "conflict (owner file differs from Modal; clear one)"
     print(f"owner file: {'found' if OWNER.exists() else 'not found'}; from Modal: {len(saved)} keys")
@@ -247,7 +257,7 @@ def main():
     if any(s != "ok" for s in status.values()):
         sys.exit("not pushed: fix the keys marked -- first")
     results = []
-    for (role, name), keys in FILES.items():
+    for (role, name), keys in files.items():
         ok, info = push(role, name, render(keys, vals))
         results.append(ok)
         print(f"  {'pushed' if ok else 'FAILED'} {role}:/etc/renderlab/{name} ({len(keys)} keys) {info}")

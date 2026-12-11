@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily RenderLab account worker pass (owner decision 2026-12-09: once a day, no polling)
+
+[Timer]
+# 02:40 UTC, same as the Modal schedule it replaces; clear of the 03:10 / 03:40 writer timers.
+OnCalendar=*-*-* 02:40:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

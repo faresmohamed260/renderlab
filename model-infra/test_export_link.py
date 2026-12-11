@@ -132,3 +132,18 @@ class ExportLinkWiringTests(unittest.TestCase):
         self.assertIn("def export_download_link(ref: str, expires_at: float) -> str:", app)
         self.assertIn("secrets=[r2_secret]", app)
         self.assertIn('required_keys=["RENDERLAB_SUPABASE_SECRET_KEY"]', app)
+
+    def test_oracle_host_signs_with_read_key_only(self):
+        """P7: on Oracle the API presigns export GETs itself with its read-only R2 key."""
+        from pathlib import Path
+        from account_worker import R2Exports
+        api = (Path(__file__).resolve().parent / "auth_api.py").read_text(encoding="utf-8")
+        self.assertIn('os.environ.get("RENDERLAB_EXPORT_SIGNING") == "local"', api)
+        self.assertIn('os.environ["R2_READ_ACCESS_KEY_ID"]', api)
+        now = 1_800_000_000
+        signer = R2Exports("a" * 32, "readkeyid", "readsecret", "renderlab-media", clock=lambda: now)
+        url = signer.download_url(f"exports/{A}/{E1}.zip", now + 600)
+        self.assertIn("X-Amz-Credential=readkeyid%2F", url)
+        self.assertIn("X-Amz-Expires=600", url)
+        with self.assertRaises(ValueError):
+            signer.download_url(f"exports/{A}/{E1}.zip", now - 1)

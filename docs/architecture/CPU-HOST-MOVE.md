@@ -238,9 +238,22 @@ Modal after the switch: `renderlab-render` (GPU) and `renderlab-inference` deplo
 
 | Gap | Effect | Next |
 |---|---|---|
-| 🟠 Account worker (Modal) still calls the stopped Modal writer | account export/deletion requests cannot finish until moved (sign-ups closed; only owner/QA accounts) | move account worker to Oracle |
+| ✅ Account worker moved to Oracle (2026-12-11, [below](#account-worker-on-oracle---2026-12-11)) | daily pass uses the live local writer | first real pass 02:40 UTC 12 Dec |
 | 🟡 `renderlab-inference` keeps `prepare_workflow` warm (`min_containers=1`) though nothing calls it now | Modal CPU credits | stop the warm container |
 | 🟡 Old QA scripts (`p4_*`, `qualify_*`) still name the Modal API/writer | historical tools only | update when next used |
+
+### Account worker on Oracle - 2026-12-11
+
+Owner: "Yes, move it". Same worker code and limits as the Modal app; only the history call and the host changed.
+
+| Part | Now | Check |
+|---|---|---|
+| Daily pass (exports + deletions) | [`renderlab-account.timer`](../../deploy/oracle/renderlab-account.timer) 02:40 UTC → [`oracle_account_worker.py`](../../model-infra/oracle_account_worker.py), history via the local writer socket | 🟢 read-only check: DB login, Supabase key format, writer reachable, 0 expired exports |
+| Keys | `/etc/renderlab/account.env` (7 keys, root:renderlab 0640), pushed with `oracle_push_secrets.py --file account.env` | 🟢 all ok, values never shown |
+| Export download links | Oracle API signs the GET itself with its **read-only** R2 key (`RENDERLAB_EXPORT_SIGNING=local`); no Modal call | 🟢 offline test; API health 200 |
+| Modal `renderlab-account-worker` | **stopped** | 🟢 0 tasks |
+
+Not yet seen: a real pass (first run 02:40 UTC 12 Dec) and a real export link.
 
 **Rollback (minutes)**: on renderlab-api `sudo systemctl stop renderlab-api renderlab-writer`; copy `/var/lib/renderlab/history` back with `modal volume put renderlab-history-state <dir> / --force`; from this PC `modal deploy model-infra/history_app.py` and `modal deploy model-infra/production_host.py`; set the bridge `API` back. Never run both writers live at once.
 
