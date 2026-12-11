@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Answered your question: Oracle needs a card to verify you even for the free tier, but it isn't charged unless you upgrade (no change on our side).
+
+Detail: card verification is required for Oracle Free Tier sign-up (temporary small hold, reversed; prepaid/virtual cards often refused). Stay on Free Tier, never upgrade. If no usable card: fall back to a no-card host (owner decision). P7 H1 still open.
+
 You've started the Oracle sign-up; I explained the first form (no change on our side).
 
 Detail: owner on Oracle sign-up "Account Information" (billing country, name, email). Guidance given: billing country = owner's real billing country (home region is picked later, London); own name/email; agent does not enter personal data, card or password. P7 H1 still open.
