@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS renderlab_jobs.render_pools (
     max_gpus integer NOT NULL CHECK (max_gpus BETWEEN 0 AND 1000),
     renders_per_gpu integer NOT NULL CHECK (renders_per_gpu BETWEEN 1 AND 8),
     keep_warm_seconds integer NOT NULL CHECK (keep_warm_seconds BETWEEN 0 AND 3600),
-    render_limit_seconds integer NOT NULL DEFAULT 300 CHECK (render_limit_seconds BETWEEN 30 AND 1800)
+    render_limit_seconds integer NOT NULL DEFAULT 60 CHECK (render_limit_seconds BETWEEN 30 AND 1800)
 );
 CREATE TABLE IF NOT EXISTS renderlab_jobs.render_budget (
     id integer PRIMARY KEY CHECK (id = 1),
@@ -39,9 +39,10 @@ CREATE INDEX IF NOT EXISTS render_tasks_active ON renderlab_jobs.render_tasks (p
 -- Owner decisions 2026-12-10: total 4 GPUs (D4); one pool per model (D10); keep warm 5 min (O1).
 INSERT INTO renderlab_jobs.render_budget VALUES (1, 4) ON CONFLICT (id) DO NOTHING;
 INSERT INTO renderlab_jobs.render_pools VALUES
-    ('fibo-2', 'A10G', 4, 1, 300),
-    ('birefnet', 'A10G', 4, 2, 300),
-    ('kandinsky-imagesr-2', 'A10G', 4, 1, 300)  -- M2: 2 at once ran out of GPU memory
+    -- render limit (last column, owner 2026-12-11): ~2.5x the slowest measured GPU time, at least 30 s
+    ('fibo-2', 'A10G', 4, 1, 300, 60),               -- FIBO Full 25.6 s, Lite 16.2 s
+    ('birefnet', 'A10G', 4, 2, 300, 30),             -- 1.9 s
+    ('kandinsky-imagesr-2', 'A10G', 4, 1, 300, 30)   -- 10.9 s; M2: 2 at once ran out of GPU memory
 ON CONFLICT (id) DO NOTHING;
 
 REVOKE ALL ON renderlab_jobs.render_pools, renderlab_jobs.render_budget, renderlab_jobs.render_tasks FROM PUBLIC, anon, authenticated;

@@ -39,7 +39,7 @@ So a crashed GPU is already detected natively: Modal restarts the input within s
 
 ## Changes: approved 2026-12-11 (all 6), built + deployed same day
 
-Live GPU check pending (final render tests). Not changed: the user may still call `/recover` explicitly; batches keep `partial`; a deletion with an unknown outcome is `failed` `delete_not_confirmed` (retry the delete).
+Live GPU check pending (final render tests). Owner 2026-12-12 ("5 and 10 minutes are too long"): image limits now ~2.5× the slowest measured GPU time (FIBO Full 25.6 s → 60 s; Kandinsky 10.9 s → 30 s; BiRefNet 1.9 s → 30 s floor); unknown outcomes checked every 15 s for 60 s; a call still running after 10 min (was 1 h) is checked. Hard backstops unchanged: Modal call limit 35 min. Not changed: the user may still call `/recover` explicitly; batches keep `partial`; a deletion with an unknown outcome is `failed` `delete_not_confirmed` (retry the delete).
 
 | # | Change | User sees |
 |---|---|---|

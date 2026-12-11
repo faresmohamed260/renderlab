@@ -44,7 +44,7 @@ render_secret = modal.Secret.from_name("renderlab-r2-render", environment_name="
     "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_RENDER_ACCESS_KEY_ID", "R2_RENDER_SECRET_ACCESS_KEY"])
 BASE_PORT = 8188
 RENDER_TIMEOUT = 1800  # Modal hard limit for one call (a batch renders up to 4 images in turn)
-RENDER_LIMIT = 300  # default per-image limit; each pool sets its own (render_pools.render_limit_seconds)
+RENDER_LIMIT = 60  # default per-image limit; each pool sets its own (render_pools.render_limit_seconds)
 DIRECT_WAIT = 300  # direct path: how long a started GPU waits for its request (prompt + record)
 
 

@@ -141,7 +141,7 @@ class FailureNoteTests(unittest.TestCase):
             self.assertIn(required, src)
         self.assertNotIn("exception_message", src)  # ComfyUI's free text never leaves the GPU
         hist = (Path(__file__).resolve().parent / "history_app.py").read_text(encoding="utf-8")
-        self.assertIn('limit=int(pool.get("render_limit_seconds") or 300)', hist)
+        self.assertIn('limit=int(pool.get("render_limit_seconds") or 60)', hist)
 
 
 class PoolAppBoundaryTests(unittest.TestCase):

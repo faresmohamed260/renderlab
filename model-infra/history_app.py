@@ -1192,7 +1192,7 @@ def _pool_worker(Render, pool):
     n = pool["renders_per_gpu"]
     cls = (Render.with_options(gpu=pool["gpu"], scaledown_window=pool["keep_warm_seconds"])
            .with_concurrency(max_inputs=n))
-    return cls(pool=pool["id"], slots=n, limit=int(pool.get("render_limit_seconds") or 300))
+    return cls(pool=pool["id"], slots=n, limit=int(pool.get("render_limit_seconds") or 60))
 
 
 def _warm_gpus(queue, pool_id, images):

@@ -185,9 +185,9 @@ class JobTests(unittest.TestCase):
         self.assertEqual([c["action"] for c in self.transport.calls],["app_recover"])
         self.transport.results["fc-private-1"]=None  # the check cannot confirm anything yet
         self.assertEqual(self.status(jid).json()["status"],"running")
-        self.assertEqual(len(self.transport.calls),1)  # at most one check a minute
-        for _ in range(11):  # keeps checking for ten minutes, then reports a plain failure
-            self.now+=61
+        self.assertEqual(len(self.transport.calls),1)  # at most one check every 15 s
+        for _ in range(5):  # keeps checking for a minute, then reports a plain failure
+            self.now+=16
             self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
             r=self.status(jid).json()
         self.assertEqual(r["status"],"failed")
@@ -226,11 +226,11 @@ class JobTests(unittest.TestCase):
         self.assertNotIn("nativeStatus",r.json())
         self.transport.results["fc-private-2"]=native("archive_pending")
         self.assertEqual(self.status(jid).json()["status"],"running")
-        self.now+=61
+        self.now+=16
         self.status(jid)
         self.transport.results["fc-private-3"]=native(request={"wrong":True})
         self.assertEqual(self.status(jid).json()["status"],"running")
-        self.now+=61
+        self.now+=16
         self.status(jid)
         self.transport.results["fc-private-4"]=native()
         self.assertEqual(self.status(jid).json()["status"],"succeeded")
@@ -249,7 +249,7 @@ class JobTests(unittest.TestCase):
 
     def test_long_pending_becomes_uncertain_without_replay(self):
         jid=self.submit()
-        self.now+=3600+1
+        self.now+=600+1
         self.assertEqual(self.status(jid).json()["status"],"running")
         self.assertEqual(self.post().json()["id"],jid)
         self.assertEqual([c["action"] for c in self.transport.calls],["app_run","app_recover"])

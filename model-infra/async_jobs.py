@@ -13,11 +13,12 @@ from pathlib import Path
 from managed_batch import digest
 
 JOB_ID = re.compile(r"[0-9a-f]{32}")
-# Renders are bounded per image (render pools, default 5 min) and by Modal's call limit; a call still
-# running after an hour has gone wrong. The server then checks it itself (auto-recover, never a re-run).
-POLL_UNCERTAIN_AFTER = 3600
-AUTO = "auto-"  # operation key prefix of the server's own recovery check (at most one a minute)
-RESOLVE_SECONDS = 600  # how long the server keeps checking an unknown outcome before reporting failed
+# Renders are bounded per image (render pools, 30-60 s) and by Modal's call limit; a call still running
+# after 10 minutes has gone wrong. The server then checks it itself (auto-recover, never a re-run).
+POLL_UNCERTAIN_AFTER = 600
+AUTO = "auto-"  # operation key prefix of the server's own recovery check (at most one every AUTO_EVERY s)
+AUTO_EVERY = 15
+RESOLVE_SECONDS = 60  # how long the server keeps checking an unknown outcome before reporting failed
 
 # Owner 2026-12-11: a plain API. The user sees queued / running / succeeded / failed / canceled (plus
 # partial and deleted for batches and deletions) and, on failure, a code with a fixed message.
@@ -262,7 +263,7 @@ class JobStore:
             # A deletion with an unknown outcome: the user retries it with the same operation key.
             status, error = "failed", public_error('{"code":"delete_not_confirmed"}')
         elif auto_since is not None and now is not None and now - auto_since > RESOLVE_SECONDS:
-            # The server checked for ten minutes and still cannot confirm it: a plain failure, never a re-run.
+            # The server checked for a minute and still cannot confirm it: a plain failure, never a re-run.
             status, error = "failed", public_error('{"code":"not_confirmed"}')
         elif phase == "dispatching" and attempt["operation"] == "run":
             status = "queued"
@@ -374,7 +375,7 @@ class JobStore:
             since=self._auto_since(jid)
             if since is None or now-since<=RESOLVE_SECONDS:
                 try:  # app_recover only inspects the original; it never starts a render
-                    self.recover(owner,jid,AUTO+str(int(now//60)))
+                    self.recover(owner,jid,AUTO+str(int(now//AUTO_EVERY)))
                 except JobConflict:
                     pass
                 with self.read_transaction() as db:
