@@ -90,6 +90,12 @@ def main(dry_run=False):
             if is_capacity_error(e.message):
                 log("no-capacity", ad=ad.name)
                 continue
+            if e.code == "LimitExceeded":  # this zone has no free Arm allowance for the account (AD-3)
+                log("zone-limit", ad=ad.name)
+                continue
+            if e.status == 429:  # Oracle says slow down: stop this round, the timer tries again in 5 min
+                log("rate-limited", ad=ad.name)
+                return 0
             log("error", ad=ad.name, status=e.status, code=e.code, message=e.message[:200])
             return 1
         (STATE / "created").write_text(inst.id)
