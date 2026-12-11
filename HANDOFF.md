@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Vercel can't fully replace Oracle for free: the job writer and prompt writer need always-on processes with their own disk, which Vercel's free plan doesn't offer. I recommend Vercel for the web app and Oracle for the writers.
+
+Detail: checked Vercel docs (functions/limitations, daemons, limits, cron usage, plans/hobby): Hobby functions max 300 s / 2 GB, no persistent disk (functions or daemons), monthly 4 CPU-hrs + 360 GB-hrs memory, 1M invocations, cron once a day ±59 min; daemons public beta, all plans, billed from the same memory pool per running hour. Verdict per job added to docs/architecture/WEB-APP-HOSTING.md: API possible (render waits ~40-70 s use memory pool), job writer red (rewrite + whole pool), prompt writer red (pool or cold start), daily account pass fits. Hobby commercial-use terms not confirmed from the docs pages read. Next: owner picks the hosting option; then the timed single + batch render (P7).
+
 I compared 3 ways to host the web app and recommend a static app on Vercel that calls the Oracle API directly; nothing is chosen or built yet.
 
 Detail: docs/architecture/WEB-APP-HOSTING.md (proposal). Checked today's setup: site/ on Vercel (maintenance + /auth/confirm, strict CSP), API on Oracle sslip.io with origin fixed to https://renderlab.faresuniform.uk. Options: A static React app on Vercel (recommended), B everything on Oracle (one server = single failure point), C Next.js server on Vercel (extra hop, against direct-path rule). Sub-recommendations for A: React+TS+Vite+Tailwind rebuilt from Stitch designs (no pasted Stitch HTML), API at api.renderlab.faresuniform.uk, Supabase JS with strict CSP, Vercel deploys from main with previews. Building/deploying needs owner approval + security review (AGENTS). Next: owner picks an option; then the timed single + batch render (P7).

@@ -29,3 +29,16 @@
 | API address | `api.renderlab.faresuniform.uk` → Oracle (Caddy gets its own certificate); sslip.io retired after |
 | Sign-in tokens | Supabase JS in the browser, short-lived tokens, strict CSP (like the email-link page) |
 | Deploys | Vercel builds from GitHub `main`; preview links for checking before going live |
+
+## Could Vercel do Oracle's job? (checked 2026-12-11)
+
+Vercel Hobby (free) limits, from Vercel's docs: functions run at most **300 s**, up to 2 GB; **no persistent disk** (functions or daemons); monthly free pool **4 CPU-hours + 360 GB-hours of memory**; cron jobs **once a day** at most, ±59 min; always-on "daemons" exist (public beta) but use the same memory pool for every hour they run.
+
+| Oracle job today | On Vercel Hobby | Verdict |
+|---|---|---|
+| API (sign-in checks, jobs, library) | Functions; short calls fit. A render wait holds a call ~40–70 s (under 300 s) | 🟡 possible, but each waiting call uses the memory pool |
+| Job writer (the one durable writer, history files) | Needs one always-on process + its own disk. Daemon would use ~0.5 GB × 720 h = all 360 GB-hours; no disk, so the history must be rebuilt on Postgres/R2 | 🔴 big rewrite and uses the whole free pool |
+| Prompt writer (kept loaded so prompts take 1.7–5 s) | Always-on daemon = same pool problem; as functions it cold-starts again (~10 s before Oracle) | 🔴 slower or not free |
+| Daily account pass | Daily cron fits | 🟢 fits |
+
+**Recommendation:** keep Oracle for the writers (always-on, own disk, free). Use Vercel for the web app (option A). The API could move to Vercel later only if measurements (P4) show a reason.
