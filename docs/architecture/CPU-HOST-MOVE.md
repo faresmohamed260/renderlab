@@ -183,7 +183,17 @@ browser ─HTTPS─▶ Caddy ─▶ API (127.0.0.1:8000) ─Unix socket─▶ jo
 | Stubbed render (remove background) | 🟢 prepared, then stopped at the GPU boundary in 6.0 s → **lost** (the safe "unsure" state); no GPU contacted |
 | Same action key sent again | 🟢 not re-run (still lost) |
 | Memory (API + writer + Node helper) | 🟢 ~410 MB used, ~540 MB available, swap unused |
-| Signed-in check through the Oracle API | 🟡 waiting for owner QA sign-in |
+| Signed-in check through the Oracle API (owner QA sign-in) | 🟢 6/6: same account, same 3 jobs, same catalog revision |
+
+Signed-in speed from Egypt, API with the writer on the same server (ms, 3 calls; first may include start-up):
+
+| Call | Oracle | Modal |
+|---|---|---|
+| Who am I | 852 / 1358 / 513 | 2007 / 610 / 639 |
+| Job list | 575 / 540 / 549 | 737 / 761 / 1381 |
+| App list (now answered by the local writer) | 728 / 600 / 588 | 4796 / 1163 / 1169 |
+
+The app list is about 2× faster than on Modal now that the API → writer hop is local (5b: 0.85 s via Modal).
 
 - **How**: [oracle_host.py](../../model-infra/oracle_host.py) runs `history_app.py` unchanged in shape (`RENDERLAB_HOST=oracle`): local stand-ins for Modal app/volume/calls (spawned results kept on disk; a call cut by a restart is reported lost, never re-run), schedules off while isolated. API uses `WriterClient` over a Unix socket (`RENDERLAB_WRITER=local`); progress reads local history files. Service [renderlab-writer.service](../../deploy/oracle/renderlab-writer.service), setup [writer_setup.sh](../../deploy/oracle/writer_setup.sh) (Node 22.12.0, checksum verified), check [writer_check.py](../../deploy/oracle/writer_check.py). Offline tests: `model-infra/test_oracle_host.py`.
 - **Isolation**: `RENDERLAB_WRITER_ISOLATED=1` removes the render-queue login at start, so this copy cannot queue, dispatch or record renders owned by the live writer (both share one database). Changing that is the switch (H7, owner approval).
