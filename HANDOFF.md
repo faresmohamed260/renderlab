@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+I laid out options for the 2 server-safety gaps: hourly history copies to R2, and fast detect-and-rebuild if Oracle takes back an idle server. Waiting for your pick; nothing built.
+
+Detail: docs/architecture/SERVER-SAFETY.md (proposal). Oracle Always Free docs (read 2026-12-11): idle = over 7 days CPU p95 < 20% and network < 20% (memory < 20% only for A1); page does not say stop vs delete, nor that Pay As You Go removes the risk; 5 free volume backups total, scheduled backups not mentioned. Recommended: gap 1 option A (hourly packed history to private R2 backups/, 30 days, tested restore); gap 2 option A (alert in P2 + rebuild runbook from deploy/oracle scripts + backup, target < 1 h). Rejected: PAYG (owner rule: never upgrade Oracle to paid), artificial CPU load. Proposed new milestones B4 (backup) and B5 (server loss recovery) -> 15/34, needs owner OK. Next: owner decides; then the timed single + batch render (P7).
+
 You chose option A: the web app will be a static app on Vercel that talks to the Oracle API. It's recorded; nothing is built yet.
 
 Detail: owner "Option A". Recorded in WEB-APP-HOSTING.md (status decided), AGENTS.md (owner decision line), AUTH-READINESS E2 row, target-system.svg (hosting box now green "chosen"), visual index. Sub-recommendations (React+TS+Vite+Tailwind, api.renderlab.faresuniform.uk, Supabase JS + strict CSP, Vercel previews) are still recommendations, not decisions. Building/deploying needs separate owner go-ahead + security review. Still open from the target discussion: 2 gaps (no copy of job history; Oracle may reclaim idle free servers). Next: settle the 2 gaps or run the timed single + batch render (P7).
