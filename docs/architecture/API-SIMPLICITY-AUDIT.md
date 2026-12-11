@@ -62,3 +62,20 @@ Unchanged (standard for any serious API): sign-in, idempotency key, durable job 
 | E2 web app | 🟢 simpler: no recovery screens; Try again = a new job with a new key |
 
 Sources: [Modal failures and retries](https://modal.com/docs/guide/retries), [Modal preemption](https://modal.com/docs/guide/preemption), [Modal timeouts](https://modal.com/docs/guide/timeouts), [ComfyUI server messages](https://docs.comfy.org/development/comfyui-server/comms_messages). Code: `async_jobs.py` `view()`, `render_record.py` LOST, `render_pool_app.py` `_render`, `history_app.py` `_deliver`.
+
+## Failure map: every step names its own error (proposal, owner 2026-12-12)
+
+Owner: "we should know exactly what broke and have an error message for it" — no one-size-fits-all timer. Each step of a job gets a limit from its measured time and a named error from the service's own signal. After the GPU has started, a later failure first runs the immediate evidence check (seconds): a saved image is still delivered. Never a re-run.
+
+| # | Step | What can break | Native signal (how we know) | Today | Proposed code → message |
+|---|---|---|---|---|---|
+| 1 | Reserve (database) | database down or slow | Postgres connect 5 s / statement 5 s errors | 🟠 generic | `database_unavailable` → "Our database isn't responding. Try again in a minute." |
+| 2 | Prompt writing (Gemini, ~17 s) | Gemini quota, error or slow | HTTP status from the prompt server; client limit **300 s** today | 🔴 up to 5 min silent | `prompt_unavailable` → "The prompt writer didn't respond. Try again." (limit ~45 s) |
+| 3 | Save inputs (R2) | storage down or slow | R2 HTTP status / request timeout | 🟠 generic | `storage_unavailable` → "Storage isn't responding. Try again." |
+| 4 | GPU start (~8 s from snapshot) | no free GPU, or container fails to start | Modal call-graph input status: `PENDING` (no container yet), `INIT_FAILURE` | 🔴 silent: Modal's time limit does not count waiting for a GPU | `gpu_unavailable` → "No GPU was free. Try again in a minute." / `gpu_start_failed` → "The GPU failed to start. Try again." |
+| 5 | Render | crash, node error, too slow, no image | built 2026-12-11 | 🟢 | `gpu_stopped`, `render_error` (+ step), `timed_out`, `no_output` |
+| 6 | Record result (writer, history, R2) | writer busy, storage error | writer lock wait, R2 status | 🟠 generic | `storage_unavailable` / `server_busy` → "The server is busy. Try again." |
+| 7 | Job writer restarted mid-job | deploy or crash | writer call journal answers "lost in a writer restart" **immediately** | 🟠 shown as generic `not_confirmed` | `server_restarted` → "The server restarted during your render. Try again." |
+| 8 | Anything not in this table | a bug | exception type not mapped | — | `internal_error` → "Something went wrong on our side. We've been alerted." + alert email (P2) |
+
+Removed by this: the 10-min "no answer" timer and the generic `not_confirmed` (except a true gap in evidence, which should then be a bug alert, not a guess).

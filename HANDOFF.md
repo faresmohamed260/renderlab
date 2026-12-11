@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+No code changed: you rejected the fixed "no answer" timer, so I mapped every step that can fail to its own signal and named error; the build waits for your go-ahead.
+
+Detail: [failure map](docs/architecture/API-SIMPLICITY-AUDIT.md#failure-map-every-step-names-its-own-error-proposal-owner-2026-12-12). Findings: writer restart is already detected immediately (oracle_host CallStore: "Call lost in a writer restart"), but shown as generic; the prompt client waits up to 300 s (workflow-registry/renderlab.ts AbortSignal.timeout(300000)) vs 17 s measured; a GPU that never starts waits silently (Modal timeouts count execution, not scheduling; native call-graph input status PENDING/INIT_FAILURE available); DB calls already bounded (5 s); errors from render_direct are not classified (all become uncertain → generic). Plan: classify errors at the job boundary into codes, bound each step from measured times, use Modal call-graph status for GPU start, internal_error + alert for anything unmapped; drop POLL_UNCERTAIN_AFTER as a user-facing rule.
+
 No code changed: I explained the "job never answers" case (10-minute safety net) and proposed tying it to each job's size instead of a fixed number; waiting for your choice.
 
 Detail: async_jobs POLL_UNCERTAIN_AFTER (600 s) applies only while the whole job call (reserve → prompt → GPU → record) returns neither a result nor an error, e.g. the Oracle writer restarts mid-job or a network call hangs. Every GPU failure already ends in seconds via its own signal. Longest normal job: batch of 4 FIBO at the 60 s limit + ~30 s prompt + ~40 s save/record ≈ 5 min. Proposal: per-job deadline = 2 min + images × pool limit (single FIBO 3 min, batch of 4 FIBO 6 min, single Kandinsky 2.5 min).
