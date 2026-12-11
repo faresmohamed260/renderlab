@@ -2,7 +2,11 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
-## Current checkpoint - 2026-12-10
+## Current checkpoint - 2026-12-11
+
+You've started the Oracle sign-up; I explained the first form (no change on our side).
+
+Detail: owner on Oracle sign-up "Account Information" (billing country, name, email). Guidance given: billing country = owner's real billing country (home region is picked later, London); own name/email; agent does not enter personal data, card or password. P7 H1 still open.
 
 Oracle is picked and the move plan is ready; next you create the free Oracle account and one server (steps in the reply), then I take over.
 
