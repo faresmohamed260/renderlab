@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+No code changed: the owner set a new direction for rendering. The path the user waits on must be direct (input → GPU → output), and all bookkeeping must run in parallel.
+
+Detail (2026-12-11): the owner rejected further tuning of the current chain (waiter → writer lock → Postgres queue → dispatcher → GPU → recorder → writer → waiter poll). Of the measured 68 s batch, the GPU work is about 14 s; the rest is hops. Only the ownership check and one durable action-identity write (O3 no-replay) stay on the path. History records, archive verification, batch bookkeeping and cleanup move off it. Next action: draft the redesign (current vs target diagram, safety mapping) for owner approval before building.
+
 All five speed fixes are built and live: a batch of 3 images now takes 68 s (was 108 s). The render itself dropped to about 14 s; the remaining delay is start-up and hand-off gaps, listed for a next round.
 
 Detail: commit "Speed fixes 1-5" (history_index.py identity index, writer scaledown 300 s, `_Follower` fast recording + 1 s polling, `Render.warm` + `_pool_worker` shared options, `render_warmup.py` FIBO lite warm-up before the GPU snapshot, prepare_workflow cpu 1 / min 1 / max 10 / scaledown 300). Deployed renderlab-render, renderlab-history, renderlab-inference with no task in flight. Live QA `batch-7.json` (75.8 s, snapshot creation) and `batch-8.json` (68.2 s): verified, repeat 1.4 s, deleted. Gaps: waiter cold start ~10 s, dispatcher start ~5 s, 1 of 3 renders landed on a new GPU (~15 s), duplicate recordings. Cost note: prompt service keeps 1 CPU container warm 24/7. Modal closeout: no ephemeral apps; nothing stopped. Next action: owner decides on the next round. [Results](docs/architecture/P4-PARALLEL-RENDERS.md#speed-fixes-15---2026-12-10).
