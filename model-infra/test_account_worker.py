@@ -284,7 +284,7 @@ class BoundaryTests(unittest.TestCase):
         self.assertIn('if set(request)!={"action","owner"}:raise ValueError("Invalid account action envelope")', src)
         self.assertIn('invoke({"action":"delete","owner":owner,"id":rid})', src)
         self.assertIn('invoke({"action":"batch_delete","owner":owner,"key":key})', src)
-        self.assertIn('"account_purge.py"', src)
+        self.assertIn("from account_purge import check_owner,purge_owner,export_inventory", src)
 
     def test_worker_role_least_privilege(self):
         sql = (HERE / "account-worker.sql").read_text(encoding="utf-8")
@@ -294,18 +294,18 @@ class BoundaryTests(unittest.TestCase):
         self.assertNotRegex(sql, r"GRANT[^;]*(request_deletion|cancel_deletion|request_export)[^;]*renderlab_account_worker")
         self.assertIn("NOT EXISTS (SELECT 1 FROM renderlab_private.account_deletions d WHERE d.user_id = e.user_id)", sql)
 
-    def test_app_not_public_and_single_container(self):
-        src = (HERE / "account_worker_app.py").read_text(encoding="utf-8")
-        self.assertNotRegex(src, r"web_endpoint|asgi_app|fastapi_endpoint|wsgi_app")
-        self.assertIn("max_containers=1", src)
-        self.assertIn('"psycopg[binary]==3.3.9"', src)
+    def test_worker_not_public_and_one_pass_at_a_time(self):
+        src = (HERE / "oracle_account_worker.py").read_text(encoding="utf-8")
+        self.assertNotRegex(src, r"FastAPI|uvicorn|asgi|listen")
+        unit = (HERE.parent / "deploy/oracle/renderlab-account.service").read_text(encoding="utf-8")
+        self.assertIn("Type=oneshot", unit)  # systemd never starts a second pass while one runs
 
     def test_scheduled_daily_and_drains_queue(self):
         # Owner decision 2026-12-09: one daily pass, not every 15 minutes.
-        src = (HERE / "account_worker_app.py").read_text(encoding="utf-8")
-        self.assertIn('DAILY_SCHEDULE = "40 2 * * *"', src)
-        self.assertIn("schedule=modal.Cron(DAILY_SCHEDULE)", src)
-        self.assertNotIn("*/15", src)
+        timer = (HERE.parent / "deploy/oracle/renderlab-account.timer").read_text(encoding="utf-8")
+        self.assertIn("OnCalendar=*-*-* 02:40:00 UTC", timer)
+        self.assertNotIn("*/15", timer)
+        src = (HERE / "oracle_account_worker.py").read_text(encoding="utf-8")
         self.assertIn("run(max_items=DAILY_MAX_ITEMS)", src)
 
 

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 def main():
-    suites=[ROOT/"model-infra",ROOT/"model-infra/qualification",ROOT/"apps/creative/tests",ROOT/"workflow-registry/lab",ROOT/"tools"]
+    suites=[ROOT/"model-infra",ROOT/"model-infra/contracts",ROOT/"apps/creative/tests",ROOT/"workflow-registry/lab",ROOT/"tools"]
     suites.extend(sorted(p for p in (ROOT/"workflow-registry/models").glob("*/tests") if any(p.glob("test_*.py"))))
     for suite in suites:
         print(f"=== {suite.relative_to(ROOT)} ===",flush=True)

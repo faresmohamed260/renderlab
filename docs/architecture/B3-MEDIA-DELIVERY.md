@@ -9,7 +9,7 @@
 | Signing (AWS SigV4, matches AWS reference vectors) | [r2_signing.py](../../model-infra/r2_signing.py) | 🟢 tests |
 | Object keys per run, paging, signed links, redirect, connection reuse | [library_index.py](../../model-infra/library_index.py), Node `History.projection` | 🟢 tests |
 | Thumbnails/previews (own function, own role/table, deletion-safe) | [media_derive.py](../../model-infra/media_derive.py), `media_derive` + daily `media_derive_sweep` in [history_app.py](../../model-infra/history_app.py) | 🟢 tests |
-| API: `/v1/media` 302, `list` paging (`before`, `limit` ≤ 100), links in list/get, 20 containers | [auth_api.py](../../model-infra/auth_api.py), [auth_boundary.py](../../model-infra/auth_boundary.py), [production_host.py](../../model-infra/production_host.py) | 🟢 tests |
+| API: `/v1/media` 302, `list` paging (`before`, `limit` ≤ 100), links in list/get, 20 containers | [auth_api.py](../../model-infra/auth_api.py), [auth_boundary.py](../../model-infra/auth_boundary.py), [production_host.py](../../archive/model-infra/production_host.py) | 🟢 tests |
 | Job receipts: reused connections (role checked once, closed on any error, pinged after 30 s idle) | [postgres_jobs.py](../../model-infra/postgres_jobs.py) | 🟢 tests |
 | Additive migration (`runs.objects`, `derivatives`, role `renderlab_media_writer`; schema version stays 1) | [library-index-v2.sql](../../model-infra/library-index-v2.sql) | 🟢 applied 2026-12-10 (owner allowed the tool) |
 | Read-only R2 token → Modal secret `renderlab-r2-read` (Object Read, renderlab-media only, no IP filter) | Cloudflare + Modal dashboards | 🟢 owner, 2026-12-10 |

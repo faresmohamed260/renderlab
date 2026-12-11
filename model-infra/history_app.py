@@ -16,14 +16,10 @@ import modal
 
 from history_child import run_history_child
 
-ORACLE = os.environ.get("RENDERLAB_HOST") == "oracle"  # P7: same code on the Oracle host (see oracle_host.py)
-if ORACLE:
-    from oracle_host import LocalApp, LocalVolume
-    app = LocalApp("renderlab-history")
-    state = LocalVolume()
-else:
-    app = modal.App("renderlab-history")
-    state = modal.Volume.from_name("renderlab-history-state", create_if_missing=True, environment_name="main")
+# Runs on the Oracle host (oracle_host.py): functions run in-process / on threads, files on local disk.
+from oracle_host import LocalApp, LocalVolume  # noqa: E402
+app = LocalApp("renderlab-history")
+state = LocalVolume()
 root = Path(__file__).resolve().parent.parent / "workflow-registry"
 _TIMING = {"commits": 0, "commit_s": 0.0}
 
@@ -56,69 +52,19 @@ def _after_commit(row):
     _group.after(lambda: _library_after_commit(row))
 
 
-def _image():
-    """The Modal container. On the Oracle host the same files are laid out by deploy/oracle/writer_setup.sh."""
-    image = (
-        modal.Image.from_registry("node:22.12.0-bookworm-slim", add_python="3.12")
-        .add_local_file(root / "package.json", "/registry/package.json", copy=True)
-        .add_local_file(root / "package-lock.json", "/registry/package-lock.json", copy=True)
-        .run_commands("cd /registry && npm ci --omit=dev --no-audit --no-fund")
-        .pip_install("Pillow==13.0.0","aiohttp==3.14.5","jsonschema==4.26.0","psycopg[binary]==3.3.9","certifi==2026.11.20")
-        .run_commands("pip check")
-        .add_local_file(root / "renderlab.ts", "/registry/renderlab.ts")
-        .add_local_file(Path(__file__).resolve().parent / "recovery_evidence.py", "/root/recovery_evidence.py")
-        .add_local_file(Path(__file__).resolve().parent / "managed_batch.py", "/root/managed_batch.py")
-        .add_local_dir(root / "server", "/registry/server")
-        .add_local_dir(root / "apps", "/registry/apps")
-        .add_local_dir(root / "lite", "/registry/lite")
-        .add_local_dir(root / "schema", "/registry/schema")
-    )
-    for name in ("history_index.py","history_child.py","render_record.py","render_worker.py","render_stage.py","render_queue.py","group_commit.py","queue_db.py","library_index.py","media_derive.py","r2_signing.py","auth_host.py","account_purge.py","creative_execution.py","creative_routing.py","creative_apps.py","creative_templates.py","form_validation.py","model_forms.py","preparation_contract.py"):
-        image=image.add_local_file(Path(__file__).resolve().parent/name,"/root/"+name)
-    for name in ("model.json","form.json","preparation.py"):
-        for source in sorted((root/"models").glob("*/"+name)):
-            image=image.add_local_file(source,"/registry/models/"+source.parent.name+"/"+name)
-    image=image.add_local_dir(root/"packs","/registry/packs")
-    creative_root=root.parent/"apps"/"creative"
-    image=image.add_local_file(creative_root/"schema/app.schema.json","/apps/creative/schema/app.schema.json")
-    for manifest in sorted([*creative_root.glob("*/app.json"),*creative_root.glob("*/template.json"),creative_root/"schema/template.schema.json"]):
-        image=image.add_local_file(manifest,"/apps/creative/"+manifest.parent.name+"/"+manifest.name)
-    return image
-
-
-image = None if ORACLE else _image()
+image = None  # not a container image: deploy/oracle/writer_setup.sh lays out the files
 
 
 def _prep_url():
-    """Prompt writer address: Modal's prepare_workflow, or the Oracle prompt server (private link)."""
-    if ORACLE:
-        return os.environ["RENDERLAB_PREP_URL"]
-    return modal.Function.from_name("renderlab-inference", "prepare_workflow", environment_name="main").get_web_url()
+    """Prompt writer address: the Oracle prompt server (private HTTPS link)."""
+    return os.environ["RENDERLAB_PREP_URL"]
 
 
-def _legacy_gpu_url():
-    """Old single-run GPU path (claims volume). On Oracle it is off unless an address is configured."""
-    if ORACLE:
-        return os.environ.get("RENDERLAB_GPU_URL", "https://legacy-gpu-disabled.invalid")
-    return modal.Cls.from_name("renderlab-inference", "Inference", environment_name="main")().serve.get_web_url()
-secrets = [
-    modal.Secret.from_name("renderlab-r2", environment_name="main",
-        required_keys=["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"]),
-    modal.Secret.from_name("renderlab-inference-auth", environment_name="main",
-        required_keys=["RENDERLAB_INFERENCE_TOKEN"]),
-    modal.Secret.from_name("renderlab-history-edge", environment_name="main",
-        required_keys=["MODAL_KEY", "MODAL_SECRET"]),
-    # P1 library index: login for role renderlab_library_writer (agent-generated, DPAPI copy only).
-    modal.Secret.from_name("renderlab-library-db", environment_name="main",
-        required_keys=["RENDERLAB_LIBRARY_DSN", "RENDERLAB_LIBRARY_DB_CA_PEM"]),
-]
-# P4 M4: login for role renderlab_render_queue (render tables only; agent-generated, DPAPI copy only).
-queue_secrets = [modal.Secret.from_name("renderlab-render-queue", environment_name="main",
-        required_keys=["RENDERLAB_QUEUE_DSN", "RENDERLAB_QUEUE_DB_CA_PEM"])]
-media_secrets = [secrets[0],
-    # B3 media derivatives: login for role renderlab_media_writer (agent-generated, DPAPI copy only).
-    modal.Secret.from_name("renderlab-media-db", environment_name="main",
-        required_keys=["RENDERLAB_MEDIA_DSN", "RENDERLAB_MEDIA_DB_CA_PEM"])]
+# Renders run only on the GPU pools (renderlab-render, via the render queue / direct path). The Node child
+# still requires a GPU address setting; no GPU is ever called through it (one setup, owner 2026-12-11).
+NO_DIRECT_GPU = "https://render-pools.invalid"
+# Keys come from /etc/renderlab/writer.env (systemd), not from function options.
+secrets = queue_secrets = media_secrets = []
 PROJECT_REF = "rashyleshocuvpgcooxy"  # not a secret
 OUTBOX = Path("/history/library-outbox")
 _library_writer = None
@@ -129,7 +75,7 @@ def library_writer():
     global _library_writer
     if _library_writer is None:
         from psycopg.conninfo import conninfo_to_dict
-        from auth_host import normalize_ca_pem
+        from db_ca import normalize_ca_pem
         from library_index import LibraryWriter, WRITER_ROLE, connection_config
         with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", prefix="renderlab-db-ca-", suffix=".pem",
                                          delete=False) as f:
@@ -420,7 +366,7 @@ def media_parts():
     global _media
     if _media is None:
         from psycopg.conninfo import conninfo_to_dict
-        from auth_host import normalize_ca_pem
+        from db_ca import normalize_ca_pem
         from library_index import connection_config
         from media_derive import MEDIA_ROLE, MediaIndex
         from r2_signing import Signer
@@ -579,7 +525,7 @@ def _history_action(request, recovery_directory):
                 # run, do not substitute a guessed file or start another render.
                 request["recovery_blocked"]=True
     _reload()
-    env = {**os.environ,"RENDERLAB_GPU_URL":_legacy_gpu_url(),"RENDERLAB_PREP_URL":_prep_url(),
+    env = {**os.environ,"RENDERLAB_GPU_URL":NO_DIRECT_GPU,"RENDERLAB_PREP_URL":_prep_url(),
         "RENDERLAB_HISTORY_DIR":"/history/runs"}
     # The small stdin/stdout checkpoint protocol keeps commit-before-submit and
     # commit-before-success explicit, rather than relying on a periodic flush.
@@ -680,7 +626,7 @@ def _settle_failed(owner, key):
     def settle_failed(task):
         # Trusted recorder path (invoke strips trusted fields by design). Settles without any GPU contact.
         from render_record import child_request
-        env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
+        env = {**os.environ, "RENDERLAB_GPU_URL": NO_DIRECT_GPU,
                "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
         result = run_history_child(child_request(owner, key, task, "interrupted"), env, _commit,
                                    _library_before_commit, _after_commit)
@@ -767,7 +713,7 @@ def _prestage(owner, key, app_request, direct=False):
             def no_write():
                 raise RuntimeError("Preparation cannot write history")
             with tempfile.TemporaryDirectory(prefix="renderlab-prepare-") as scratch:
-                env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
+                env = {**os.environ, "RENDERLAB_GPU_URL": NO_DIRECT_GPU,
                        "RENDERLAB_PREP_URL": prep_url, "RENDERLAB_HISTORY_DIR": scratch}
                 return run_history_child(request, env, no_write)
         return prestage_batch(owner, key, full_route, resolved["modelRequest"], queue, run_batch_prepare, Path("/registry"),
@@ -787,7 +733,7 @@ def _prestage(owner, key, app_request, direct=False):
         def no_write():
             raise RuntimeError("Preparation cannot write history")
         with tempfile.TemporaryDirectory(prefix="renderlab-prepare-") as scratch:
-            env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
+            env = {**os.environ, "RENDERLAB_GPU_URL": NO_DIRECT_GPU,
                    "RENDERLAB_PREP_URL": prep_url, "RENDERLAB_HISTORY_DIR": scratch}
             return run_history_child(request, env, no_write)
     return prestage(owner, key, full_route, resolved["modelRequest"], queue, run_prepare, put, head, direct=direct)
@@ -809,7 +755,7 @@ def _unstarted(owner, key, run):
 
 def _settle_unstarted(owner, key):
     # Trusted path only (callers' "unstarted" is stripped). No GPU contact.
-    env = {**os.environ, "RENDERLAB_GPU_URL": "https://render-pools.invalid",
+    env = {**os.environ, "RENDERLAB_GPU_URL": NO_DIRECT_GPU,
            "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
     return run_history_child({"action": "recover", "owner": owner, "key": key, "unstarted": True}, env, _commit,
                              _library_before_commit, _after_commit)
@@ -900,7 +846,7 @@ def record_render(owner, key, task, outcome):
 
     _reload()
     # The recorder never contacts a GPU: the writer only needs syntactically valid origins.
-    env = {**e, "RENDERLAB_GPU_URL": "https://render-pools.invalid", "RENDERLAB_PREP_URL": "https://render-pools.invalid",
+    env = {**e, "RENDERLAB_GPU_URL": NO_DIRECT_GPU, "RENDERLAB_PREP_URL": "https://render-pools.invalid",
            "RENDERLAB_HISTORY_DIR": "/history/runs"}
     with tempfile.TemporaryDirectory(prefix="renderlab-record-") as scratch:
         def delete(object_key):

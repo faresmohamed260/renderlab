@@ -120,26 +120,14 @@ if __name__ == "__main__":
 
 
 class ExportLinkWiringTests(unittest.TestCase):
-    def test_host_holds_no_r2_key_and_worker_presigns(self):
-        from pathlib import Path
-        here = Path(__file__).resolve().parent
-        api = (here / "auth_api.py").read_text(encoding="utf-8")
-        host = (here / "auth_host.py").read_text(encoding="utf-8")
-        app = (here / "account_worker_app.py").read_text(encoding="utf-8")
-        self.assertNotIn("R2_SECRET_ACCESS_KEY", api + host)
-        self.assertIn('"renderlab-account-worker", "export_download_link"', api)
-        self.assertIn('os.environ.setdefault("RENDERLAB_EXPORT_LINKS","worker")', host)
-        self.assertIn("def export_download_link(ref: str, expires_at: float) -> str:", app)
-        self.assertIn("secrets=[r2_secret]", app)
-        self.assertIn('required_keys=["RENDERLAB_SUPABASE_SECRET_KEY"]', app)
-
-    def test_oracle_host_signs_with_read_key_only(self):
-        """P7: on Oracle the API presigns export GETs itself with its read-only R2 key."""
+    def test_api_signs_with_read_key_only(self):
+        """The API presigns export GETs itself with its read-only R2 key; it never holds the write key."""
         from pathlib import Path
         from account_worker import R2Exports
         api = (Path(__file__).resolve().parent / "auth_api.py").read_text(encoding="utf-8")
-        self.assertIn('os.environ.get("RENDERLAB_EXPORT_SIGNING") == "local"', api)
+        self.assertNotIn("R2_SECRET_ACCESS_KEY", api)
         self.assertIn('os.environ["R2_READ_ACCESS_KEY_ID"]', api)
+        self.assertIn("export_links = R2Exports(", api)
         now = 1_800_000_000
         signer = R2Exports("a" * 32, "readkeyid", "readsecret", "renderlab-media", clock=lambda: now)
         url = signer.download_url(f"exports/{A}/{E1}.zip", now + 600)

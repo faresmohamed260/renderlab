@@ -2,7 +2,7 @@
 
 Serves B:/ComfyUI/Fibo-2.0-Local/upstream/studio.html as is (read at start, not copied into this repo) and
 answers the calls it makes to its own local server (/local/*) from the real RenderLab API instead of a local
-ComfyUI. A small sign-in panel is added to the page: the owner signs in as the QA account (the agent never
+ComfyUI. A small sign-in panel is added to the page: the owner signs in with their account (the agent never
 handles the password); the page hands the session token to this local process, which keeps it in memory
 only (never written or logged) and uses it for every API call.
 
@@ -14,7 +14,7 @@ cancel, history, upscale and background removal (they answer with a clear messag
 Every submission is journaled (owner key, job ID) for clean-up with the normal app_delete path.
 Local only (127.0.0.1), Host/Origin checked. Qualification tool, not a product UI.
 
-  python qualification/fibo_studio_bridge.py --journal <file>
+  python tools/fibo_studio_bridge.py --journal <file>
 """
 import argparse
 import asyncio
@@ -29,8 +29,8 @@ from aiohttp import ClientSession, ClientTimeout, WSMsgType, web
 
 API = "https://79-72-92-247.sslip.io"  # P7 H7 (2026-12-11): API on the Oracle host; Modal API stopped
 REF = "rashyleshocuvpgcooxy"
-QA_USER = "548102c5-fd40-4d8a-9dd2-03bb4fc9b9f6"
-OWNER = f"supabase:{REF}:{QA_USER}"
+OWNER = None  # set at sign-in: any RenderLab account
+
 PORT = 7875
 STUDIO = Path("B:/ComfyUI/Fibo-2.0-Local/upstream")
 RUNTIME = Path("B:/homelab/renderlab-inference/auth-runtime")
@@ -40,7 +40,7 @@ MAX_SEED = 2**31 - 1
 PANEL = """<div id=rl-bridge style="position:fixed;right:12px;bottom:12px;z-index:99999;background:#111827;color:#fff;
 font:13px system-ui;padding:10px 12px;border-radius:10px;box-shadow:0 6px 24px #0006;max-width:300px">
 <b>RenderLab cloud</b> <span id=rl-who style="color:#9ca3af">· not signed in</span>
-<div id=rl-form style="margin-top:6px"><input id=rl-email type=email placeholder="QA account email" style="width:100%;margin:2px 0;padding:5px">
+<div id=rl-form style="margin-top:6px"><input id=rl-email type=email placeholder="Email" style="width:100%;margin:2px 0;padding:5px">
 <input id=rl-pw type=password placeholder="Password" style="width:100%;margin:2px 0;padding:5px">
 <button id=rl-go style="width:100%;padding:6px;margin-top:2px">Sign in</button></div>
 <div style="color:#9ca3af;margin-top:4px">Text to Image runs on RenderLab's cloud GPUs. Edit is not wired.</div></div>
@@ -50,10 +50,10 @@ font:13px system-ui;padding:10px 12px;border-radius:10px;box-shadow:0 6px 24px #
  async function hand(session){const r=await fetch("/bridge/session",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({token:session.access_token})});return r.ok}
  client.auth.onAuthStateChange((event,session)=>{if(event==="TOKEN_REFRESHED"&&session)hand(session)});
- if(cfg.signedIn){$("rl-form").style.display="none";$("rl-who").textContent="· signed in (QA)"}
+ if(cfg.signedIn){$("rl-form").style.display="none";$("rl-who").textContent="· signed in"}
  $("rl-go").onclick=async()=>{$("rl-go").disabled=true;const s=await client.auth.signInWithPassword({email:$("rl-email").value,password:$("rl-pw").value});
-  $("rl-pw").value="";if(s.error||!s.data.session||!(await hand(s.data.session))){$("rl-who").textContent="· sign-in failed (QA account only)";$("rl-go").disabled=false;return}
-  $("rl-form").style.display="none";$("rl-who").textContent="· signed in (QA)"}})();
+  $("rl-pw").value="";if(s.error||!s.data.session||!(await hand(s.data.session))){$("rl-who").textContent="· sign-in failed";$("rl-go").disabled=false;return}
+  $("rl-form").style.display="none";$("rl-who").textContent="· signed in"}})();
 </script>"""
 
 
@@ -103,7 +103,7 @@ class Bridge:
 
     async def generate(self, request):
         if not self.token:
-            return web.json_response({"error": "Sign in as the QA account first (panel, bottom right)."}, status=401)
+            return web.json_response({"error": "Sign in first (panel, bottom right)."}, status=401)
         data = await request.json()
         job_id = data.get("job_id")
         if not isinstance(job_id, str) or not re.fullmatch(r"[0-9a-f]{32}", job_id) or job_id in self.jobs:
@@ -275,8 +275,9 @@ class Bridge:
             raise web.HTTPBadRequest()
         async with self.session.get(API + "/v1/session", headers={"Authorization": "Bearer " + token}) as r:
             who = await r.json(content_type=None) if r.status == 200 else {}
-        if who.get("userId") != QA_USER:
-            return web.json_response({"error": "QA account only"}, status=403)
+        if not isinstance(who.get("userId"), str):
+            return web.json_response({"error": "Sign-in failed"}, status=403)
+        self.report["owner"] = f"supabase:{REF}:{who['userId']}"
         if self.revision is None:  # P7 H7: catalog version from the API (the Modal writer is stopped)
             async with self.session.post(API + "/v1/actions", headers={"Authorization": "Bearer " + token},
                                          json={"action": "app_catalog"}) as r:

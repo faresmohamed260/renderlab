@@ -1,4 +1,4 @@
-"""Headless legacy model-first contract adapter for qualification."""
+"""Headless legacy model-first contract adapter (offline contract tests)."""
 import json,sys
 from form_catalog import catalog,require,REGISTRY
 from form_validation import validate_mode

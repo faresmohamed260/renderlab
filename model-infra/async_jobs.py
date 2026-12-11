@@ -59,27 +59,16 @@ class ModalTransport:
             raise
 
 class RoutingTransport(ModalTransport):
-    """P4 M4 canary: single app runs of the listed owners go to the render waiter, which returns the
-    same result shape; everything else is unchanged. Polling is by call ID, so both mix freely."""
+    """Every app run (single image or batch, any account) goes to the render waiter: the direct GPU-pool
+    path, which returns the same result shape. Everything else goes to the job writer. Polling is by
+    call ID, so both mix freely. (One setup, owner 2026-12-11: no canary list, no old GPU path.)"""
 
-    def __init__(self, function, waiter, owners):
+    def __init__(self, function, waiter):
         super().__init__(function)
-        import re
-        owners = frozenset(owners)
-        if any(not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", o) for o in owners):
-            raise ValueError("Render queue owners must be account IDs")
-        self.waiter, self.owners = waiter, owners
-
-    def listed(self, owner):
-        """Signed-in owners are "supabase:<project>:<account id>"; the list holds account IDs."""
-        if not isinstance(owner, str):
-            return False
-        import re
-        m = re.fullmatch(r"(?:supabase:[a-z0-9]{20}:)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", owner)
-        return m is not None and m.group(1) in self.owners
+        self.waiter = waiter
 
     def spawn(self, payload):
-        if isinstance(payload, dict) and payload.get("action") == "app_run" and self.listed(payload.get("owner")):
+        if isinstance(payload, dict) and payload.get("action") == "app_run":
             return self.waiter().spawn(payload).object_id
         return super().spawn(payload)
 

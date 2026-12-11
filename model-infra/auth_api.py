@@ -432,21 +432,23 @@ def writer_backlog(history, seconds=5):
 
 
 def build_runtime():
-    """Server-only configuration; no credentials in source or browser."""
-    import modal
+    """The one production API (Oracle host). Server-only configuration; no credentials in source or browser.
+    Every signed-in account is served; the job writer is the local service on this server (Unix socket)."""
     ref = os.environ["RENDERLAB_SUPABASE_REF"]
-    provider = SupabaseIdentity(ref, os.environ["RENDERLAB_SUPABASE_PUBLISHABLE_KEY"])
+    origins = tuple(x.strip() for x in os.environ.get("RENDERLAB_AUTH_ALLOWED_ORIGINS", "").split(",") if x.strip())
+    postgres_dsn = os.environ.get("RENDERLAB_AUTH_JOB_DSN")
+    if os.environ.get("RENDERLAB_AUTH_MODE", "production") != "production":
+        raise ValueError("Unsupported auth mode")
+    if os.environ.get("RENDERLAB_AUTH_JOB_MANAGEMENT", "production") != "production":
+        raise ValueError("Unsupported management mode")
+    if (os.environ.get("RENDERLAB_AUTH_JOB_DB") or not postgres_dsn
+            or os.environ.get("RENDERLAB_AUTH_QUALIFICATION_USERS", "").strip()
+            or os.environ.get("RENDERLAB_AUTH_DELETION_JOB_IDS", "").strip()):
+        raise ValueError("Shared PostgreSQL receipts required; no allow lists or scoped deletion")
 
-    # P7: on the Oracle host the job writer is a local service (Unix socket), not the Modal app.
-    writer_client = None
-    if os.environ.get("RENDERLAB_WRITER") == "local":
-        from oracle_host import WriterClient
-        writer_client = WriterClient()
-
-    def writer_function(name):
-        if writer_client is not None:
-            return writer_client.function(name)
-        return modal.Function.from_name("renderlab-history", name, environment_name="main")
+    from oracle_host import WriterClient
+    writer_client = WriterClient()
+    writer_function = writer_client.function
 
     def history():
         return writer_function("history_action")
@@ -456,100 +458,47 @@ def build_runtime():
 
     def render_waiter():
         return writer_function("render_wait")
-    # P4 M4 canary: listed account IDs use the render queue for single app runs (empty = nobody).
-    queue_owners = tuple(x.strip() for x in os.environ.get("RENDERLAB_RENDER_QUEUE_OWNERS", "").split(",") if x.strip())
-    transport = RoutingTransport(history, render_waiter, queue_owners) if queue_owners else ModalTransport(history)
-    if writer_client is not None:
-        transport.local_poll = writer_client.poll
+    # Every app run uses the GPU pools (render_wait).
+    transport = RoutingTransport(history, render_waiter)
+    transport.local_poll = writer_client.poll
 
-    origins = tuple(x.strip() for x in os.environ.get("RENDERLAB_AUTH_ALLOWED_ORIGINS", "").split(",") if x.strip())
-    qualification_users = tuple(x.strip() for x in
-        os.environ.get("RENDERLAB_AUTH_QUALIFICATION_USERS", "").split(",") if x.strip())
-    job_db = os.environ.get("RENDERLAB_AUTH_JOB_DB")
-    postgres_dsn = os.environ.get("RENDERLAB_AUTH_JOB_DSN")
-    auth_mode = os.environ.get("RENDERLAB_AUTH_MODE", "qualification")
-    if auth_mode not in ("qualification", "production"):
-        raise ValueError("Unsupported auth mode")
-    production = auth_mode == "production"
-    if job_db and postgres_dsn:
-        raise ValueError("Choose exactly one job receipt store")
-    if production and (job_db or not postgres_dsn or qualification_users):
-        raise ValueError("Production requires shared PostgreSQL receipts and no qualification users")
-    if not production and (job_db or postgres_dsn) and (not qualification_users or any(urlsplit(x).hostname not in
-                   ("localhost", "127.0.0.1", "::1") for x in origins)):
-        raise ValueError("Job transport requires local qualification configuration")
-    management_mode=os.environ.get("RENDERLAB_AUTH_JOB_MANAGEMENT","off")
-    allowed_modes = ("production",) if production else ("off","qualification","cancel_qualification")
-    if management_mode not in allowed_modes:
-        raise ValueError("Unsupported management mode")
-    management=management_mode!="off"
-    deletion_enabled=management_mode in ("qualification","production")
-    deletion_scope=os.environ.get("RENDERLAB_AUTH_DELETION_JOB_IDS","")
-    deletion_job_ids=tuple(x.strip() for x in deletion_scope.split(",")) if deletion_scope else None
-    if deletion_job_ids is not None and not deletion_enabled:
-        raise ValueError("Deletion scope requires explicit qualification mode")
-    if management and not (job_db or postgres_dsn):
-        raise ValueError("Management requires durable receipts")
-    def cancel_batch(owner,key,fingerprint):
-        return writer_function("batch_cancel").remote(owner,key,fingerprint)
-    if postgres_dsn:
-        from postgres_jobs import PostgresJobStore
-        jobs = PostgresJobStore(dsn=postgres_dsn, project_ref=ref,
-                    expected_host=os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
-                    ca_file=os.environ["RENDERLAB_AUTH_JOB_DB_CA"],
-                    transport=transport,require_management_schema=management)
-    else:
-        jobs = JobStore(job_db, transport) if job_db else None
-    if jobs is not None and production:
-        from job_progress import Progress, VolumeReader
-        jobs.progress = Progress(VolumeReader(local_history=os.environ.get("RENDERLAB_HISTORY_DIR_LOCAL")
-                                              if writer_client is not None else None))
-        jobs.queue_backlog = writer_backlog(history)
-    media_redirect = None
-    render_previews = None
-    session_check = None
-    if production:
-        # P4 phase 3: token signature checked locally (Supabase public ES256 keys), session checked in the
-        # database on every request, so sign-out stays instant with no calls to Supabase per request.
-        from auth_boundary import LocalSupabaseIdentity
-        provider = LocalSupabaseIdentity(ref)
-        session_check = jobs.session_active
-        # P1: library list/details from the database index; catalog and form checks on the
-        # parallel inspector. Writes and everything else stay on the single history writer.
-        from library_index import (LibraryReader, MediaLinks, READER_ROLE, connection_config, media_redirect as
-                                   redirect_for, reading_invoke)
-        from r2_signing import Signer
-        config = connection_config(postgres_dsn, ref, os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
-                                   os.environ["RENDERLAB_AUTH_JOB_DB_CA"], READER_ROLE, "renderlab-library-reader")
-        writer_invoke = invoke
-        def inspect(payload):
+    def cancel_batch(owner, key, fingerprint):
+        return writer_function("batch_cancel").remote(owner, key, fingerprint)
+    from postgres_jobs import PostgresJobStore
+    jobs = PostgresJobStore(dsn=postgres_dsn, project_ref=ref,
+                            expected_host=os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
+                            ca_file=os.environ["RENDERLAB_AUTH_JOB_DB_CA"],
+                            transport=transport, require_management_schema=True)
+    from job_progress import Progress, VolumeReader
+    jobs.progress = Progress(VolumeReader(local_history=os.environ.get("RENDERLAB_HISTORY_DIR_LOCAL")))
+    jobs.queue_backlog = writer_backlog(history)
+    # Token signature checked locally (Supabase public ES256 keys), session checked in the database on every
+    # request, so sign-out stays instant with no calls to Supabase per request.
+    from auth_boundary import LocalSupabaseIdentity
+    provider = LocalSupabaseIdentity(ref)
+    # Library list/details from the database index; catalog and form checks on the parallel inspector.
+    # Writes and everything else stay on the single job writer.
+    from library_index import (LibraryReader, MediaLinks, READER_ROLE, connection_config, media_redirect as
+                               redirect_for, reading_invoke, render_previews as previews_for)
+    from r2_signing import Signer
+    config = connection_config(postgres_dsn, ref, os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
+                               os.environ["RENDERLAB_AUTH_JOB_DB_CA"], READER_ROLE, "renderlab-library-reader")
+
+    def routed(payload):
+        if payload.get("action") in ("app_catalog", "app_validate"):
             return writer_function("history_inspect").remote(payload)
-        def routed(payload):
-            return inspect(payload) if payload.get("action") in ("app_catalog", "app_validate") else writer_invoke(payload)
-        reader = LibraryReader(config, READER_ROLE, pool_size=2)  # P4: per-container cap
-        # B3: read-only R2 token (object read, this bucket only); signing is local, no network.
-        links = MediaLinks(Signer(os.environ["R2_ACCOUNT_ID"], os.environ["R2_BUCKET_NAME"],
-                                  os.environ["R2_READ_ACCESS_KEY_ID"], os.environ["R2_READ_SECRET_ACCESS_KEY"]))
-        invoke = reading_invoke(reader, routed, links=links)
-        media_redirect = redirect_for(reader, links)
-        from library_index import render_previews as previews_for
+        return invoke(payload)
+    reader = LibraryReader(config, READER_ROLE, pool_size=2)
+    # Read-only R2 key (object read, this bucket only): media and export links are signed here, no network.
+    r2 = (os.environ["R2_ACCOUNT_ID"], os.environ["R2_BUCKET_NAME"],
+          os.environ["R2_READ_ACCESS_KEY_ID"], os.environ["R2_READ_SECRET_ACCESS_KEY"])
+    links = MediaLinks(Signer(*r2))
+    from account_worker import R2Exports
+    export_links = R2Exports(r2[0], r2[2], r2[3], r2[1]).download_url
 
-        def render_previews(owner, key):
-            return previews_for(reader, links.signer, owner, key)
-    export_links = None
-    if os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker" and os.environ.get("RENDERLAB_EXPORT_SIGNING") == "local":
-        # P7 Oracle host: presign the GET with the API's read-only R2 key (bucket read only), no Modal call.
-        from account_worker import R2Exports
-        export_links = R2Exports(os.environ["R2_ACCOUNT_ID"], os.environ["R2_READ_ACCESS_KEY_ID"],
-                                 os.environ["R2_READ_SECRET_ACCESS_KEY"], os.environ["R2_BUCKET_NAME"]).download_url
-    elif os.environ.get("RENDERLAB_EXPORT_LINKS") == "worker":
-        # Presigning happens inside the account worker app (it already holds R2); the host holds no R2 key.
-        def export_links(ref, expires_at):
-            return modal.Function.from_name("renderlab-account-worker", "export_download_link",
-                                            environment_name="main").remote(ref, expires_at)
-    return create_app(provider, session_check, invoke, allowed_origins=origins,
-                      qualification_users=qualification_users, job_store=jobs,
-                      management=management,cancel_batch=cancel_batch if management else None,
-                      deletion_enabled=deletion_enabled,deletion_job_ids=deletion_job_ids,
-                      export_links=export_links, production=production, media_redirect=media_redirect,
-                      render_previews=render_previews)
+    def render_previews(owner, key):
+        return previews_for(reader, links.signer, owner, key)
+    return create_app(provider, jobs.session_active, reading_invoke(reader, routed, links=links),
+                      allowed_origins=origins, job_store=jobs, management=True, cancel_batch=cancel_batch,
+                      deletion_enabled=True, deletion_job_ids=None, export_links=export_links, production=True,
+                      media_redirect=redirect_for(reader, links), render_previews=render_previews)

@@ -395,7 +395,7 @@ class CancelTests(unittest.TestCase):
 
 
 class RoutingTests(unittest.TestCase):
-    def test_only_canary_single_runs_go_to_the_waiter(self):
+    def test_every_app_run_goes_to_the_waiter(self):
         from async_jobs import RoutingTransport
         sent = []
 
@@ -406,19 +406,14 @@ class RoutingTests(unittest.TestCase):
             def spawn(self, payload):
                 sent.append((self.name, payload["action"]))
                 return type("Call", (), {"object_id": "fc-1"})()
-        owner = "11111111-2222-3333-4444-555555555555"
-        t = RoutingTransport(lambda: Fn("history"), lambda: Fn("waiter"), [owner])
+        owner = "supabase:rashyleshocuvpgcooxy:11111111-2222-3333-4444-555555555555"
+        t = RoutingTransport(lambda: Fn("history"), lambda: Fn("waiter"))
         t.spawn({"action": "app_run", "owner": owner})
-        t.spawn({"action": "app_run", "owner": "66666666-2222-3333-4444-555555555555"})
+        t.spawn({"action": "app_run", "owner": "supabase:rashyleshocuvpgcooxy:66666666-2222-3333-4444-555555555555"})
         t.spawn({"action": "app_recover", "owner": owner})
-        # Signed-in API owners carry the project prefix (live bug found 2026-12-10: never matched).
-        t.spawn({"action": "app_run", "owner": "supabase:rashyleshocuvpgcooxy:" + owner})
-        t.spawn({"action": "app_run", "owner": "other:rashyleshocuvpgcooxy:" + owner})
-        t.spawn({"action": "app_run", "owner": "supabase:rashyleshocuvpgcooxy:" + owner + "x"})
-        self.assertEqual(sent, [("waiter", "app_run"), ("history", "app_run"), ("history", "app_recover"),
-                                ("waiter", "app_run"), ("history", "app_run"), ("history", "app_run")])
-        with self.assertRaises(ValueError):
-            RoutingTransport(lambda: None, lambda: None, ["not-an-id"])
+        t.spawn({"action": "batch_get", "owner": owner})
+        self.assertEqual(sent, [("waiter", "app_run"), ("waiter", "app_run"), ("history", "app_recover"),
+                                ("history", "batch_get")])
 
 
 if __name__ == "__main__":

@@ -53,10 +53,12 @@ def main(argv=None):
     if args.ci:
         info = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     else:
-        import modal
-        action = "validate_workflows" if args.remote_validate else "object_info"
-        function = modal.Function.from_name("renderlab-inference", action, environment_name="main")
-        result = function.remote()
+        # The tool app is not deployed: start it for this one call (CPU only).
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "model-infra"))
+        import modal_app
+        function = modal_app.validate_workflows if args.remote_validate else modal_app.object_info
+        with modal_app.app.run(environment_name="main"):
+            result = function.remote()
         if args.remote_validate:
             print(result["output"])
             return 0 if result["passed"] else 1

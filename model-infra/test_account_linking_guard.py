@@ -1,6 +1,6 @@
 """Offline invariants for the A7 account-linking guard (model-infra/account-linking-guard.sql).
 
-The behavioural proof is the rolled-back live suite in qualification/account_linking_guard_test.sql;
+The behavioural proof is the rolled-back live suite in contracts/account_linking_guard_test.sql;
 these tests stop the reference migration and that suite drifting from the required safeguards.
 """
 import re
@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SQL = (HERE / "account-linking-guard.sql").read_text(encoding="utf-8")
-SUITE = (HERE / "qualification" / "account_linking_guard_test.sql").read_text(encoding="utf-8")
+SUITE = (HERE / "contracts" / "account_linking_guard_test.sql").read_text(encoding="utf-8")
 
 
 def functions(sql):

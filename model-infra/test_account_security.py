@@ -1,6 +1,6 @@
 """Offline invariants for A9 part 1 account security (model-infra/account-security.sql).
 
-The behavioural proof is the rolled-back live suite in qualification/account_security_test.sql (32 checks);
+The behavioural proof is the rolled-back live suite in contracts/account_security_test.sql (32 checks);
 these tests stop the reference migration and that suite drifting from the required safeguards.
 """
 import re
@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SQL = (HERE / "account-security.sql").read_text(encoding="utf-8")
-SUITE = (HERE / "qualification" / "account_security_test.sql").read_text(encoding="utf-8")
+SUITE = (HERE / "contracts" / "account_security_test.sql").read_text(encoding="utf-8")
 PUBLIC_RPCS = ("renderlab_recovery_codes_generate", "renderlab_recovery_code_use", "renderlab_sessions",
                "renderlab_session_revoke", "renderlab_sessions_revoke_others", "renderlab_security_events")
 

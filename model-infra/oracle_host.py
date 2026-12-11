@@ -1,16 +1,13 @@
-"""P7 5c: run the job writer (history_app.py) on the Oracle host instead of Modal, with as few code changes as
-possible. history_app.py keeps its Modal shape; with RENDERLAB_HOST=oracle it uses these local stand-ins:
+"""The job writer (history_app.py) on the Oracle host. history_app.py keeps its function-registry shape and
+uses these local stand-ins:
 
-  modal.App / @app.function   -> LocalApp / LocalFunction: .remote() runs in this process, .spawn() on a thread,
+  @app.function               -> LocalApp / LocalFunction: .remote() runs in this process, .spawn() on a thread,
                                  call results kept on disk so a poll after a restart still finds them
-  renderlab-history-state     -> LocalVolume: files under /history (systemd bind mount); commit = fsync of the disk
-  modal.Cron / modal.Period   -> one scheduler thread (only when RENDERLAB_SCHEDULES=on; off while isolated)
+  history files               -> LocalVolume: files under /history (systemd bind mount); commit = fsync of the disk
+  modal.Cron / modal.Period   -> one scheduler thread (when RENDERLAB_SCHEDULES=on)
 
-Still on Modal: the GPU (renderlab-render), the legacy claims volume (renderlab-inference-state), call IDs of
-GPU work, the account worker. The API reaches this writer over a Unix socket (WriterClient below), never TCP.
-
-Isolation (until the switch, H7): RENDERLAB_WRITER_ISOLATED=1 removes the render-queue login before history_app is
-imported, so this copy can never queue, dispatch or record renders that the live Modal writer owns.
+On Modal: only the GPU render pools (renderlab-render). The API reaches this writer over a Unix socket
+(WriterClient below), never TCP.
 """
 import base64
 import json
@@ -234,14 +231,7 @@ def run_schedules(app, stop):
 
 # ---- writer process ----
 def make_writer_app():
-    """ASGI app served on the Unix socket. Imports history_app in Oracle mode."""
-    os.environ["RENDERLAB_HOST"] = "oracle"
-    if os.environ.get("RENDERLAB_WRITER_ISOLATED", "1") == "1":
-        # Until the switch: never touch the live render queue (shared database) from this copy.
-        for name in ("RENDERLAB_QUEUE_DSN", "RENDERLAB_QUEUE_DB_CA_PEM"):
-            os.environ.pop(name, None)
-        if os.environ.get("RENDERLAB_SCHEDULES") == "on":
-            raise RuntimeError("Schedules stay off while the writer is isolated")
+    """ASGI app served on the Unix socket (the one job writer)."""
     import history_app
     from fastapi import FastAPI, Request
     from fastapi.concurrency import run_in_threadpool
@@ -278,8 +268,7 @@ def make_writer_app():
 
     @app.get("/stats")
     def stats():
-        return {"backlog": functions["history_action"].backlog,
-                "isolated": "RENDERLAB_QUEUE_DSN" not in os.environ}
+        return {"backlog": functions["history_action"].backlog}
 
     return app
 

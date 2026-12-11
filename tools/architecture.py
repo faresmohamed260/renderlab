@@ -31,9 +31,9 @@ BOXES = [
     (40, 476, 680, 58, "Creative app layer", "8 apps · 7 workflows · templates · durable batch", ["A1", "A2", "A3", "A4", "A5", "A6"]),
     (64, 600, 304, 58, "Model preparation", "Model-owned inputs", "live"),
     (392, 600, 304, 58, "Managed history", "Durable run / recovery · archive", "live"),
-    (40, 702, 332, 58, "ComfyUI GPU worker · A10G (live path)", "FIBO · BiRefNet · Kandinsky · max 1 worker", "live"),
+    (40, 702, 332, 58, "Model files & tools (Modal)", "Weights · run on demand", "live"),
     (40, 782, 216, 58, "Private R2", "Verified media bytes", "live"),
-    (272, 782, 216, 58, "Modal volumes", "Weights · state · metadata", "live"),
+    (272, 782, 216, 58, "Modal volume", "Model weights", "live"),
     (504, 782, 216, 58, "Media speed-ups", "Direct links · thumbnails · B3", ["B3"]),
     (40, 896, 128, 58, "Library reads", "P1 · skip the line", ["P1"]),
     (178, 896, 128, 58, "Alerts", "P2 · health · metrics", ["P2"]),
@@ -41,14 +41,14 @@ BOXES = [
     (454, 896, 128, 58, "Queue & events", "P4 · P5 · progress", ["P4", "P5"]),
     (592, 896, 128, 58, "DB backups", "P6 · owner decision", ["P6"]),
     # Appended (not inserted) so LINKS box indexes stay valid.
-    (388, 702, 332, 58, "GPU render pools · P4", "One pool per model · up to N GPUs · not live yet", ["P4"]),
+    (388, 702, 332, 58, "GPU render pools · P4", "Modal A10G · every render · one setup", ["P4"]),
     (500, 384, 196, 40, "Oracle always-on host · P7", "", ["P7"]),
 ]
 # Section frames: (x, y, w, h, label)
 FRAMES = [
     (24, 72, 712, 186, "CLIENTS · IDENTITY"),
-    (40, 276, 680, 164, "PROTECTED API HOST · MODAL CPU"),
-    (40, 562, 680, 112, "MODAL · CPU"),
+    (40, 276, 680, 164, "API HOST · ORACLE (CPU)"),
+    (40, 562, 680, 112, "ORACLE · CPU"),
     (24, 868, 712, 100, "PLATFORM GAPS · ENTERPRISE AUDIT 2026-12-09"),
 ]
 LINKS = [  # (x1, y1, x2, y2, follows status of box index)

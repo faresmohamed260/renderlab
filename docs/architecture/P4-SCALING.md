@@ -138,7 +138,7 @@ Proposed shape (not built): durable job queue (Postgres) → dispatcher with N G
 
 ## GPU test: one A10G, 1 render vs 2 at once - 2026-12-10 (D9)
 
-Script [`model-infra/qualify_gpu_concurrency.py`](../../model-infra/qualify_gpu_concurrency.py) (opt-in, isolated: deployed lab image rebuilt with builder 2025.06, read-only models, temporary local state, no production state/secrets). Ephemeral app `renderlab-p4-gpu-concurrency` `ap-WdUvTwH3UQ8aP3AAyBRw8b`, ran ~7 min, stopped (0 tasks). Test settings: FIBO 512×512, 8 steps; BiRefNet fixture. GPU: NVIDIA A10, 23 GB.
+Script [`model-infra/qualify_gpu_concurrency.py`](../../archive/model-infra/qualify_gpu_concurrency.py) (opt-in, isolated: deployed lab image rebuilt with builder 2025.06, read-only models, temporary local state, no production state/secrets). Ephemeral app `renderlab-p4-gpu-concurrency` `ap-WdUvTwH3UQ8aP3AAyBRw8b`, ran ~7 min, stopped (0 tasks). Test settings: FIBO 512×512, 8 steps; BiRefNet fixture. GPU: NVIDIA A10, 23 GB.
 
 | Case | Wall time | Peak GPU memory | Result |
 |---|---|---|---|

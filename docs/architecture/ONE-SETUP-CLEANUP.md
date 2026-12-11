@@ -1,8 +1,21 @@
-# One setup cleanup (plan, 2026-12-11)
+# One setup cleanup (done, 2026-12-11)
 
 Owner direction: no production / QA / dev / test split, no "old path / new path", no canary lists. One setup, built the way production should be. Only the owner and the agent use it, and all data is disposable.
 
-**Status: plan only. Nothing changed yet.**
+**Status: 🟢 steps 1–8 done (2026-12-11).** ⚪ Not yet verified: a real render. The accounts were deleted, so the owner first adds an account in the Supabase dashboard, then does one single render and one batch, timed.
+
+| # | Result |
+|---|---|
+| 1 | 🟢 Every app run goes to the GPU pools (`RoutingTransport` sends all to `render_wait`); the writer never uses the old GPU path |
+| 2 | 🟢 API startup is production-only (refuses QA users, test job lists, non-production modes); writer isolation switch removed; dashboard QA-relay check replaced by an Oracle API health check; Fibo bridge accepts any signed-in account (now `tools/fibo_studio_bridge.py`) |
+| 3 | 🟢 56 old scripts, QA pages and Modal host files moved to `archive/`; `model-infra/qualification` renamed `model-infra/contracts` (offline contract tests and SQL suites) |
+| 4 | 🟢 `modal_app.py` = GPU image + model-file tools only; app `renderlab-inference` **stopped** (tools run on demand with `modal run`, nothing deployed) |
+| 5 | 🟢 Deleted 9 secrets and volumes `renderlab-history-state`, `renderlab-lab`. Kept: `r2-render`, `huggingface` (used by Modal) and `r2`, `r2-read`, `gemini`, `account-worker` (the saved source of Oracle's keys for `tools/oracle_push_secrets.py`) |
+| 6 | 🟢 All 3 accounts deleted (owner adds accounts in the Supabase dashboard; sign-ups stay off) |
+| 7 | 🟢 Wiped: 15 jobs, 21 attempts, 100 render tasks, 214 runs, 173 derivatives, account rows; Oracle history and call files (and the old isolated copy); 52 R2 media files; the old Modal claims volume (emptied, kept because old-path reads still name it). Config kept: 3 render pools, budget row, schema versions |
+| 8 | 🟢 AGENTS.md, checklist, handoff updated |
+
+Live now: Modal = `renderlab-render` only, 0 containers idle. Oracle = API + job writer + account timer (api host), prompt writer (prompt host); health OK, backlog 0.
 
 ## Target
 

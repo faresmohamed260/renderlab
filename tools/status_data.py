@@ -21,8 +21,7 @@ HANDOFF = ROOT / "HANDOFF.md"
 UI_MAP = ROOT / "docs/architecture/UI-BACKEND-MAP.md"
 AUTH_RUNTIME = Path("B:/homelab/renderlab-inference/auth-runtime")
 MODAL_CLI = Path("B:/homelab/renderlab-inference/security-venv/Scripts/modal.exe")
-QA_PORTS = (8769, 3300)
-NORMAL_APPS = {"renderlab-inference", "renderlab-history", "renderlab-auth-qualification", "renderlab-account-worker", "renderlab-api"}
+NORMAL_APPS = {"renderlab-render"}  # one setup (2026-12-11): Modal only renders; everything else is on Oracle
 
 WORKSTREAMS = {
     "A": "Core features & accounts",
@@ -246,49 +245,27 @@ def modal_check() -> Check:
     if missing:
         level = "bad"
         notes.append("Missing: " + ", ".join(missing))
-    # P4 D3 (owner 2026-12-10): one warm API container is the normal state, not work in progress.
-    warm = [c for c in containers if c.get("App Name", c.get("app_name")) == "renderlab-api"][:1]
-    busy = [c for c in containers if c not in warm]
+    busy = containers  # idle = no containers; any container is a render in progress
     if busy:
         level = "warn" if level == "ok" else level
         notes.append("Containers running = GPU/CPU work in progress (costs money)")
-    return Check("Cloud (Modal)", level, summary, "; ".join(notes) or f"Normal: {len(NORMAL_APPS)} deployed apps, only the warm API server running")
+    return Check("Cloud (Modal)", level, summary, "; ".join(notes) or "Normal: only the GPU render app, no containers while idle")
 
 
-def _listening(port: int) -> bool:
-    with socket.socket() as s:
-        s.settimeout(0.3)
-        return s.connect_ex(("127.0.0.1", port)) == 0
+ORACLE_HEALTH = "https://79-72-92-247.sslip.io/health"  # the live API on the Oracle host
 
 
-def _last_event(journal: Path) -> str:
+def oracle_check() -> Check:
+    """Live API reachable (Oracle host: API, job writer, prompt writer)."""
+    from urllib.request import urlopen
     try:
-        lines = journal.read_text(encoding="utf-8").strip().splitlines()
-        return json.loads(lines[-1]).get("event", "?") if lines else "empty"
-    except (OSError, ValueError):
-        return "unreadable"
-
-
-def qa_check() -> tuple[Check, list[str]]:
-    open_ports = [p for p in QA_PORTS if _listening(p)]
-    actions = []
-    newest = None
-    if AUTH_RUNTIME.exists():
-        journals = sorted(AUTH_RUNTIME.glob("*journal*.jsonl"), key=lambda p: p.stat().st_mtime)
-        newest = journals[-1] if journals else None
-    event = _last_event(newest) if newest else "none"
-    test = newest.stem.replace("-journal", "") if newest else "none"
-    if open_ports:
-        level = "warn"
-        summary = f"Test relay running on port {', '.join(map(str, open_ports))} (temporary access token active)"
-        if event == "ready":
-            actions.append(f"Sign in on the local QA page to start the '{test}' test (nothing sent yet).")
-        else:
-            actions.append(f"Test '{test}' last step was '{event}': ask the agent to verify results and clean up.")
-    else:
-        level, summary = "ok", "No test relay running, nothing to clean up"
-    return Check("Live tests (this PC)", level, summary, f"Latest test: {test} → last step '{event}'"), actions
-
+        with urlopen(ORACLE_HEALTH, timeout=6) as r:
+            ok = r.status == 200 and b'"ok"' in r.read(200)
+    except OSError:
+        ok = False
+    if ok:
+        return Check("Servers (Oracle)", "ok", "API up", "API, job writer and prompt writer on the Oracle host")
+    return Check("Servers (Oracle)", "bad", "API not answering", "Check the Oracle servers (renderlab-api)")
 
 def collect(fetch: bool = True, include_modal: bool = True) -> Snapshot:
     snap = Snapshot()
@@ -299,9 +276,8 @@ def collect(fetch: bool = True, include_modal: bool = True) -> Snapshot:
     snap.checks.append(ci_check())
     if include_modal:
         snap.checks.append(modal_check())
-    qa, actions = qa_check()
-    snap.checks.append(qa)
-    snap.actions = parse_owner_actions(CHECKLIST.read_text(encoding="utf-8")) + actions
+    snap.checks.append(oracle_check())
+    snap.actions = parse_owner_actions(CHECKLIST.read_text(encoding="utf-8"))
     return snap
 
 

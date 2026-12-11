@@ -141,7 +141,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_offline_and_legacy_parity(self):
         # Shared validation must preserve the exact legacy submission envelope.
-        sys.path.insert(0,str(ROOT/"model-infra/qualification"))
+        sys.path.insert(0,str(ROOT/"model-infra/contracts"))
         from form_validate import validate
         cases=[request(),request("edit-image",files={"images":[image(),image("b.png","blue")]},batchCount=4),
                request("remove-background",values={},files={"image":[image()]}),

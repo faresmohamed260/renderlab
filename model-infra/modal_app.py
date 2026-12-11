@@ -1,5 +1,6 @@
-"""RenderLab inference only. Adapted from Freefield, MIT (see THIRD_PARTY_LICENSE).
-Single GPU, single ComfyUI queue; no application backend or external scheduler.
+"""The ComfyUI GPU image (used by the render pools, render_pool_app.py) and operator-only model-file tools.
+Adapted from Freefield, MIT (see THIRD_PARTY_LICENSE). Not deployed: run a tool when needed, e.g.
+  modal run model-infra/modal_app.py::download_pack --pack <id>
 """
 import os
 import subprocess
@@ -20,8 +21,6 @@ APP = "renderlab-inference"
 GPU = os.environ.get("RENDERLAB_GPU", "A10G")
 app = modal.App(APP)
 models = modal.Volume.from_name("renderlab-models", create_if_missing=True, environment_name="main")
-state = modal.Volume.from_name("renderlab-inference-state", create_if_missing=True, environment_name="main")
-secret = modal.Secret.from_name("renderlab-inference-auth", environment_name="main")
 root = Path(__file__).resolve().parent
 sys.path.insert(0, str(root))
 if modal.is_local():
@@ -150,169 +149,6 @@ def validate_workflows():
                 proc.wait()
 
 
-@app.cls(image=image, gpu=GPU, cpu=2, memory=16384,
-         volumes={"/models": models, DATA: state}, secrets=[secret],
-         min_containers=0, max_containers=1, scaledown_window=120,
-         timeout=24 * 3600)
-@modal.concurrent(max_inputs=64)
-class Inference:
-    @modal.enter()
-    def boot(self):
-        import logging
-        import asyncio
-        import socket
-        from aiohttp import web
-        sys.path.insert(0, "/opt/renderlab")
-        import gateway
-        from scratch_lifecycle import ScratchBatch
-
-        self.commit_lock = threading.Lock()
-        self.task_id = os.environ["MODAL_TASK_ID"]
-        for name in ("receipts", "submission-keys"):
-            Path(DATA, name).mkdir(parents=True, exist_ok=True)
-        self.history_state = modal.Volume.from_name("renderlab-history-state", environment_name="main")
-        self.scratch = ScratchBatch(DATA, gateway.CLAIMS, gateway.RECEIPTS, self.read_archive_ack)
-        from submission_keys import load_json
-        marker=load_json(self.scratch.marker)
-        if marker and marker.get("quarantining"):
-            print(f"Scratch quarantine: {self.scratch.quarantine(self.commit_state, marker.get('reason'))}",flush=True)
-        self.reclaim_scratch()
-        prior_scratch = self.scratch.current() is not None
-        self.scratch_epoch = self.scratch.ensure()
-        recovery=self.scratch.reconcile_interrupted(self.task_id, self.commit_state, prior_scratch)
-        print(f"Scratch recovery: {recovery}", flush=True)
-        if recovery in ("output_retained","submission_unresolved","archive_unacknowledged"):
-            moved, reason=self.scratch.quarantine(self.commit_state,recovery)
-            print(f"Scratch quarantine: {reason}",flush=True)
-            if moved:
-                self.scratch_epoch=self.scratch.ensure()
-                self.scratch.reconcile_interrupted(self.task_id,self.commit_state)
-        self.commit_state()
-        work = str(self.scratch.path)
-        for name in ("input", "output", "user", "proxy"):
-            Path(work, name).mkdir(parents=True, exist_ok=True)
-        self.comfy = subprocess.Popen(
-            [sys.executable, f"{COMFY}/main.py", "--listen", "127.0.0.1", "--port", "8188",
-             "--input-directory", f"{work}/input", "--output-directory", f"{work}/output",
-             "--user-directory", f"{work}/user", "--preview-method", "auto"],
-            cwd=COMFY,
-        )
-        wait_http("http://127.0.0.1:8188/system_stats", self.comfy)
-        self.proxy = subprocess.Popen(
-            ["comfy-api-proxy", "--comfyui", "http://127.0.0.1:8188", "--port", "8189",
-             "--comfyui-base-dir", work, "--state-dir", f"{work}/proxy"]
-        )
-        wait_http("http://127.0.0.1:8189/api/v2/health", self.proxy)
-        logging.basicConfig(level=logging.INFO)
-
-        def serve_http():
-            asyncio.set_event_loop(asyncio.new_event_loop())
-            web.run_app(gateway.make_app(self.commit_state, self.spawn_hold, self.scratch_epoch),
-                        host="0.0.0.0", port=8000, handle_signals=False)
-
-        threading.Thread(target=serve_http, daemon=True).start()
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            try:
-                with socket.create_connection(("127.0.0.1", 8000), timeout=1):
-                    break
-            except OSError:
-                time.sleep(0.2)
-        else:
-            raise RuntimeError("Gateway failed to start")
-        self.stopping = threading.Event()
-        threading.Thread(target=self.commit_periodically, daemon=True).start()
-
-    def read_archive_ack(self, job_id):
-        import json
-        try:
-            return json.loads(b"".join(self.history_state.read_file("acks/" + job_id + ".json")))
-        except FileNotFoundError:
-            return None
-
-    def reclaim_scratch(self):
-        try:
-            reclaimed, reason = self.scratch.reclaim(self.commit_state)
-            print(f"Scratch batch: {reason}", flush=True)
-            for epoch, outcome in self.scratch.reclaim_quarantined(self.commit_state):
-                print(f"Quarantine {epoch}: {outcome}",flush=True)
-        except Exception as exc:
-            print(f"Scratch retained: {type(exc).__name__}", flush=True)
-
-    @modal.exit()
-    def shutdown(self):
-        # No incoming requests or active native inputs. Stop local writers.
-        if hasattr(self, "stopping"):
-            self.stopping.set()
-        for proc in (getattr(self, "proxy", None), getattr(self, "comfy", None)):
-            if proc is not None and proc.poll() is None:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
-        if hasattr(self, "scratch"):
-            self.commit_state()
-            self.reclaim_scratch()
-
-    def commit_state(self):
-        with self.commit_lock:
-            state.commit()
-
-    def commit_periodically(self):
-        while not self.stopping.wait(20):
-            try:
-                self.commit_state()
-            except Exception as exc:
-                print(f"State commit failed: {type(exc).__name__}", flush=True)
-
-    def spawn_hold(self, job_id):
-        # Native asynchronous Modal method in the same single-container class pool.
-        target = modal.Cls.from_name(APP, "Inference", environment_name="main")()
-        call = target.hold.spawn(job_id, self.task_id)
-        print(f"Started native job hold {job_id}: {call.object_id}", flush=True)
-
-    @modal.web_server(8000, startup_timeout=900,
-                      label="renderlab-inference-serve", requires_proxy_auth=True)
-    def serve(self):
-        pass
-
-    @modal.method()
-    def hold(self, job_id: str, expected_task: str):
-        """Hold a native Modal input until completion. Never resubmit a render."""
-        import json
-        import gateway
-        if self.task_id != expected_task:
-            print(f"Job {job_id}: original GPU worker disappeared", flush=True)
-            return {"status": "lost"}
-        started = time.monotonic()
-        expired = 0
-        failures = 0
-        print(f"Native hold active for {job_id} on original GPU", flush=True)
-        while time.monotonic() - started < 23 * 3600:
-            record = gateway.read_receipt(job_id)
-            if record is not None:
-                self.commit_state()
-                return {"status": record["status"]}
-            try:
-                with urlopen(f"http://127.0.0.1:8189/api/v2/jobs/{job_id}", timeout=15) as res:
-                    record = json.load(res)
-                failures = 0
-                if record.get("id") == job_id and gateway.record_terminal(record):
-                    self.commit_state()
-                    print(f"Native hold finished {job_id}: {record['status']} after {time.monotonic()-started:.1f}s", flush=True)
-                    return {"status": record["status"]}
-                expired = expired + 1 if record.get("status") == "expired" else 0
-                if expired >= 4:
-                    return {"status": "expired"}
-            except (OSError, ValueError):
-                failures += 1
-                if failures >= 30:
-                    raise RuntimeError("Job status unavailable for an extended period")
-            time.sleep(2)
-        raise TimeoutError("Native hold exceeded maximum render duration")
-
 @app.function(image=image, cpu=2, memory=4096, volumes={"/models": models}, timeout=1800)
 def stage_model(repo: str, filename: str, revision: str, folder: str = "checkpoints"):
     """Operator-only model staging. Pin the Hugging Face revision, no automatic packs."""
@@ -332,40 +168,6 @@ def stage_model(repo: str, filename: str, revision: str, folder: str = "checkpoi
     tmp.replace(target)
     models.commit()
     return {"file": str(target), "bytes": target.stat().st_size}
-
-# Shared CPU preparation service. Dependencies and secret bindings are declared
-# in checked-in model definitions, never in browser requests.
-preparation_secrets = [secret]
-preparation_requirements = []
-if modal.is_local() or Path("/opt/renderlab/preparation_contract.py").is_file():
-    sys.path.insert(0, str(root) if modal.is_local() else "/opt/renderlab")
-    from preparation_contract import deployment_dependencies
-    preparation_requirements, declared_secrets = deployment_dependencies(registry if modal.is_local() else Path("/opt/renderlab/registry"))
-    for declared in declared_secrets:
-        if declared["enabled"]:
-            preparation_secrets.append(modal.Secret.from_name(declared["name"], environment_name="main",
-                                                                required_keys=[declared["key"]]))
-preparation_image = (
-    modal.Image.debian_slim(python_version="3.12")
-    .pip_install("fastapi", *preparation_requirements, "aiohttp==3.14.5")
-    .run_commands("pip check","python -c \"import PIL,aiohttp; assert PIL.__version__ == '13.0.0' and aiohttp.__version__ == '3.14.5'\"")
-    .add_local_file(str(root / "preparation_contract.py"), "/opt/renderlab/preparation_contract.py")
-    .add_local_file(str(root / "preparation_api.py"), "/opt/renderlab/preparation_api.py")
-    .add_local_dir(str(registry / "apps"), "/opt/renderlab/registry/apps")
-    .add_local_dir(str(registry / "models"), "/opt/renderlab/registry/models", ignore=["**/__pycache__"])
-)
-
-# P4 fix 5 (owner-approved 2026-12-10): prompt writing is on every render's critical path. One container
-# stays warm (no cold start), 1 CPU (faster VGL worker start), up to 10 at once (was 2: a 100-user limit).
-# P7 (owner 2026-12-11): prompt writing moved to Oracle; this is only the Modal rollback path, so none stays
-# warm (set min_containers=1 again if rolling back to the Modal job writer).
-@app.function(image=preparation_image, cpu=1, memory=2048, secrets=preparation_secrets,
-              min_containers=0, max_containers=10, scaledown_window=300, timeout=300)
-@modal.asgi_app(label="renderlab-prepare", requires_proxy_auth=True)
-def prepare_workflow():
-    sys.path.insert(0, "/opt/renderlab")
-    from preparation_api import make_app
-    return make_app()
 
 # Operator-only model management. No web endpoint or GPU is needed.
 # The authorized HF credential is provisioned in this workspace. Modal dependency
@@ -409,42 +211,7 @@ def download_pack(pack: str):
     result["progress"] = journal.read()
     return result
 
-# Isolated, operator-invoked Freefield lab, not another web service.
-# Separate output volume prevents qualification runs from touching customer media.
-lab_volume = modal.Volume.from_name("renderlab-lab", create_if_missing=True, environment_name="main")
-lab_image = (
-    image
-    .add_local_dir(str(registry / "apps"), "/opt/renderlab/registry/apps")
-    .add_local_dir(str(registry / "models"), "/opt/renderlab/registry/models", ignore=["**/__pycache__"])
-    .add_local_file(str(root / "preparation_contract.py"), "/opt/renderlab/preparation_contract.py")
-    .add_local_dir(str(registry / "packs"), "/opt/renderlab/packs")
-    .add_local_dir(str(registry / "lab"), "/opt/renderlab/lab", ignore=["results"])
-    .add_local_dir(str(registry / "lite"), "/opt/renderlab/registry/lite")
-    .add_local_file(str(root / "pack_runtime.py"), "/opt/renderlab/pack_runtime.py")
-)
-
-@app.function(image=lab_image, gpu=GPU, cpu=2, memory=16384,
-              volumes={"/models": models, "/lab": lab_volume},
-              min_containers=0, max_containers=1, scaledown_window=10, timeout=3*3600)
-def qualify(run_id: str, only: list[str] | None = None):
-    sys.path.insert(0,"/opt/renderlab/lab")
-    from qualification import run_qualification
-    return run_qualification(run_id,only,models,lab_volume)
-
-# Native operator-only diagnostics, no GPU or secrets needed.
-def _security_versions():
-    import importlib.metadata as metadata
-    import sys
-    return {"python":sys.version.split()[0],"Pillow":metadata.version("Pillow"),"aiohttp":metadata.version("aiohttp")}
-
-@app.function(image=cpu_image,cpu=0.5,memory=1024,timeout=120,scaledown_window=5)
-def inference_security_versions():
-    return _security_versions()
-
-@app.function(image=preparation_image,cpu=0.5,memory=1024,timeout=120,scaledown_window=5)
-def preparation_security_versions():
-    return _security_versions()
-
+# Operator-only diagnostics, no GPU or secrets needed.
 @app.function(image=pack_image,cpu=0.25,memory=512,timeout=120,scaledown_window=5)
 def pack_security_versions():
     import importlib.metadata as metadata

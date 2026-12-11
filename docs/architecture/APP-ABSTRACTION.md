@@ -149,7 +149,7 @@ A4 is not started. No new tests, runtime changes, deployments or GPU calls durin
 
 ![Trusted creative app execution](../visuals/creative-app-execution.svg)
 
-[Trusted app actions](../../model-infra/creative_execution.py) · [Native service](../../model-infra/history_app.py) · [Actual preparation guard](../../workflow-registry/server/creative-route.ts) · [Lifecycle tests](../../model-infra/test_creative_execution.py) · [CPU smoke harness](../../model-infra/qualify_a4_cpu.py).
+[Trusted app actions](../../model-infra/creative_execution.py) · [Native service](../../model-infra/history_app.py) · [Actual preparation guard](../../workflow-registry/server/creative-route.ts) · [Lifecycle tests](../../model-infra/test_creative_execution.py) · [CPU smoke harness](../../archive/model-infra/qualify_a4_cpu.py).
 
 ### Native operator/server API
 

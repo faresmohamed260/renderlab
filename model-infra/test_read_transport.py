@@ -1,7 +1,7 @@
 import ssl
 import unittest
 from urllib.error import URLError
-from qualification.read_transport import read_with_retry, ReadUnavailable
+from contracts.read_transport import read_with_retry, ReadUnavailable
 
 PATH="/v1/jobs/"+"a"*32
 HEAD={"X-Content-Type-Options":"nosniff"}

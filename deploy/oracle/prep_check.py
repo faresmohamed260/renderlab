@@ -10,7 +10,7 @@ URL = "https://10.0.0.208:8080"  # private HTTPS (prompt_tls.sh), CA in /etc/ren
 token = next(re.match(r'RENDERLAB_INFERENCE_TOKEN="(.*)"$', l).group(1)
              for l in open("/etc/renderlab/writer.env") if l.startswith("RENDERLAB_INFERENCE_TOKEN="))
 H = {"Authorization": "Bearer " + token}
-PROMPTS = [  # same as model-infra/qualification/measure_prompt_step.py (P0)
+PROMPTS = [  # the P0 prompt set
     ("generate", "A small red cube on a white table"),
     ("generate", "A cozy reading nook by a rainy window, warm lamp light, a cat asleep on a knitted blanket"),
     ("generate", "Product photo of a matte black wireless headphone on a concrete pedestal, soft studio light, "

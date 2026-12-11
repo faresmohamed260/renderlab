@@ -1,6 +1,6 @@
 # Protected Modal qualification host — operator setup
 
-[Readiness checklist](AUTH-READINESS.md) | [Host source](../../model-infra/auth_host.py)
+[Readiness checklist](AUTH-READINESS.md) | [Host source](../../archive/model-infra/auth_host.py)
 
 ## Secret provisioning (operator only)
 
@@ -19,7 +19,7 @@ DSN format (placeholder, not a secret): host=aws-1-eu-west-1.pooler.supabase.com
 
 ## Production secret (B2, owner only)
 
-For the public production host [production_host.py](../../model-infra/production_host.py) (Modal app `renderlab-api`, not deployed). Create a **new** secret; do not edit the qualification secret above.
+For the public production host [production_host.py](../../archive/model-infra/production_host.py) (Modal app `renderlab-api`, not deployed). Create a **new** secret; do not edit the qualification secret above.
 
 1. [Modal Secrets](https://modal.com/secrets), environment **main** → Create new secret → Custom.
 2. Name: **renderlab-api-production-config**.

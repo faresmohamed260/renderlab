@@ -17,7 +17,7 @@ DAILY_MAX_ITEMS = 200  # same as account_worker_app.DAILY_MAX_ITEMS
 
 def build_worker(history_call=None):
     from psycopg.conninfo import conninfo_to_dict
-    from auth_host import normalize_ca_pem
+    from db_ca import normalize_ca_pem
     from account_worker import AccountWorker, AvatarStorage, R2Exports, WorkerDatabase
 
     env = os.environ

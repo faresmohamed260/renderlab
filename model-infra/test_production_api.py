@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from async_jobs import JobStore
 from auth_api import build_runtime, create_app
-from production_host import PRODUCTION_ORIGIN, production_env, validate_production_config
+from oracle_api import PRODUCTION_ORIGIN, production_env, validate_production_config
 from test_async_jobs import REQ, Transport
 from test_auth_api import A, B, REF, Provider
 
@@ -156,17 +156,6 @@ class ProductionHostConfigTests(unittest.TestCase):
             env = {**base, **bad}
             with self.subTest(bad=bad), patch.dict(os.environ, env, clear=True), self.assertRaises(ValueError):
                 build_runtime()
-
-    def test_host_source_boundaries(self):
-        src = (Path(__file__).resolve().parent / "production_host.py").read_text(encoding="utf-8")
-        self.assertIn('modal.App("renderlab-api")', src)
-        self.assertIn('@modal.asgi_app(label="renderlab-api")', src)
-        self.assertIn('routing_region="eu-west"', src)  # P4: EU entry point
-        self.assertNotIn("requires_proxy_auth", src)
-        self.assertNotIn("R2_SECRET_ACCESS_KEY", src)
-        self.assertNotIn("SECRET_KEY", src.replace("never a secret key", ""))
-        qa = (Path(__file__).resolve().parent / "auth_host.py").read_text(encoding="utf-8")
-        self.assertIn("requires_proxy_auth=True", qa)
 
 
 if __name__ == "__main__":

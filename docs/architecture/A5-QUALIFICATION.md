@@ -8,7 +8,7 @@
 
 Actual native Modal history_action app_run, app_get and app_recover on the patched production deployments from security checkpoint e995440. Isolated synthetic owners, unique stable keys, serialized GPU jobs, exact archive checks and guarded deletion. No product UI or runtime implementation changes; no extra service, new model, A6 or alternative inference provider. The temporary playground is not the permanent studio.
 
-[Single harness](../../model-infra/qualify_a5.py) · [Batch harness](../../model-infra/qualify_a5_batch.py) · [Archive interruption harness](../../model-infra/qualify_a5_archive.py). All require explicit execute flags and refuse existing journals. Controlled interruptions require an additional explicit flag; never automatically replay an uncertain action.
+[Single harness](../../archive/model-infra/qualify_a5.py) · [Batch harness](../../archive/model-infra/qualify_a5_batch.py) · [Archive interruption harness](../../archive/model-infra/qualify_a5_archive.py). All require explicit execute flags and refuse existing journals. Controlled interruptions require an additional explicit flag; never automatically replay an uncertain action.
 
 ## Single-run qualification
 

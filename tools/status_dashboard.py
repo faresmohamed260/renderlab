@@ -88,7 +88,7 @@ def dashboard():
     snap.milestones = sd.parse_checklist(sd.CHECKLIST.read_text(encoding="utf-8"))
     snap.checkpoint_date, snap.checkpoint_lead, snap.checkpoint_next = sd.parse_handoff(
         sd.HANDOFF.read_text(encoding="utf-8"))
-    qa, snap.actions = sd.qa_check()
+    snap.actions = sd.parse_owner_actions(sd.CHECKLIST.read_text(encoding="utf-8"))
     ms = snap.milestones
 
     # Heartbeat for the page watchdog below (epoch seconds of this refresh).
@@ -205,7 +205,7 @@ def dashboard():
     # Slow checks last (git fetch, GitHub CI, Modal), rendered into the reserved health slot.
     with health.container():
         with st.spinner("Checking GitHub and Modal…"):
-            snap.checks = [git_cached(), ci_cached(), modal_cached(), qa]
+            snap.checks = [git_cached(), ci_cached(), modal_cached(), sd.oracle_check()]
         for c in snap.checks:
             icon, label, color = LEVEL[c.level]
             link = f' · <a href="{escape(c.link)}" target="_blank">open</a>' if c.link else ""

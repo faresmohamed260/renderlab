@@ -82,7 +82,7 @@ def render_queue():
         if not os.environ.get("RENDERLAB_QUEUE_DSN"):
             return None
         from psycopg.conninfo import conninfo_to_dict
-        from auth_host import normalize_ca_pem
+        from db_ca import normalize_ca_pem
         from library_index import connection_config
         from render_queue import RenderQueue
         with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", prefix="renderlab-queue-ca-", suffix=".pem",

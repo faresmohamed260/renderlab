@@ -118,7 +118,7 @@ Unchanged rules: no quotas or caps on users; Modal only; no custom quantization;
 
 **Deployed:** `renderlab-history` (new functions `render_wait`, `render_dispatch`; new actions unreachable until an account is listed) and `renderlab-render` (GPU pools). Offline: 339 + 9 + 34 + 5 + 11 Python and 24 Node tests OK.
 
-**Live canary (QA account `548102c5…`, called directly, [`qualify_render_queue.py`](../../model-infra/qualify_render_queue.py)):**
+**Live canary (QA account `548102c5…`, called directly, [`qualify_render_queue.py`](../../archive/model-infra/qualify_render_queue.py)):**
 
 | Check | Result |
 |---|---|
@@ -285,7 +285,7 @@ A batch (2–4 images) now runs on the GPU pool like single renders: every image
 
 All three passed: outputs hash-checked, repeat-safe, deleted. Staging the images themselves (~2.5 s each) still runs in the writer.
 
-Evidence: `B:/homelab/renderlab-inference/p4-qualification/batch-1.json` (failed attempt), `batch-2.json`, `batch-3.json`, `batch-4.json` (passes). Script: [`qualify_render_batch.py`](../../model-infra/qualify_render_batch.py).
+Evidence: `B:/homelab/renderlab-inference/p4-qualification/batch-1.json` (failed attempt), `batch-2.json`, `batch-3.json`, `batch-4.json` (passes). Script: [`qualify_render_batch.py`](../../archive/model-infra/qualify_render_batch.py).
 
 ### Writer measurement - 2026-12-10
 
@@ -360,11 +360,11 @@ Evidence: `B:/homelab/renderlab-inference/p4-qualification/batch-1.json` (failed
 |---|---|
 | QA account `548102c5…` added to `renderlab-render-rollout`, API restarted | 🟢 health 200, anonymous 401 |
 | **Bug found before any signed-in run:** signed-in owners reach the backend as `supabase:<project>:<account id>`, the list held bare IDs, so a listed account would never have been routed | 🟢 fixed (`RoutingTransport.listed`), tests added, API redeployed |
-| Signed-in render through the real API ([p4_signed_in_check.py](../../model-infra/qualification/p4_signed_in_check.py), local page, owner signed in) | 🟢 owner signed in as QA; `POST /v1/jobs` 202 → API receipt `succeeded` in **79 s**; prestaged in the waiter, 1 group save (0.85 s), birefnet pool; run job = derived task; 1+1 file checksums match; deleted via `app_delete`; R2 0 objects left; journal `m4-signed-in-1.json` |
+| Signed-in render through the real API ([p4_signed_in_check.py](../../archive/model-infra/qualification/p4_signed_in_check.py), local page, owner signed in) | 🟢 owner signed in as QA; `POST /v1/jobs` 202 → API receipt `succeeded` in **79 s**; prestaged in the waiter, 1 group save (0.85 s), birefnet pool; run job = derived task; 1+1 file checksums match; deleted via `app_delete`; R2 0 objects left; journal `m4-signed-in-1.json` |
 
 ## M2 results - 2026-12-10
 
-Code: [`render_pool_app.py`](../../model-infra/render_pool_app.py) (Modal app `renderlab-render`, class `Render(pool, slots)`: models read-only, container-local scratch, R2 render key only, `retries=0`, `restrict_modal_access=True`, no database), [`render_worker.py`](../../model-infra/render_worker.py) (pure logic, 13 offline tests in [`test_render_worker.py`](../../model-infra/test_render_worker.py)), live check [`qualify_render_pool.py`](../../model-infra/qualify_render_pool.py) (ephemeral runs, all test objects deleted). R2 render key checked first: write/read/delete in `renderlab-media` OK, another bucket refused (403).
+Code: [`render_pool_app.py`](../../model-infra/render_pool_app.py) (Modal app `renderlab-render`, class `Render(pool, slots)`: models read-only, container-local scratch, R2 render key only, `retries=0`, `restrict_modal_access=True`, no database), [`render_worker.py`](../../model-infra/render_worker.py) (pure logic, 13 offline tests in [`test_render_worker.py`](../../model-infra/test_render_worker.py)), live check [`qualify_render_pool.py`](../../archive/model-infra/qualify_render_pool.py) (ephemeral runs, all test objects deleted). R2 render key checked first: write/read/delete in `renderlab-media` OK, another bucket refused (403).
 
 | Check | Result |
 |---|---|
@@ -392,7 +392,7 @@ Modal closeout: every `renderlab-render` run is an ephemeral app, all stopped (0
 
 Tests: 11 offline in [`test_render_record.py`](../../model-infra/test_render_record.py) (evidence rejection cases, idempotent repeat, no ack before terminal, commit order of the protocol). Regression gate 324 + 9 + 34 + 5 + 11 + 8 OK.
 
-**Live check** ([`qualify_render_record.py`](../../model-infra/qualify_render_record.py), isolated: real Node writer in a throwaway history folder, real R2 archive, real BiRefNet render on the M2 pool, synthetic owner):
+**Live check** ([`qualify_render_record.py`](../../archive/model-infra/qualify_render_record.py), isolated: real Node writer in a throwaway history folder, real R2 archive, real BiRefNet render on the M2 pool, synthetic owner):
 
 | Step | Result |
 |---|---|

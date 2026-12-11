@@ -1,6 +1,6 @@
 """Offline invariants for A9 part 2 profile and profile photo (model-infra/account-profile.sql).
 
-The behavioural proof is the rolled-back live suite in qualification/account_profile_test.sql (33 checks);
+The behavioural proof is the rolled-back live suite in contracts/account_profile_test.sql (33 checks);
 these tests stop the reference migration and that suite drifting from the required safeguards.
 """
 import re
@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SQL = (HERE / "account-profile.sql").read_text(encoding="utf-8")
-SUITE = (HERE / "qualification" / "account_profile_test.sql").read_text(encoding="utf-8")
+SUITE = (HERE / "contracts" / "account_profile_test.sql").read_text(encoding="utf-8")
 
 
 def body(name):
