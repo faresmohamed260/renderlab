@@ -24,6 +24,7 @@
 | [P4 writer phases](p4-writer-phases.svg) | Measured 2026-12-10: median writer time per render by phase (12 live QA renders) |
 | [Direct render path](direct-render-path.svg) | 2026-12-11: proposal (input → GPU → output, ~25 s est.); stage 1 built (batch of 3 = 59.5 s); stage 2 built (images visible ~40 s) |
 | [Prompt model plan](prompt-model-plan.svg) | PROPOSAL 2026-12-11 (not built): Gemini prompt step (12–17 s) vs own prompt GPU (~4–8 s est.); P0 measured Gemini ~4 s, worker start-up 6–7 s |
+| [CPU host move](cpu-host-move.svg) | PROPOSAL 2026-12-11 (P7, not built): API, job writer and prompt writer move to an always-on Oracle server; Modal renders only |
 | [P4 batch timeline audit](p4-batch-timeline-audit.svg) | Measured 2026-12-10: batch of 3 today (88 s) vs local RTX 3060 vs proposed target (~25–30 s) |
 | [Qualification Status](qualification-status.svg) | Historical qualification or comparison snapshot |
 | [Registry Flow](registry-flow.svg) | Engineering architecture / contract |

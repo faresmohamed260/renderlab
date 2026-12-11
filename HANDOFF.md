@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+Oracle is picked and the move plan is ready; next you create the free Oracle account and one server (steps in the reply), then I take over.
+
+Detail (2026-12-11): new milestone P7 ([CPU-HOST-MOVE.md](docs/architecture/CPU-HOST-MOVE.md), [visual](docs/visuals/cpu-host-move.svg)), checklist 15/32. Home region recommended UK South (London): database is Supabase eu-west-1 (Ireland, checked). SSH key made on WANDA at `B:/homelab/renderlab-inference/oracle/renderlab-oracle` (no passphrase, outside Git; first attempt got a PowerShell-quoted passphrase, deleted unused and recreated, verified). Public key only goes to the owner. Nothing moved; Modal unchanged. Next: owner H1 (account + A1 Ubuntu 24.04 server with the public key, send IP); then H2 security review.
+
 New direction recorded: all CPU work moves off Modal to a free always-on host, and Modal only renders; waiting on you to pick the host (no code change yet).
 
 Detail (2026-12-11): owner direction added to AGENTS.md (supersedes Modal-only for CPU work). Moves: API (`auth_api`/`production_host`), job writer/queue/delivery (`history_app` incl. `render_wait`/`_deliver`), prompt writing (`prepare_workflow`, Bria SDK + Gemini, kept loaded, which also delivers P1). Stays on Modal: `Render` (A10G, GPU snapshot), spawned by the Modal client with a token. Unchanged: Supabase, R2, ownership, no-replay. Options checked 2026-12-11 (secondary sources, to confirm on provider pages): Oracle Always Free Arm VM now 2 OCPU / 12 GB, always on, idle reclamation after 7 days of <20 % use, home region only, needs account with card; Koyeb free reportedly no sleep (small instance); Northflank Sandbox reportedly always on, "not for production"; Render/Railway free sleep. Next: owner picks host and creates the account; then security/contract review, migration plan, canary on QA.

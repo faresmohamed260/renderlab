@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" font-family="system-ui,Segoe UI,sans-serif">
+  <rect width="760" height="360" fill="#0d1117"/>
+  <text x="24" y="34" fill="#f0f6fc" font-size="18" font-weight="700">P7 · CPU work moves to an always-on Oracle server (planned)</text>
+  <text x="24" y="56" fill="#8b949e" font-size="12">Proposal · owner direction 2026-12-11 · not live</text>
+  <rect x="24" y="80" width="150" height="56" rx="8" fill="#161b22" stroke="#8b949e"/>
+  <text x="99" y="104" fill="#f0f6fc" font-size="13" text-anchor="middle">Browser / Studio</text>
+  <text x="99" y="122" fill="#8b949e" font-size="11" text-anchor="middle">press Generate</text>
+  <rect x="214" y="72" width="300" height="196" rx="10" fill="#3d2f14" stroke="#d29922" stroke-dasharray="5 4"/>
+  <text x="364" y="96" fill="#fbf3e2" font-size="14" font-weight="700" text-anchor="middle">Oracle Always Free · London</text>
+  <text x="364" y="114" fill="#e2cfa6" font-size="11" text-anchor="middle">Arm 2 CPU / 12 GB · always on · HTTPS (Caddy)</text>
+  <rect x="232" y="128" width="264" height="36" rx="6" fill="#2b2310" stroke="#d29922"/>
+  <text x="364" y="151" fill="#fbf3e2" font-size="12" text-anchor="middle">API · sign-in check · jobs</text>
+  <rect x="232" y="172" width="264" height="36" rx="6" fill="#2b2310" stroke="#d29922"/>
+  <text x="364" y="195" fill="#fbf3e2" font-size="12" text-anchor="middle">Job writer · queue · delivery</text>
+  <rect x="232" y="216" width="264" height="36" rx="6" fill="#2b2310" stroke="#d29922"/>
+  <text x="364" y="239" fill="#fbf3e2" font-size="12" text-anchor="middle">Prompt writer kept loaded → Gemini (~4 s)</text>
+  <rect x="556" y="80" width="180" height="76" rx="10" fill="#1f3a28" stroke="#2ea043"/>
+  <text x="646" y="104" fill="#f0f6f2" font-size="13" font-weight="700" text-anchor="middle">Modal · GPU only</text>
+  <text x="646" y="122" fill="#c6d4cb" font-size="11" text-anchor="middle">A10G render · GPU snapshot</text>
+  <text x="646" y="140" fill="#c6d4cb" font-size="11" text-anchor="middle">step previews · images</text>
+  <rect x="556" y="180" width="180" height="40" rx="8" fill="#1f3a28" stroke="#2ea043"/>
+  <text x="646" y="205" fill="#f0f6f2" font-size="12" text-anchor="middle">Supabase (Ireland)</text>
+  <rect x="556" y="232" width="180" height="40" rx="8" fill="#1f3a28" stroke="#2ea043"/>
+  <text x="646" y="257" fill="#f0f6f2" font-size="12" text-anchor="middle">Private R2 media</text>
+  <g stroke="#8b949e" stroke-width="1.6" fill="none">
+    <line x1="174" y1="108" x2="214" y2="140"/>
+    <line x1="514" y1="190" x2="556" y2="118"/>
+    <line x1="514" y1="190" x2="556" y2="200"/>
+    <line x1="514" y1="190" x2="556" y2="252"/>
+  </g>
+  <text x="535" y="160" fill="#8b949e" font-size="10" text-anchor="middle">spawn</text>
+  <rect x="24" y="290" width="712" height="52" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="40" y="312" fill="#f0f6fc" font-size="12">🟢 Stays: render on Modal, Supabase, R2, ownership, no auto-replay</text>
+  <text x="40" y="331" fill="#e2cfa6" font-size="12">🟠 Moves: API, job writer, prompt writer · next: owner creates Oracle account + server (H1)</text>
+</svg>

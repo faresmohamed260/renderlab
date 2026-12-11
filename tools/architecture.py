@@ -42,6 +42,7 @@ BOXES = [
     (592, 896, 128, 58, "DB backups", "P6 · owner decision", ["P6"]),
     # Appended (not inserted) so LINKS box indexes stay valid.
     (388, 702, 332, 58, "GPU render pools · P4", "One pool per model · up to N GPUs · not live yet", ["P4"]),
+    (500, 384, 196, 40, "Oracle always-on host · P7", "", ["P7"]),
 ]
 # Section frames: (x, y, w, h, label)
 FRAMES = [
