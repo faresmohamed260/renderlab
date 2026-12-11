@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+Nothing changed: the Resend key Supabase uses is most likely "Onboarding" (full access, used 2 days ago); the plan is to replace it with a send-only key, check a reset email still arrives, then add a separate Oracle alerts key.
+
+Detail: owner asked which key Supabase uses, to rename/narrow it and make a consistent Oracle key. Evidence: "Onboarding" (Full access) last used 2 days ago = the 2026-12-09 live reset-email test; "S.A.G.A. Supabase SMTP" last used 3 months ago (another project's era). Supabase never shows the SMTP password, so owner confirms in Resend Logs. Resend shows a key's value only once and (as far as known) access cannot be narrowed after creation, so replace instead of edit. Agent must not type keys into Supabase (owner does it). Unused candidates to delete after the swap: RenderLab Modal production monitor (never used), RenderLab Vercel production 2026-11-21 (never used; recreate when the web app is built), S.A.G.A. Setup / S.A.G.A. Supabase SMTP (3 months idle; only if the S.A.G.A. project is retired). Next: owner steps in AUTH-READINESS "Waiting on owner", then agent installs alert.env and runs the live alert test.
+
 Nothing changed: your Resend account already has an unused "RenderLab Modal production monitor" key, but its full value isn't stored anywhere I can reach, so alerts still need the key file.
 
 Detail: owner screenshot of Resend API keys: "RenderLab Modal production monitor" and "RenderLab Vercel production 2026-11-21" (both Sending access, created ~21 days ago, never used), plus older S.A.G.A. and Onboarding keys. No Modal secret holds a monitor key (modal secret list: r2, r2-read, r2-ren…, account…, huggin…, gemini; names only) and no repo/git reference to it; Resend shows only the prefix, never the full key. Options for owner: paste that key into B:/homelab/renderlab-inference/oracle/resend-alerts.key if they saved it, else create a new Sending-access key (and optionally delete the two unused RenderLab keys). Next: unchanged.
