@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+New direction recorded: all CPU work moves off Modal to a free always-on host, and Modal only renders; waiting on you to pick the host (no code change yet).
+
+Detail (2026-12-11): owner direction added to AGENTS.md (supersedes Modal-only for CPU work). Moves: API (`auth_api`/`production_host`), job writer/queue/delivery (`history_app` incl. `render_wait`/`_deliver`), prompt writing (`prepare_workflow`, Bria SDK + Gemini, kept loaded, which also delivers P1). Stays on Modal: `Render` (A10G, GPU snapshot), spawned by the Modal client with a token. Unchanged: Supabase, R2, ownership, no-replay. Options checked 2026-12-11 (secondary sources, to confirm on provider pages): Oracle Always Free Arm VM now 2 OCPU / 12 GB, always on, idle reclamation after 7 days of <20 % use, home region only, needs account with card; Koyeb free reportedly no sleep (small instance); Northflank Sandbox reportedly always on, "not for production"; Render/Railway free sleep. Next: owner picks host and creates the account; then security/contract review, migration plan, canary on QA.
+
 You confirmed the Studio test page works; the slow part is prompt writing, and the fix (P1: keep the prompt writer loaded, about 6 s faster) is ready to build when you say go (no code change this turn).
 
 Detail (2026-12-11): owner tested `fibo_studio_bridge.py` (signed-in renders work) and reports VGL writing is too slow. P0 evidence ([PROMPT-MODEL-PLAN.md](docs/architecture/PROMPT-MODEL-PLAN.md)): prompt step 10.1–10.9 s = Gemini 3.8–4.3 s + new Python process start-up 6.2–7.3 s on every request. Next: owner OK for P1 (long-lived Bria SDK worker in `prepare_workflow`, same model/prompts/output).
