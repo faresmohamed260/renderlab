@@ -29,6 +29,7 @@ FORMATS = {
     "R2_READ_ACCESS_KEY_ID": r"[0-9a-f]{32}", "R2_READ_SECRET_ACCESS_KEY": r"[0-9a-f]{64}",
     "MODAL_TOKEN_ID": r"ak-[A-Za-z0-9]{10,}", "MODAL_TOKEN_SECRET": r"as-[A-Za-z0-9]{10,}",
     "GEMINI_API_KEY": r"[\x21-\x7e]{20,200}",  # Google key styles vary; printable, no spaces
+    "RENDERLAB_INFERENCE_TOKEN": r"[A-Za-z0-9_\-]{40,}",
 }
 # Least privilege: each service file holds only what that service reads.
 FILES = {
@@ -37,8 +38,9 @@ FILES = {
                          "R2_READ_ACCESS_KEY_ID", "R2_READ_SECRET_ACCESS_KEY", "MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET"],
     ("api", "writer.env"): ["R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
                             "MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET", "RENDERLAB_LIBRARY_DSN", "RENDERLAB_LIBRARY_DB_CA_PEM",
-                            "RENDERLAB_QUEUE_DSN", "RENDERLAB_QUEUE_DB_CA_PEM", "RENDERLAB_MEDIA_DSN", "RENDERLAB_MEDIA_DB_CA_PEM"],
-    ("prompt", "prompt.env"): ["GEMINI_API_KEY"],
+                            "RENDERLAB_QUEUE_DSN", "RENDERLAB_QUEUE_DB_CA_PEM", "RENDERLAB_MEDIA_DSN", "RENDERLAB_MEDIA_DB_CA_PEM",
+                            "RENDERLAB_INFERENCE_TOKEN"],
+    ("prompt", "prompt.env"): ["GEMINI_API_KEY", "RENDERLAB_INFERENCE_TOKEN"],
 }
 
 
@@ -55,6 +57,27 @@ def _unprotect(data):
         return ctypes.string_at(out.pbData, out.cbData)
     finally:
         ctypes.windll.kernel32.LocalFree(out.pbData)
+
+
+def _protect(data):
+    src = _Blob(len(data), ctypes.cast(ctypes.create_string_buffer(data, len(data)), ctypes.POINTER(ctypes.c_char)))
+    out = _Blob()
+    if not ctypes.windll.crypt32.CryptProtectData(ctypes.byref(src), None, None, None, None, 0, ctypes.byref(out)):
+        raise OSError("DPAPI encrypt failed")
+    try:
+        return ctypes.string_at(out.pbData, out.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(out.pbData)
+
+
+def _internal_token():
+    """Oracle-only bearer token between the job writer and the prompt writer (P7 5a). New, not Modal's
+    renderlab-inference-auth value. Generated once here and kept DPAPI-encrypted so reruns keep it."""
+    import secrets
+    path = RUNTIME / "oracle-internal-token.dpapi"
+    if not path.exists():
+        path.write_bytes(_protect(secrets.token_urlsafe(36).encode()))
+    return _unprotect(path.read_bytes()).decode()
 
 
 def _module_password(name):
@@ -79,7 +102,7 @@ def automatic():
     publishable = json.loads((RUNTIME / "qa-config.json").read_text(encoding="utf-8"))["key"]
     vals = {"RENDERLAB_SUPABASE_REF": REF, "RENDERLAB_SUPABASE_PUBLISHABLE_KEY": publishable,
             "RENDERLAB_AUTH_JOB_DSN": _job_writer_dsn(), "RENDERLAB_AUTH_JOB_DB_HOST": DB_HOST,
-            "RENDERLAB_AUTH_JOB_DB_CA_PEM": ca}
+            "RENDERLAB_AUTH_JOB_DB_CA_PEM": ca, "RENDERLAB_INFERENCE_TOKEN": _internal_token()}
     for prefix, mod in (("LIBRARY", "library_writer_credential"), ("QUEUE", "render_queue_credential"),
                         ("MEDIA", "media_writer_credential")):
         user, pw = _module_password(mod)
@@ -165,12 +188,50 @@ def push(role, name, body):
     return ok, (" ".join(out[1:3]) if r.returncode == 0 else f"ssh exit {r.returncode}")
 
 
+ADD_SCRIPT = r'''
+import os, sys
+path, key = sys.argv[1], sys.argv[2]
+line = sys.stdin.read()
+assert line.startswith(key + "=\"") and line.endswith("\"\n") and line.count("\n") == 1
+old = open(path).read().splitlines(keepends=True)
+new = [l for l in old if not l.startswith(key + "=")] + [line]
+tmp = path + ".tmp"
+with open(tmp, "w") as f:
+    f.writelines(new)
+os.chown(tmp, 0, os.stat(path).st_gid); os.chmod(tmp, 0o640); os.replace(tmp, path)
+'''
+
+
+def add_key(key, vals):
+    """Insert or replace one automatic key in the server files that list it; other keys are left as they are."""
+    ok_all = True
+    for (role, name), keys in FILES.items():
+        if key not in keys:
+            continue
+        line = render([key], vals).decode().split("\n", 1)[1]
+        cmd = ["ssh", "-i", str(SSH_KEY), "-o", "BatchMode=yes", f"ubuntu@{SERVERS[role]}",
+               f"sudo python3 -c '{ADD_SCRIPT}' /etc/renderlab/{name} {key} && sudo grep -c '^{key}=' /etc/renderlab/{name}"
+               f" && sudo stat -c '%U:%G %a' /etc/renderlab/{name}"]
+        r = subprocess.run(cmd, input=line.encode(), capture_output=True, timeout=60)
+        out = r.stdout.decode().split()
+        ok = r.returncode == 0 and out[:3] == ["1", "root:renderlab", "640"]
+        ok_all &= ok
+        print(f"  {'added' if ok else 'FAILED'} {key} -> {role}:/etc/renderlab/{name}")
+    return ok_all
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--push", action="store_true")
+    ap.add_argument("--add", metavar="KEY", help="insert one automatically made key into existing server files")
     ap.add_argument("--delete-owner-file", action="store_true")
     ap.add_argument("--no-modal", action="store_true", help="skip reading keys saved in Modal")
     a = ap.parse_args()
+    if a.add:
+        vals = automatic()
+        if a.add not in vals or check(vals).get(a.add) != "ok":
+            sys.exit(f"{a.add}: not an automatic key or bad format")
+        sys.exit(0 if add_key(a.add, vals) else 1)
     saved = {} if a.no_modal else {k: v for k, v in modal_saved().items() if v}
     owner = owner_values()
     conflicts = sorted(k for k in saved.keys() & owner.keys() if saved[k] != owner[k])

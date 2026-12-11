@@ -34,15 +34,31 @@ def catalog(root=REGISTRY):
         entries[mid] = info
     return entries
 
+_LOADED = {}  # (path, mtime_ns) -> module; a kept-loaded processor keeps its state (P7 5a)
+
 def load_processor(mid, root=REGISTRY):
     info = catalog(root).get(mid)
     if not info or not info.get("preprocessor"):
         raise ValueError("No registered preprocessor")
     path = Path(root)/"models"/mid/info["preprocessor"]
-    spec = importlib.util.spec_from_file_location("renderlab_processor_"+mid.replace("-","_"),path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    key = (str(path.resolve()), path.stat().st_mtime_ns)
+    if key not in _LOADED:
+        spec = importlib.util.spec_from_file_location("renderlab_processor_"+mid.replace("-","_"),path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _LOADED[key] = module
+    return _LOADED[key]
+
+def warm_processors(root=REGISTRY):
+    """Optional start-up hook: let each processor preload (e.g. a kept-loaded writer). Generic, no model branches."""
+    warmed = []
+    for mid, info in catalog(root).items():
+        if info.get("preprocessor"):
+            warm = getattr(load_processor(mid, root), "warm", None)
+            if callable(warm):
+                warm()
+                warmed.append(mid)
+    return warmed
 
 def prepare_model(mid, inputs, root=REGISTRY):
     if not isinstance(mid,str) or not ID.fullmatch(mid) or not isinstance(inputs,dict):

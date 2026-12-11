@@ -138,9 +138,102 @@ def prepare(data, writer=None):
                          "vgl_seconds": seconds, "seed": seed, "steps": steps}}
 
 
+class _KeptWorker:
+    """One long-lived vgl_worker.py --serve child (P7 5a): same isolation as the one-shot child, without paying
+    Python + SDK start-up on every prompt. One JSON line in, one JSON line out; respawned if it dies or times out."""
+
+    def __init__(self):
+        import queue, threading
+        self._queue_mod, self._threading = queue, threading
+        self.proc = None
+        self.lines = None
+
+    def _start(self):
+        self.proc = subprocess.Popen([sys.executable, str(Path(__file__).with_name("vgl_worker.py")), "--serve"],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                     text=True, bufsize=1)
+        self.lines = self._queue_mod.Queue()
+        proc, lines = self.proc, self.lines
+
+        def pump():
+            for line in proc.stdout:
+                lines.put(line)
+            lines.put(None)
+        self._threading.Thread(target=pump, daemon=True).start()
+        if self._read(120) != {"ready": True}:
+            self.stop()
+            raise RuntimeError("Gemini VGL writer failed to start")
+
+    def _read(self, timeout):
+        try:
+            line = self.lines.get(timeout=timeout)
+        except self._queue_mod.Empty:
+            return None
+        return json.loads(line) if line else None
+
+    def stop(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.kill()
+        self.proc = None
+
+    def call(self, data, timeout=240):
+        if self.proc is None or self.proc.poll() is not None:
+            self._start()
+        try:
+            self.proc.stdin.write(json.dumps(data) + "\n")
+            self.proc.stdin.flush()
+            result = self._read(timeout)
+        except (OSError, ValueError):
+            result = None
+        if result is None:
+            self.stop()
+            raise RuntimeError("Gemini VGL writer failed or timed out")
+        return result
+
+
+_POOL = None
+
+
+def _pool():
+    """RENDERLAB_VGL_KEPT=N keeps N writers loaded (Oracle prompt server); unset = one-shot child per prompt."""
+    global _POOL
+    if _POOL is None:
+        import queue
+        count = int(os.environ.get("RENDERLAB_VGL_KEPT", "0") or 0)
+        if count <= 0:
+            return None
+        _POOL = queue.Queue()
+        for _ in range(min(count, 8)):
+            _POOL.put(_KeptWorker())
+    return _POOL
+
+
+def warm():
+    pool = _pool()
+    if pool is None or not os.environ.get("GEMINI_API_KEY"):
+        return
+    workers = [pool.get() for _ in range(pool.qsize())]
+    try:
+        for w in workers:
+            w._start()
+    finally:
+        for w in workers:
+            pool.put(w)
+
+
 def write_vgl(data):
     if not os.environ.get("GEMINI_API_KEY"):
         raise RuntimeError("Gemini is not configured; use manual VGL")
+    pool = _pool()
+    if pool is not None:
+        worker = pool.get()
+        try:
+            result = worker.call(data)
+        finally:
+            pool.put(worker)
+        if not isinstance(result, dict) or "error" in result or not result.get("json_instruction"):
+            raise RuntimeError(result.get("error", "Gemini VGL writer failed") if isinstance(result, dict) else "Gemini VGL writer failed")
+        return result
     try:
         child = subprocess.run([sys.executable, str(Path(__file__).with_name("vgl_worker.py"))],
                                input=json.dumps(data), capture_output=True,

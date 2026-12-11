@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+The prompt writer now runs kept loaded on the free Oracle server and the prompt step dropped from about 10.5 s to 1.7–5 s in tests (the rest is Gemini itself). Real users still use the old path until the switch.
+
+Detail: P7 5a. Code: vgl_worker.py `--serve` kept-loaded mode (gateway patch once per process, shared sanitized errors), preparation.py `_KeptWorker` pool behind `RENDERLAB_VGL_KEPT` (off on Modal), preparation_contract.py processor cache (path+mtime) + `warm_processors()`, preparation_api.py warm hook behind `RENDERLAB_PREP_WARM=1`. check_regressions passed. Deploy: deploy/oracle/{prep_setup.sh,renderlab-prep.service,prep_check.py}; renderlab-prompt venv + bria-vgl 0.10.2, litellm 1.112.0, openai 3.62.2 (pip check clean); service on 10.0.0.208:8080 replaces the health placeholder. New Oracle-only RENDERLAB_INFERENCE_TOKEN (DPAPI auth-runtime/oracle-internal-token.dpapi) added via `oracle_push_secrets.py --add`. Test from renderlab-api (4 P0 prompts ×2): round 2 wall 2.11/3.57/4.98/1.67 s ≈ Gemini time; 401 without token; RAM 45+278 MB, 434 MB free. No GPU used. Next: 5b API on renderlab-api (render stubbed).
+
 Noted your rule: tests skip the real GPU render until everything else works. I also planned the move in 3 steps, safest first: prompt writer, then the API, then the job writer (that last one copies saved data, so I'll ask you first). Nothing moved yet.
 
 Detail: owner direction 2026-12-11 recorded in CPU-HOST-MOVE.md "Test rule" + memory no-render-until-ready. H5 design: history_app.py depends on Modal Volume renderlab-history-state (group commits), renderlab-inference-state (claims/receipts, also read by legacy GPU Inference), single-container history_action, Modal crons, Node child renderlab.ts calling RENDERLAB_PREP_URL/GPU URL; auth_api.py calls history via Modal SDK; account worker calls history_action. Phases 5a prompt writer (no GPU), 5b API (render stubbed), 5c writer + state copy with write freeze (owner OK). Next: 5a install fibo-2 prep deps (bria-vgl 0.10.2, litellm 1.112.0, openai 3.62.2) on renderlab-prompt, kept-loaded service, measure RAM + prompt time.

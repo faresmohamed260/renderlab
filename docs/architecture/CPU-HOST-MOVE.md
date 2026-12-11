@@ -120,6 +120,23 @@ Phases (each ends with offline tests + a check that live users are untouched):
 
 Open risk: 1 GB on renderlab-api for API + writer + Node child; measured in 5b/5c. Fallback: A1 Arm server when London has room.
 
+## 5a results - prompt writer kept loaded (2026-12-11)
+
+No GPU, no user data, live users untouched (Modal `prepare_workflow` still serves the real app).
+
+| Prompt (same 4 as [P0](PROMPT-MODEL-PLAN.md#p0-results---2026-12-11)) | Modal today (P0) | Oracle 1st round | Oracle 2nd round |
+|---|---|---|---|
+| generate, 8 words | ~10.1–10.9 s | 5.03 s | **2.11 s** |
+| generate, 18 words | ~10.1–10.9 s | 5.19 s | **3.57 s** |
+| generate, 23 words | ~10.1–10.9 s | 10.64 s | **4.98 s** |
+| edit, 6 words | ~10.1–10.9 s | 2.74 s | **1.67 s** |
+
+- Wall time ≈ Gemini time: the 6–7 s process start-up is gone (overhead 0.01–0.2 s). Remaining time is Gemini itself, which varies call to call (one 10.6 s first-round call).
+- Checks: no password → 401; health OK, `gpu_required: false`; manual VGL 0.01 s.
+- Memory on renderlab-prompt (1 GB): API 45 MB + kept writer 278 MB; ~434 MB still available after the run, swap unused. Room for a second kept writer if load needs it (`RENDERLAB_VGL_KEPT`).
+- How: `vgl_worker.py --serve` (one long-lived child, same isolation and sanitized errors), `preparation_contract.py` caches loaded processors and a generic `warm_processors()` start-up hook; Modal behaviour unchanged (kept mode is off unless `RENDERLAB_VGL_KEPT` is set). Service: [renderlab-prep.service](../../deploy/oracle/renderlab-prep.service), check: [prep_check.py](../../deploy/oracle/prep_check.py).
+- New Oracle-only internal password (`RENDERLAB_INFERENCE_TOKEN`, not Modal's) generated on this PC, DPAPI copy, added to `prompt.env` + `writer.env` with `oracle_push_secrets.py --add`.
+
 ## Test rule: no real renders until ready
 
 Owner direction 2026-12-11: P7 tests **skip the actual GPU render** to save Modal credits. H5/H6 tests replace the `renderlab-render` call with a stub that returns a fixed test image, so the API, writer, queue, prompt writer and delivery are proven with no GPU spawn. One real render (and the press-Generate → image timing) only after everything else passes and the owner says go.
