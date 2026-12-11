@@ -46,7 +46,7 @@ Sources (secondary, confirm on Oracle's page at sign-up): [2026 guide](https://w
 | H2 ✅ | Security review: open ports (443 only + SSH by key), firewall, updates, secrets storage, least-privilege keys | agent | [review recorded](#h2-security-review---2026-12-11) ✅ |
 | H3 ✅ | Server setup: Python 3.12 venv with the same pins (`tools/requirements-auth.txt`, `pip check` clean), Caddy, services restart on boot, logs. Prompt-writer packages come from the registry in H5 | agent | `https://79-72-92-247.sslip.io/healthz` ✅ (Let's Encrypt), api → prompt private health ✅, both back by themselves after reboot (41 s) ✅ |
 | H4 ✅ | Secrets: database writer, R2, Gemini, Modal token placed on the server without passing through chat. Method (owner, 2026-12-11): [local file, agent copies](#h4-keys---method) | owner + agent | files installed + hash-verified, nothing printed ✅ (2026-12-11) |
-| H5 | Run API + writer + prompt writer on the server; render still spawned on Modal | agent | offline tests pass |
+| H5 ✅ | Run API + writer + prompt writer on the server; render still spawned on Modal (phases [5a](#5a-results---prompt-writer-kept-loaded-2026-12-11), [5b](#5b-results---api-on-oracle-2026-12-11), [5c](#5c-results---job-writer-on-oracle-isolated-2026-12-11)) | agent | offline tests pass ✅, signed-in QA check 6/6 ✅, writer isolated until H7 |
 | H6 | Canary: QA account only, live Studio bridge pointed at the new API; measure press-Generate → image | agent | faster than today, no failures |
 | H7 | Switch real users; Modal CPU apps kept stopped-ready for rollback, then retired | owner OK | owner approval |
 
