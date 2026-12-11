@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+A daily check now watches the backups and the keep-busy job until B5 can close on 2026-12-18. The next item (P4 load test) is planned and needs your OK to create 2 throwaway test accounts.
+
+Detail: scheduled task `renderlab-b5-monitor` (desktop app, daily ~10:00 local, saved in Auto mode; runs only while the app is open): runs status_data.safety_check, may restart keep-busy / start a backup once if bad, closes B5 in the checklist on/after 2026-12-18 if both servers have 7 days above 20%, writes a handoff line and commits. P4: old load-test script was never committed and the QA accounts were wiped, so plan written in P4-SCALING.md (2 admin-made test accounts + fake library entries, new tools/load_test.py, 100 sessions reads-only, watch 1 GB server, clean up). Next: owner yes/no on test accounts, then build and run the load test (no GPU).
+
 B4 is done and B5 now shows on the dashboard; B5 completes on 2026-12-18 after 7 days above Oracle's idle line. Renders now come last on the list, as you asked.
 
 Detail: owner "finish B4 and B5 next, we delay renders until everything else is done" (memory no-render-until-ready updated). B4 already complete. B5: oracle-cloud-agent 1.64 with gomon runs on both servers (Oracle reads CPU inside the VM); 2-thread test on prompt: ours 24%, steal 73% = same ceiling as 1 thread, so keep_busy unchanged (margin cannot be raised on E2.1.Micro). New dashboard check tools/status_data.safety_check (SSH, cached 5 min; also in status_data --live): backup last result + age, keep-busy p95 per server; verdict tests tools/test_safety_check.py. Live now: warn, backup 52 min ago, p95 api 22.7% / prompt 23.0%, 0.1 of 7 days. Owner item added: look at Oracle Console CPU graph to see whether steal counts. Order: B5 1 > P4 2 (no render timing) > E2 3 > P2 4 > P3 5 > P5 6 > U1 7 > P6 8 > U2-U10 9-17 > P7 18 (renders). Gate OK (418 + 75). Next: owner's console check; B5 closes 2026-12-18 if p95 stays above 20%; meanwhile start P4 load test (reads only, no GPU).

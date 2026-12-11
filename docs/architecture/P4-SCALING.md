@@ -86,6 +86,20 @@ Offline: regression gate all OK (289 + 9 + 34 + 5 + 10 + 8); new tests for local
 - **Server meets both targets. End-to-end from Egypt does not**, for two reasons outside the server: (1) Modal 1.4.2 has no routing-region option, so every request enters at us-east and crosses the Atlantic twice before reaching the EU container; (2) all 100 users ran in one Python process on one home PC, which inflates p95 (thumbnails from Cloudflare show the same pattern: p50 0.11 s, p95 1.38 s).
 - Next to close the gap: Modal client upgrade (1.4.2 → 1.7.0) if it offers an EU entry point (dependency + security review), then rerun the load test from an independent EU load generator as well as the PC.
 
+## Re-measure on Oracle - plan (2026-12-11, waiting on owner OK)
+
+The 2026-12-10 numbers above were against Modal entry points, which are gone. The API now runs on one Oracle Always Free server (2 vCPU, 1 GB). Re-run the same reads-only test against it; no GPU, no renders.
+
+| Step | What | Needs |
+|---|---|---|
+| 1 | 2 disposable test accounts made with the Supabase admin API (sign-ups stay off), deleted after | 🟠 **owner OK** (creating accounts) |
+| 2 | A few fake library entries per test account (test data, no render) so list / status / thumbnail have something to read | from step 1 |
+| 3 | `tools/load_test.py` (new; the 2026-12-10 script was never saved): 100 sessions (2 × 50), 60 s, `GET /v1/jobs`, `GET /v1/jobs/{id}`, thumbnail; p50/p95 end-to-end + `Server-Timing`, errors | none |
+| 4 | Watch the server while it runs (CPU, memory, swap); if 1 GB is not enough, report it before changing anything | none |
+| 5 | Delete test accounts and their data; write results here and in the checklist | none |
+
+Same targets: p95 library < 0.5 s · thumbnail < 0.3 s · status < 0.5 s · 0 errors.
+
 ## European entry point: Modal upgrade check - 2026-12-10
 
 | Question | Finding |
