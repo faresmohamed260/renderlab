@@ -160,6 +160,7 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
+- P7 H1: create the free Oracle Cloud account (home region UK South, London) and one Ampere A1 Ubuntu 24.04 server with the RenderLab public SSH key, then send its public IP ([steps](CPU-HOST-MOVE.md#steps)).
 
 
 
