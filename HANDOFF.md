@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-10
 
+A local test page is running at http://127.0.0.1:8774: sign in as the QA account, press Generate and watch step previews and final images arrive with timings.
+
+Detail (2026-12-11): `model-infra/qualification/p4_test_page.py` (local only, Host-checked, token forwarded not stored; create-image app, 1–4 images, polls the real API every 0.5 s; every submission journaled to `B:/homelab/renderlab-inference/p4-qualification/test-page.json` for clean-up via app_delete). Server running in the background of this session; stops when the session ends. Owner runs go into the QA account's history; not deleted automatically. Next: owner tests; then P1.
+
 All three fixes are live for the test account: a batch now runs on one GPU, each image arrives on its own as soon as it's done, and a blurry-to-sharp step preview shows from 29 s. Images arrive at 40, 55 and 69 s.
 
 Detail (2026-12-11, stage 3): migration `render_batch_one_gpu_step_previews` (`gpu_group`, `progress_step`, `progress_total`; API read grant on the 2 progress columns). `RenderQueue.admit_direct(group=...)` + `_occupying` count a group as one slot; `set_progress`. `Render.direct_batch` + `StepPreviews` (ComfyUI websocket, `--preview-method latent2rgb`, `preview.jpg` + `progress.json`, stopped before the manifest is written); history `_deliver` per image from R2 manifests; cleanup deletes the preview files; API `previews` entries `final: false, step, total`. Deployed render, history, API. Live QA `step-1.json` (cold snapshot rebuild, 80 s) and `step-batch-1.json` (steps from 29.1 s; finals 39.9/54.6/69.0 s; done 74.3 s), checksums OK, repeat-safe, deleted; 4 tasks settled succeeded, grouped, last step 4. Closeout: no ephemeral apps, nothing stopped. Not covered: warm single-image time, a person viewing the preview frames, offline test of `_deliver`. Next: owner OK for P1 (prompt worker kept loaded, ~6 s).
