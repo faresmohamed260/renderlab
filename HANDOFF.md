@@ -4,17 +4,13 @@
 
 ## Current checkpoint - 2026-12-11
 
+The to-do list now matches the new one setup: P7 (one test render) is first, then P4 re-measures speed on the Oracle servers; old QA and Modal wording is gone.
+
+Detail: re-evaluated AUTH-READINESS against live state. Current-state table rewritten (Oracle + Modal GPU only, 0 accounts, data empty, real render not yet seen). Order now P7 1 > P4 2 > E2 3 > P2 4 > P3 5 > P5 7 > U1 8 > P6 9 (U2+ unchanged). P4 row shortened: built parts + left = re-measure on Oracle (100-user load test, press-Generate timing; old numbers were against Modal entry points). P7 row shortened to done/left. B2/B3 note the API now runs on Oracle; E1 "Complete (QA)" -> Complete; P2/P3 wording for Oracle services and the direct path. Paused Stitch row: limit has reset, resumes after the P7 render check. Added owner item: remove old test redirect localhost:8770 in Supabase URL config. Fixed duplicates (checkpoint.py had been applied twice because commit.sh also runs it). No milestone changed state (15/32). Next: owner adds an account, then timed single + batch render.
+
 No change: you chose to add your account later, so the timed test render waits. It now shows as "Your move" on the dashboard.
 
 Detail: owner answered "Later" to adding an account. Added a "Waiting on owner" bullet to AUTH-READINESS so the dashboard shows it. No code, server or cloud changes. Next: when the owner says the account exists, run one single + one batch render from it, timed press-Generate to image, then close P7.
-
-No change: you chose to add your account later, so the timed test render waits. It now shows as "Your move" on the dashboard.
-
-Detail: owner answered "Later" to adding an account. Added a "Waiting on owner" bullet to AUTH-READINESS so the dashboard shows it. No code, server or cloud changes. Next: when the owner says the account exists, run one single + one batch render from it, timed press-Generate to image, then close P7.
-
-RenderLab is now one setup: every render uses the GPU pools, the QA/test/old-path parts are gone, and all test data and accounts are wiped. Next: add your account in the Supabase dashboard, then we time one render and one batch.
-
-Detail: owner "do steps 1-8" of docs/architecture/ONE-SETUP-CLEANUP.md (results table there). Code: RoutingTransport sends every app_run to render_wait; history_app Oracle-only (no legacy GPU URL, NO_DIRECT_GPU); auth_api.build_runtime production/Oracle-only (refuses QA users, deletion job lists, non-production modes); db_ca.py split out; oracle_api.py self-contained; writer isolation switch removed; modal_app.py = GPU image + model tools (+ object_info/validate_workflows run on demand). 56 files git-mv'd to archive/; model-infra/qualification -> model-infra/contracts; bridge -> tools/fibo_studio_bridge.py (any signed-in account, fresh journal; old one kept as studio-bridge.json.before-wipe-2026-12-11). Dashboard: Modal check expects only renderlab-render with 0 idle containers; QA relay check replaced by Oracle API health. Gate: 411+9+34+5+11+8 tests OK, 8 creative apps valid, docs 0 errors. Oracle: both module folders replaced with the current set (API has full set, imports verified), units updated, health 200, backlog 0, account worker --check OK. Modal: renderlab-inference stopped; deleted 9 secrets + volumes history-state, lab; kept r2-render, huggingface, r2, r2-read, gemini, account-worker (source for tools/oracle_push_secrets.py); inference-state emptied (kept: old-path reads still name it). Live: 1 deployed app, 0 containers. Data wiped (Supabase jobs/attempts/render_tasks/runs/derivatives, auth.users 3 -> 0 cascading account rows; Oracle history+calls+isolated copy; R2 52 objects; inference-state). Config kept: 3 render pools, budget, schema versions. Not verified: a real render (no account exists). Next: owner creates an account, then one single + one batch render from the owner's account, timed press-Generate to image.
 
 RenderLab is now one setup: every render uses the GPU pools, the QA/test/old-path parts are gone, and all test data and accounts are wiped. Next: add your account in the Supabase dashboard, then we time one render and one batch.
 
