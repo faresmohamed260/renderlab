@@ -239,7 +239,7 @@ Modal after the switch: `renderlab-render` (GPU) and `renderlab-inference` deplo
 | Gap | Effect | Next |
 |---|---|---|
 | ✅ Account worker moved to Oracle (2026-12-11, [below](#account-worker-on-oracle---2026-12-11)) | daily pass uses the live local writer | first real pass 02:40 UTC 12 Dec |
-| 🟡 `renderlab-inference` keeps `prepare_workflow` warm (`min_containers=1`) though nothing calls it now | Modal CPU credits | stop the warm container |
+| ✅ `prepare_workflow` no longer kept warm (owner 2026-12-11) | live autoscaler set to `min_containers=0` (no rebuild; source matches for the next deploy); 0 Modal containers running | if rolling back to the Modal writer, set it to 1 again |
 | 🟡 Old QA scripts (`p4_*`, `qualify_*`) still name the Modal API/writer | historical tools only | update when next used |
 
 ### Account worker on Oracle - 2026-12-11

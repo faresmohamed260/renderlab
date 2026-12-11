@@ -357,8 +357,10 @@ preparation_image = (
 
 # P4 fix 5 (owner-approved 2026-12-10): prompt writing is on every render's critical path. One container
 # stays warm (no cold start), 1 CPU (faster VGL worker start), up to 10 at once (was 2: a 100-user limit).
+# P7 (owner 2026-12-11): prompt writing moved to Oracle; this is only the Modal rollback path, so none stays
+# warm (set min_containers=1 again if rolling back to the Modal job writer).
 @app.function(image=preparation_image, cpu=1, memory=2048, secrets=preparation_secrets,
-              min_containers=1, max_containers=10, scaledown_window=300, timeout=300)
+              min_containers=0, max_containers=10, scaledown_window=300, timeout=300)
 @modal.asgi_app(label="renderlab-prepare", requires_proxy_auth=True)
 def prepare_workflow():
     sys.path.insert(0, "/opt/renderlab")

@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-11
 
+The unused prompt writer on Modal is no longer kept warm, so Modal now has no containers running while idle.
+
+Detail: owner "Yes, stop it". Redeploy of renderlab-inference refused (client needs image builder 2025.06 = full image rebuild incl. GPU), so used Function.update_autoscaler(min_containers=0) on the live prepare_workflow instead; model-infra/modal_app.py now says min_containers=0 so the next deploy matches (comment: set 1 again for a Modal-writer rollback). modal container list: 0 active. Apps deployed: renderlab-render, renderlab-inference, renderlab-auth-qualification (all 0 tasks); history/api/account-worker stopped. Next: watch first real render through Oracle and the 02:40 UTC account pass.
+
 The account worker (exports and deletions) now runs on Oracle too, once a day at 02:40 UTC; its Modal copy is stopped. Its first real run is tonight.
 
 Detail: owner "Yes, move it". New model-infra/oracle_account_worker.py (same AccountWorker, history via WriterClient on the writer socket) + deploy/oracle/renderlab-account.{service,timer} (oneshot, sandboxed, Requires writer). Keys: tools/oracle_push_secrets.py --file account.env (new option; adds a9_worker_credential DSN + Modal-saved RENDERLAB_SUPABASE_SECRET_KEY) -> /etc/renderlab/account.env 7 keys root:renderlab 0640. --check: secret_key_format true, db_login_as_worker true, expired_export_files 0, writer_reachable true. Export links: auth_api RENDERLAB_EXPORT_SIGNING=local presigns with the API's read-only R2 key (test_export_link +1 test); API restarted, health 200. Timer next 2026-12-12 02:40 UTC. modal app stop renderlab-account-worker -> stopped 0 tasks. Modal now: renderlab-render, renderlab-inference, renderlab-auth-qualification deployed; history/api/account-worker stopped. check_regressions all OK. Not seen yet: a real pass / real export link. Next: stop prepare_workflow warm container (Modal credits), watch first real render.
