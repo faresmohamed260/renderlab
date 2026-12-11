@@ -4,6 +4,14 @@
 
 ## Current checkpoint - 2026-12-11
 
+No change: you chose to add your account later, so the timed test render waits. It now shows as "Your move" on the dashboard.
+
+Detail: owner answered "Later" to adding an account. Added a "Waiting on owner" bullet to AUTH-READINESS so the dashboard shows it. No code, server or cloud changes. Next: when the owner says the account exists, run one single + one batch render from it, timed press-Generate to image, then close P7.
+
+No change: you chose to add your account later, so the timed test render waits. It now shows as "Your move" on the dashboard.
+
+Detail: owner answered "Later" to adding an account. Added a "Waiting on owner" bullet to AUTH-READINESS so the dashboard shows it. No code, server or cloud changes. Next: when the owner says the account exists, run one single + one batch render from it, timed press-Generate to image, then close P7.
+
 RenderLab is now one setup: every render uses the GPU pools, the QA/test/old-path parts are gone, and all test data and accounts are wiped. Next: add your account in the Supabase dashboard, then we time one render and one batch.
 
 Detail: owner "do steps 1-8" of docs/architecture/ONE-SETUP-CLEANUP.md (results table there). Code: RoutingTransport sends every app_run to render_wait; history_app Oracle-only (no legacy GPU URL, NO_DIRECT_GPU); auth_api.build_runtime production/Oracle-only (refuses QA users, deletion job lists, non-production modes); db_ca.py split out; oracle_api.py self-contained; writer isolation switch removed; modal_app.py = GPU image + model tools (+ object_info/validate_workflows run on demand). 56 files git-mv'd to archive/; model-infra/qualification -> model-infra/contracts; bridge -> tools/fibo_studio_bridge.py (any signed-in account, fresh journal; old one kept as studio-bridge.json.before-wipe-2026-12-11). Dashboard: Modal check expects only renderlab-render with 0 idle containers; QA relay check replaced by Oracle API health. Gate: 411+9+34+5+11+8 tests OK, 8 creative apps valid, docs 0 errors. Oracle: both module folders replaced with the current set (API has full set, imports verified), units updated, health 200, backlog 0, account worker --check OK. Modal: renderlab-inference stopped; deleted 9 secrets + volumes history-state, lab; kept r2-render, huggingface, r2, r2-read, gemini, account-worker (source for tools/oracle_push_secrets.py); inference-state emptied (kept: old-path reads still name it). Live: 1 deployed app, 0 containers. Data wiped (Supabase jobs/attempts/render_tasks/runs/derivatives, auth.users 3 -> 0 cascading account rows; Oracle history+calls+isolated copy; R2 52 objects; inference-state). Config kept: 3 render pools, budget, schema versions. Not verified: a real render (no account exists). Next: owner creates an account, then one single + one batch render from the owner's account, timed press-Generate to image.

@@ -160,6 +160,8 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
+- When ready: add your account in the Supabase dashboard (sign-ups stay off), then tell the agent so it can time one single render and one batch (finishes P7).
+- When ready: add your account in the Supabase dashboard (sign-ups stay off), then tell the agent so it can time one single render and one batch (finishes P7).
 
 
 
