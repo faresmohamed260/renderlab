@@ -947,7 +947,7 @@ DIRECT_WAIT_SECONDS = 300  # the GPU waits this long for the request (prompt + r
 
 def _render_direct(request):
     """Owner direction 2026-12-11: input -> GPU -> output. One function drives the whole run (one image, or
-    a batch with one GPU per image):
+    a batch on ONE GPU, images one after another, each delivered as soon as it is done):
 
       reserve (writer, before any preparation) -> claim GPU slots and start the GPUs now -> write the prompt
       while they start -> writer records the run(s) and, once durable, publishes each request -> the
@@ -993,28 +993,33 @@ def _render_direct(request):
     def abort(task):
         return signer.request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)[0] == 200
 
+    group = task_for(owner, key)  # one GPU slot for the whole batch
+
     def claim():  # runs alongside prompt writing; nothing can render before the writer publishes a request
-        worker = None
+        admitted = []
         for i, (k, task) in enumerate(zip(keys, tasks)):
             mode = queue.admit_direct(task_id=task, job_id=job_id(task), owner=owner, action_key=k, pool=pool,
-                                      input_ref=task)
+                                      input_ref=task, group=group)
             if mode == "exists":
                 raise RuntimeError("Task exists for a new reservation")
-            if mode != "direct":
-                continue
-            try:
-                if worker is None:
-                    Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
-                    worker = _pool_worker(Render, queue.pool(pool))
-                calls[i] = worker.direct.spawn(task).object_id
-                if not queue.direct_started(task, calls[i]):
+            if mode == "direct":
+                admitted.append(i)
+        if not admitted:
+            return time.monotonic()
+        try:
+            Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
+            call = _pool_worker(Render, queue.pool(pool)).direct_batch.spawn([tasks[i] for i in admitted]).object_id
+            for i in admitted:
+                if not queue.direct_started(tasks[i], call):
                     raise RuntimeError("Direct task claim lost")
-            except Exception as exc:
-                # Not published yet, so no GPU can render it: stop any waiting call, then let the dispatcher run it.
-                print("direct GPU start deferred to queue: " + type(exc).__name__, flush=True)
-                if not abort(task):
+                calls[i] = call
+        except Exception as exc:
+            # Not published yet, so no GPU can render them: stop the waiting call, then let the dispatcher run them.
+            print("direct GPU start deferred to queue: " + type(exc).__name__, flush=True)
+            for i in admitted:
+                if not abort(tasks[i]):
                     raise RuntimeError("Direct GPU start unconfirmed")
-                queue.direct_to_queue(task, task)
+                queue.direct_to_queue(tasks[i], tasks[i])
                 calls[i] = None
         return time.monotonic()
 
@@ -1048,11 +1053,7 @@ def _render_direct(request):
 
     def finish(i):
         task, k = tasks[i], keys[i]
-        try:
-            result = modal.FunctionCall.from_id(calls[i]).get(timeout=DIRECT_WAIT_SECONDS + 1900)
-        except Exception as exc:  # call lost: R2 evidence decides (complete manifest = success, else interrupted)
-            print("direct GPU result lost: " + type(exc).__name__, flush=True)
-            result = None
+        result = _deliver(signer, queue, task, calls[i], DIRECT_WAIT_SECONDS + 1900)
         gpu_s = time.monotonic() - t3
         status = result.get("status") if isinstance(result, dict) else None
         outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
@@ -1080,6 +1081,41 @@ def _render_direct(request):
                       "record_start": round(t3 - t2, 2), "per_image": done, "all_recorded": round(t4 - t0, 2),
                       "total": round(time.monotonic() - t0, 2)}}), flush=True)
     return view
+
+
+def _deliver(signer, queue, task, call_id, timeout):
+    """One image of a direct call (a batch renders its images one after another on one GPU): returns its
+    result as soon as ITS manifest is in R2, without waiting for the rest of the batch. Meanwhile passes the
+    GPU's step progress to the queue (the API shows the latest step preview). None: call lost (R2 evidence
+    decides when recording)."""
+    import time
+    from render_worker import render_key
+    call = modal.FunctionCall.from_id(call_id)
+    deadline, shown = time.monotonic() + timeout, 0
+    while time.monotonic() < deadline:
+        try:
+            status, body = signer.request("GET", render_key(task, "manifest.json"), timeout=30)[:2]
+            if status == 200:
+                return json.loads(body)
+            status, body = signer.request("GET", render_key(task, "progress.json"), timeout=30)[:2]
+            if status == 200:
+                p = json.loads(body)
+                if type(p.get("step")) is int and p["step"] > shown:
+                    queue.set_progress(task, p["step"], p["total"])
+                    shown = p["step"]
+        except Exception as exc:  # a brief R2/database problem: keep waiting, the call still decides
+            print("direct delivery check deferred: " + type(exc).__name__, flush=True)
+        try:
+            results = call.get(timeout=0)
+        except TimeoutError:
+            time.sleep(0.4)
+            continue
+        except Exception as exc:
+            print("direct GPU result lost: " + type(exc).__name__, flush=True)
+            return None
+        results = results if isinstance(results, list) else [results]
+        return next((r for r in results if isinstance(r, dict) and r.get("task") == task), None)
+    return None
 
 
 def _follow_single(owner, key, queue):

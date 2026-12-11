@@ -71,9 +71,12 @@ def main():
         report["status"] = view["status"]
         report["queue"] = parent.get("queue")
         if watcher is not None:
-            seen = watcher.get(timeout=120)["previews"]
+            watched = watcher.get(timeout=120)
+            seen = watched["previews"]
             report["previews"] = {i: {"seconds": round(p["at"] - wall0, 1), "bytes_match": p["bytes_match"]}
                                   for i, p in seen.items()}
+            report["steps"] = {i: {s: {"seconds": round(v["at"] - wall0, 1), "of": v["total"], "jpeg": v["jpeg"]}
+                                   for s, v in st.items()} for i, st in watched["steps"].items()}
             assert len(seen) == args.count and all(p["bytes_match"] for p in seen.values()), "previews incomplete"
         save()
         assert view["status"] == "succeeded", view["status"]

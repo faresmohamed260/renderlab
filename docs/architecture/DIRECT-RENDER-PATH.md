@@ -39,6 +39,25 @@ The dispatcher hop, result polling and duplicate recording are gone. The dispatc
 
 **Cost note:** the writer and `render_wait` now keep one small CPU container warm each (they are on the user's path).
 
+## Stage 3: one GPU per batch, images one by one, step previews - 2026-12-11
+
+**Owner direction:** images arrive individually as soon as they are done; a batch runs on one GPU, one image after another; step previews are shown while each image renders (blur to sharp).
+
+| What runs now | How |
+|---|---|
+| One GPU per batch | `Render.direct_batch(tasks)` renders the batch's images in order; the queue counts tasks with the same `gpu_group` as one GPU slot |
+| Each image delivered on its own | the GPU writes each image's manifest to R2 when it is done; the submit function (`_deliver`) picks it up at once and records it while the next image renders |
+| Step previews | ComfyUI `--preview-method latent2rgb` (built in, no extra model); the GPU uploads the latest frame (`preview.jpg`) and `progress.json` per step; the submit function copies the step to the queue; `GET /v1/jobs/{id}` shows `previews` entries with `final: false, step, total` |
+
+| Live run (QA, final bytes checksum-verified, every step preview a JPEG, repeat-safe, deleted) | Step 1 visible | Final image visible |
+|---|---|---|
+| Batch of 3 (`step-batch-1.json`), image 1 | **29.1 s** | **39.9 s** |
+| image 2 | 44.2 s | 54.6 s |
+| image 3 | 58.9 s | 69.0 s |
+| Single image (`step-1.json`), first run after deploy (GPU snapshot rebuilt) | 69.6 s | 80.4 s |
+
+**Trade-off (disclosed):** on one GPU the last image of a batch of 3 now appears at 69 s (was ~48 s on 3 GPUs); the first image is unchanged (~40 s) and the user sees step previews from ~29 s. The single-image warm time was not re-measured. The preview frames were checked to be JPEGs, not looked at by a person. The queue path (no free GPU) still runs batch images on separate GPUs.
+
 ## Stage 2: images before history - 2026-12-11
 
 **What runs now:** as soon as a GPU returns, its task row is marked `rendered` with the GPU manifest. While a job is still running, `GET /v1/jobs/{id}` adds `previews`: short-lived (300 s) signed links to those images in private render storage.

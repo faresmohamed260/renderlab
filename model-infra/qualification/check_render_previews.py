@@ -37,14 +37,23 @@ def watch(owner: str, key: str, count: int, seconds: int = 600) -> dict:
                                f.name, READER_ROLE, "renderlab-preview-check")
     reader = LibraryReader(config, READER_ROLE, pool_size=1)
     signer = Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_READ_ACCESS_KEY_ID"], e["R2_READ_SECRET_ACCESS_KEY"])
-    t0, seen = time.monotonic(), {}
+    t0, seen, steps = time.monotonic(), {}, {}
     while time.monotonic() - t0 < seconds and len(seen) < count:
         for p in render_previews(reader, signer, owner, key):
-            if p["index"] in seen:
+            i = p["index"]
+            if not p.get("final", True):  # step preview: note when each step first appeared, check it is a JPEG
+                s = steps.setdefault(i, {})
+                if str(p["step"]) not in s:
+                    with urllib.request.urlopen(p["url"], timeout=30) as r:
+                        jpeg = r.read(3) == b"\xff\xd8\xff"
+                    s[str(p["step"])] = {"at": time.time(), "total": p["total"], "jpeg": jpeg}
+                continue
+            if i in seen:
                 continue
             with urllib.request.urlopen(p["url"], timeout=30) as r:
                 data = r.read()
-            seen[p["index"]] = {"at": time.time(),
-                                "bytes_match": hashlib.sha256(data).hexdigest() == p["sha256"] and len(data) == p["size"]}
-        time.sleep(0.5)
-    return {"previews": {str(k): v for k, v in sorted(seen.items())}}
+            seen[i] = {"at": time.time(),
+                       "bytes_match": hashlib.sha256(data).hexdigest() == p["sha256"] and len(data) == p["size"]}
+        time.sleep(0.3)
+    return {"previews": {str(k): v for k, v in sorted(seen.items())},
+            "steps": {str(k): v for k, v in sorted(steps.items())}}

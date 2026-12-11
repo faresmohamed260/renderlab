@@ -56,6 +56,12 @@ ALTER ROLE renderlab_render_queue SET statement_timeout = '15s';
 GRANT USAGE ON SCHEMA renderlab_jobs TO renderlab_render_queue;
 GRANT SELECT ON renderlab_jobs.render_pools, renderlab_jobs.render_budget TO renderlab_render_queue;
 GRANT SELECT, INSERT, UPDATE ON renderlab_jobs.render_tasks TO renderlab_render_queue;
+-- Batches on one GPU and step previews (2026-12-11): tasks of one batch share a GPU slot (gpu_group);
+-- the latest sampling step is shown to the user while a task renders.
+ALTER TABLE renderlab_jobs.render_tasks ADD COLUMN IF NOT EXISTS gpu_group text CHECK (length(gpu_group) <= 200);
+ALTER TABLE renderlab_jobs.render_tasks ADD COLUMN IF NOT EXISTS progress_step integer;
+ALTER TABLE renderlab_jobs.render_tasks ADD COLUMN IF NOT EXISTS progress_total integer;
+GRANT SELECT (progress_step, progress_total) ON renderlab_jobs.render_tasks TO renderlab_job_writer;
 -- Stage 2 (2026-12-11): the API shows finished images while history records them. Read-only, these
 -- columns only; the API filters by the verified session owner.
 GRANT SELECT (id, owner, action_key, phase, outcome, manifest) ON renderlab_jobs.render_tasks TO renderlab_job_writer;

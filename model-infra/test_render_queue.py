@@ -213,10 +213,28 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.q.position(ids[5]), {"ahead": 1, "running": 4})
         self.assertIsNone(self.q.position(ids[0]))
 
-    def admit(self, key, owner="a", pool="fibo-2"):
+    def admit(self, key, owner="a", pool="fibo-2", group=None):
         task = ("%032x" % abs(hash((owner, key))))[-32:]
         return task, self.q.admit_direct(task_id=task, job_id="job-" + task, owner=owner, action_key=key,
-                                         pool=pool, input_ref=task)
+                                         pool=pool, input_ref=task, group=group)
+
+    def test_batch_on_one_gpu_holds_one_slot(self):
+        modes = [self.admit(f"b{i}", group="g1")[1] for i in range(3)]
+        self.assertEqual(modes, ["direct"] * 3)
+        modes = [self.admit(f"k{i}")[1] for i in range(4)]
+        self.assertEqual(modes, ["direct"] * 3 + ["queue"])   # the batch used 1 of the pool's 4 GPUs
+        self.add(1, "b", "fibo-2")                            # others waiting: a held group may still finish
+        self.assertEqual(self.admit("b3", group="g1")[1], "direct")
+        self.assertEqual(self.admit("c0", group="g2")[1], "queue")  # a new group never jumps ahead
+
+    def test_progress_only_moves_forward_while_rendering(self):
+        task, _ = self.admit("k1")
+        self.assertFalse(self.q.set_progress(task, 1, 4))     # not rendering yet (dispatching)
+        self.q.direct_started(task, "fc-1")
+        self.assertTrue(self.q.set_progress(task, 2, 4))
+        self.assertFalse(self.q.set_progress(task, 1, 4))     # never backwards
+        with self.assertRaises(QueueError):
+            self.q.set_progress(task, 5, 4)
 
     def test_direct_claims_a_slot_before_the_gpu_call(self):
         task, mode = self.admit("k1")

@@ -48,23 +48,33 @@ class Reader:
 
 class PreviewTests(unittest.TestCase):
     def test_single_image_link_from_render_storage(self):
-        reader = Reader([{"id": T0, "owner": "alice", "action_key": "k", "manifest": manifest(T0)}])
+        reader = Reader([{"id": T0, "owner": "alice", "action_key": "k", "phase": "rendered", "manifest": manifest(T0)}])
         out = render_previews(reader, Signer(), "alice", "k")
         self.assertEqual([(p["index"], p["url"]) for p in out], [(0, f"https://r2.invalid/v1/renders/{T0}/out-00.png?sig")])
         self.assertIn("phase='rendered'", _PREVIEW_SQL)  # only finished GPU work, never a queued task
 
     def test_batch_children_indexed_and_scoped_to_owner(self):
-        rows = [{"id": T0, "owner": "alice", "action_key": child_key("alice", "k", 2), "manifest": manifest(T0)},
-                {"id": T1, "owner": "bob", "action_key": child_key("alice", "k", 0), "manifest": manifest(T1)}]
+        rows = [{"id": T0, "owner": "alice", "action_key": child_key("alice", "k", 2), "phase": "rendered", "manifest": manifest(T0)},
+                {"id": T1, "owner": "bob", "action_key": child_key("alice", "k", 0), "phase": "rendered", "manifest": manifest(T1)}]
         out = render_previews(Reader(rows), Signer(), "alice", "k")
         self.assertEqual([p["index"] for p in out], [2])  # bob's row never shows
+
+    def test_step_preview_while_rendering_then_final_image(self):
+        rows = [{"id": T0, "owner": "alice", "action_key": child_key("alice", "k", 0), "phase": "rendered",
+                 "manifest": manifest(T0)},
+                {"id": T1, "owner": "alice", "action_key": child_key("alice", "k", 1), "phase": "submitted",
+                 "manifest": None, "progress_step": 2, "progress_total": 4}]
+        out = render_previews(Reader(rows), Signer(), "alice", "k")
+        self.assertEqual([(p["index"], p["final"]) for p in out], [(0, True), (1, False)])
+        self.assertEqual((out[1]["step"], out[1]["total"]), (2, 4))
+        self.assertEqual(out[1]["url"], f"https://r2.invalid/v1/renders/{T1}/preview.jpg?sig")
 
     def test_outputs_outside_the_task_or_unfinished_are_dropped(self):
         bad = json.loads(manifest(T0))
         bad["outputs"][0]["key"] = f"v1/renders/{T1}/out-00.png"
-        rows = [{"id": T0, "owner": "alice", "action_key": "k", "manifest": json.dumps(bad)},
-                {"id": T1, "owner": "alice", "action_key": child_key("alice", "k", 0), "manifest": manifest(T1, status="failed")},
-                {"id": T1, "owner": "alice", "action_key": child_key("alice", "k", 1), "manifest": "{not json"}]
+        rows = [{"id": T0, "owner": "alice", "action_key": "k", "phase": "rendered", "manifest": json.dumps(bad)},
+                {"id": T1, "owner": "alice", "action_key": child_key("alice", "k", 0), "phase": "rendered", "manifest": manifest(T1, status="failed")},
+                {"id": T1, "owner": "alice", "action_key": child_key("alice", "k", 1), "phase": "rendered", "manifest": "{not json"}]
         self.assertEqual(render_previews(Reader(rows), Signer(), "alice", "k"), [])
 
 

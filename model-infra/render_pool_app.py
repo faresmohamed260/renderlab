@@ -47,6 +47,89 @@ RENDER_TIMEOUT = 1800
 DIRECT_WAIT = 300  # direct path: how long a started GPU waits for its request (prompt + record)
 
 
+class StepPreviews:
+    """Streams one render's step previews (ComfyUI websocket) to private R2: the latest frame as
+    renders/<task>/preview.jpg, then renders/<task>/progress.json {step, total}. Best effort: a preview
+    problem never affects the render. Uploads at most every `interval` seconds (latest frame wins)."""
+
+    def __init__(self, port, task, put, interval=0.4):
+        import threading
+        import uuid
+        self.port, self.task, self.put, self.interval = port, task, put, interval
+        self.client = uuid.uuid4().hex
+        self.lock, self.ready, self.stopped = threading.Lock(), threading.Event(), threading.Event()
+        self.step, self.total, self.frame, self.changed = 0, 0, None, False
+        self.uploaded = 0
+        self.threads = [threading.Thread(target=self._listen, daemon=True),
+                        threading.Thread(target=self._upload, daemon=True)]
+
+    def start(self):
+        for t in self.threads:
+            t.start()
+        return self.ready.wait(5)  # connected before the prompt is submitted, so no step is missed
+
+    def stop(self):
+        if self.stopped.is_set():
+            return
+        self.stopped.set()
+        for t in self.threads:
+            if t.is_alive():
+                t.join(5)
+        print(json.dumps({"render_step_previews": self.uploaded}), flush=True)
+
+    def _listen(self):
+        import asyncio
+        try:
+            asyncio.run(self._receive())
+        except Exception as exc:
+            print("step previews off: " + type(exc).__name__, flush=True)
+
+    async def _receive(self):
+        import asyncio
+        import aiohttp
+        async with aiohttp.ClientSession() as session:
+            async with session.ws_connect(f"http://127.0.0.1:{self.port}/ws?clientId={self.client}") as ws:
+                self.ready.set()
+                while not self.stopped.is_set():
+                    try:
+                        msg = await ws.receive(timeout=0.5)
+                    except asyncio.TimeoutError:
+                        continue
+                    if msg.type == aiohttp.WSMsgType.TEXT:
+                        data = json.loads(msg.data)
+                        if data.get("type") == "progress":
+                            d = data.get("data") or {}
+                            if type(d.get("value")) is int and type(d.get("max")) is int and 0 < d["value"] <= d["max"]:
+                                with self.lock:
+                                    self.step, self.total = d["value"], d["max"]
+                    elif msg.type == aiohttp.WSMsgType.BINARY:
+                        b = msg.data
+                        # ComfyUI binary event 1 = preview image; format 1 = JPEG (latent2rgb previews).
+                        if len(b) > 8 and int.from_bytes(b[:4], "big") == 1 and int.from_bytes(b[4:8], "big") == 1:
+                            with self.lock:
+                                self.frame, self.changed = bytes(b[8:]), True
+                    elif msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
+                        break
+
+    def _upload(self):
+        from render_worker import render_key
+        last = 0.0
+        while not self.stopped.is_set():
+            time.sleep(0.1)
+            with self.lock:
+                if not self.changed or self.frame is None or not self.total or time.monotonic() - last < self.interval:
+                    continue
+                frame, step, total, self.changed = self.frame, self.step, self.total, False
+            try:
+                self.put(render_key(self.task, "preview.jpg"), frame, "image/jpeg")
+                self.put(render_key(self.task, "progress.json"),
+                         json.dumps({"step": step, "total": total}).encode(), "application/json")
+                self.uploaded += 1
+            except Exception as exc:
+                print("step preview upload skipped: " + type(exc).__name__, flush=True)
+            last = time.monotonic()
+
+
 def _wait_http(url, proc, timeout):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -89,7 +172,10 @@ class Render:
             self.procs.append(subprocess.Popen(
                 [sys.executable, COMFY + "/main.py", "--listen", "127.0.0.1", "--port", str(BASE_PORT + 2 * slot),
                  "--input-directory", str(d / "input"), "--output-directory", str(d / "output"),
-                 "--user-directory", str(d / "user"), "--disable-auto-launch"], cwd=COMFY))
+                 "--user-directory", str(d / "user"), "--disable-auto-launch",
+                 # Step previews for the user (blur to sharp): ComfyUI's built-in latent-to-RGB preview,
+                 # no extra model. FIBO 2.0 uses the Flux2 latent format, which has RGB factors.
+                 "--preview-method", "latent2rgb"], cwd=COMFY))
         for slot, proc in enumerate(self.procs):
             _wait_http(f"http://127.0.0.1:{BASE_PORT + 2 * slot}/system_stats", proc, 300)
         t1 = time.monotonic()
@@ -181,23 +267,54 @@ class Render:
         the render arrives. Touches nothing (no R2, no task)."""
         return {"pool": self.pool, "ready": True}
 
+    def _published(self, task, t0):
+        """Wait for the writer to publish this task's request (after the run is durably recorded). False on an
+        abort marker or after DIRECT_WAIT: then nothing is rendered."""
+        from render_worker import staged_key
+        while time.monotonic() - t0 < DIRECT_WAIT:
+            if self.r2.request("HEAD", staged_key(task, "abort"), timeout=30)[0] == 200:
+                return False
+            if self.r2.request("HEAD", staged_key(task), timeout=30)[0] == 200:
+                print(json.dumps({"render_direct_wait_seconds": round(time.monotonic() - t0, 2), "pool": self.pool}),
+                      flush=True)
+                return True
+            time.sleep(0.25)
+        return False
+
     @modal.method()
     def direct(self, task: str) -> dict:
         """Direct path: started before the prompt is written, so the GPU boots while it is written. Renders
         only once the request is published (the writer does that after the run is durably recorded); stops
         unused on an abort marker or after DIRECT_WAIT. Nothing is started for an unpublished request."""
-        from render_worker import check_task, staged_key
+        from render_worker import check_task
         check_task(task)
-        t0 = time.monotonic()
-        while time.monotonic() - t0 < DIRECT_WAIT:
-            if self.r2.request("HEAD", staged_key(task, "abort"), timeout=30)[0] == 200:
-                break
-            if self.r2.request("HEAD", staged_key(task), timeout=30)[0] == 200:
-                print(json.dumps({"render_direct_wait_seconds": round(time.monotonic() - t0, 2), "pool": self.pool}),
-                      flush=True)
-                return self._render(task)
-            time.sleep(0.25)
+        if self._published(task, time.monotonic()):
+            return self._render(task)
         return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
+
+    @modal.method()
+    def direct_batch(self, tasks: list) -> list:
+        """Owner direction 2026-12-11: a batch renders on ONE GPU, one image after another. Each image's
+        manifest is written to R2 as soon as it is done (the submit function delivers it from there), with
+        step previews while it renders. Same publish/abort rules as direct()."""
+        from render_worker import check_task
+        if not isinstance(tasks, list) or not 1 <= len(tasks) <= 4 or len(set(tasks)) != len(tasks):
+            raise ValueError("Invalid batch")
+        for task in tasks:
+            check_task(task)
+        t0, results = time.monotonic(), []
+        for task in tasks:
+            if self._published(task, t0):
+                try:
+                    results.append(self._render(task))
+                except Exception as exc:  # one image failing must not stop the rest of the batch
+                    print("batch image failed: " + type(exc).__name__, flush=True)
+                    results.append({"version": 1, "task": task, "pool": self.pool, "status": "failed",
+                                    "worker": self.worker, "error": "render_error"})
+            else:
+                results.append({"version": 1, "task": task, "pool": self.pool, "status": "not_started",
+                                "worker": self.worker})
+        return results
 
     @modal.method()
     def render(self, task: str) -> dict:
@@ -236,7 +353,10 @@ class Render:
             started = time.time()
             self._put(render_key(task, "started.json"),
                       json.dumps({"worker": self.worker, "started": started}).encode(), "application/json")
-            req = Request(f"http://127.0.0.1:{port}/prompt", data=json.dumps({"prompt": graph}).encode(),
+            previews = StepPreviews(port, task, self._put)
+            previews.start()
+            req = Request(f"http://127.0.0.1:{port}/prompt",
+                          data=json.dumps({"prompt": graph, "client_id": previews.client}).encode(),
                           headers={"Content-Type": "application/json"})
             with urlopen(req, timeout=30) as r:
                 prompt_id = json.load(r)["prompt_id"]
@@ -251,6 +371,9 @@ class Render:
                 time.sleep(0.25)
             else:
                 raise TimeoutError("Render exceeded its time limit")
+            # Last preview upload done before the manifest: once the manifest exists the image may be
+            # recorded and its render objects cleaned up, so nothing may be written after it.
+            previews.stop()
             if not entry.get("status", {}).get("completed"):
                 return {"version": 1, "task": task, "pool": self.pool, "status": "failed", "worker": self.worker,
                         "error": "render_failed"}
@@ -270,6 +393,8 @@ class Render:
             self._put(render_key(task, "manifest.json"), json.dumps(result).encode(), "application/json")
             return result
         finally:
+            if "previews" in locals():
+                previews.stop()
             for sub in ("input", "output"):
                 shutil.rmtree(work / sub, ignore_errors=True)
                 (work / sub).mkdir(exist_ok=True)

@@ -247,14 +247,17 @@ class MediaLinks:
         return view
 
 
+TASK_HEX = re.compile(r"[0-9a-f]{32}")
 RENDER_OUT = re.compile(r"v1/renders/([0-9a-f]{32})/out-[0-9]{2}\.(png|jpg|jpeg|webp)")
-_PREVIEW_SQL = ("SELECT id, action_key, manifest FROM renderlab_jobs.render_tasks WHERE owner=%s AND action_key = ANY(%s) "
-                "AND manifest IS NOT NULL AND (phase='rendered' OR (phase='settled' AND outcome='succeeded'))")
+_PREVIEW_SQL = ("SELECT id, action_key, phase, manifest, progress_step, progress_total FROM renderlab_jobs.render_tasks "
+                "WHERE owner=%s AND action_key = ANY(%s) AND ("
+                "(manifest IS NOT NULL AND (phase='rendered' OR (phase='settled' AND outcome='succeeded'))) "
+                "OR (phase='submitted' AND progress_step IS NOT NULL))")
 
 
 def render_previews(reader, signer, owner, key, seconds=LINK_SECONDS):
     """Stage 2 (direct path): short-lived links to finished images straight from private render storage,
-    while history is still recording them. Owner from the verified session; only this action's own tasks
+    while history is still recording them, and (final=False) each image's latest step preview while it renders. Owner from the verified session; only this action's own tasks
     (the action key and its batch child keys); only GPU outputs whose key belongs to that task. The image
     bytes were checksummed by the GPU; history re-verifies them when it archives (render_record)."""
     from managed_batch import child_key
@@ -265,19 +268,27 @@ def render_previews(reader, signer, owner, key, seconds=LINK_SECONDS):
         rows = db.execute(_PREVIEW_SQL, (owner, keys)).fetchall()
     previews = []
     for row in rows:
+        index = keys.index(row["action_key"]) - 1 if row["action_key"] != key else 0
+        if row["phase"] == "submitted":
+            # Still rendering: the latest step preview (low-detail frame, sharper each step). Not an output.
+            step, total = row["progress_step"], row["progress_total"]
+            if type(step) is int and type(total) is int and 0 < step <= total and TASK_HEX.fullmatch(row["id"]):
+                k = f"v1/renders/{row['id']}/preview.jpg"
+                previews.append({"index": index, "final": False, "step": step, "total": total, "expiresIn": seconds,
+                                 "url": signer.presign(k, seconds, filename="preview.jpg", check_key=False)})
+            continue
         try:
             manifest = json.loads(row["manifest"])
         except (TypeError, ValueError):
             continue
         if not isinstance(manifest, dict) or manifest.get("status") != "succeeded" or manifest.get("task") != row["id"]:
             continue
-        index = keys.index(row["action_key"]) - 1 if row["action_key"] != key else 0
         for out in manifest.get("outputs") or []:
             k = out.get("key") if isinstance(out, dict) else None
             m = RENDER_OUT.fullmatch(k) if isinstance(k, str) else None
             if not m or m.group(1) != row["id"]:
                 continue
-            previews.append({"index": index, "contentType": out.get("contentType"), "size": out.get("size"),
+            previews.append({"index": index, "final": True, "contentType": out.get("contentType"), "size": out.get("size"),
                              "sha256": out.get("sha256"), "expiresIn": seconds,
                              "url": signer.presign(k, seconds, filename=k.rsplit("/", 1)[1], cache_seconds=seconds,
                                                    check_key=False)})

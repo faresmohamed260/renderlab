@@ -47,7 +47,8 @@ SCHEMA = (
         action_key TEXT NOT NULL DEFAULT '',
         pool TEXT NOT NULL REFERENCES render_pools(id), input_ref TEXT NOT NULL,
         phase TEXT NOT NULL, call_id TEXT, outcome TEXT, manifest TEXT,
-        created REAL NOT NULL, dispatched REAL, finished REAL)""",
+        created REAL NOT NULL, dispatched REAL, finished REAL,
+        gpu_group TEXT, progress_step INTEGER, progress_total INTEGER)""",
 )
 
 
@@ -144,16 +145,19 @@ class RenderQueue:
             return tid
 
     # ---- direct path ------------------------------------------------------------------------
-    def admit_direct(self, *, task_id, job_id, owner, action_key, pool, input_ref):
+    def admit_direct(self, *, task_id, job_id, owner, action_key, pool, input_ref, group=None):
         """Claim a free GPU slot for one task, committed before its GPU call starts (commit before submit).
 
         Returns "direct" (row inserted as `dispatching`), "exists" (this action already has a task: never
         start it again) or "queue" (pool busy or others waiting: nothing inserted, use the queue).
-        Same capacity and budget rules as plan(); never jumps ahead of tasks already waiting."""
+        Same capacity and budget rules as plan(); never jumps ahead of tasks already waiting.
+        group: tasks of one batch rendered one after another on the same GPU. Once the group holds a slot,
+        later tasks of it join that slot (no new GPU, so no capacity check and nothing to jump ahead of)."""
         if not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id):
             raise QueueError("Invalid task ID")
         if not all(isinstance(v, str) and v and len(v) <= 256 for v in (job_id, owner, pool, input_ref)) \
-                or not isinstance(action_key, str) or not 0 < len(action_key) <= 200:
+                or not isinstance(action_key, str) or not 0 < len(action_key) <= 200 \
+                or (group is not None and not (isinstance(group, str) and 0 < len(group) <= 200)):
             raise QueueError("Invalid task")
         now = self.clock()
         with self.transaction() as db:
@@ -161,6 +165,13 @@ class RenderQueue:
                           (job_id, task_id, owner, action_key)).fetchone():
                 return "exists"
             pools = {p["id"]: p for p in db.execute("SELECT * FROM render_pools").fetchall()}
+            joined = group is not None and any(r["gpu_group"] == group and r["pool"] == pool
+                                               for r in self._occupying(db, now))
+            if joined:
+                db.execute("""INSERT INTO render_tasks(id,job_id,owner,action_key,pool,input_ref,phase,created,dispatched,
+                    gpu_group) VALUES(?,?,?,?,?,?,'dispatching',?,?,?)""",
+                           (task_id, job_id, owner, action_key, pool, DIRECT_PREFIX + input_ref, now, now, group))
+                return "direct"
             if pool not in pools or db.execute("SELECT id FROM render_tasks WHERE pool=? AND phase='queued' LIMIT 1",
                                                (pool,)).fetchone():
                 return "queue"
@@ -174,10 +185,19 @@ class RenderQueue:
                 return "queue"
             if sum(math.ceil(n / pools[pid]["renders_per_gpu"]) for pid, n in running.items() if n and pid in pools) > budget:
                 return "queue"
-            db.execute("""INSERT INTO render_tasks(id,job_id,owner,action_key,pool,input_ref,phase,created,dispatched)
-                VALUES(?,?,?,?,?,?,'dispatching',?,?)""",
-                       (task_id, job_id, owner, action_key, pool, DIRECT_PREFIX + input_ref, now, now))
+            db.execute("""INSERT INTO render_tasks(id,job_id,owner,action_key,pool,input_ref,phase,created,dispatched,
+                gpu_group) VALUES(?,?,?,?,?,?,'dispatching',?,?,?)""",
+                       (task_id, job_id, owner, action_key, pool, DIRECT_PREFIX + input_ref, now, now, group))
         return "direct"
+
+    def set_progress(self, task_id, step, total):
+        """Latest sampling step shown to the user (step previews). Only while the task renders."""
+        if type(step) is not int or type(total) is not int or not 0 < step <= total <= 1000:
+            raise QueueError("Invalid progress")
+        with self.transaction() as db:
+            cur = db.execute("""UPDATE render_tasks SET progress_step=?, progress_total=?
+                WHERE id=? AND phase='submitted' AND COALESCE(progress_step, 0) <= ?""", (step, total, task_id, step))
+            return cur.rowcount == 1
 
     def direct_started(self, task_id, call_id):
         if not isinstance(call_id, str) or not call_id or len(call_id) > 256:
@@ -197,11 +217,19 @@ class RenderQueue:
 
     # ---- dispatcher -------------------------------------------------------------------------
     def _occupying(self, db, now):
-        """Tasks that may be using a GPU right now: active ones, plus recent uncertain ones."""
-        return db.execute(f"""SELECT id, owner, pool FROM render_tasks
+        """Renders that may be using a GPU slot right now: active tasks, plus recent uncertain ones. Tasks of
+        one batch on one GPU (same gpu_group) render one after another, so they hold one slot together."""
+        rows = db.execute(f"""SELECT id, owner, pool, gpu_group FROM render_tasks
             WHERE phase IN ({",".join("?" * len(ACTIVE))})
                OR (phase='uncertain' AND COALESCE(dispatched, created) > ?)""",
                           (*ACTIVE, now - UNCERTAIN_HOLDS_SLOT_SECONDS)).fetchall()
+        seen, slots = set(), []
+        for row in rows:
+            group = row["gpu_group"] or row["id"]
+            if group not in seen:
+                seen.add(group)
+                slots.append(row)
+        return slots
 
     def plan(self, db, now):
         """Choose queued tasks to start now. Pure decision inside one transaction."""
