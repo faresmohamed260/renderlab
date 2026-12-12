@@ -55,6 +55,8 @@ class FakeR2:
         raise AssertionError(method)
 
     def list_keys(self, prefix, **_):
+        if self.fail_all:
+            raise OSError("network down")
         return [(k, "2026-12-12T00:00:00Z") for k in sorted(self.objects) if k.startswith(prefix)]
 
 
@@ -539,6 +541,290 @@ class BootRecovery(unittest.TestCase):
         self.assertEqual(failed, [("lost", {"error": "server_restarted"})])  # alive.json is newer than boot
         self.assertEqual((report["closed"], report["released"], report["reservations_failed"]), (1, 1, 1))
         self.assertEqual(dispatched, [1])
+
+
+# --------------------------------------------------------------------- submit path: reserve + GPU start (F7/F8)
+class Stop(BaseException):
+    """Ends _render_direct at the writer's render_direct_start, after the claim step has fully run."""
+
+
+class DirectStartFaults(unittest.TestCase):
+    """The real _render_direct up to render_direct_start, with the writer, Modal, R2 and prompt stubbed."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.q = sqlite_queue(self.tmp.name)
+        self.r2, self.writer, self.cancels = FakeR2(), [], []
+
+    def run_direct(self, reserve=None, spawn=None, started=True):
+        from render_stage import task_for
+        route = {"contractVersion": 1, "catalogRevision": "r", "appId": "a", "implementationId": "i",
+                 "modelId": "fibo-2", "modeId": "m", "workflowId": "w", "variant": "v", "batchCount": 1}
+
+        def remote(req):
+            self.writer.append(req["action"])
+            if req["action"] == "app_reserve":
+                return reserve(req) if reserve else {"new": True, "status": "reserved"}
+            if req["action"] == "app_get":
+                if getattr(self, "get_fails", False):
+                    raise RuntimeError("writer still down")
+                return self.view
+            if req["action"] == "render_fail":
+                return {"status": "failed", "failure": req["failure"]}
+            raise Stop()
+
+        class Worker:
+            class direct_batch:
+                @staticmethod
+                def spawn(tasks):
+                    if spawn:
+                        return spawn(tasks)
+                    return type("C", (), {"object_id": "fc-half"})()
+        q = self.q
+        if not started:
+            q.direct_started = lambda task, call: False
+        self.view = None
+        with patch("queue_db.render_queue", return_value=q), \
+                patch("creative_routing.resolve", return_value=route), \
+                patch.object(history_app.history_action, "remote", remote), \
+                patch.object(history_app, "_r2", return_value=self.r2), \
+                patch.object(history_app, "_prestage", lambda *a, **k: None), \
+                patch.object(history_app, "_pool_worker", lambda R, p: Worker), \
+                patch.object(history_app.modal.Cls, "from_name", lambda *a, **k: object()), \
+                patch.object(history_app, "_cancel_call", self.cancels.append):
+            try:
+                out = history_app._render_direct({"owner": "alice", "key": "k", "request": {}})
+            except Stop:
+                out = "stopped-at-start"
+        return out, task_for("alice", "k")
+
+    def test_F7_reserve_raises_before_saving_existing_path_decides(self):
+        def reserve(req):
+            raise RuntimeError("writer bug")
+        out, task = self.run_direct(reserve=reserve)  # app_get answers None: nothing was saved
+        self.assertIsNone(out)  # the existing path decides, exactly as before
+        self.assertEqual(self.writer, ["app_reserve", "app_get"])
+        self.assertIsNone(self.q.task_phase(task))  # no GPU claimed, nothing started
+
+    def test_F7_reserve_raises_after_saving_fails_now_with_the_reason(self):
+        def reserve(req):
+            self.view = {"status": "reserved"}  # the record was committed, then the call raised
+            raise RuntimeError("after commit")
+        out, task = self.run_direct(reserve=reserve)
+        self.assertEqual(out["status"], "failed")  # at once, not after the job's backstop
+        self.assertEqual(out["failure"], {"error": "internal_error", "stage": "saving"})
+        self.assertEqual(self.writer, ["app_reserve", "app_get", "render_fail"])  # never app_run
+        self.assertIsNone(self.q.task_phase(task))
+
+    def test_F7_reserve_and_state_both_unknown_leaves_it_to_the_job_check(self):
+        def reserve(req):
+            raise RuntimeError("writer down")
+        self.get_fails = True
+        out, task = self.run_direct(reserve=reserve)
+        self.assertIsNone(out)  # the existing path (and then the job's own check) decide; nothing failed blind
+        self.assertEqual(self.writer, ["app_reserve", "app_get"])
+        self.assertIsNone(self.q.task_phase(task))
+
+    def test_F8_spawn_fails_task_goes_to_the_queue_never_twice(self):
+        def spawn(tasks):
+            raise modal.exception.ConnectionError("modal api down")
+        out, task = self.run_direct(spawn=spawn)
+        self.assertEqual(out, "stopped-at-start")  # the run is still recorded; the dispatcher renders it
+        self.assertEqual(self.q.task_phase(task), "queued")
+        self.assertIn(staged_key(task, "abort"), self.r2.objects)  # any waiting GPU is told to stop
+        self.assertNotIn(staged_key(task), self.r2.objects)  # nothing published: nothing can render it here
+
+    def test_F8_call_made_but_claim_lost_call_is_cancelled(self):
+        out, task = self.run_direct(started=False)
+        self.assertEqual(self.cancels, ["fc-half"])  # the half-made GPU call is stopped
+        self.assertEqual(self.q.task_phase(task), "queued")
+
+
+# ------------------------------------------------- claim held by a crashed worker: never a permanently stuck job
+class ClaimCrashFaults(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.q = sqlite_queue(self.tmp.name)
+        self.r2 = FakeR2()
+        self.r2.objects[render_key(TASK, "started.json")] = b'{"worker":"dead"}'  # claim taken, then crashed
+
+    def test_waiter_alive_modal_reports_container_lost(self):
+        out, cancels, _ = deliver(self.r2, FakeCall([modal.exception.RemoteError("terminated")]))
+        self.assertEqual(out[1], "gpu_stopped")
+
+    def test_waiter_and_writer_dead_dispatcher_settles_it(self):
+        admit(self.q, TASK, "boot-old")
+        self.q.direct_started(TASK, "fc-dead")
+        recorded = []
+
+        def poll(call):
+            raise modal.exception.RemoteError("container terminated")
+        report = self.q.collect(poll, lambda row, o: recorded.append((row["id"], o, row.get("cause"))) or "interrupted",
+                                boot="boot-new", cause=history_app.call_failure)
+        self.assertEqual(recorded, [(TASK, "lost", "gpu_stopped")])
+        self.assertEqual(self.q.task_phase(TASK), "settled")
+
+    def test_modal_rerun_returns_and_ends_the_wait(self):
+        """The re-run loses the claim and returns at once (worker test F16/F21), so the call ends: the waiter
+        gets that result and moves on; nothing keeps the task open."""
+        reply = {"task": TASK, "status": "interrupted", "error": "gpu_stopped"}
+        out, _, _ = deliver(self.r2, FakeCall([reply]))
+        self.assertEqual(out, (reply, None))
+
+    def test_call_pending_forever_is_bounded_by_the_function_timeout(self):
+        admit(self.q, TASK, "boot-old")
+        self.q.direct_started(TASK, "fc-hung")
+        passes = [CallPending(), CallPending(), modal.exception.FunctionTimeoutError("t")]
+
+        def poll(call):
+            raise passes.pop(0)
+        rec = lambda row, o: "interrupted"
+        for _ in range(2):
+            self.assertEqual(self.q.collect(poll, rec, boot="boot-new", cause=history_app.call_failure)["pending"], [TASK])
+        self.q.collect(poll, rec, boot="boot-new", cause=history_app.call_failure)
+        self.assertEqual(self.q.task_phase(TASK), "settled")
+
+
+# --------------------------------------------------------- partial writes at each recording transition
+class TransitionFaults(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.q = sqlite_queue(self.tmp.name)
+        admit(self.q, TASK, "boot-old")
+        self.q.direct_started(TASK, "fc-1")
+        self.q.release_direct(TASK)
+
+    def test_crash_after_rendered_before_record_is_recorded_without_polling(self):
+        self.assertTrue(self.q.mark_rendered(TASK, json.dumps(MANIFEST)))
+        polls, recorded = [], []
+        self.q.collect(lambda c: polls.append(c), lambda row, o: recorded.append(o) or "succeeded")
+        self.assertEqual((polls, recorded, self.q.task_phase(TASK)), ([], ["succeeded"], "settled"))
+
+    def test_record_fails_midway_task_stays_and_is_recorded_once_later(self):
+        attempts = []
+
+        def record_fn(row, outcome):
+            attempts.append(outcome)
+            if len(attempts) == 1:
+                raise RuntimeError("history written, reply lost")  # partial write: ack may exist
+            return "succeeded"
+        poll = lambda c: {"status": "succeeded"}
+        r1 = self.q.collect(poll, record_fn)
+        self.assertEqual((r1["deferred"], self.q.task_phase(TASK)), ([TASK], "rendered"))  # kept, not lost
+        self.q.collect(poll, record_fn)
+        self.assertEqual(self.q.task_phase(TASK), "settled")
+        self.q.collect(poll, record_fn)
+        self.assertEqual(len(attempts), 2)  # settled: never recorded again
+
+    def test_settle_after_record_is_idempotent(self):
+        self.assertTrue(self.q.settle(TASK, "failed"))
+        self.assertFalse(self.q.settle(TASK, "succeeded"))  # a late duplicate cannot change the outcome
+
+
+# --------------------------------------------------------------- cleanup never deletes live work (F26)
+class CleanupSafety(unittest.TestCase):
+    def objects(self, r2, tasks):
+        for t in tasks:
+            for name in ("started.json", "accepted.json", "manifest.json", "outputs/0.png"):
+                r2.objects[render_key(t, name)] = b"{}"
+            r2.objects[staged_key(t)] = b"{}"
+        r2.objects["v1/history/archive/keep.png"] = b"x"  # a final output elsewhere in the bucket
+
+    def test_every_live_phase_is_kept_only_settled_and_canceled_are_cleaned(self):
+        phases = {"queued": "1" * 32, "dispatching": "2" * 32, "submitted": "3" * 32, "rendered": "4" * 32,
+                  "uncertain": "5" * 32, "settled": "6" * 32, "canceled": "7" * 32}
+        r2 = FakeR2()
+        self.objects(r2, phases.values())
+        by_task = {t: p for p, t in phases.items()}
+
+        class Q:
+            def task_phase(self, t):
+                return by_task.get(t)
+        with patch("render_record.cleanup", wraps=__import__("render_record").cleanup):
+            report = history_app.render_orphans(signer=r2, queue=Q())
+        self.assertEqual((report["cleaned"], report["active"]), (2, 5))
+        for phase, t in phases.items():
+            left = [k for k in r2.objects if t in k]
+            if phase in ("settled", "canceled"):
+                self.assertEqual(left, [], phase)
+            else:
+                self.assertEqual(len(left), 5, phase)  # every object of a live task stays
+        self.assertIn("v1/history/archive/keep.png", r2.objects)  # outside the render prefixes: never touched
+
+    def test_database_down_deletes_nothing(self):
+        r2 = FakeR2()
+        self.objects(r2, [TASK])
+        before = dict(r2.objects)
+
+        class Q:
+            def task_phase(self, t):
+                raise RuntimeError("database down")
+        with self.assertRaises(RuntimeError):
+            history_app.render_orphans(signer=r2, queue=Q())
+        self.assertEqual(r2.objects, before)
+
+    def test_listing_fails_deletes_nothing(self):
+        r2 = FakeR2()
+        self.objects(r2, [TASK])
+        r2.fail_all = True
+        with self.assertRaises(OSError):
+            history_app.render_orphans(signer=r2, queue=type("Q", (), {"task_phase": lambda s, t: "settled"})())
+        r2.fail_all = False
+        self.assertIn(render_key(TASK, "started.json"), r2.objects)
+
+    def test_boot_recovery_never_touches_tasks_of_the_live_process(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        q = sqlite_queue(tmp.name)
+        admit(q, TASK, history_app.BOOT)  # owned by this (live) writer process
+        root = Path(tmp.name) / "h"
+        (root / "app-actions").mkdir(parents=True)
+
+        class Writer:
+            def exclusive(self):
+                import contextlib
+                return contextlib.nullcontext()
+        with patch.object(history_app, "_writer", Writer()):
+            report = history_app.reconcile_boot(queue=q, root=root, signer=FakeR2(), dispatch=lambda: None)
+        self.assertEqual(q.task_phase(TASK), "dispatching")
+        self.assertEqual((report["closed"], report["released"]), (0, 0))
+
+
+class JournalFaults(unittest.TestCase):
+    def test_F28_journal_write_fails_reply_still_delivered_never_pending_forever(self):
+        import oracle_host as oh
+        runs = []
+
+        def work():
+            runs.append(1)
+            return {"status": "succeeded"}
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        with patch.object(oh, "CALLS", Path(tmp.name)),                 patch.object(oh.CallStore, "finish", side_effect=OSError(28, "No space left on device")):
+            call = oh.LocalFunction(work, "work").spawn()
+            self.assertEqual(call.get(timeout=5), {"status": "succeeded"})
+            _time.sleep(0.05)
+            self.assertEqual(oh.CallStore.result(call.object_id), {"status": "succeeded"})  # not "pending"
+        self.assertEqual(runs, [1])  # never re-run
+
+
+class CorrelationFaults(unittest.TestCase):
+    def test_X1_every_render_log_line_carries_the_task_id(self):
+        """Deferred/skip events in the render paths are JSON with the task ID the queue, R2 and GPU use."""
+        import io, contextlib
+        from render_stage import task_for
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            history_app._log("prestage_skipped", RuntimeError("x"), "alice", "k")
+        event = json.loads(out.getvalue())
+        self.assertEqual((event["event"], event["task"], event["error"]),
+                         ("prestage_skipped", task_for("alice", "k"), "RuntimeError"))
+        source = (HERE / "history_app.py").read_text(encoding="utf-8")
+        render_part = source[source.index("def _queue_batch("):source.index("def render_dispatch(")]
+        self.assertNotIn('print("', render_part)  # no free-text lines left in the render lifecycle
 
 
 # ---------------------------------------------------------------------------------------- job store / API

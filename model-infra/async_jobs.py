@@ -415,6 +415,32 @@ class JobStore:
             return self.view(job,attempt,now,since)
         return self.view(job,attempt)
 
+    def sweep(self):
+        """FMEA F3/F28/lost reply: settle jobs that nobody is polling (browser closed, API restarted mid-submit).
+
+        Exactly the path a user's status read takes (receipt poll, then the server's own app_recover check), so
+        it only reads and inspects: it never runs app_run again. Jobs older than the in-progress backstop plus
+        the poll window are skipped: their view is already final. Returns {"checked": n, "errors": n}."""
+        now = self.clock()
+        with self.read_transaction() as db:
+            rows = db.execute("""SELECT j.owner, j.id FROM jobs j JOIN attempts a ON a.seq=(
+                    SELECT MAX(b.seq) FROM attempts b WHERE b.job_id=j.id)
+                WHERE a.operation<>'delete' AND j.created>=? AND (a.phase IN ('submitted','uncertain')
+                    OR (a.phase='dispatching' AND a.created<=?)
+                    OR (a.phase='settled' AND (a.native_status IS NULL OR a.native_status NOT IN (?,?,?,?,?))))""",
+                              (now - IN_PROGRESS_BACKSTOP - POLL_UNCERTAIN_AFTER, now - 60,
+                               *sorted(TERMINAL))).fetchall()
+        report = {"checked": 0, "errors": 0}
+        for row in rows:
+            try:
+                self.status(row["owner"], row["id"])
+                report["checked"] += 1
+            except Exception as exc:  # one bad job never stops the others; it is tried again next sweep
+                report["errors"] += 1
+                print(json.dumps({"event": "job_sweep_error", "job": row["id"], "error": type(exc).__name__}),
+                      flush=True)
+        return report
+
     @staticmethod
     def _summary(value, fingerprint):
         if value is None:

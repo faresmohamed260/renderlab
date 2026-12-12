@@ -1,0 +1,152 @@
+{
+ "date": "2026-12-12",
+ "host": "renderlab-api (Oracle), renderlab-prompt (Oracle)",
+ "no_gpu": true,
+ "no_gemini": true,
+ "checks": [
+  {
+   "fmea": "F3",
+   "check": "API killed mid-submit (job committed as dispatching, no writer call), nobody polls: the real API sweep thread checks it once (app_recover, never app_run) and the job list shows failed not_confirmed instead of queued forever",
+   "ok": true,
+   "seeded": "job f3a000...01, attempt seq 131 dispatching, created now-120 s",
+   "observed": {
+    "sweep_log": [
+     "08:05:15 job_sweep checked 1",
+     "08:06:15 job_sweep checked 1"
+    ],
+    "attempts": [
+     "131 run dispatching (no receipt)",
+     "132 recover auto-119804180 settled, writer: action unknown"
+    ],
+    "listed_view": {
+     "status": "failed",
+     "error": {
+      "code": "not_confirmed"
+     }
+    },
+    "app_run_sent": 0
+   }
+  },
+  {
+   "fmea": "F26",
+   "check": "orphan reconciler on the real bucket + queue: settled task's 6 objects deleted incl. an output no manifest names; active (uncertain) task's 5 objects kept; 5 objects with no task row kept",
+   "ok": true,
+   "report": {
+    "tasks": 3,
+    "cleaned": 1,
+    "active": 1,
+    "unowned": 1,
+    "failed": 0
+   }
+  },
+  {
+   "fmea": "F27/alerts",
+   "check": "a seeded uncertain render raised the P2 condition; email 'RenderLab: 1 problem [api]' 08:06:11 UTC, Resend status delivered, present in the owner's Gmail inbox; after the row was removed: 'RenderLab: all clear [api]' 08:10:11 UTC, delivered",
+   "ok": true
+  },
+  {
+   "fmea": "alerts",
+   "check": "earlier event path: the 2 settled interrupted fmea-test rows produced 'RenderLab: 2 GPU render errors [api]' 2026-12-11 23:20 UTC, Resend delivered, in Gmail; condition path both roles delivered 2026-12-11 20:10",
+   "ok": true
+  },
+  {
+   "fmea": "least privilege",
+   "check": "the writer's queue role cannot DELETE render_tasks (InsufficientPrivilege): test rows removed with the admin connection",
+   "ok": true
+  },
+  {
+   "fmea": "F1",
+   "check": "no token and a malformed token on the public API both answered 401",
+   "ok": true
+  },
+  {
+   "fmea": "X4",
+   "check": "both Oracle hosts report 'System clock synchronized: yes' (chrony/timedatectl); every stored age is written and compared on the API host's clock",
+   "ok": true
+  },
+  {
+   "fmea": "X1",
+   "check": "deployed history_app matches the repository (LF md5 51d265ada905); writer boot reconcile event logged as JSON",
+   "ok": true
+  }
+ ],
+ "cleanup": {
+  "r2": "all test objects deleted; v1/fmea-test/ empty; no R2 objects under the 2 earlier test task IDs",
+  "rows_exported_then_deleted": {
+   "render_tasks": [
+    {
+     "id": "4f675ab409964001a0bdd7f0dfff806b",
+     "owner": "fmea-test",
+     "pool": "fibo-2",
+     "phase": "settled",
+     "outcome": "interrupted",
+     "owner_boot": null,
+     "stage": "rendering",
+     "created": 1797031133.65879,
+     "finished": 1797031134.36964,
+     "error": "{\"error\": \"timed_out\"}"
+    },
+    {
+     "id": "c651d71f07db4d17bd379a6dc73f6265",
+     "owner": "fmea-test",
+     "pool": "fibo-2",
+     "phase": "settled",
+     "outcome": "interrupted",
+     "owner_boot": "fmea-dead-boot",
+     "stage": "claimed",
+     "created": 1797031147.19422,
+     "finished": 1797031150.83204,
+     "error": null
+    },
+    {
+     "id": "7f403bcb187d457dafffae0f1132e494",
+     "owner": "fmea-test",
+     "pool": "fibo-2",
+     "phase": "settled",
+     "outcome": "interrupted",
+     "owner_boot": "fmea-clean",
+     "stage": "claimed",
+     "created": 1797062706.26926,
+     "finished": 1797062706.92408,
+     "error": null
+    },
+    {
+     "id": "255afdcf1e71464ab038bd0d2adb909f",
+     "owner": "fmea-test",
+     "pool": "fibo-2",
+     "phase": "settled",
+     "outcome": "interrupted",
+     "owner_boot": "fmea-clean",
+     "stage": "claimed",
+     "created": 1797062706.76426,
+     "finished": 1797062933.3041,
+     "error": null
+    }
+   ],
+   "jobs": [
+    {
+     "id": "f3a00000000000000000000000000001",
+     "owner": "test owner (all-zero UUID ...0f3a)",
+     "action_key": "fmea-f3-api-killed-mid-submit",
+     "created": 1797062556.09431
+    }
+   ],
+   "attempts": [
+    {
+     "seq": 131,
+     "operation": "run",
+     "phase": "dispatching",
+     "receipt": null
+    },
+    {
+     "seq": 132,
+     "operation": "recover",
+     "operation_key": "auto-119804180",
+     "phase": "settled",
+     "native_status": null
+    }
+   ],
+   "isolation": "owner='fmea-test' / test owner only; 0 other rows carry fmea ids; render_tasks has no child tables; attempts deleted before their job (FK)"
+  }
+ }
+}

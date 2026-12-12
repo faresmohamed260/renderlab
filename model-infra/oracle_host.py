@@ -97,6 +97,7 @@ class CallStore:
     """spawn() results on disk (atomic write), so a poll still finds them after a restart.
     A call that was running when the process stopped is reported lost, never re-run."""
     running = {}
+    unsaved = {}  # FMEA F28: finished calls whose journal write failed (e.g. disk full), answered from memory
     lock = threading.Lock()
 
     @classmethod
@@ -126,6 +127,8 @@ class CallStore:
     @classmethod
     def reply(cls, call_id):
         with cls.lock:
+            if call_id in cls.unsaved:
+                return cls.unsaved[call_id]
             if call_id in cls.running:
                 return {"pending": True}
         try:
@@ -177,9 +180,16 @@ class LocalFunction:
             except BaseException as exc:  # noqa: BLE001 - reported to the poller, like a Modal call failure
                 print(f"{self.name} spawn failed: {type(exc).__name__}", flush=True)
                 reply = error_reply(exc)
-            CallStore.finish(call_id, reply)
-            with CallStore.lock:
-                CallStore.running.pop(call_id, None)
+            try:
+                CallStore.finish(call_id, reply)
+            except Exception as exc:  # FMEA F28: never leave the call "pending" forever; history stays authoritative
+                print(json.dumps({"event": "call_journal_failed", "call": call_id, "error": type(exc).__name__}),
+                      flush=True)
+                with CallStore.lock:
+                    CallStore.unsaved[call_id] = reply
+            finally:
+                with CallStore.lock:
+                    CallStore.running.pop(call_id, None)
             if "error" in reply:
                 raise KNOWN_ERRORS.get(reply["error"], RuntimeError)(reply["message"])
             return decode(reply["ok"])

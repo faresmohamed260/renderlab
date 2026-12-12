@@ -125,6 +125,27 @@ async def read_body(request):
         raise BadRequest("Invalid or oversized JSON request") from None
 
 
+JOB_SWEEP_SECONDS = 60  # = the dispatch grace period (async_jobs: a `dispatching` job is checked after 60 s)
+
+
+def start_job_sweep(jobs, every=JOB_SWEEP_SECONDS):
+    """FMEA F3: one background thread settles jobs nobody polls (reads and app_recover only, never a re-run)."""
+    import threading
+
+    def loop():
+        while True:
+            time.sleep(every)
+            try:
+                report = jobs.sweep()
+                if report["checked"] or report["errors"]:
+                    print(json.dumps({"event": "job_sweep", **report}), flush=True)
+            except Exception as exc:  # database briefly unreachable: next pass
+                print(json.dumps({"event": "job_sweep_failed", "error": type(exc).__name__}), flush=True)
+    thread = threading.Thread(target=loop, name="job-sweep", daemon=True)
+    thread.start()
+    return thread
+
+
 def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None, production=False, media_redirect=None, render_previews=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
@@ -509,6 +530,7 @@ def build_runtime():
 
     def render_previews(owner, key):
         return previews_for(reader, links.signer, owner, key)
+    start_job_sweep(jobs)
     return create_app(provider, jobs.session_active, reading_invoke(reader, routed, links=links),
                       allowed_origins=origins, job_store=jobs, management=True, cancel_batch=cancel_batch,
                       deletion_enabled=True, deletion_job_ids=None, export_links=export_links, production=True,

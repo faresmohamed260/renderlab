@@ -12,7 +12,17 @@ Owner standard (2026-12-12, [AGENTS.md](../../AGENTS.md)): every failure mode ge
 
 **Evidence levels:** `code` = read in this repository; `doc` = official provider documentation; `sdk` = installed provider source (Modal 1.7.0); `probe` = controlled CPU-only experiment 2026-12-12; `measured` = recorded live runs (cited).
 
-**Evidence files:** offline [`test_fault_injection.py`](../../model-infra/test_fault_injection.py) (41 tests), [`test_async_jobs.py`](../../model-infra/test_async_jobs.py) (F4/F6), [`failures.test.ts`](../../workflow-registry/test/failures.test.ts) (F9-F11); live [`evidence-fmea-live-oracle.json`](evidence-fmea-live-oracle.json) (10/10, [`fault_check.py`](../../deploy/oracle/fault_check.py)); provider probe [`evidence-fmea-modal-probe.json`](evidence-fmea-modal-probe.json).
+**Evidence files:**
+
+| Layer | File | Result |
+|---|---|---|
+| A offline | [`test_fault_injection.py`](../../model-infra/test_fault_injection.py) | 59 tests |
+| A offline | [`test_async_jobs.py`](../../model-infra/test_async_jobs.py) (F3, F4, F6, lost reply, sweep) | 19 tests |
+| A offline | [`failures.test.ts`](../../workflow-registry/test/failures.test.ts) (F9–F11) | 4 tests |
+| B live, run 1 | [`evidence-fmea-live-oracle.json`](evidence-fmea-live-oracle.json) ([`fault_check.py`](../../deploy/oracle/fault_check.py)) | 10/10 |
+| B live, run 2 | [`evidence-fmea-live-oracle-2.json`](evidence-fmea-live-oracle-2.json) (F1, F3, F26, alerts, X4) | 8/8 |
+| B live, prompt | [`evidence-fmea-prompt-errors.json`](evidence-fmea-prompt-errors.json) ([`fault_check_prompt.py`](../../deploy/oracle/fault_check_prompt.py), F10) | 9/9 |
+| provider probe | [`evidence-fmea-modal-probe.json`](evidence-fmea-modal-probe.json) | CPU only |
 
 ## 1. Lifecycle (direct GPU-pool path, single image or batch)
 
@@ -47,81 +57,90 @@ Credits/billing: **not applicable**. RenderLab has no credits, quotas or billing
 | R2 create-only PUT `If-None-Match: *`: first 200, second 412, body unchanged; 16 racing writers → exactly one 200 and 15× 412; a plain PUT overwrites; DELETE 204; strong read-after-write consistency | **probe** + live 2026-12-12 ([evidence](evidence-fmea-live-oracle.json)); doc R2 consistency |
 | ComfyUI (pinned `dea870e1`): `/history` status = `{status_str, completed, messages:[(event, data)]}`; `execution_error` data has `node_type`, `exception_type`, `exception_message`; `/prompt` 400 returns `node_errors` with `class_type` | code (pinned ComfyUI source) |
 | Gemini: 400 invalid, 403 permission, 404 model, 429 rate/quota, 500 internal, 503 overloaded, 504 deadline; the VGL worker relays them as a safe diagnostic `[{type, status, flags}]` | doc ai.google.dev; code `vgl_worker.safe_execute` |
+| The installed SDK chain (Bria VGL + litellm 1.112) retries 429 twice and 5xx/504 six times, then gives up within 0.1–2.1 s; an invalid key surfaces as `AuthenticationError` 401. The first call in a fresh process spends ~30 s importing the SDK; the service keeps the worker loaded (`RENDERLAB_VGL_KEPT=1`) | **measured** 2026-12-12 on the prompt host against a fake endpoint ([evidence](evidence-fmea-prompt-errors.json)) |
+| The writer's queue role has no DELETE on `render_tasks` | **measured** (`InsufficientPrivilege`, run 2) |
 | Modal list prices (2026-12-12): "Nvidia A10" $0.000275/s (the page does not list A10G separately), CPU $0.0000131/core/s, memory $0.00000222/GiB/s, no minimum time per container | doc modal.com/pricing |
 
 ## 3. Failure-mode matrix
 
-Columns: ID, failure mode, handling now (evidence), status, detection, code → message, verification.
+Every row lists its evidence. **Offline** = the real code path with the provider stubbed (layer A). **Live** = Oracle, real services, no GPU (layer B). **G#** = live GPU test in §6. "Not injectable live" means the fault can only be produced on the live system by adding a fault switch to production code, which this project does not do; the row is then qualified on the real code offline, and the reason is stated.
 
 ### S1–S3 request, job record, dispatch
 
-| ID | Failure mode | Handling now | Status | Detection | Code | Verified by |
-|---|---|---|---|---|---|---|
-| F1 | Invalid/expired sign-in | 401 before any state | 🟡 | JWT + session row | HTTP 401 | existing `test_auth_api` |
-| F2 | Postgres unreachable | job endpoints answer 503 with the named code (`auth_api.unavailable`), nothing started | ✅ | psycopg `OperationalError`/`InterfaceError` | `database_unavailable` | offline `JobStoreFaults`; live: real psycopg error from an unreachable host |
-| F3 | API dies after the `dispatching` row, before the writer call | existing auto-check: after 60 s the server asks the writer; nothing found → `not_confirmed`. No API-start reconciliation built: it would only shorten ~2 min and cannot prove more | 🟡 | `dispatching` with no receipt ≥ 60 s | `not_confirmed` | existing `test_async_jobs` (crash before receipt); kill-API test not run |
-| F4 | Writer not reachable at submit | no connection made (`httpx.ConnectError`, missing socket, refused) ⇒ nothing was sent ⇒ failed at once, never resubmitted; a read timeout stays `uncertain` (may have been delivered) | ✅ | exception class (`async_jobs.unreachable`) | `server_unavailable` | offline 2 job-store tests; live: real `ConnectError` from a missing socket classified |
-| F5 | Writer restarted mid-job | on boot the writer (`history_app.reconcile_boot`) takes over everything the old process owned: unpublished direct tasks closed + GPU wait aborted; published ones released to the dispatcher (recorded from evidence); reservations with no run → failed `server_restarted`; dispatcher kicked | ✅ | `render_tasks.owner_boot` ≠ current boot ID; reservation older than boot with no run | `server_restarted` | offline `BootRecovery`; **live: seeded dead-boot task closed + aborted 14 s after a real writer restart** |
-| F6 | Job poll cannot reach the writer | transport error = unknown, job stays `running` and is read again (a read, never a re-run) until the 600 s window | ✅ | `async_jobs.transport_failure` | — | offline job-store test; live: real error class classified |
+| ID | Failure mode | Handling now | Status | Code | Evidence |
+|---|---|---|---|---|---|
+| F1 | Invalid/expired sign-in | 401 before any state | ✅ | HTTP 401 | offline `test_auth_api`; **live**: no token and a malformed token → 401 (run 2) |
+| F2 | Postgres unreachable | job endpoints answer 503 with the named code, nothing started | ✅ | `database_unavailable` | offline `JobStoreFaults`; **live**: real psycopg error classified (run 1) |
+| F3 | API dies after the `dispatching` row, before the writer call | **new:** background job sweep in the API (`JobStore.sweep`, every 60 s = the dispatch grace period) runs the same check a status read runs (`app_recover`, never `app_run`), so a job nobody polls no longer shows `queued` forever | ✅ | `not_confirmed` | offline `test_F3_api_killed_mid_submit_nobody_polls_sweep_settles` + `test_crash_before_receipt_and_restart`; **live**: seeded `dispatching` job, real API sweep checked it once, job list shows `failed`/`not_confirmed`, 0 `app_run` (run 2) |
+| F3b | Lost reply: writer started the render, the API never got the answer | read timeout = unknown delivery ⇒ `uncertain`; the sweep's check finds the original and follows it to its result | ✅ | — | offline `test_lost_reply_sweep_follows_the_original_to_success` (1 `app_run` in total); live uses the F3 path |
+| F4 | Writer not reachable at submit | no connection made ⇒ nothing sent ⇒ failed at once, never resubmitted; a read timeout stays `uncertain` | ✅ | `server_unavailable` | offline 2 tests; **live**: real `ConnectError` classified (run 1) |
+| F5 | Writer restarted mid-job | boot reconciliation takes over everything the old process owned | ✅ | `server_restarted` | offline `BootRecovery`; **live**: seeded dead-boot task closed 14 s after a real restart (run 1) |
+| F6 | Job poll cannot reach the writer | transport error = unknown, job stays `running` and is read again until the 600 s window | ✅ | — | offline; **live**: real error class classified (run 1) |
 
 ### S4–S7 reserve, GPU claim, prompt, publish
 
-| ID | Failure mode | Handling now | Status | Detection | Code | Verified by |
-|---|---|---|---|---|---|---|
-| F7 | Reserve fails | nothing reserved by the direct path ⇒ the existing path decides (it reserves or reports); nothing started twice | 🟡 | exception from `app_reserve` | via existing path | code review only |
-| F8 | Modal spawn fails | claimed slot handed to the queue path; a half-made call is cancelled (`_cancel_call`) | 🟡 | Modal exception | queue decides | mock only (revoking the token would break the one setup) |
-| F9 | Prompt server unreachable | the error carries `prompt_unavailable` / `prompt_timeout` from the client (Node) through the child protocol (`ChildError.code`) to `render_fail`; unpublished images aborted + their GPU calls cancelled | 🔵 | fetch error / abort | `prompt_unavailable`, `prompt_timeout` | offline Node + Python tests; live needs a submit (starts a GPU): plan G9 |
-| F10 | Gemini error | prompt server maps the VGL diagnostic to a code (`preparation.prompt_code`), returns `{error, code}`; relayed as F9 | 🔵 | Gemini status/type relayed | 429 `prompt_busy`; 5xx/timeout `prompt_unavailable`; 400/filtered `prompt_rejected`; 401/403/404/not configured `prompt_setup`; else `prompt_failed` | offline mapping tests; live needs real Gemini errors (paid): plan G2 notes |
-| F11 | Prompt slow | 300 s client backstop unchanged (no distribution measured yet: few samples 12-17 s) | 🔵 backstop | elapsed | `prompt_timeout` | offline; measurement: plan G2 |
-| F12 | Publish/staging write to R2 fails | `StorageError` → `render_fail`: unpublished requests aborted, run settled with the reason, GPU call cancelled; `queue_run` publish failure passes `storage_unavailable`, enqueue failure `database_unavailable` | ✅ | R2 status / network error | `storage_unavailable` | offline `RenderFailFaults`, `render_stage` tests; live: unreachable R2 host classified |
-| F13 | Request never published, GPU waited | waiter note `not_published`, create-only (the GPU's own reason wins) | ✅ | worker result `not_started` | `not_published` | offline `RecorderFaults`; live: create-only note on real R2 (first cause kept) |
+| ID | Failure mode | Handling now | Status | Code | Evidence |
+|---|---|---|---|---|---|
+| F7 | Reserve fails | **new:** the writer call is synchronous, so when it raises the writer is done. Nothing saved ⇒ existing path decides (as before). Saved, then the error ⇒ that reservation is ours and nothing would run it: failed at once with the step's reason (was: waited for the 600 s window + 60 s check). Writer cannot answer either ⇒ existing path + job check | ✅ | `internal_error` at `saving` (or the classified cause) | offline `DirectStartFaults` ×3 on the real `_render_direct`; not injectable live (the in-process writer would need a switch to raise after committing) |
+| F8 | Modal spawn fails | claimed slot handed to the queue, any waiting GPU told to stop, a half-made call cancelled; the run is still recorded and the dispatcher renders it once | 🔵 | queue decides | offline `test_F8_spawn_fails…`, `test_F8_call_made_but_claim_lost…`; live needs Modal blocked at submit, which then starts a GPU when unblocked: **G6** |
+| F9 | Prompt server unreachable | the code travels from the client through the child protocol to `render_fail`; unpublished images aborted + GPU calls cancelled | 🔵 | `prompt_unavailable`, `prompt_timeout` | offline Node + Python; live needs a submit (starts a GPU): **G5** |
+| F10 | Gemini error | the prompt server maps the VGL diagnostic to a code | ✅ | 429 `prompt_busy`; 5xx/504/network `prompt_unavailable`; 400 `prompt_rejected`; bad key/403/404 `prompt_setup`; else `prompt_failed` | offline mapping; **live on the prompt host 9/9**: the real SDK chain against a fake endpoint with Google's documented replies (no Gemini call, dummy key). Not covered: Google returning a body that differs from its documentation |
+| F11 | Prompt slow | 300 s client backstop unchanged until measured; failure chains end in ≤ 2.1 s (measured), so the backstop only covers a hung call | 🔵 backstop | `prompt_timeout` | offline; success-time distribution: **G1** (auto prompts) |
+| F12 | Publish/staging write to R2 fails | `StorageError` → `render_fail`: unpublished requests aborted, run settled with the reason | ✅ | `storage_unavailable` | offline `RenderFailFaults`; **live**: unreachable R2 host classified (run 1) |
+| F13 | Request never published, GPU waited | waiter note `not_published`, create-only (the GPU's own reason wins) | ✅ | `not_published` | offline `RecorderFaults`; **live**: create-only note on real R2 (run 1) |
 
 ### S8–S10 GPU wait, render, deliver
 
-| ID | Failure mode | Handling now | Status | Detection | Code | Verified by |
-|---|---|---|---|---|---|---|
-| F14 | No GPU capacity / never starts | worker writes `renders/<task>/accepted.json` first thing; waiter records stages `claimed → gpu_accepted → rendering → recorded` on the task row; per-pool `start_limit_seconds` (abort, re-check, cancel) is **off until measured** (plan G1) | 🔵 | absence of `accepted.json` (Modal cannot tell queued from running: probe) | `gpu_unavailable` | offline `WaiterFaults` (stages, limit, last-moment accept, limit off) |
-| F15 | Container fails to start | crash loop = no `accepted.json` ⇒ same as F14 (cannot be told apart from no capacity, so one code); explicit call results map by type | 🔵 | as F14; `FunctionCallError` → `internal_error`, `InternalFailure`/`RemoteError` → `gpu_stopped` | `gpu_unavailable` | offline; live: plan G4 |
-| F16 | GPU crash mid-render; Modal re-runs it | atomic claim: `started.json` is a create-only PUT; the re-run loses, reports `gpu_stopped` (interrupted) and never calls ComfyUI | 🔵 | 412 on the claim + other worker in the body | `gpu_stopped` | offline (real `_render` with ComfyUI stubbed); live claim race on R2; kill test: plan G3 |
-| F17 | ComfyUI node error / out of memory | `comfy_failure`: OOM exception type → `gpu_out_of_memory`; else `render_error` + node type; `/prompt` 400 → node from `node_errors` | 🔵 | ComfyUI history status / 400 body (pinned source) | `render_error`, `gpu_out_of_memory` | offline; live: plan G5 |
-| F18 | Render over pool limit | `/interrupt` + `timed_out` | 🟡 | elapsed vs pool limit | `timed_out` | live: plan G8 |
-| F19 | No output files | `no_output` | 🟡 | empty output | `no_output` | existing |
-| F20 | R2 fails on the GPU | `StorageError` from `_get`/`_put` → failed `storage_unavailable` (+ note); acceptance-marker failure → `storage_unavailable` without waiting | 🔵 | status / network error | `storage_unavailable` | offline `WorkerFaults`; live: plan G6 |
-| F21 | Duplicate execution of one task | prevented, not just deduplicated: one atomic claim per task before any GPU work (see F16); the waiter note is create-only too | ✅ | create-only PUT result | — | offline 16-thread race + real `_render`; **live: 16 racing writers on R2 → 1 × 200, 15 × 412** |
-| F22 | Waiter/dispatcher cannot reach Modal | transport errors keep waiting; R2 manifest still decides | 🔵 | `_transport_error` vs real results | — | offline; live (block Modal during a render) needs a GPU: plan G10 |
-| F23 | Modal hard timeout | `FunctionTimeoutError` → `timed_out` in waiter and dispatcher | 🔵 backstop | exception type | `timed_out` | offline; live: plan G7 |
+| ID | Failure mode | Handling now | Status | Code | Evidence |
+|---|---|---|---|---|---|
+| F14 | No GPU capacity / never starts | `accepted.json` first thing; stages on the task row; per-pool start limit **off until measured** | 🔵 | `gpu_unavailable` | offline `WaiterFaults` ×5; measurement: **G1** |
+| F15 | Container fails to start | crash loop = no `accepted.json` ⇒ same as F14 (cannot be told apart, so one code); explicit call results map by type | 🔵 | `gpu_unavailable` | offline; probe (crash loop is Modal behaviour, CPU); live detection: **G4 (CPU only)** |
+| F16 | GPU crash mid-render; Modal re-runs it | atomic claim: the re-run loses `started.json` (412), reports `gpu_stopped`, never calls ComfyUI | 🔵 | `gpu_stopped` | offline real `_render`; **live** claim race on R2 (run 1); kill test: **G3** |
+| F16b | Worker crashes after claiming: could the job stay stuck? | no. Re-run ⇒ returns at once; no re-run ⇒ Modal ends the call (`RemoteError` → `gpu_stopped`); waiter and writer also gone ⇒ boot recovery releases it, the dispatcher's poll gets the same result and settles it; call hung ⇒ bounded by the function timeout (`timed_out`); meanwhile the P2 alert fires after 900 s | ✅ offline / 🔵 live | `gpu_stopped`, `timed_out` | offline `ClaimCrashFaults` ×4; live: **G3** |
+| F17 | ComfyUI node error / out of memory | OOM type → `gpu_out_of_memory`; else `render_error` + node type; `/prompt` 400 → node from `node_errors` | 🔵 | `render_error`, `gpu_out_of_memory` | offline; live: **G2** (node error). OOM cannot be produced safely on purpose (would need an oversized job): offline only |
+| F18 | Render over pool limit | `/interrupt` + `timed_out` | 🔵 | `timed_out` | existing offline; live: **G2** (pool limit is ≥ 30 s by database rule) |
+| F19 | No output files | `no_output` | ✅ offline | `no_output` | offline `test_render_worker`. Not producible live: a graph with no save node is rejected by ComfyUI at `/prompt` (400 → F17), so this stays a defensive check |
+| F20 | R2 fails on the GPU | `StorageError` → failed `storage_unavailable`; acceptance-marker failure → `storage_unavailable` without waiting | 🔵 | `storage_unavailable` | offline `WorkerFaults` ×5 (same `Signer` class verified against real R2 errors live); live on a GPU container: **G7** |
+| F21 | Duplicate execution of one task | prevented: one atomic claim per task before any GPU work; waiter notes create-only | ✅ | — | offline 16-thread race + real `_render`; **live**: 16 racing writers on R2 → 1 × 200, 15 × 412 (run 1) |
+| F22 | Waiter/dispatcher cannot reach Modal | transport errors keep waiting; R2 manifest still decides | 🔵 | — | offline; live: **G6** |
+| F23 | Modal hard timeout | `FunctionTimeoutError` → `timed_out` in waiter and dispatcher | ✅ | `timed_out` | **probe** on real Modal (CPU): the exception class Modal raises; offline mapping in waiter and dispatcher. GPU type does not change it, so no GPU test (old G7 dropped) |
 
 ### S11–S12 record, return
 
-| ID | Failure mode | Handling now | Status | Detection | Code | Verified by |
-|---|---|---|---|---|---|---|
-| F24 | Recording fails 3× | task released to the dispatcher at once (`release_direct`), recorded next pass from evidence; job stays in progress meanwhile (native `running`/`queued`/`archive_pending` keeps `running` up to the 2700 s backstop) | 🔵 | exception per attempt | — | offline `OwnershipFaults`; Postgres SQL live |
-| F25 | Image saved, history write fails | ack missing ⇒ dispatcher records from R2 (existing) | 🟡 | ack absent, manifest present | — | existing |
-| F26 | R2 temporary objects left behind | daily `render_orphans_daily` (04:10): deletes render objects of settled/canceled tasks exactly as the recorder would; objects with no task row are only counted (cannot prove unused) | 🔵 | ListObjectsV2 vs queue phase | — | offline (clean/active/unowned); live run on the real bucket (0 objects, so live deletion not exercised) |
-| F27 | render_tasks stuck | P2 alert after 900 s; F5 boot recovery and F24 release remove the main causes | 🟡 | phase + age | — | existing |
-| F28 | Writer journal write fails | history is authoritative: the job's auto-check reads `app_get` | 🟡 | journal error | — | existing |
-| — | Unknown outcome (nobody observed why) | recorder says `not_confirmed`, never guesses "GPU stopped" | ✅ | no failure note | `not_confirmed` | offline `RecorderFaults`, `test_render_record` |
+| ID | Failure mode | Handling now | Status | Code | Evidence |
+|---|---|---|---|---|---|
+| F24 | Recording fails 3× | task released to the dispatcher at once, recorded next pass from evidence | ✅ | — | offline `OwnershipFaults`, `TransitionFaults`; **live** Postgres SQL (run 1). Failure itself not injectable live |
+| F25 | Image saved, history write fails (partial write) | task stays `rendered`, recorded next pass; recording is idempotent (existing ack returns the final run); a settled task never changes | ✅ | — | offline `test_record_fails_midway…`, `test_crash_after_rendered…`, `test_settle_after_record_is_idempotent`, `test_render_record`. Not injectable live |
+| F26 | R2 temporary objects left behind | daily reconciler deletes render objects of settled/canceled tasks; **new:** also every listed object no manifest names (outputs from a GPU that crashed before its manifest); objects of live tasks and of tasks with no row are never deleted; a listing or database error deletes nothing | ✅ | — | offline `CleanupSafety` ×4 (every phase, DB down, listing down, live writer's own tasks); **live deletion**: settled task's 6 objects removed incl. the unmanifested output, active and unowned objects kept (run 2) |
+| F27 | render_tasks stuck | P2 alert after 900 s (stuck) or at once (uncertain) | ✅ | — | **live**: seeded uncertain render → email "1 problem" delivered, removed → "all clear" delivered (run 2) |
+| F28 | Writer journal write fails (e.g. disk full) | **new:** the finished reply is kept in memory and returned to the poll (was: the call stayed "pending" until the 600 s window); a restart loses it, and then the job's check reads history (`app_get`), which stays authoritative | ✅ | — | offline `JournalFaults` (reply delivered, never re-run), `test_oracle_host` (lost at restart, not re-run); **live**: the check path ran against the real writer (F3, run 2). A failing journal write is not injectable live without filling the disk |
+| — | Unknown outcome (nobody observed why) | recorder says `not_confirmed`, never guesses | ✅ | `not_confirmed` | offline `RecorderFaults`, `test_render_record` |
 
 ### Cross-cutting
 
-| ID | Failure mode | Status | Handling |
+| ID | Failure mode | Status | Handling and evidence |
 |---|---|---|---|
-| X1 | No correlation ID across logs | 🟠 | `render_worker.log_event` JSON lines with the task ID on every changed path (waiter, worker, dispatcher, boot recovery, reconciler); older prints elsewhere remain |
-| X2 | Error reason not kept where it happened | ✅ | `render_tasks.stage/stage_at` (observed stage) and `error` (`{error, stage}`) written by the waiter, dispatcher and pre-GPU failure path; user sees the fixed message only; offline test `X2` |
-| X3 | Disk full on Oracle | ✅ | alert when free space < 12 GiB = 48 writer threads × 256 MiB largest recording (derived from code limits); offline test; live alert run "all clear" (40 GiB free) |
-| X4 | Clock skew between hosts | ❔ | each age compares one clock source; not audited further |
-| X5 | GPU progressing forever inside ComfyUI | — | pool limit (F18) only |
-| X6 | Input still running after `cancel()` | ❔ partly | probe: a cancelled running input stopped; not proven for every case; a late write is harmless (atomic claim, create-only notes) |
+| X1 | No correlation ID across logs | ✅ | every render-lifecycle log line is one JSON event with the task ID (`render_worker.log_event`, `history_app._log`); offline `CorrelationFaults` also fails the build if a free-text line returns to the render paths. Library-index lines (not render) stay plain |
+| X2 | Error reason not kept where it happened | ✅ | `render_tasks.stage/stage_at/error`; offline `X2` |
+| X3 | Disk full on Oracle | ✅ | alert below 12 GiB (48 writer threads × 256 MiB, from code limits); offline; live "all clear" |
+| X4 | Clock skew between hosts | ✅ | every stored age is written and compared on the API host's clock; **live**: both hosts "System clock synchronized: yes" (run 2). Modal timestamps are never compared with Oracle ones |
+| X5 | GPU progressing forever inside ComfyUI | 🔵 | pool render limit (F18): **G2** |
+| X6 | Input still running after `cancel()` | ❔ partly | probe: a cancelled running input stopped. **G5** checks 0 containers after a real cancel. A late write is harmless (atomic claim, create-only notes) |
+| X7 | Alerts never reach the owner | ✅ | **live**: event, problem and all-clear emails each Resend `delivered` and found in the owner's Gmail inbox (2026-12-11 and run 2). Not covered: Resend itself down (the alert retries next run because state is only saved after a successful send) |
 
 ## 4. Fault-injection status
 
 | Layer | What ran | Result |
 |---|---|---|
-| A. Offline | `test_fault_injection.py` 41, `test_async_jobs.py` (+3 F4/F6), `failures.test.ts` 4, updated unit tests; full CI gate | all pass (gate 469 + 89 registry/model suites; Node 30) |
-| B. Live Oracle, no GPU | `deploy/oracle/fault_check.py`: R2 claim race, create-only notes, R2 listing + reconciler, Postgres SQL of the new queue methods, real httpx/psycopg/R2 error classes, **writer restart recovery** | 10/10 ([evidence](evidence-fmea-live-oracle.json)); 2 settled test rows (`owner = 'fmea-test'`) left in `render_tasks` for the owner to delete |
-| C. Live GPU | not run | §6 plan, needs owner OK |
+| A. Offline | fault injection 59 + job store 19 + Node 4; full CI gate | all pass (gate 577 Python; Node 30) |
+| B. Live Oracle, no GPU | run 1: claim race, notes, listing, SQL, error classes, writer restart. Run 2: API killed mid-submit (F3), live orphan deletion (F26), alert delivery (F27, X7), sign-in refusal (F1), clock sync (X4). Prompt host: Gemini error mapping (F10) | 10/10, 8/8, 9/9 |
+| C. Live GPU | not run | §6, needs owner OK |
 
-Not tested: F3 (killing the API mid-submit), F7, F8, F25, F27, F28 beyond existing tests; the Gemini error codes against real Gemini; anything in §6.
+**Test data:** every row and object the live runs created is exported in the evidence files and deleted (4 `render_tasks` rows incl. the 2 from run 1, 1 job + 2 attempts, all R2 test objects). `render_tasks` is empty again.
+
+**Real gaps found and fixed in this pass:** F3 (job nobody polls stayed `queued` forever), F7 (reservation saved before an error waited ~11 min, then a vague failure), F26 (outputs uploaded before a crash were never deleted), F28 (journal write failure left the call "pending").
+
+**Open before P3 can close:** the §6 GPU tests (F8, F9, F14–F18, F20, F22, F16b live, X5, X6), then the measured start limit (F14) and prompt backstop (F11).
 
 ## 5. What changed (2026-12-12)
 
@@ -129,27 +148,55 @@ Not tested: F3 (killing the API mid-submit), F7, F8, F25, F27, F28 beyond existi
 |---|---|
 | Duplicate execution | atomic create-only claim (`started.json`), create-only waiter notes |
 | GPU acceptance + lifecycle | `accepted.json`; stages on `render_tasks`; per-pool start limit (off until G1) |
-| Restart recovery | writer boot ID ownership; boot reconciliation; immediate dispatcher handoff |
-| Orphans | daily R2 reconciler; `accepted.json` included in cleanup |
-| Classification | one code table (`render_worker.FAILURE_MESSAGES`, mirrored in `failures.ts`, parity-tested); prompt codes end to end; named storage, database, writer, restart codes; unknown = `not_confirmed` |
+| Restart recovery | writer boot ID ownership; boot reconciliation; immediate dispatcher handoff; **API job sweep (F3)** |
+| Orphans | daily R2 reconciler, **incl. unmanifested leftovers**; `accepted.json` in cleanup |
+| Classification | one code table, parity-tested; prompt codes end to end; **F7 fails a saved reservation with its reason**; unknown = `not_confirmed` |
+| Logs | **render lifecycle logs are JSON with the task ID (X1)** |
 | Safety mechanisms kept | no-replay rule, uncertain slot hold, 60 s auto-check, all backstops unchanged |
 
 ## 6. Live GPU qualification plan (owner approval needed)
 
-Cost per GPU-minute on the render worker (A10 $0.000275/s + 4 cores + 32 GiB at list prices): about **$0.024/min**; each new GPU also stays warm for the pool's keep-warm time (300 s ≈ $0.12) unless the test pool sets it lower. All renders use a manual prompt (no Gemini) unless stated. After every test: Modal app and container list closeout.
+Reviewed again to cut spend without losing coverage. The old plan (G1–G11, ≈ $2.60) is replaced:
 
-| # | Test | Purpose (FMEA) | Expected outcome | Est. cost |
-|---|---|---|---|---|
-| G1 | 10 cold + 10 warm single renders, log `accepted.json` delay | measure GPU acceptance time to set `start_limit_seconds` (F14/F15) | delay distribution recorded; limit set to a value derived from it (cited) | ≈ $1.00 |
-| G2 | 20 prompt writes through the prompt server (no GPU) | prompt-time distribution for the F11 backstop | distribution recorded; backstop derived | GPU $0; Gemini: 20 calls on the owner's Gemini plan |
-| G3 | stop the container mid-render (`modal container stop`) | F16: Modal re-runs the input; the claim blocks a second render | job fails `gpu_stopped`; one `started.json`; no second image | ≈ $0.15 |
-| G4 | ephemeral copy whose `@enter` fails | F15: crash loop detected by no `accepted.json`, call cancelled | `gpu_unavailable` at the start limit; boots stop after cancel | ≈ $0.10 |
-| G5 | graph with an invalid node value | F17 on real ComfyUI | `render_error` naming the node | ≈ $0.15 |
-| G6 | ephemeral copy whose output upload fails | F20 on a real GPU | `storage_unavailable`, no stuck task | ≈ $0.15 |
-| G7 | ephemeral copy with a 10 s function timeout | F23 | `timed_out` | ≈ $0.15 |
-| G8 | pool render limit set to 1 s for one render | F18 interrupt | `timed_out`, ComfyUI interrupted | ≈ $0.15 |
-| G9 | stop `renderlab-prep`, submit one render | F9 live: GPU started in parallel is aborted and cancelled | `prompt_unavailable`; call cancelled; 0 containers after | ≈ $0.15 |
-| G10 | block Modal API from Oracle for 30 s during a render | F22 live | image still delivered; no false failure | ≈ $0.15 |
-| G11 | 1 single + 1 batch of 4 (happy path) | regression check of the whole changed path | both succeed; stages `claimed → gpu_accepted → rendering → recorded` | ≈ $0.35 |
+- **Keep-warm was most of the cost.** The test pool's keep-warm is set to 2 s for cold samples (each sample then costs only its own seconds), and to 60 s only while warm tests run back to back.
+- **G11 (happy path) is merged into G1:** the same renders are the samples.
+- **G2 prompt timings are merged into G1:** its renders use automatic prompts.
+- **Old G7 (function timeout) is dropped:** the Modal behaviour was observed on real Modal (CPU probe), and the mapping is tested offline. A GPU changes neither.
+- **G4 (`@enter` failure) runs on a CPU-only copy:** the crash loop is Modal behaviour, and detection runs on Oracle.
 
-**Total ≈ $2.6 (upper bound ≈ $5 if cold starts and keep-warm run long).** G4, G6, G7 use temporary ephemeral apps (stopped by exact app ID afterwards); no production code gains test switches.
+Rate: A10 worker ≈ $0.024 per minute (A10 $0.000275/s + 4 cores + 32 GiB, modal.com/pricing 2026-12-12). Durations come from measured runs: snapshot restore ~11 s, render 13–15 s, first run after a deploy ~70 s ([P4](P4-PARALLEL-RENDERS.md), [direct path](DIRECT-RENDER-PATH.md)).
+
+| # | Test | FMEA | Expected outcome | GPU time | Est. cost |
+|---|---|---|---|---|---|
+| G1 | 8 cold single renders (keep-warm 2 s, 0 containers between), then 1 batch of 4 + 4 warm singles, all with automatic prompts | F14 (start limit), F11 (prompt time), happy path | all succeed; stages `claimed → gpu_accepted → rendering → recorded`; acceptance delay and prompt time recorded per render; start limit set to 2 × the slowest cold acceptance (the project's "slow = ~2× measured" rule) | ~8 min incl. the first post-deploy start | ≈ $0.20 + Gemini |
+| G2 | warm: (a) one request with an invalid node value; (b) one long render (high step count) with the pool limit at its 30 s minimum | F17, F18, X5 | (a) `render_error` naming the node; (b) `timed_out` at ~30 s, ComfyUI interrupted, GPU free | ~1 min | ≈ $0.03 |
+| G3 | long render, `modal container stop` mid-render | F16, F16b | Modal re-runs it; the re-run loses the claim; job `gpu_stopped`; 1 `started.json`; 0 images; task settled | ~1.5 min | ≈ $0.04 |
+| G4 | CPU-only ephemeral copy whose `@enter` raises; start limit from G1 | F15 | `gpu_unavailable` at the limit; call cancelled; boots stop | 0 (CPU) | < $0.01 |
+| G5 | stop `renderlab-prep` for one submit | F9, X6 | `prompt_unavailable`; the parallel GPU call cancelled; 0 containers after | ~0.5 min | ≈ $0.01 |
+| G6 | block the Modal API from the writer for 30 s: (a) at submit; (b) during a render | F8, F22 | (a) task goes to the queue, rendered once after unblock; (b) image delivered, no false failure | ~2 min | ≈ $0.05 |
+| G7 | ephemeral GPU copy with a wrong R2 secret | F20 | `storage_unavailable` at the acceptance marker, no stuck task (no snapshot: full cold start) | ~2.5 min | ≈ $0.06 |
+
+**Estimated total ≈ $0.40 GPU + a few cents of Gemini (about 16 automatic prompts on your plan). Hard cap: $1.00** (≈ 40 GPU-minutes). Was $2.60.
+
+**Isolation**
+- Runs only on your account. Sign-ups are closed and there are no other users. All test data is disposable.
+- One test window. Nothing else renders during it.
+- G4 and G7 use temporary ephemeral apps, stopped by their exact app ID. No production code gains a test switch.
+- Pool settings (keep-warm, render limit, start limit) and `renderlab-prep` are changed only for the window and restored afterwards; the restore is checked.
+
+**Abort conditions** (stop, close out, report):
+- cumulative GPU time over 40 minutes;
+- any container alive more than 10 minutes unexpectedly;
+- any duplicate (2 claim winners or 2 images for one task);
+- any task unsettled 15 minutes after its test;
+- an unexpected app or container in the Modal list;
+- the API health check failing;
+- any result that contradicts the expected outcome. That one is investigated, never retried blindly.
+
+**Cleanup check after every test:**
+- `modal app list` + `modal container list`: 1 deployed app (`renderlab-render`), 0 containers once keep-warm ends;
+- no unsettled `render_tasks`;
+- the orphan reconciler leaves 0 objects for test tasks;
+- pool settings back to their saved values.
+
+At the end, the test renders are deleted through the normal delete path. Your OK to the plan covers these deletions. Then handoff, evidence and FMEA statuses are updated.

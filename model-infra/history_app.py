@@ -424,12 +424,13 @@ def render_orphans(signer=None, queue=None):
     signer = signer or _r2()
     if queue is None:
         return {"configured": False}
-    tasks = set()
+    listed = {}  # task -> every object listed under its render/staged prefixes
     for prefix in ("v1/renders/", "v1/staged/"):
         for key, _ in signer.list_keys(prefix):
             part = key[len(prefix):].split("/", 1)[0]
             if len(part) == 32 and all(c in "0123456789abcdef" for c in part):
-                tasks.add(part)
+                listed.setdefault(part, []).append(key)
+    tasks = set(listed)
 
     def read(object_key):
         status, body, _ = signer.request("GET", object_key, timeout=60)
@@ -449,6 +450,10 @@ def render_orphans(signer=None, queue=None):
         if phase in ("settled", "canceled"):
             try:
                 cleanup(task, read, delete)
+                # Objects no manifest names (outputs uploaded by a GPU that crashed before its manifest): the
+                # task is settled, so nothing will ever read them; history keeps its own copies.
+                for key in listed[task]:
+                    delete(key)
                 report["cleaned"] += 1
             except Exception as exc:
                 report["failed"] += 1
@@ -800,7 +805,7 @@ def _queue_batch(owner, key, payload, route, invoke, staged=None, direct=None):
         if not queue.has_pool(pool):
             return False
     except Exception as exc:  # nothing recorded yet: the existing path is safe
-        print("render queue unavailable, existing batch path: " + type(exc).__name__, flush=True)
+        _log("queue_unavailable_batch_path", exc, owner, key)
         return False
     signer = _r2()
 
@@ -841,7 +846,7 @@ def _settle_batch_child(owner, key, result):
     try:
         settle_child(BatchStore(Path("/history/batches"), _commit), owner, result["sharedBatch"], key, result)
     except Exception as exc:
-        print("batch parent update deferred: " + type(exc).__name__, flush=True)
+        _log("batch_parent_update_deferred", exc, owner, key)
 
 
 def _prestage(owner, key, app_request, direct=False):
@@ -1056,7 +1061,7 @@ def render_wait(request: dict):
     try:  # parallel part: preparation + input upload, off the single writer
         staged = _prestage(request["owner"], request["key"], request["request"])
     except Exception as exc:  # the writer stages instead; nothing was recorded or queued here
-        print("prestage skipped: " + type(exc).__name__, flush=True)
+        _log("prestage_skipped", exc, request["owner"], request["key"])
     t1 = time.monotonic()
     first = history_action.remote({**request, "action": "app_run_queued", **({"staged": staged} if staged else {})})
     print(json.dumps({"render_wait_seconds": {"prestage": round(t1 - t0, 2), "writer": round(time.monotonic() - t1, 2),
@@ -1068,7 +1073,7 @@ def render_wait(request: dict):
     try:
         render_dispatch.spawn()  # start now instead of waiting for the minute schedule
     except Exception as exc:
-        print("dispatch kick deferred: " + type(exc).__name__)
+        _log("dispatch_kick_deferred", exc, owner, key)
     count = (first.get("route") or {}).get("batchCount")
     if type(count) is int and count > 1:
         return _wait_batch(owner, key, count, queue)
@@ -1112,10 +1117,11 @@ def _render_direct(request):
                                                                            for k in keys):
             return None
         t0 = time.monotonic()
+        reserving = True
         reserved = history_action.remote({"action": "app_reserve", "owner": owner, "key": key, "request": app_request})
     except Exception as exc:  # nothing reserved by us: the existing path decides
-        print("direct path skipped: " + type(exc).__name__, flush=True)
-        return None
+        _log("direct_path_skipped", exc, owner, key)
+        return _reserve_failed(owner, key, exc) if "reserving" in locals() else None
     if not isinstance(reserved, dict) or reserved.get("new") is not True:
         return None  # an existing action: the existing path returns or follows it, never re-runs it
     reserved_s = time.monotonic() - t0
@@ -1288,6 +1294,38 @@ def _definite(exc):
     return note["error"] not in ("internal_error", "database_unavailable")
 
 
+def _log(event, exc, owner=None, key=None, task=None):
+    """FMEA X1: one structured JSON event carrying the render's correlation ID (the task ID, derived from
+    owner + key exactly as the queue, R2 and the GPU derive it), never a free-text line."""
+    from render_worker import log_event
+    if task is None and owner is not None and key is not None:
+        try:
+            from render_stage import task_for
+            task = task_for(owner, key)
+        except Exception:
+            task = None
+    log_event(event, task, error=type(exc).__name__)
+
+
+def _reserve_failed(owner, key, exc):
+    """FMEA F7: app_reserve raised. The writer call is synchronous, so when it raises the writer has finished:
+    either nothing was saved (None: the existing path decides, as before) or the reservation was saved and the
+    error came after it (then no path would ever run it and the job would wait for its backstop). That
+    reservation is ours: the job store sends one app_run per owner+key, and recovery never runs app_run.
+    It is failed now with the observed reason; nothing is re-run."""
+    from render_worker import classify, log_event
+    try:
+        view = history_action.remote({"action": "app_get", "owner": owner, "key": key})
+    except Exception as get_exc:  # the writer cannot answer either: the existing path (and the job's check) decide
+        log_event("reserve_state_unknown", None, error=type(get_exc).__name__)
+        return None
+    if not isinstance(view, dict) or view.get("status") != "reserved":
+        return None
+    note = classify(exc, "saving")
+    log_event("reserve_failed_after_save", None, code=note["error"], error=type(exc).__name__)
+    return history_action.remote({"action": "render_fail", "owner": owner, "key": key, "failure": note})
+
+
 def _cancel_call(call_id):
     """Stop a GPU call that will never get a request (Modal cancel terminates the input without retrying:
     probe 2026-12-12). Best effort: the GPU also stops itself at DIRECT_WAIT."""
@@ -1431,7 +1469,7 @@ def _follow_single(owner, key, queue):
         try:
             state_row = queue.task_state(owner, key)
         except Exception as exc:  # a brief database problem must not fail a run that is still rendering
-            print("render wait: queue read deferred: " + type(exc).__name__, flush=True)
+            _log("render_wait_queue_read_deferred", exc, owner, key)
             continue
         follower.follow(owner, key, state_row)
         if state_row is None:
@@ -1485,7 +1523,7 @@ class _Follower:
             print(json.dumps({"render_follow_seconds": {"render_wait": round(t1 - t0, 2),
                               "record": round(time.monotonic() - t1, 2), "outcome": final}}), flush=True)
         except Exception as exc:  # the dispatcher records it on its next pass
-            print("render follow deferred: " + type(exc).__name__, flush=True)
+            _log("render_follow_deferred", exc, task=task)
 
 
 def _wait_batch(owner, key, count, queue):
@@ -1502,7 +1540,7 @@ def _wait_batch(owner, key, count, queue):
         try:
             rows = {k: queue.task_state(owner, k) for k in keys}
         except Exception as exc:  # a brief database problem must not fail a batch that is still rendering
-            print("render wait: queue read deferred: " + type(exc).__name__, flush=True)
+            _log("render_wait_queue_read_deferred", exc, owner, key)
             continue
         for k, r in rows.items():
             follower.follow(owner, k, r)
@@ -1542,7 +1580,7 @@ def _warm_gpus(queue, pool_id, images):
         print(json.dumps({"render_warm": {"pool": pool_id, "gpus": n, "seconds": round(time.monotonic() - t0, 2)}}),
               flush=True)
     except Exception as exc:
-        print("render warm skipped: " + type(exc).__name__, flush=True)
+        _log("render_warm_skipped", exc)
 
 
 def _record_outcome(result, outcome):

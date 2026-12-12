@@ -1,0 +1,221 @@
+{
+ "date": "2026-12-12",
+ "host": "renderlab-prompt (Oracle)",
+ "fmea": "F10",
+ "method": "real vgl_worker.safe_execute + Bria SDK + litellm 1.112 against a local fake Gemini endpoint (GEMINI_API_BASE) returning Google's documented error replies; dummy key, service env not loaded, so no Gemini request was made or billed; deployed preparation.prompt_code maps the diagnostic",
+ "script": "deploy/oracle/fault_check_prompt.py",
+ "cases": [
+  {
+   "case": "invalid_argument",
+   "http": 400,
+   "fake_hits": 1,
+   "seconds": 31.1,
+   "code": "prompt_rejected",
+   "expected": "prompt_rejected",
+   "ok": true,
+   "diagnostic": [
+    {
+     "type": "LLMError",
+     "status": null,
+     "flags": [
+      "invalid_argument"
+     ]
+    },
+    {
+     "type": "BadRequestError",
+     "status": 400,
+     "flags": [
+      "invalid_argument"
+     ]
+    }
+   ]
+  },
+  {
+   "case": "api_key_invalid",
+   "http": 400,
+   "fake_hits": 1,
+   "seconds": 0.1,
+   "code": "prompt_setup",
+   "expected": "prompt_setup",
+   "ok": true,
+   "diagnostic": [
+    {
+     "type": "AuthenticationError",
+     "status": null,
+     "flags": [
+      "invalid_argument",
+      "api key"
+     ]
+    },
+    {
+     "type": "AuthenticationError",
+     "status": 401,
+     "flags": [
+      "invalid_argument",
+      "api key"
+     ]
+    }
+   ]
+  },
+  {
+   "case": "permission_denied",
+   "http": 403,
+   "fake_hits": 1,
+   "seconds": 0.1,
+   "code": "prompt_setup",
+   "expected": "prompt_setup",
+   "ok": true,
+   "diagnostic": [
+    {
+     "type": "LLMError",
+     "status": null,
+     "flags": [
+      "permission_denied"
+     ]
+    },
+    {
+     "type": "BadRequestError",
+     "status": 403,
+     "flags": [
+      "permission_denied"
+     ]
+    }
+   ]
+  },
+  {
+   "case": "model_not_found",
+   "http": 404,
+   "fake_hits": 1,
+   "seconds": 0.1,
+   "code": "prompt_setup",
+   "expected": "prompt_setup",
+   "ok": true,
+   "diagnostic": [
+    {
+     "type": "LLMError",
+     "status": null,
+     "flags": [
+      "not_found"
+     ]
+    },
+    {
+     "type": "NotFoundError",
+     "status": 404,
+     "flags": [
+      "not_found"
+     ]
+    }
+   ]
+  },
+  {
+   "case": "rate_limited",
+   "http": 429,
+   "fake_hits": 2,
+   "seconds": 0.5,
+   "code": "prompt_busy",
+   "expected": "prompt_busy",
+   "ok": true,
+   "diagnostic": [
+    {
+     "type": "RateLimitError",
+     "status": null,
+     "flags": [
+      "resource_exhausted"
+     ]
+    },
+    {
+     "type": "RateLimitError",
+     "status": 429,
+     "flags": [
+      "resource_exhausted"
+     ]
+    }
+   ]
+  },
+  {
+   "case": "internal",
+   "http": 500,
+   "fake_hits": 6,
+   "seconds": 2.1,
+   "code": "prompt_unavailable",
+   "expected": "prompt_unavailable",
+   "ok": true,
+   "diagnostic": [
+    {
+     "type": "LLMError",
+     "status": null,
+     "flags": []
+    },
+    {
+     "type": "InternalServerError",
+     "status": 500,
+     "flags": []
+    }
+   ]
+  },
+  {
+   "case": "overloaded",
+   "http": 503,
+   "fake_hits": 6,
+   "seconds": 1.81,
+   "code": "prompt_unavailable",
+   "expected": "prompt_unavailable",
+   "ok": true,
+   "diagnostic": [
+    {
+     "type": "LLMError",
+     "status": null,
+     "flags": []
+    },
+    {
+     "type": "InternalServerError",
+     "status": 500,
+     "flags": []
+    }
+   ]
+  },
+  {
+   "case": "deadline",
+   "http": 504,
+   "fake_hits": 6,
+   "seconds": 0.9,
+   "code": "prompt_unavailable",
+   "expected": "prompt_unavailable",
+   "ok": true,
+   "diagnostic": [
+    {
+     "type": "LLMError",
+     "status": null,
+     "flags": []
+    },
+    {
+     "type": "Timeout",
+     "status": 504,
+     "flags": []
+    }
+   ]
+  },
+  {
+   "case": "connection_refused",
+   "http": null,
+   "fake_hits": 0,
+   "code": "prompt_unavailable",
+   "expected": "prompt_unavailable",
+   "ok": true,
+   "diagnostic": [
+    {
+     "type": "LLMError",
+     "status": null,
+     "flags": []
+    },
+    {
+     "type": "APIConnectionError",
+     "status": 500,
+     "flags": []
+    }
+   ]
+  }
+ ],
+ "summary": "9/9",
+ "observed": "SDK retries: 429 twice, 5xx/504 six times before failing (each retry hit the fake endpoint); invalid key surfaces as AuthenticationError 401"
+}

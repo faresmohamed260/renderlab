@@ -230,6 +230,53 @@ class JobTests(unittest.TestCase):
         self.assertEqual(len(self.transport.calls),calls)  # no more checks after giving up
         self.assertTrue(all(c["action"]=="app_recover" for c in self.transport.calls))  # never app_run again
 
+    def test_F3_api_killed_mid_submit_nobody_polls_sweep_settles(self):
+        """API process dies after committing `dispatching`, before the writer call; the browser is gone too.
+        The background sweep (same path as a status read) checks the original and settles it: no stuck job,
+        never app_run again."""
+        class Crash(BaseException):pass
+        with patch.object(self.transport,"spawn",side_effect=Crash):
+            with self.assertRaises(Crash):self.store.submit({"action":"app_run","owner":OWNER,**REQ})
+        self.make_store()  # restarted API
+        self.assertEqual(self.store.sweep(),{"checked":0,"errors":0})  # under 60 s: the submit may still be live
+        self.now+=61
+        self.assertEqual(self.store.sweep()["checked"],1)
+        self.assertEqual([c["action"] for c in self.transport.calls],["app_recover"])
+        for _ in range(6):  # nothing found for a minute: a plain failure, nothing re-run
+            self.now+=16
+            self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
+            self.store.sweep()
+        item=self.store.list_jobs(OWNER)["items"][0]
+        self.assertEqual((item["status"],item["error"]["code"]),("failed","not_confirmed"))
+        self.assertTrue(all(c["action"]=="app_recover" for c in self.transport.calls))
+        calls=len(self.transport.calls)
+        self.now+=4000  # past the backstop: no more work for this job
+        self.assertEqual(self.store.sweep(),{"checked":0,"errors":0})
+        self.assertEqual(len(self.transport.calls),calls)
+
+    def test_lost_reply_sweep_follows_the_original_to_success(self):
+        """The writer started the render but its reply was lost (read timeout = unknown delivery). Nobody polls.
+        The sweep's check finds the original running, then succeeded: one app_run in total."""
+        self.transport.error=True
+        jid=self.post().json()["id"]
+        self.transport.error=False
+        self.now+=1
+        self.store.sweep()
+        self.assertEqual([c["action"] for c in self.transport.calls],["app_run","app_recover"])
+        self.transport.results["fc-private-2"]=native("running")
+        self.now+=16; self.store.sweep()
+        self.transport.results["fc-private-3"]=native()
+        self.now+=16; self.store.sweep()
+        self.assertEqual(self.store.status(OWNER,jid,poll=False)["status"],"succeeded")
+        self.assertEqual(sum(c["action"]=="app_run" for c in self.transport.calls),1)
+        self.assertEqual(self.store.sweep()["checked"],0)  # final: dropped from the sweep
+
+    def test_sweep_survives_one_bad_job(self):
+        a=self.submit()
+        self.post({"key":"k2","request":REQ["request"]})
+        with patch.object(self.store,"status",side_effect=[RuntimeError("db"),{"status":"running"}]):
+            self.assertEqual(self.store.sweep(),{"checked":1,"errors":1})
+
     def test_concurrent_duplicate_during_spawn(self):
         ready,release=threading.Event(),threading.Event()
         original=self.transport.spawn
