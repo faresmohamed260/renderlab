@@ -134,6 +134,20 @@ class RenderQueue:
             row = db.execute("SELECT * FROM render_pools WHERE id=?", (pool,)).fetchone()
         return dict(row) if row else None
 
+    def gpu_activity(self):
+        """FMEA X6: what may legitimately hold a GPU container right now. `open` = tasks not settled or
+        canceled (each may still need its GPU); `last` = the latest time anything happened to any task (this
+        host's clock); `keep_warm`/`start` = the longest pool idle window and start limit."""
+        with self.transaction() as db:
+            row = db.execute("""SELECT SUM(CASE WHEN phase NOT IN ('settled','canceled') THEN 1 ELSE 0 END) AS open,
+                MAX(created) AS c, MAX(dispatched) AS d, MAX(finished) AS f, MAX(stage_at) AS s
+                FROM render_tasks""").fetchone()
+            pools = db.execute("""SELECT MAX(keep_warm_seconds) AS warm, MAX(start_limit_seconds) AS start
+                FROM render_pools""").fetchone()
+        times = [row[k] for k in ("c", "d", "f", "s") if row[k] is not None]
+        return {"open": int(row["open"] or 0), "last": max(times) if times else None,
+                "keep_warm": int(pools["warm"] or 0), "start": pools["start"]}
+
     def busy(self):
         """Any task the dispatcher still has to start, watch or record?"""
         with self.transaction() as db:

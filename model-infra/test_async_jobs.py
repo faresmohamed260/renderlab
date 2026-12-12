@@ -223,7 +223,7 @@ class JobTests(unittest.TestCase):
             self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
             r=self.status(jid).json()
         self.assertEqual(r["status"],"failed")
-        self.assertEqual(r["error"],{"code":"not_confirmed","message":"We couldn't confirm this render. Try again."})
+        self.assertEqual(r["error"],{"code":"not_started","message":"Could not start. Try again."})
         calls=len(self.transport.calls)
         self.now+=3600
         self.assertEqual(self.status(jid).json()["status"],"failed")
@@ -247,7 +247,7 @@ class JobTests(unittest.TestCase):
             self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
             self.store.sweep()
         item=self.store.list_jobs(OWNER)["items"][0]
-        self.assertEqual((item["status"],item["error"]["code"]),("failed","not_confirmed"))
+        self.assertEqual((item["status"],item["error"]["code"]),("failed","not_started"))
         self.assertTrue(all(c["action"]=="app_recover" for c in self.transport.calls))
         calls=len(self.transport.calls)
         self.now+=4000  # past the backstop: no more work for this job
@@ -343,6 +343,91 @@ class JobTests(unittest.TestCase):
                 fn.return_value.get.side_effect=cls()
                 with self.assertRaises(expected):adapter.poll("fc-test")
                 fn.return_value.get.assert_called_with(timeout=0)
+class RequestValidationFaults(unittest.TestCase):
+    """FMEA F0: an invalid request is rejected with a specific code, nothing is created or checked, and a
+    job whose request was never saved can be deleted."""
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.transport=Transport(); self.now=1000
+        self.store=JobStore(Path(tmp.name)/"r.db",self.transport,clock=lambda:self.now)
+
+    def validated_client(self,validate):
+        return TestClient(create_app(Provider(),lambda i:True,lambda _:self.fail("unexpected native call"),
+                                     allowed_origins=[LOOP],qualification_users=(A,),job_store=self.store,
+                                     validate_request=validate),base_url=LOOP)
+
+    def test_api_rejects_invalid_request_before_any_job_exists(self):
+        from render_worker import RequestRejected
+        seen=[]
+        def validate(r):
+            seen.append(r)
+            raise RequestRejected("Width × height must not exceed 1,572,864 pixels.")
+        r=self.validated_client(validate).post("/v1/jobs",json=REQ,headers={"Authorization":"Bearer a"})
+        self.assertEqual(r.status_code,400)
+        self.assertEqual(r.json(),{"error":"invalid_request","code":"invalid_request",
+                                   "message":"These settings aren't allowed. Check them and try again.",
+                                   "detail":"Width × height must not exceed 1,572,864 pixels."})
+        self.assertEqual(seen,[REQ["request"]])
+        self.assertEqual(self.transport.calls,[])  # nothing dispatched
+        self.assertEqual(self.store.list_jobs(OWNER)["items"],[])  # no job row
+
+    def test_api_never_echoes_request_text_in_detail(self):
+        from render_worker import RequestRejected
+        def validate(r):raise RequestRejected('Bad value "<script>"\nsecret')
+        r=self.validated_client(validate).post("/v1/jobs",json=REQ,headers={"Authorization":"Bearer a"})
+        self.assertEqual(r.status_code,400); self.assertNotIn("detail",r.json())
+
+    def test_api_validator_server_error_creates_nothing(self):
+        def validate(r):raise FileNotFoundError("/registry/models")  # broken deploy, not the user's fault
+        r=self.validated_client(validate).post("/v1/jobs",json=REQ,headers={"Authorization":"Bearer a"})
+        self.assertEqual(r.status_code,503)
+        self.assertEqual(self.transport.calls,[]); self.assertEqual(self.store.list_jobs(OWNER)["items"],[])
+
+    def test_valid_request_passes_through(self):
+        r=self.validated_client(lambda r:None).post("/v1/jobs",json=REQ,headers={"Authorization":"Bearer a"})
+        self.assertEqual(r.status_code,202); self.assertEqual(len(self.transport.calls),1)
+
+    def test_writer_rejection_settles_at_once_and_deletes(self):
+        from render_worker import RequestRejected
+        jid=self.store.submit({"action":"app_run","owner":OWNER,**REQ})["id"]
+        self.transport.results["fc-private-1"]=RequestRejected("Steps: out of range")
+        v=self.store.status(OWNER,jid)
+        self.assertEqual((v["status"],v["error"]["code"]),("failed","invalid_request"))
+        self.assertEqual([c["action"] for c in self.transport.calls],["app_run"])  # no check, no re-run
+        self.store.delete(OWNER,jid,"del-1")
+        self.assertEqual(self.transport.calls[-1]["action"],"app_delete")
+        self.transport.results["fc-private-2"]=None  # the writer has no record: nothing was saved
+        self.assertEqual(self.store.status(OWNER,jid)["status"],"deleted")
+
+    def test_not_started_job_can_be_deleted(self):
+        jid=self.store.submit({"action":"app_run","owner":OWNER,**REQ})["id"]
+        self.transport.results["fc-private-1"]=RuntimeError("Call lost in a writer restart; not re-run")
+        self.store.status(OWNER,jid)  # uncertain -> the server checks the original
+        for _ in range(6):
+            self.now+=16
+            self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
+            v=self.store.status(OWNER,jid)
+        self.assertEqual((v["status"],v["error"]["code"]),("failed","not_started"))
+        self.store.delete(OWNER,jid,"del-1")
+        self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
+        self.assertEqual(self.store.status(OWNER,jid)["status"],"deleted")
+        self.assertNotIn("app_run",[c["action"] for c in self.transport.calls[1:]])
+
+    def test_delete_still_refused_while_the_server_is_checking(self):
+        jid=self.store.submit({"action":"app_run","owner":OWNER,**REQ})["id"]
+        self.transport.results["fc-private-1"]=RuntimeError("unknown")
+        self.store.status(OWNER,jid)
+        with self.assertRaises(JobConflict):self.store.delete(OWNER,jid,"del-1")
+
+    def test_writer_record_with_runs_is_never_tombstoned_locally(self):
+        jid=self.store.submit({"action":"app_run","owner":OWNER,**REQ})["id"]
+        self.transport.results["fc-private-1"]=native("failed",result={"id":RID,"error":{"code":"timed_out"}})
+        v=self.store.status(OWNER,jid); self.assertEqual(v["status"],"failed")
+        self.store.delete(OWNER,jid,"del-1")
+        self.transport.results["fc-private-2"]=None  # a missing record for a saved run is NOT success
+        self.assertNotEqual(self.store.status(OWNER,jid)["status"],"deleted")
+
+
 if __name__=="__main__":unittest.main()
 
 

@@ -177,6 +177,32 @@ def job_problems(now):
     return conditions, events
 
 
+GPU_WATCH = Path(os.environ.get("RENDERLAB_GPU_WATCH_FILE", "/var/lib/renderlab/gpu-watch.json"))
+GPU_WATCH_STALE_S = 5 * 60  # the watchdog runs every 60 s; five missed runs = it is not running
+
+
+def gpu_watch_problems(now, path=GPU_WATCH):
+    """FMEA X6: GPU containers the writer's watchdog stopped (nothing was waiting for them) are one-off
+    events; a missing/old report or a failing listing is a condition (the detector itself is down)."""
+    conditions, events = {}, {}
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"gpu:watch": "GPU container watchdog has not reported yet"}, events
+    except (OSError, ValueError) as e:
+        return {"gpu:watch": f"GPU container watchdog report unreadable ({type(e).__name__})"}, events
+    t = report.get("t")
+    if not isinstance(t, (int, float)) or now - t > GPU_WATCH_STALE_S:
+        conditions["gpu:watch"] = "GPU container watchdog is not running"
+    if report.get("errors"):
+        conditions["gpu:watch-errors"] = f"GPU container watchdog failed ({', '.join(sorted(set(report['errors'])))})"
+    for s in report.get("stopped") or []:
+        cid, why = s.get("container"), s.get("reason")
+        if isinstance(cid, str):
+            events[f"gpu-stop:{cid}"] = f"Stopped a GPU container nothing was waiting for ({why})"
+    return conditions, events
+
+
 def plan(state, conditions, events, now):
     """Decide the email (or None) and the next state. Pure: no I/O."""
     old = state.get("conditions", {})
@@ -228,6 +254,9 @@ def main(dry_run=False):
     if role == "api":
         c, events = job_problems(now)
         conditions.update(c)
+        c, e = gpu_watch_problems(now)
+        conditions.update(c)
+        events.update(e)
         lines = read_tail(ACCESS_LOG)
         if lines is None:
             conditions["api:log"] = "API request log not readable (error/speed checks off)"

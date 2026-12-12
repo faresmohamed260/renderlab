@@ -9,6 +9,30 @@ al = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(al)
 
 
+class GpuWatch(unittest.TestCase):
+    """FMEA X6: the watchdog's report becomes owner alerts; a silent watchdog is itself a problem."""
+    def write(self, report):
+        import json, tempfile
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        p = Path(d.name) / "w.json"
+        if report is not None:
+            p.write_text(json.dumps(report))
+        return p
+
+    def test_stops_are_events_and_healthy_is_quiet(self):
+        c, e = al.gpu_watch_problems(1000, self.write({"t": 990, "stopped": [], "errors": []}))
+        self.assertEqual((c, e), ({}, {}))
+        c, e = al.gpu_watch_problems(1000, self.write(
+            {"t": 990, "stopped": [{"container": "ta-1", "reason": "past_idle_window"}], "errors": []}))
+        self.assertEqual(c, {}); self.assertEqual(list(e), ["gpu-stop:ta-1"])
+
+    def test_missing_stale_or_failing_watchdog_is_a_condition(self):
+        self.assertIn("gpu:watch", al.gpu_watch_problems(1000, self.write(None))[0])
+        self.assertIn("gpu:watch", al.gpu_watch_problems(1000, self.write({"t": 1000 - 301}))[0])
+        c, _ = al.gpu_watch_problems(1000, self.write({"t": 999, "errors": ["RuntimeError"]}))
+        self.assertIn("gpu:watch-errors", c)
+
+
 class Plan(unittest.TestCase):
     def test_quiet_when_nothing_changes(self):
         mail, state = al.plan({}, {}, {}, 1000)

@@ -23,7 +23,7 @@ RESOLVE_SECONDS = 60  # how long the server keeps checking an unknown outcome be
 # Owner 2026-12-11: a plain API. The user sees queued / running / succeeded / failed / canceled (plus
 # partial and deleted for batches and deletions) and, on failure, a code with a fixed message. The codes and
 # messages are the FMEA table in render_worker.py (one table for the GPU worker, writer and API).
-from render_worker import FAILURE_MESSAGES as FAILURES, STAGES
+from render_worker import FAILURE_MESSAGES as FAILURES, STAGES, RequestRejected
 NODE_TYPE = re.compile(r"[A-Za-z0-9_ .:+-]{1,64}")
 # Native states in which the render is known to be progressing (a GPU or the recorder still has it): the job
 # stays "running" while the server checks; "not_confirmed" is only for an outcome nobody can see.
@@ -285,7 +285,9 @@ class JobStore:
                 native not in IN_PROGRESS or now - job["created"] > IN_PROGRESS_BACKSTOP):
             # The server checked for a minute and nobody can see the render progressing: a plain failure,
             # never a re-run. A render the native writer reports in progress stays "running" (FMEA lifecycle).
-            status, error = "failed", public_error('{"code":"not_confirmed"}')
+            # FMEA F0: when the last check found no record at all, nothing was ever saved: say so.
+            none = phase == "settled" and native is None and attempt["operation"] == "recover"
+            status, error = "failed", public_error('{"code":"not_started"}' if none else '{"code":"not_confirmed"}')
         elif phase == "dispatching" and attempt["operation"] == "run":
             status = "queued"
         else:
@@ -373,13 +375,25 @@ class JobStore:
                     (jid,)).fetchone()
         if poll and attempt["phase"]=="submitted":
             phase,native,ids="settled",None,[]
+            error=None
             try:
                 result=self.transport.poll(attempt["receipt"])
-                native,ids=self._summary(result,job["fingerprint"])
+                if (attempt["operation"]=="delete" and result is None and original is not None
+                        and json.loads(original["run_ids"])==[]):
+                    # FMEA F0: the writer has no record of this action (nothing was ever saved), so there is
+                    # nothing to delete: the deletion is complete, not unconfirmed.
+                    result={"status":"deleted"}
+                    native,ids="deleted",[]
+                else:
+                    native,ids=self._summary(result,job["fingerprint"])
                 if attempt["operation"]=="delete" and (
                         native!="deleted" or original is None
                         or set(ids)!=set(json.loads(original["run_ids"]))):
                     raise ValueError("Deletion tombstone or original run identity unconfirmed")
+            except RequestRejected:
+                # FMEA F0: the writer rejected the request before reserving anything: definite, no check needed.
+                phase,native,ids,result="settled","failed",[],None
+                error='{"code":"invalid_request"}'
             except Exception as exc:
                 if not isinstance(exc, Pending) and not transport_failure(exc):
                     # Native may have committed despite a failed/expired receipt.
@@ -394,7 +408,8 @@ class JobStore:
                     # original itself), not a fabricated failure or another generation.
                     phase="uncertain"
                     result=None
-            error=failure_of(result) if native=="failed" else None
+            if error is None:
+                error=failure_of(result) if native=="failed" else None
             with self.transaction() as db:
                 db.execute("""UPDATE attempts SET phase=?,native_status=?,run_ids=?,error=?
                     WHERE seq=? AND phase='submitted'""",
@@ -554,7 +569,14 @@ class JobStore:
                 if self.clock()-latest["created"]<60:
                     raise JobConflict("Deletion outcome uncertain; inspect original receipt")
             elif latest["phase"]!="settled" or latest["native_status"] not in ("succeeded","failed","canceled","partial"):
-                raise JobConflict("Resolve the generation before deletion")
+                # FMEA F0: a job the user already sees as failed (the server's checks ended) may be deleted;
+                # the writer still refuses anything it cannot prove finished, and a missing record means
+                # nothing was saved.
+                now=self.clock()
+                since=db.execute("SELECT MIN(created) AS t FROM attempts WHERE job_id=? AND operation_key LIKE ?",
+                                 (jid, AUTO + "%")).fetchone()
+                if self.view(job,latest,now,since["t"] if since is not None else None)["status"]!="failed":
+                    raise JobConflict("Resolve the generation before deletion")
             seq=self._insert(db,jid,"delete",operation_key)
             payload={"action":"app_delete","owner":owner,"key":job["action_key"],
                      "requestHash":job["fingerprint"]}

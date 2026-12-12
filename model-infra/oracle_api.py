@@ -46,6 +46,9 @@ def make_app():
     from db_ca import normalize_ca_pem
 
     os.environ.update(production_env(dict(os.environ)))
+    # FMEA F0: submit-time validation reads the writer's checked-in apps and registry (read-only here).
+    os.environ.setdefault("RENDERLAB_APP_ROOT", "/opt/renderlab/writer/apps/creative")
+    os.environ.setdefault("RENDERLAB_REGISTRY", "/opt/renderlab/writer/registry")
     pem = normalize_ca_pem(validate_production_config(os.environ))
     ca = Path(os.environ.get("RUNTIME_DIRECTORY", "/tmp")) / "renderlab-db-ca.pem"
     ca.write_text(pem, encoding="ascii")

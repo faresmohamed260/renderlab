@@ -103,7 +103,7 @@ def deliver(r2, call, timeout=30, start_limit=None, queue=None, clock=None):
     cancels = []
     with patch.object(history_app.modal.FunctionCall, "from_id", return_value=call), \
             patch("time.sleep", lambda s: None), \
-            patch.object(history_app, "_cancel_call", cancels.append), \
+            patch.object(history_app, "_cancel_call", lambda c, s=None: cancels.append(c)), \
             patch("time.monotonic", clock or Clock(0.001)):
         out = history_app._deliver(r2, queue, TASK, "fc-test", timeout, start_limit=start_limit)
     return out, cancels, queue
@@ -594,7 +594,7 @@ class DirectStartFaults(unittest.TestCase):
                 patch.object(history_app, "_prestage", lambda *a, **k: None), \
                 patch.object(history_app, "_pool_worker", lambda R, p: Worker), \
                 patch.object(history_app.modal.Cls, "from_name", lambda *a, **k: object()), \
-                patch.object(history_app, "_cancel_call", self.cancels.append):
+                patch.object(history_app, "_cancel_call", lambda c, s=None: self.cancels.append(c)):
             try:
                 out = history_app._render_direct({"owner": "alice", "key": "k", "request": {}})
             except Stop:
@@ -937,6 +937,244 @@ class MessageParity(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RequestCheckFaults(unittest.TestCase):
+    """FMEA F0 (GPU G1 2026-12-12): the writer's own check, on the real checked-in apps and registry."""
+    import creative_apps as _ca
+    ROOT, REG = _ca.APP_ROOT, _ca.REGISTRY
+    OK = {"appId": "create-image", "values": {"instruction": "a red ceramic cube on a wooden table", "seed": 1,
+                                              "steps": 4, "width": 1024, "height": 1024}, "files": {}}
+
+    def check(self, request):
+        return history_app._check_request(request, "o", "k", app_root=self.ROOT, registry=self.REG)
+
+    def test_valid_request_passes(self):
+        self.assertIsNone(self.check(self.OK))
+
+    def test_each_g1_invalid_request_is_a_definite_rejection(self):
+        from render_worker import RequestRejected, rejection_detail
+        for values, text in (({"width": 1536, "height": 1536}, "Width × height must not exceed 1,572,864 pixels."),
+                             ({"steps": 9}, "Steps: out of range")):
+            with self.assertRaises(RequestRejected) as ctx:
+                self.check({**self.OK, "values": {**self.OK["values"], **values}})
+            self.assertEqual(rejection_detail(ctx.exception), text)
+        with self.assertRaises(RequestRejected):
+            self.check({**self.OK, "appId": "no-such-app"})
+
+    def test_broken_catalog_is_a_server_error_not_the_users_fault(self):
+        from render_worker import RequestRejected
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(Exception) as ctx:
+                history_app._check_request(self.OK, app_root=Path(tmp) / "missing", registry=self.REG)
+            self.assertNotIsInstance(ctx.exception, RequestRejected)
+
+    def test_render_wait_rejects_before_reserving_anything(self):
+        from render_worker import RequestRejected
+        bad = {**self.OK, "values": {**self.OK["values"], "steps": 9}}
+        real = history_app._check_request
+        with patch.object(history_app, "_check_request",
+                          side_effect=lambda r, o, k: real(r, o, k, app_root=self.ROOT, registry=self.REG)), \
+                patch.object(history_app, "_render_direct", side_effect=AssertionError("reached")) as direct, \
+                patch.object(history_app, "_prestage", side_effect=AssertionError("reached")):
+            with self.assertRaises(RequestRejected):
+                history_app.render_wait.local({"action": "app_run", "owner": "o", "key": "k", "request": bad})
+        direct.assert_not_called()
+
+    def test_rejection_keeps_its_type_across_the_writer_socket(self):
+        from oracle_host import error_reply, raise_reply
+        from render_worker import RequestRejected
+        with self.assertRaises(RequestRejected):
+            raise_reply(error_reply(RequestRejected("Steps: out of range")))
+
+
+class CatalogCacheFaults(unittest.TestCase):
+    """F0 latency: the validated catalog is reused only while no checked-in file changes."""
+
+    def setUp(self):
+        import shutil
+        import creative_apps
+        self.ca = creative_apps
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.apps = Path(self.tmp.name) / "apps"
+        shutil.copytree(creative_apps.APP_ROOT, self.apps, ignore=shutil.ignore_patterns("tests", "__pycache__"))
+
+    def test_cached_until_a_file_changes(self):
+        first = self.ca.catalog(self.apps, self.ca.REGISTRY)
+        with patch.object(self.ca, "_build_catalog", side_effect=AssertionError("rebuilt")):
+            self.assertEqual(self.ca.catalog(self.apps, self.ca.REGISTRY), first)
+        manifest = self.apps / "create-image" / "app.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["description"] = data["description"] + " Changed."
+        os.replace(manifest, manifest.with_suffix(".old"))  # a deploy writes a new file
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        second = self.ca.catalog(self.apps, self.ca.REGISTRY)
+        self.assertNotEqual(second["catalogRevision"], first["catalogRevision"])
+
+    def test_callers_get_independent_copies(self):
+        a = self.ca.catalog(self.apps, self.ca.REGISTRY)
+        a["apps"].clear()
+        self.assertTrue(self.ca.catalog(self.apps, self.ca.REGISTRY)["apps"])
+
+    def test_node_packages_are_not_walked(self):
+        self.assertIn("node_modules", self.ca.SKIP_DIRS)
+
+
+class GpuWatchFaults(unittest.TestCase):
+    """FMEA X6 (G4/G5 2026-12-12): containers nothing waits for are found and stopped gracefully; a container
+    that may serve a render is never touched."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.q = RenderQueue(lambda: sqlite_transaction(Path(self.tmp.name) / "q.db"), clock=lambda: self.now)
+        self.now = 10_000.0
+        self.q.create_schema(); self.q.set_budget(4)
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300,
+                        start_limit_seconds=120)
+        self.containers, self.stopped = [], []
+        self.file = Path(self.tmp.name) / "watch.json"
+        history_app._WATCH.update(first={}, primed=False, suspect=set())
+        self.addCleanup(history_app._WATCH.update, first={}, primed=False, suspect=set())
+
+    def watch2(self):
+        """Two passes one period apart: a container is stopped only when unexplained on both."""
+        self.watch()
+        self.now += 60
+        return self.watch()
+
+    def watch(self, **kw):
+        return history_app.render_gpu_watch(queue=self.q, list_containers=lambda: list(self.containers),
+                                            stop=self.stopped.append, clock=lambda: self.now,
+                                            report_file=self.file, **kw)
+
+    def admit(self, task="a" * 32):
+        self.q.admit_direct(task_id=task, job_id="job-" + task[:6], owner="o", action_key="k" + task[:6], pool="fibo-2",
+                            input_ref=task, owner_boot="b")
+        return task
+
+    def test_open_render_protects_every_container(self):
+        self.admit(); self.containers = ["ta-1", "ta-2"]
+        self.watch(); self.now += 10_000
+        r = self.watch()
+        self.assertEqual((r["open"], self.stopped), (1, []))
+
+    def test_idle_container_within_keep_warm_is_kept_then_stopped_after(self):
+        t = self.admit(); self.q.close_unstarted(t)  # settled at now
+        self.containers = ["ta-warm"]
+        self.watch()
+        self.now += 300 + 120 + 60 - 61
+        self.watch2(); self.assertEqual(self.stopped, [])  # second pass exactly at the edge: kept
+        self.now += 2
+        self.watch(); self.assertEqual(self.stopped, [])   # first unexplained pass: only a suspect
+        self.now += 60
+        r = self.watch()
+        self.assertEqual(self.stopped, ["ta-warm"])
+        self.assertEqual(r["stopped"], [{"container": "ta-warm", "reason": "past_idle_window"}])
+        self.assertEqual(json.loads(self.file.read_text())["stopped"][0]["container"], "ta-warm")
+
+    def test_container_started_long_after_the_last_render_is_stopped(self):
+        t = self.admit(); self.q.close_unstarted(t)
+        self.watch()  # primed with no containers
+        self.now += 120 + 60 + 1
+        self.containers = ["ta-late"]  # G5: started after the cancel, nothing waits for it
+        r = self.watch2()
+        self.assertEqual(r["stopped"], [{"container": "ta-late", "reason": "started_after_last_render"}])
+
+    def test_container_seen_within_the_start_bound_is_kept(self):
+        t = self.admit(); self.q.close_unstarted(t)
+        self.watch()
+        self.now += 100
+        self.containers = ["ta-fresh"]
+        self.watch(); self.assertEqual(self.stopped, [])
+
+    def test_containers_running_before_the_watch_started_are_judged_by_idle_time_only(self):
+        t = self.admit(); self.q.close_unstarted(t)
+        self.now += 250  # writer restarted while a warm container idles
+        self.containers = ["ta-old"]
+        self.watch(); self.assertEqual(self.stopped, [])
+
+    def test_crash_loop_each_new_boot_is_stopped_and_reported(self):
+        t = self.admit(); self.q.close_unstarted(t)
+        self.watch()
+        for i in range(3):
+            self.now += 200
+            self.containers = [f"ta-boot-{i}"]
+            self.watch2()
+        self.assertEqual(self.stopped, ["ta-boot-0", "ta-boot-1", "ta-boot-2"])
+
+    def test_no_render_ever_means_nothing_may_run(self):
+        self.containers = ["ta-x"]
+        r = self.watch2()
+        self.assertEqual(self.stopped, ["ta-x"]); self.assertIsNone(r["last"])
+
+    def test_warm_up_gap_before_the_task_row_is_not_stopped(self):
+        """Fallback path: _warm_gpus starts a GPU, the task row follows within one prompt-writing time."""
+        t = self.admit(); self.q.close_unstarted(t)
+        self.now += 1000
+        self.watch()  # primed
+        self.containers = ["ta-warmup"]
+        self.watch(); self.assertEqual(self.stopped, [])  # suspect only
+        self.now += 30
+        self.admit("b" * 32)  # its task row appears
+        self.now += 30
+        self.watch(); self.assertEqual(self.stopped, [])
+
+    def test_listing_failure_stops_nothing_and_is_reported(self):
+        def boom():
+            raise RuntimeError("modal down")
+        r = history_app.render_gpu_watch(queue=self.q, list_containers=boom, stop=self.stopped.append,
+                                         clock=lambda: self.now, report_file=self.file)
+        self.assertEqual((self.stopped, r["errors"]), ([], ["RuntimeError"]))
+        self.assertEqual(json.loads(self.file.read_text())["errors"], ["RuntimeError"])
+
+    def test_database_failure_stops_nothing(self):
+        self.containers = ["ta-1"]
+        with patch.object(self.q, "gpu_activity", side_effect=OSError("db down")):
+            r = self.watch()
+        self.assertEqual((self.stopped, r["errors"]), ([], ["OSError"]))
+
+    def test_stop_failure_is_reported_and_the_rest_continue(self):
+        self.containers = ["ta-a", "ta-b"]
+        calls = []
+        def stop(cid):
+            calls.append(cid)
+            if cid == "ta-a":
+                raise RuntimeError("cli failed")
+        for _ in range(2):
+            r = history_app.render_gpu_watch(queue=self.q, list_containers=lambda: self.containers, stop=stop,
+                                             clock=lambda: self.now, report_file=self.file)
+        self.assertEqual(calls, ["ta-a", "ta-b"]); self.assertEqual(r["errors"], ["RuntimeError"])
+
+    def test_only_render_app_containers_are_listed_and_stops_are_graceful(self):
+        # The exact shape `modal container list --json` printed live (Modal 1.7, 2026-12-12).
+        rows = [{"container_id": "ta-r", "app_id": "ap-1", "app_name": "renderlab-render",
+                 "start_time": "2026-12-12 12:37:10+02:00"},
+                {"container_id": "ta-other", "app_id": "ap-2", "app_name": "renderlab-fmea-gpu",
+                 "start_time": "2026-12-12 12:37:10+02:00"}]
+        with patch.object(history_app, "_modal_cli", return_value=json.dumps(rows)):
+            self.assertEqual(history_app._render_containers(), ["ta-r"])
+        for bad in ([{"Container ID": "ta-r", "App Name": "renderlab-render"}], {"x": 1}):
+            with patch.object(history_app, "_modal_cli", return_value=json.dumps(bad)):
+                with self.assertRaises(ValueError):
+                    history_app._render_containers()
+        with patch.object(history_app, "_modal_cli") as cli:
+            history_app._stop_container_gracefully("ta-r")
+        cli.assert_called_once_with("container", "stop", "--graceful", "--yes", "ta-r")
+
+    def test_cancel_terminates_only_single_slot_containers(self):
+        calls = []
+        class Call:
+            def cancel(self, terminate_containers=False):
+                calls.append(terminate_containers)
+        with patch.object(history_app.modal.FunctionCall, "from_id", return_value=Call()):
+            history_app._cancel_call("fc-1", 1)
+            history_app._cancel_call("fc-2", 2)  # BiRefNet: the other render would be rescheduled and fail
+            history_app._cancel_call("fc-3", None)
+        self.assertEqual(calls, [True, False, False])
+
+    def test_scheduled_every_minute(self):
+        from oracle_host import SCHEDULES
+        self.assertEqual(SCHEDULES["render_gpu_watch_every"], ("every", history_app.WATCH_PERIOD_SECONDS, None))
 
 
 class LocalVolumeFaults(unittest.TestCase):

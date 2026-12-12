@@ -471,6 +471,121 @@ def render_orphans_daily():
     return render_orphans()
 
 
+# ---- FMEA X6: GPU containers nothing is waiting for ----
+RENDER_APP = "renderlab-render"
+WATCH_PERIOD_SECONDS = 60      # how often it runs (oracle_host.SCHEDULES)
+START_BOUND_SECONDS = 120      # longest measured spawn -> acceptance, x2 (G1: 56.7 s); pools without a limit
+WATCH_FILE = Path(os.environ.get("RENDERLAB_GPU_WATCH_FILE", "/var/lib/renderlab/gpu-watch.json"))
+_WATCH = {"first": {}, "primed": False, "suspect": set()}
+
+
+def _modal_cli(*args, timeout=60):
+    import subprocess
+    import sys
+    exe = Path(sys.executable).with_name("modal")
+    out = subprocess.run([str(exe), *args], capture_output=True, text=True, timeout=timeout, check=True)
+    return out.stdout
+
+
+def _render_containers():
+    """Modal's own list of running containers of the render app (Container ID only: Modal's list has no
+    link to inputs or calls, and its times are never compared with this host's clock, FMEA X4)."""
+    rows = json.loads(_modal_cli("container", "list", "--json", "--env", "main") or "[]")
+    # Modal 1.7 CLI JSON: [{"container_id", "app_id", "app_name", "start_time"}] (checked live 2026-12-12).
+    # An unknown shape is an error (reported and alerted), never an empty list that would look healthy.
+    if not isinstance(rows, list) or any(not isinstance(r, dict) or not isinstance(r.get("container_id"), str)
+                                         or not isinstance(r.get("app_name"), str) for r in rows):
+        raise ValueError("Unexpected Modal container list format")
+    return sorted(r["container_id"] for r in rows if r["app_name"] == RENDER_APP)
+
+
+def _stop_container_gracefully(container_id):
+    """Graceful: the container finishes any input it is running, then exits (Modal docs, `modal container
+    stop --graceful`). So a render in progress can never be cut off by this."""
+    _modal_cli("container", "stop", "--graceful", "--yes", container_id)
+
+
+def render_gpu_watch(queue=None, list_containers=_render_containers, stop=_stop_container_gracefully,
+                     clock=None, report_file=None):
+    """FMEA X6: Modal may start a container after its call was cancelled (G5) and a container whose start
+    crashes may keep rebooting after the cancel (G4); a plain cancel does not stop a container (Modal docs).
+    Every render container is started by a spawn that follows a committed render_tasks row (admit before
+    spawn), so a container is explained only while (a) some task is open, or (b) it is within the pool's
+    idle window after the last task activity (Modal stops idle containers itself after keep_warm), and it
+    was first seen no later than one start limit after that activity.
+
+    Order matters: Modal's list is read FIRST, then the queue. A container in the list was requested
+    before the read, so its task row is already visible to the queue read (no race with a new render).
+    Containers already running when this process started are judged only by the idle window.
+    A container must look unexplained on two passes in a row (>= one period apart) before it is stopped: the
+    fallback queue path warms a GPU before its task row exists (_warm_gpus, for at most one prompt-writing
+    time, measured <= 24.3 s), and this also absorbs any other short gap.
+    Stops are graceful (never cuts a running render) and only for the render app. Never stops the app."""
+    import time as _t
+    clock = clock or _t.time
+    report_file = report_file or WATCH_FILE
+    now = clock()
+    report = {"t": now, "containers": 0, "open": None, "stopped": [], "errors": []}
+    try:
+        if queue is None:
+            from queue_db import render_queue
+            queue = render_queue()
+            if queue is None:
+                raise RuntimeError("Render queue not configured")
+        containers = list_containers()  # FIRST: see the docstring
+        act = queue.gpu_activity()
+    except Exception as exc:
+        report["errors"].append(type(exc).__name__)
+        _write_watch(report_file, report)
+        log_event_safe("gpu_watch_failed", None, error=type(exc).__name__)
+        return report
+    first = _WATCH["first"]
+    for cid in containers:
+        first.setdefault(cid, None if not _WATCH["primed"] else now)  # None: running before we started
+    for cid in list(first):
+        if cid not in containers:
+            del first[cid]
+    _WATCH["primed"] = True
+    report.update(containers=len(containers), open=act["open"], last=act["last"])
+    suspects, _WATCH["suspect"] = _WATCH["suspect"], set()
+    if act["open"] == 0:
+        start = act["start"] or START_BOUND_SECONDS
+        last = act["last"]
+        for cid in containers:
+            idle_over = last is None or now > last + act["keep_warm"] + start + WATCH_PERIOD_SECONDS
+            late = first[cid] is not None and (last is None or first[cid] > last + start + WATCH_PERIOD_SECONDS)
+            if not (idle_over or late):
+                continue
+            if cid not in suspects:  # first sighting: judge again next pass
+                _WATCH["suspect"].add(cid)
+                continue
+            reason = "started_after_last_render" if late else "past_idle_window"
+            try:
+                stop(cid)
+                report["stopped"].append({"container": cid, "reason": reason})
+                log_event_safe("gpu_container_stopped", None, container=cid, reason=reason)
+            except Exception as exc:
+                report["errors"].append(type(exc).__name__)
+                log_event_safe("gpu_container_stop_failed", None, container=cid, error=type(exc).__name__)
+    _write_watch(report_file, report)
+    return report
+
+
+def _write_watch(path, report):
+    """Read by the P2 alert job (owner email). Atomic replace; a failure here is only logged."""
+    try:
+        tmp = Path(str(path) + ".tmp")
+        tmp.write_text(json.dumps(report), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as exc:
+        log_event_safe("gpu_watch_report_failed", None, error=type(exc).__name__)
+
+
+@app.function(image=image, cpu=0.25, memory=256, timeout=120)
+def render_gpu_watch_every():
+    return render_gpu_watch()
+
+
 # P1: daily full rebuild of the library index on the single writer (normal updates happen per change).
 @app.function(image=image, cpu=0.25, memory=256, timeout=900, schedule=modal.Cron("10 3 * * *"))
 def library_reconcile_daily():
@@ -1058,6 +1173,7 @@ def render_wait(request: dict):
     from queue_db import render_queue
     if not isinstance(request, dict) or request.get("action") != "app_run" or set(request) != {"action", "owner", "key", "request"}:
         raise ValueError("Invalid render wait envelope")
+    _check_request(request["request"], request["owner"], request["key"])  # FMEA F0: before anything is reserved, prepared or started
     direct = _render_direct(request)
     if direct is not None:
         return direct
@@ -1083,6 +1199,22 @@ def render_wait(request: dict):
     if type(count) is int and count > 1:
         return _wait_batch(owner, key, count, queue)
     return _follow_single(owner, key, queue)
+
+
+def _check_request(app_request, owner=None, key=None, app_root=Path("/apps/creative"), registry=Path("/registry")):
+    """FMEA F0: the API rejects invalid requests at submit with the same validator; this is the writer's
+    own check at its trust boundary (a stale API, or an app that changed in between). The catalog is built
+    first, so a broken checked-in manifest stays a server error and is never reported as the user's fault.
+    Cached (creative_apps.catalog): ~10 ms on Oracle."""
+    from creative_apps import catalog
+    from creative_routing import resolve
+    from render_worker import RequestRejected
+    catalog(app_root, registry)
+    try:
+        resolve(app_request, app_root=app_root, registry=registry)
+    except ValueError as exc:
+        _log("request_rejected", exc, owner, key)
+        raise RequestRejected(str(exc)) from None
 
 
 DIRECT_WAIT_SECONDS = 300  # the GPU waits this long for the request (prompt + record), then stops unused
@@ -1163,7 +1295,7 @@ def _render_direct(request):
             for i in admitted:
                 if not abort(tasks[i]):
                     raise RuntimeError("Direct GPU start unconfirmed")
-                _cancel_call(calls[i])
+                _cancel_call(calls[i], _slots(queue, pool))
                 queue.direct_to_queue(tasks[i], tasks[i])
                 calls[i] = None
         return time.monotonic()
@@ -1207,7 +1339,7 @@ def _render_direct(request):
                 abort(task)
             except Exception as abort_exc:  # the GPU stops at its own wait limit (DIRECT_WAIT 300 s)
                 log_event("abort_write_failed", task, error=type(abort_exc).__name__)
-            _cancel_call(calls[i])
+            _cancel_call(calls[i], _slots(queue, pool))
             _close_unstarted(queue, task)
         failed = history_action.remote({"action": "render_fail", "owner": owner, "key": key, "failure": note})
         if not any(direct):
@@ -1220,11 +1352,13 @@ def _render_direct(request):
         except Exception as exc:  # the minute schedule starts them instead
             log_event("dispatch_kick_deferred", group, error=type(exc).__name__)
     limit = (queue.pool(pool) or {}).get("start_limit_seconds")
+    slots = _slots(queue, pool)
 
     def finish(i):
         task, k = tasks[i], keys[i]
         try:
-            result, cause = _deliver(signer, queue, task, calls[i], DIRECT_WAIT_SECONDS + 1900, start_limit=limit)
+            result, cause = _deliver(signer, queue, task, calls[i], DIRECT_WAIT_SECONDS + 1900, start_limit=limit,
+                                     slots=slots)
             gpu_s = time.monotonic() - t3
             status = result.get("status") if isinstance(result, dict) else None
             outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
@@ -1331,15 +1465,35 @@ def _reserve_failed(owner, key, exc):
     return history_action.remote({"action": "render_fail", "owner": owner, "key": key, "failure": note})
 
 
-def _cancel_call(call_id):
+def _slots(queue, pool):
+    try:
+        return (queue.pool(pool) or {}).get("renders_per_gpu")
+    except Exception:
+        return None
+
+
+def _cancel_call(call_id, slots=None):
     """Stop a GPU call that will never get a request (Modal cancel terminates the input without retrying:
-    probe 2026-12-12). Best effort: the GPU also stops itself at DIRECT_WAIT."""
+    probe 2026-12-12). Best effort: the GPU also stops itself at DIRECT_WAIT.
+
+    FMEA X6: a plain cancel leaves the container running (Modal docs: terminate_containers defaults to
+    False), and G4/G5 saw containers start or keep booting after it. With one render per GPU the container
+    serves only this call, so it is terminated with the input. With more (BiRefNet: 2) it is NOT: Modal would
+    reschedule the other render, which would then lose its claim and fail; the watchdog
+    (render_gpu_watch) stops such a container gracefully once it is idle. A cancel is never taken as proof
+    that execution stopped."""
     if call_id is None:
         return
+    terminate = slots == 1
+    log_event_safe("gpu_cancel", call_id, terminate=terminate)
     try:
-        modal.FunctionCall.from_id(call_id).cancel()
+        modal.FunctionCall.from_id(call_id).cancel(terminate_containers=terminate)
     except Exception as exc:
         print(json.dumps({"event": "gpu_cancel_failed", "call": call_id, "error": type(exc).__name__}), flush=True)
+
+
+def log_event_safe(event, call_id, **fields):
+    print(json.dumps({"event": event, "call": call_id, **fields}), flush=True)
 
 
 def _note_failure(signer, task, code, queue=None, stage="rendering"):
@@ -1400,7 +1554,7 @@ def call_failure(exc):
     return "internal_error"  # a worker exception re-raised here (pickled): a bug, at the render step
 
 
-def _deliver(signer, queue, task, call_id, timeout, start_limit=None):
+def _deliver(signer, queue, task, call_id, timeout, start_limit=None, slots=None):
     """One image of a direct call (a batch renders its images one after another on one GPU): returns
     (result, cause) as soon as ITS manifest is in R2, without waiting for the rest of the batch. Meanwhile
     records the observed stage (GPU accepted, rendering) and passes the GPU's step progress to the queue.
@@ -1436,7 +1590,7 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None):
                 # Abort first (a GPU that starts now finds it and stops), then look once more.
                 signer.request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)
                 if signer.request("HEAD", render_key(task, "accepted.json"), timeout=30)[0] != 200:
-                    _cancel_call(call_id)
+                    _cancel_call(call_id, slots)
                     log_event("gpu_start_limit", task, seconds=round(time.monotonic() - began, 2))
                     return None, "gpu_unavailable"
                 stage = "gpu_accepted"  # it started at the last moment: it renders or reports not_started

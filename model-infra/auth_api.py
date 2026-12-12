@@ -6,6 +6,7 @@ import os
 import re
 import time
 from datetime import datetime
+from pathlib import Path
 from threading import BoundedSemaphore
 from urllib.parse import urlsplit
 
@@ -146,7 +147,31 @@ def start_job_sweep(jobs, every=JOB_SWEEP_SECONDS):
     return thread
 
 
-def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None, production=False, media_redirect=None, render_previews=None):
+def request_validator(app_root, registry):
+    """FMEA F0: the writer's own validator (creative_routing.resolve over the same checked-in files). A
+    broken catalog raises as a server error (503 at submit, nothing created), never as the user's fault."""
+    def validate(app_request):
+        from creative_apps import catalog
+        from creative_routing import resolve
+        from render_worker import RequestRejected
+        catalog(app_root, registry)
+        try:
+            resolve(app_request, app_root=app_root, registry=registry)
+        except ValueError as exc:
+            raise RequestRejected(str(exc)) from None
+
+    def prewarm():  # the first build takes ~0.5 s on Oracle (measured): do it at start-up, not on a user
+        try:
+            from creative_apps import catalog
+            catalog(app_root, registry)
+        except Exception as exc:  # the first submit then builds it (or reports the server error itself)
+            print(json.dumps({"event": "validator_prewarm_failed", "error": type(exc).__name__}), flush=True)
+    import threading
+    threading.Thread(target=prewarm, name="validator-prewarm", daemon=True).start()
+    return validate
+
+
+def create_app(provider, session_active, invoke, *, allowed_origins=(), qualification_users=(), job_store=None, management=False, cancel_batch=None, deletion_enabled=None, deletion_job_ids=None, export_links=None, production=False, media_redirect=None, render_previews=None, validate_request=None):
     # Explicit QA user IDs are server configuration, never request parameters.
     qualified = frozenset(uuid_text(x) for x in qualification_users)
     # B2 production mode: every signed-in user is admitted, but creative work only through durable
@@ -278,6 +303,17 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             if type(body) is not dict or set(body) != {"key", "request"}:
                 raise BadRequest("Invalid job envelope")
             payload = native_request(identity, {"action": "app_run", **body})
+            if validate_request is not None:
+                # FMEA F0: the same validator the writer runs, before any job exists (cached, ~10 ms).
+                from render_worker import RequestRejected, rejection_detail, FAILURE_MESSAGES
+                try:
+                    await run_in_threadpool(validate_request, payload["request"])
+                except RequestRejected as exc:
+                    detail = rejection_detail(exc)
+                    return JSONResponse({"error": "invalid_request", "code": "invalid_request",
+                                         "message": FAILURE_MESSAGES["invalid_request"],
+                                         **({"detail": detail} if detail else {})},
+                                        status_code=400, headers={"Cache-Control": "no-store"})
             value = await run_in_threadpool(job_store.submit, payload)
             return job_reply(value)
         except (AuthError, BadRequest) as exc:
@@ -531,7 +567,10 @@ def build_runtime():
     def render_previews(owner, key):
         return previews_for(reader, links.signer, owner, key)
     start_job_sweep(jobs)
+    validate_request = request_validator(Path(os.environ.get("RENDERLAB_APP_ROOT", "/apps/creative")),
+                                         Path(os.environ.get("RENDERLAB_REGISTRY", "/registry")))
     return create_app(provider, jobs.session_active, reading_invoke(reader, routed, links=links),
                       allowed_origins=origins, job_store=jobs, management=True, cancel_batch=cancel_batch,
                       deletion_enabled=True, deletion_job_ids=None, export_links=export_links, production=True,
-                      media_redirect=redirect_for(reader, links), render_previews=render_previews)
+                      media_redirect=redirect_for(reader, links), render_previews=render_previews,
+                      validate_request=validate_request)

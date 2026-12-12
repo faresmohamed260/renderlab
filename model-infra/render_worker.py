@@ -200,6 +200,8 @@ FAILURE_MESSAGES = {
     "timed_out": "The render took too long and was stopped. Try again.",
     "no_output": "The render finished without an image. Try again.",
     "not_published": "Your request didn't reach the GPU. Try again.",
+    # The request itself (the shared validator rejected it before anything was saved)
+    "invalid_request": "These settings aren't allowed. Check them and try again.",
     # Our services (the failing connection or service answered with this)
     "storage_unavailable": "Storage isn't responding, so the image couldn't be saved. Try again.",
     "database_unavailable": "Our database isn't responding. Try again in a minute.",
@@ -225,6 +227,21 @@ FAILURE_CODES = tuple(FAILURE_MESSAGES)
 # The step a failure happened at (internal_error says which step; the cause itself is unknown).
 STAGES = {"starting": "starting your render", "prompt": "writing the prompt", "saving": "saving your request",
           "gpu": "starting the GPU", "rendering": "rendering", "recording": "saving the image"}
+
+
+class RequestRejected(ValueError):
+    """FMEA F0: the shared validator (creative_routing.resolve) rejected the request before anything was
+    reserved or started. Definite: nothing exists for this action, so it is never checked or re-run."""
+
+
+SAFE_DETAIL = re.compile(r"[A-Za-z0-9 ×,.:'()/_+-]{1,160}")
+
+
+def rejection_detail(exc):
+    """The validator's own message (fixed strings and checked-in field labels) when it is plain text, else
+    None. Never echoes request content."""
+    text = str(exc).strip()
+    return text if SAFE_DETAIL.fullmatch(text) else None
 
 
 class StorageError(RuntimeError):

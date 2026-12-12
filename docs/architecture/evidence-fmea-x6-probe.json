@@ -1,0 +1,156 @@
+{
+ "date": "2026-12-12",
+ "kind": "Modal provider probe, CPU only (0.125 CPU, no GPU), deployed app",
+ "probe": "model-infra/probes/x6_probe.py",
+ "modal_client": "1.x (security venv); Oracle writer uses Modal 1.7 CLI",
+ "app": "renderlab-x6-probe ap-VoVVxtJYIvqglTPzvbSB6z (stopped after the run; Dict deleted; final: 1 app renderlab-render, 0 containers)",
+ "cases": {
+  "A_cancel_default": {
+   "question": "cancel() with terminate_containers=False on a running input",
+   "containers_before": 1,
+   "after_cancel": [
+    {
+     "t": 25.0,
+     "containers": 1
+    },
+    {
+     "t": 34.2,
+     "containers": 1
+    },
+    {
+     "t": 43.3,
+     "containers": 1
+    },
+    {
+     "t": 52.6,
+     "containers": 1
+    }
+   ],
+   "input_finished": false,
+   "finding": "container stays up (still listed 52 s later, until its scaledown window); the input itself did not finish"
+  },
+  "B_cancel_terminate": {
+   "question": "cancel(terminate_containers=True)",
+   "containers_before": 1,
+   "after_cancel": [
+    {
+     "t": 82.7,
+     "containers": 0
+    },
+    {
+     "t": 91.9,
+     "containers": 0
+    },
+    {
+     "t": 101.1,
+     "containers": 0
+    },
+    {
+     "t": 110.6,
+     "containers": 0
+    }
+   ],
+   "input_finished": false,
+   "finding": "container gone by the first check (<= 9 s)"
+  },
+  "C_graceful_stop_busy": {
+   "container": "ta-01M9MXGNKSXD4A7ZKG8G90WJQR",
+   "input_finished": true,
+   "exited_after_s": 17.2,
+   "result": "C",
+   "list_lag": "container listed after input start",
+   "finding": "running input finished and returned its result; container exited 17.2 s after the stop (when the input ended). Graceful stop does not cut a running render"
+  },
+  "D_graceful_stop_idle": {
+   "container": "ta-01M9MXJ0S557MXK40E30YP86FR",
+   "exited_after_s": 4.4,
+   "finding": "idle container exited 4.4 s after a graceful stop"
+  },
+  "E_spawn_then_cancel": {
+   "input_started": true,
+   "after_cancel": [
+    {
+     "t": 200.2,
+     "containers": 0
+    },
+    {
+     "t": 209.5,
+     "containers": 0
+    },
+    {
+     "t": 218.6,
+     "containers": 1
+    },
+    {
+     "t": 227.8,
+     "containers": 1
+    },
+    {
+     "t": 237.0,
+     "containers": 1
+    },
+    {
+     "t": 246.2,
+     "containers": 1
+    },
+    {
+     "t": 255.4,
+     "containers": 1
+    }
+   ],
+   "finding": "cancel() right after spawn did NOT prevent the input from starting; a container appeared ~18 s after the cancel and stayed (G5 reproduced on CPU). Our path is safe because the render needs the atomic claim; the watchdog removes the idle container"
+  },
+  "F_crash_loop_cancel": {
+   "boots_at_cancel": 0,
+   "boots_after": 0,
+   "after_cancel": [
+    {
+     "t": 41.8,
+     "containers": 0
+    },
+    {
+     "t": 56.0,
+     "containers": 0
+    },
+    {
+     "t": 70.2,
+     "containers": 0
+    },
+    {
+     "t": 84.3,
+     "containers": 0
+    },
+    {
+     "t": 98.6,
+     "containers": 0
+    },
+    {
+     "t": 112.8,
+     "containers": 0
+    },
+    {
+     "t": 126.9,
+     "containers": 0
+    },
+    {
+     "t": 141.1,
+     "containers": 0
+    },
+    {
+     "t": 155.2,
+     "containers": 0
+    }
+   ],
+   "finding": "inconclusive: no @enter boot recorded within 30 s before the cancel, and none in 155 s after cancel(terminate_containers=True). Live G4 (GPU) remains the evidence that a crash loop can continue >= 30 s after a default cancel"
+  }
+ },
+ "design_consequences": [
+  "Never treat a cancel response as 'stopped': the watchdog checks Modal's own container list",
+  "terminate_containers=True only for 1-slot pools (other inputs on the container would be rescheduled)",
+  "watchdog uses graceful stop (C: never cuts a render)"
+ ],
+ "not_tested": [
+  "watchdog stopping a real renderlab-render container (no stray container occurred; needs a GPU)",
+  "crash loop end after cancel (F inconclusive)"
+ ]
+}

@@ -11,6 +11,7 @@ export const FAILURES: Record<string, string> = {
   timed_out: "The render took too long and was stopped. Try again.",
   no_output: "The render finished without an image. Try again.",
   not_published: "Your request didn't reach the GPU. Try again.",
+  invalid_request: "These settings aren't allowed. Check them and try again.",
   storage_unavailable: "Storage isn't responding, so the image couldn't be saved. Try again.",
   database_unavailable: "Our database isn't responding. Try again in a minute.",
   server_unavailable: "The render server is not running. Try again in a minute.",
