@@ -1,0 +1,472 @@
+{
+ "what": "Modal audit round 2 CPU-only probe (owner authorized 2026-12-12, hard cap $0.05, no GPU)",
+ "probe": "model-infra/probes/modal_round2_probe.py",
+ "run_utc": "2026-12-12 18:37-18:44",
+ "app": "renderlab-audit-probe",
+ "resources": {
+  "cpu_per_container": 0.125,
+  "memory_mib": 128,
+  "containers_seen": 16,
+  "container_seconds_recorded_lower_bound": 142.2,
+  "wall_seconds": 409.0,
+  "rate_usd_per_container_second": 1.91e-06,
+  "cost_bound_usd": {
+   "recorded_spans_plus_15s_per_container": 0.0007,
+   "worst_case_wall_x_7_containers": 0.0055
+  },
+  "billing_report": "not yet available: Modal reports full hours only (18:00-19:00 UTC interval); re-check with modal billing report"
+ },
+ "cleanup": {
+  "apps_stopped": [
+   "ap-rE9pRL2EovxAJEFeuXtwRq",
+   "ap-vdpFsNaGp0sRHw4dXPmfiS"
+  ],
+  "probe_tasks_after": 0,
+  "containers_after": [],
+  "dict_deleted": true,
+  "renderlab_render": "deployed, 0 tasks, untouched",
+  "checked_utc": "18:45:02"
+ },
+ "results": {
+  "sdk": "1.7.0",
+  "e2_pool_stats": {
+   "samples": [
+    {
+     "s": 4,
+     "a": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 1,
+      "input_headroom": 0
+     },
+     "b": {
+      "backlog": 0,
+      "num_total_runners": 0,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     },
+     "a_started": 1
+    },
+    {
+     "s": 16,
+     "a": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 1,
+      "input_headroom": 0
+     },
+     "b": {
+      "backlog": 0,
+      "num_total_runners": 0,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     },
+     "a_started": 1
+    },
+    {
+     "s": 27,
+     "a": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 1,
+      "input_headroom": 0
+     },
+     "b": {
+      "backlog": 0,
+      "num_total_runners": 0,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     },
+     "a_started": 2
+    },
+    {
+     "s": 40,
+     "a": {
+      "backlog": 0,
+      "num_total_runners": 1,
+      "num_running_inputs": 1,
+      "input_headroom": 0
+     },
+     "b": {
+      "backlog": 0,
+      "num_total_runners": 0,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     },
+     "a_started": 2
+    },
+    {
+     "s": 52,
+     "a": {
+      "backlog": 0,
+      "num_total_runners": 1,
+      "num_running_inputs": 1,
+      "input_headroom": 0
+     },
+     "b": {
+      "backlog": 0,
+      "num_total_runners": 0,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     },
+     "a_started": 2
+    },
+    {
+     "s": 64,
+     "a": {
+      "backlog": 0,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     },
+     "b": {
+      "backlog": 0,
+      "num_total_runners": 0,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     },
+     "a_started": 2
+    }
+   ],
+   "results": [
+    "value 'a'",
+    "value 'a'"
+   ],
+   "b_after": {
+    "backlog": 0,
+    "num_total_runners": 0,
+    "num_running_inputs": 0,
+    "input_headroom": 0
+   }
+  },
+  "e3_sync": {
+   "both_started_same_container": true,
+   "results": {
+    "x": "raised modal.exception.RemoteError",
+    "y": "value 'y'"
+   },
+   "events": [
+    {
+     "s": -6.7,
+     "kind": "e3s_container_up",
+     "tag": null,
+     "exc": null,
+     "container": "M59H2R"
+    },
+    {
+     "s": -6.7,
+     "kind": "e3s_start",
+     "tag": "x",
+     "exc": null,
+     "container": "M59H2R"
+    },
+    {
+     "s": -6.7,
+     "kind": "e3s_start",
+     "tag": "y",
+     "exc": null,
+     "container": "M59H2R"
+    },
+    {
+     "s": 0.7,
+     "kind": "e3s_container_exit",
+     "tag": null,
+     "exc": null,
+     "container": "M59H2R"
+    },
+    {
+     "s": 5.1,
+     "kind": "e3s_container_up",
+     "tag": null,
+     "exc": null,
+     "container": "XYGX9R"
+    },
+    {
+     "s": 5.2,
+     "kind": "e3s_start",
+     "tag": "y",
+     "exc": null,
+     "container": "XYGX9R"
+    },
+    {
+     "s": 45.3,
+     "kind": "e3s_end",
+     "tag": "y",
+     "exc": null,
+     "container": "XYGX9R"
+    }
+   ]
+  },
+  "e3_async": {
+   "both_started_same_container": true,
+   "results": {
+    "x": "raised modal.exception.RemoteError",
+    "y": "value 'y'"
+   },
+   "events": [
+    {
+     "s": -7.0,
+     "kind": "e3a_container_up",
+     "tag": null,
+     "exc": null,
+     "container": "MRRMJR"
+    },
+    {
+     "s": -6.7,
+     "kind": "e3a_start",
+     "tag": "x",
+     "exc": null,
+     "container": "MRRMJR"
+    },
+    {
+     "s": -6.5,
+     "kind": "e3a_start",
+     "tag": "y",
+     "exc": null,
+     "container": "MRRMJR"
+    },
+    {
+     "s": 0.8,
+     "kind": "e3a_raised",
+     "tag": "x",
+     "exc": "CancelledError",
+     "container": "MRRMJR"
+    },
+    {
+     "s": 33.7,
+     "kind": "e3a_end",
+     "tag": "y",
+     "exc": null,
+     "container": "MRRMJR"
+    }
+   ]
+  },
+  "e1_startup_timeout": {
+   "samples": [
+    {
+     "s": 11,
+     "boots": 1,
+     "boots_done": 0,
+     "containers": 1,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 24,
+     "boots": 2,
+     "boots_done": 0,
+     "containers": 2,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 37,
+     "boots": 4,
+     "boots_done": 0,
+     "containers": 4,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 50,
+     "boots": 5,
+     "boots_done": 0,
+     "containers": 5,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 63,
+     "boots": 6,
+     "boots_done": 0,
+     "containers": 6,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 77,
+     "boots": 7,
+     "boots_done": 0,
+     "containers": 7,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 90,
+     "boots": 8,
+     "boots_done": 0,
+     "containers": 8,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 103,
+     "boots": 9,
+     "boots_done": 0,
+     "containers": 9,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 117,
+     "boots": 11,
+     "boots_done": 0,
+     "containers": 11,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 130,
+     "boots": 11,
+     "boots_done": 0,
+     "containers": 11,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 0,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 143,
+     "boots": 11,
+     "boots_done": 0,
+     "containers": 11,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 0,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    },
+    {
+     "s": 157,
+     "boots": 11,
+     "boots_done": 0,
+     "containers": 11,
+     "get": "raised builtins.TimeoutError",
+     "graph": [
+      "PENDING"
+     ],
+     "stats": {
+      "backlog": 1,
+      "num_total_runners": 1,
+      "num_running_inputs": 0,
+      "input_headroom": 0
+     }
+    }
+   ],
+   "after_cancel": {
+    "boots_before": 12,
+    "boots_45s_after": 12,
+    "get": "raised builtins.TimeoutError",
+    "graph": [
+     "PENDING"
+    ],
+    "stats": {
+     "backlog": 1,
+     "num_total_runners": 0,
+     "num_running_inputs": 0,
+     "input_headroom": 0
+    }
+   },
+   "boot_times": [
+    1.7,
+    13.4,
+    23.9,
+    35.3,
+    46.9,
+    58.8,
+    69.9,
+    81.3,
+    92.3,
+    103.6,
+    114.9,
+    155.9
+   ]
+  },
+  "containers_seen": 16,
+  "container_seconds_recorded": 142.2,
+  "wall_seconds": 409.0
+ }
+}

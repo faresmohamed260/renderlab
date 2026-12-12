@@ -2023,11 +2023,14 @@ def _pool_stats(pool, Render=None):
 
 def pool_stats_reading(stats):
     """What Modal's counts suggest, kept apart from the counts themselves (owner: confirmed vs inferred).
-    An INFERENCE, never used to decide anything: the counts are a snapshot and may lag."""
+    An INFERENCE, never used to decide anything: the counts are a snapshot and may lag (probe 2026-12-12: backlog
+    still 1 and the call still PENDING 45 s after cancel). Per-pool attribution is confirmed (probe E2)."""
     if not isinstance(stats, dict) or "error" in stats or not all(k in stats for k in POOL_STATS_FIELDS):
         return "unknown"
     if stats["num_total_runners"] == 0:
-        return "no_container"  # Modal had not given this pool a container at that moment
+        # No container at that moment: not yet given one, OR Modal pausing a failing start (probe 2026-12-12: a
+        # start-timeout loop showed 0 containers during its backoff gap). Never read as "no GPU capacity".
+        return "no_container"
     if stats["num_running_inputs"] == 0:
         return "container_not_ready"  # container(s) exist but run nothing: booting, or failing to start
     if stats["backlog"] > 0 and stats["input_headroom"] == 0:

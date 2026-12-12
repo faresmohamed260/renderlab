@@ -250,6 +250,11 @@ Owner direction: fix our remaining defects, no paid GPU. Data: [evidence-fmea-p3
 
 **§2 correction:** Modal reports queued vs running **per pool** via `get_current_stats()`. It cannot do so per call.
 
+**CPU probe (2026-12-12, ≤ $0.006 of the $0.05 cap)** ([results](MODAL-PLATFORM-AUDIT.md#probe-results-2026-12-12-cpu-only), [evidence](evidence-modal-audit-probe.json)):
+- (1) Passing `startup_timeout` **restarts** the start in a loop (11 starts in 115 s, then back-off). The call stays PENDING. A cancel stopped further starts.
+- (2) Pool counts are confirmed **per parameterized pool**. They lag a cancel by ≥ 45 s.
+- (3) M13 is **confirmed live**: a cancel on a shared sync container restarted the other input from scratch in a new container. An async method spared it.
+
 ## 7. Final engineering review of the render lifecycle (2026-12-12)
 
 Walk-through S1 → S12 with the GPU evidence. Each stage has a durable record, a named failure code and an owner that settles it. Restart, crash, lost reply and lost GPU are recovered without any re-run. Duplicate execution is prevented by one atomic claim, proven live twice (16-writer race; G3 re-run). Clean-up worked end to end after real failures (F26 live).
@@ -267,7 +272,7 @@ Walk-through S1 → S12 with the GPU evidence. Each stage has a durable record, 
 | G7 and F8 not run on a GPU | 🟨 not GPU-verified | G7 ran live on CPU with the real worker code and bucket; F8 offline end to end | 2 defects found and fixed on the way (§6c 1b, 6a) |
 | F17 not run end to end on a GPU | 🟨 not GPU-verified | GPU half live (G2a); job half offline, joined by one pinned fixture | cross-language test fails if either half changes |
 | Fallback 2-container fix, half-open trial: no live GPU run | 🟨 not GPU-verified | relies on Modal reporting a finished `warm` call; an unknown Modal state lets the render start (at worst the old cost: 1 extra boot) | offline ×17; bounded by the start limit |
-| Cancel on a 2-slot GPU stops the other render there (M13) | 🟥 our defect (SDK-confirmed, not live) | a BiRefNet render can fail `gpu_stopped` when the system cancels another BiRefNet start on the same GPU | fix A proposed (no Modal cancel on multi-slot pools), waiting on the owner |
+| Cancel on a 2-slot GPU stops the other render there (M13) | 🟥 our defect (SDK-confirmed + **live on CPU** 2026-12-12) | a BiRefNet render can fail `gpu_stopped` when the system cancels another BiRefNet start on the same GPU | fix A proposed (no Modal cancel on multi-slot pools), waiting on the owner |
 | Qualification spend | 🟨 process | a run could still go over if the guard is not used | [`gpu_budget.py`](../../tools/gpu_budget.py) required for any future paid run |
 | Restore-path start failure, Google bodies unlike its docs, GPU out of memory | ❔ cannot be produced | classified as start failure / `prompt_failed` / offline-only OOM | none possible without a real event |
 

@@ -9,6 +9,7 @@ The owner asked for this before P3 closes: check what Modal already provides, th
 - **R5 needs no change.** You already have a $30 Modal limit.
 - **R1, R6 and R7 are researched.** Options and recommendations are in [Round 2](#round-2-owner-decisions-2026-12-12). Nothing is changed until you decide.
 - **New defect found (R7, M13).** On BiRefNet (the only 2-slot pool), cancelling one render can stop the other render running on the same GPU.
+- **Round 3:** a CPU-only probe settled the three open questions live. See [Probe results](#probe-results-2026-12-12-cpu-only). Total cost was ≤ $0.006, against a $0.05 cap.
 
 **Sources used**
 - Official Modal docs, read 2026-12-12 (listed in [Sources](#sources)).
@@ -321,7 +322,7 @@ Tests: 9 new tests in `ModalAuditR2R3R4`. The full render suite has 196 tests, a
 | Hung start, Oracle watchdog down | Modal allows up to **2,100 s** of A10G (≈ $0.84) | At most 280 s per attempt (≈ $0.11). A loop of attempts is possible (❔) until the call is cancelled |
 | Snapshot | — | Changing the decorator means a redeploy, which resets snapshots once. Do it together with R2 at P7 |
 
-**Paid CPU probe requested (not run).** See [Paid experiments requested](#paid-experiments-requested-not-run).
+**Paid CPU probe requested (not run).** See [Paid experiments requested](#paid-experiments-requested-in-round-2-run-in-round-3).
 
 ### R6 container restarts study
 
@@ -381,7 +382,7 @@ Tests: 9 new tests in `ModalAuditR2R3R4`. The full render suite has 196 tests, a
 
 **Recommendation:** A now (small, verifiable offline). B only if per-render user cancel is wanted later (it is a Perceived Performance topic).
 
-### Paid experiments requested (not run)
+### Paid experiments (requested in round 2, run in round 3)
 
 One CPU-only probe, on a small separate app with no GPU. Estimated cost < $0.05 (0.125 CPU × a few minutes, list price). It would be stopped and cleaned up like the earlier probe.
 
@@ -390,3 +391,53 @@ One CPU-only probe, on a small separate app with no GPU. Estimated cost < $0.05 
 | R1: does a start that times out fail the input or restart? How many times? | `startup_timeout=10` with an `@enter` that sleeps 60 s; record boots, call graph, `get()` |
 | R4: are counts reported for each parameter set? | 2 parameter sets; send work to one; read both |
 | R7 M13 live: does a cancel on a 2-slot sync method stop the sibling? Does the async version spare it? | sync vs async method, `max_inputs=2`, cancel one of two running inputs |
+
+## Probe results (2026-12-12, CPU only)
+
+**Setup**
+- The owner authorized a hard cap of $0.05. No GPU was used.
+- Probe: [`modal_round2_probe.py`](../../model-infra/probes/modal_round2_probe.py), on a deployed app `renderlab-audit-probe` with SDK 1.7.0.
+- Each container: 0.125 CPU and 128 MiB.
+- Run: 18:37–18:44 UTC.
+- Raw results, cost and clean-up: [evidence](evidence-modal-audit-probe.json).
+
+| Question | Result | Verdict |
+|---|---|---|
+| **R1:** does passing `startup_timeout` restart the container? | **Yes, repeatedly.** With a 10 s limit and a start needing 60 s, every container was stopped at ≈ 10–11 s and a **new** one started. That made 11 starts in 115 s (≈ 11.4 s apart), then a 41 s back-off, then a 12th start. The call stayed `PENDING` and `get()` kept raising plain `TimeoutError`: the input never fails by itself. After `cancel()`, no new start came in 45 s, but Modal still showed the call `PENDING` with backlog 1. | ✅ confirmed: it behaves like a crash loop. It limits each **attempt**, not the total |
+| **R4:** are the counts per parameterized pool? | **Yes.** Pools `a` and `b` were bound exactly as production binds them (`with_options` + `with_concurrency` + parameter) and re-read fresh each time. `a` showed backlog 1 / 1 container / 1 running; `b` showed 0/0/0/0 the whole time. Counts lag: backlog stays 1 for ≥ 45 s after a cancel. During the start-loop back-off, containers read 0. | ✅ confirmed per pool; counts lag (diagnostics only, as built) |
+| **M13:** does cancelling one input stop the other on a shared container? | **Sync method (as production): yes.** Cancelling `x` stopped the container 0.7 s later (its exit hook ran). `y` was re-run from the start in a **new** container 5 s later and ran its full 40 s again. In RenderLab that re-run loses the claim and the unrelated render fails `gpu_stopped`. **Async method: no.** Only `x` got `CancelledError`; `y` finished in the same container. | ✅ confirmed live: M13 is real; option B's mechanism works |
+
+**Cost and clean-up**
+- **Cost:** 16 containers, ≥ 142 recorded container-seconds.
+  - Bound from recorded time plus 15 s per container: **$0.0007**.
+  - Worst case (409 s wall × 7 containers): **$0.0055**, ≤ 11% of the cap.
+  - Two small image builds are not included in either figure.
+  - Modal's billing report only covers full hours, so the bill for the 18:00–19:00 UTC hour is still to be checked.
+- **Clean-up** (18:45 UTC):
+  - both probe app IDs stopped with 0 tasks;
+  - Modal container list empty;
+  - probe Dict deleted;
+  - `renderlab-render` untouched (deployed, 0 tasks).
+
+### What the results change
+
+**R1 recommendation reversed: don't add `startup_timeout`**
+- Passing the limit does not end the call. It **restarts** the start in a loop, with back-off.
+- Our start limit (60–280 s) is never later than a 280 s native limit, so the cancel at our start limit would always come first. The CPU probe showed a cancel stops further starts.
+- With the Oracle watchdog down, a hang would loop every 280 s instead of every 2,100 s. A container would be starting almost all the time in both cases, so the total cost per hour is about the same.
+- So the native limit adds no real protection. It would cost a redeploy and a snapshot reset, and would add a loop of starts.
+- **New recommendation:** leave it unset. Keep our start limit with cancel, plus the watchdog, as the bound. Your call.
+
+**M13 confirmed live**
+- Option A (no Modal cancel on multi-slot pools, rely on our stop markers) remains the smallest fix.
+- Option B (async methods) is now proven to spare the other render at Modal level. Each render would still need its own ComfyUI `/interrupt` on cancel, and a GPU check at P7.
+
+**R4 reading wording refined**
+- "no_container" can also mean "Modal is backing off a failing start", not only "no container given yet".
+- Counts lag a cancel by ≥ 45 s.
+- The code comment now says so. The counts are still never used to make a decision.
+
+**R6 / R7 facts for your review**
+- A start that fails (crash or timeout) restarts forever with back-off until it is cancelled. A cancel stopped it on CPU.
+- A cancelled input itself is never re-run.
+- The only way an unrelated render is re-run is a sync cancel on a shared container (M13).
