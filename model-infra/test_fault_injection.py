@@ -557,10 +557,10 @@ class DirectStartFaults(unittest.TestCase):
         self.q = sqlite_queue(self.tmp.name)
         self.r2, self.writer, self.cancels = FakeR2(), [], []
 
-    def run_direct(self, reserve=None, spawn=None, started=True):
+    def run_direct(self, reserve=None, spawn=None, started=True, count=1, start=None):
         from render_stage import task_for
         route = {"contractVersion": 1, "catalogRevision": "r", "appId": "a", "implementationId": "i",
-                 "modelId": "fibo-2", "modeId": "m", "workflowId": "w", "variant": "v", "batchCount": 1}
+                 "modelId": "fibo-2", "modeId": "m", "workflowId": "w", "variant": "v", "batchCount": count}
 
         def remote(req):
             self.writer.append(req["action"])
@@ -572,6 +572,8 @@ class DirectStartFaults(unittest.TestCase):
                 return self.view
             if req["action"] == "render_fail":
                 return {"status": "failed", "failure": req["failure"]}
+            if req["action"] == "render_direct_start" and start:
+                return start(req)
             raise Stop()
 
         class Worker:
@@ -597,7 +599,26 @@ class DirectStartFaults(unittest.TestCase):
                 out = history_app._render_direct({"owner": "alice", "key": "k", "request": {}})
             except Stop:
                 out = "stopped-at-start"
+        if count > 1:
+            from managed_batch import child_key
+            return out, [task_for("alice", child_key("alice", "k", i)) for i in range(count)]
         return out, task_for("alice", "k")
+
+    def test_F11b_batch_ended_before_publishing_stops_the_gpu_wait_and_closes_every_task(self):
+        """GPU G1 2026-12-12: the batch's preparation failed inside render_direct_start; its children were
+        never published. Before the fix the GPU idled 300 s and the recorder retried run-less tasks forever."""
+        def start(req):
+            raise RuntimeError("Batch ended before its renders were published")
+        out, tasks = self.run_direct(count=4, start=start)
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(out["failure"]["stage"], "saving")
+        self.assertEqual(self.writer, ["app_reserve", "render_direct_start", "render_fail"])
+        from render_worker import staged_key
+        for task in tasks:
+            self.assertIn(staged_key(task, "abort"), self.r2.objects)  # the waiting GPU stops now, not at 300 s
+            self.assertNotIn(staged_key(task), self.r2.objects)  # nothing was ever published
+            self.assertEqual(self.q.task_phase(task), "settled")  # slot freed, nothing left for the recorder
+        self.assertEqual(self.cancels, ["fc-half"] * 4)
 
     def test_F7_reserve_raises_before_saving_existing_path_decides(self):
         def reserve(req):
@@ -916,3 +937,76 @@ class MessageParity(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LocalVolumeFaults(unittest.TestCase):
+    """GPU G1 2026-12-12: the Oracle LocalVolume lacked read_file/batch_upload, so batch_canceled raised and
+    every creative batch failed before staging. The volume calls history_app makes must work on disk."""
+
+    def setUp(self):
+        from oracle_host import LocalVolume
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.vol = LocalVolume(self.tmp.name)
+
+    def test_read_missing_is_file_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            b"".join(self.vol.read_file("batch-cancel/x.json"))
+
+    def test_upload_is_create_only_and_readable(self):
+        import io
+        with self.vol.batch_upload() as up:
+            up.put_file(io.BytesIO(b'{"a":1}'), "batch-cancel/x.json")
+        self.assertEqual(b"".join(self.vol.read_file("batch-cancel/x.json")), b'{"a":1}')
+        with self.assertRaises(FileExistsError):
+            with self.vol.batch_upload() as up:
+                up.put_file(io.BytesIO(b'{"a":2}'), "batch-cancel/x.json")
+        self.assertEqual(b"".join(self.vol.read_file("batch-cancel/x.json")), b'{"a":1}')  # never overwritten
+        self.assertEqual([p.name for p in Path(self.tmp.name, "batch-cancel").iterdir()], ["x.json"])  # no temp left
+
+    def test_paths_outside_the_state_directory_are_refused(self):
+        with self.assertRaises(ValueError):
+            b"".join(self.vol.read_file("../outside.json"))
+
+    def test_batch_canceled_on_the_real_volume(self):
+        import io
+        from managed_batch import owner_key
+        owner = "supabase:" + "a" * 20 + ":00000000-0000-4000-8000-000000000001"
+        with patch.object(history_app, "state", self.vol):
+            self.assertFalse(history_app.batch_canceled(owner, "k1"))  # raised AttributeError before the fix
+            with self.vol.batch_upload() as up:
+                up.put_file(io.BytesIO(json.dumps({"owner": owner, "key": "k1"}).encode()),
+                            "batch-cancel/" + owner_key(owner, "k1") + ".json")
+            self.assertTrue(history_app.batch_canceled(owner, "k1"))
+
+    def test_history_app_state_is_the_history_directory(self):
+        self.assertEqual(str(history_app.state.root).replace("\\", "/"), "/history")
+
+
+class DirectStartBatchFaults(unittest.TestCase):
+    """The writer's render_direct_start for a batch whose queue_batch ended with unpublished children."""
+
+    def run_start(self, children):
+        from managed_batch import digest
+
+        class Actions:
+            def record(self, owner, key):
+                return {"route": {"requestHash": digest({}), "batchCount": 4}}
+
+            def _batch(self, owner, key):
+                return None
+
+            def _result(self, record):
+                return {"status": "running"}
+        with patch("creative_routing.resolve", return_value={"modelRequest": {}}), \
+                patch.object(history_app, "_queue_batch", lambda *a, **k: {"children": children}):
+            return history_app._direct_start({"action": "render_direct_start", "owner": "o", "key": "k",
+                                              "request": {}, "staged": None, "direct": [True] * 4},
+                                             Actions(), None)
+
+    def test_skipped_children_raise_so_the_direct_path_closes_them(self):
+        with self.assertRaises(RuntimeError):
+            self.run_start([{"status": "skipped"}] * 4)
+
+    def test_staged_children_return_normally(self):
+        self.assertEqual(self.run_start([{"status": "dispatching"}] * 4), {"status": "running"})

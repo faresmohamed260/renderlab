@@ -68,7 +68,49 @@ def raise_reply(reply):
 
 # ---- local stand-ins ----
 class LocalVolume:
-    """The writer's state directory. Writes are plain files; commit makes them durable on disk."""
+    """The writer's state directory. Writes are plain files; commit makes them durable on disk.
+    read_file / batch_upload mirror the modal.Volume calls history_app still makes (batch cancel markers,
+    batch_cancel's record reads). Missing before 2026-12-12: every batch failed in its cancel check (GPU G1)."""
+
+    def __init__(self, root="/history"):
+        self.root = Path(root)
+
+    def _path(self, rel):
+        path = (self.root / rel).resolve()
+        if self.root.resolve() not in path.parents:
+            raise ValueError("Path outside the state directory")
+        return path
+
+    def read_file(self, rel):
+        """Like modal.Volume.read_file: yields the bytes; FileNotFoundError when missing."""
+        yield self._path(rel).read_bytes()
+
+    def batch_upload(self):
+        volume = self
+
+        class Upload:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def put_file(self, data, rel):
+                """Create-only (modal raises FileExistsError without force), atomic, durable."""
+                path = volume._path(rel)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = path.with_name(path.name + f".{os.getpid()}.{threading.get_ident()}.tmp")
+                with open(tmp, "wb") as f:
+                    f.write(data.read())
+                    f.flush()
+                    os.fsync(f.fileno())
+                try:
+                    os.link(tmp, path)  # FileExistsError if it exists: never overwrites
+                finally:
+                    tmp.unlink(missing_ok=True)
+                if hasattr(os, "sync"):
+                    os.sync()  # the new directory entry is durable too (Linux host)
+        return Upload()
 
     def commit(self):
         os.sync()

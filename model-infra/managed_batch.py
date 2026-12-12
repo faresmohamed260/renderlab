@@ -196,7 +196,9 @@ def queue_batch(request, registry, store, stage_child, prepare=None, canceled=la
     mode,_,_=capability(registry,parent["modelId"],parent["modeId"])
     try:
         prepared,shared=_shared_prepare(request,parent,store,mode,prepare,canceled)
-    except Exception:
+    except Exception as exc:
+        # FMEA F11b (GPU qualification 2026-12-12): named in the log, never silent; the caller sees "failed".
+        print(json.dumps({"event":"batch_prepare_failed","parent":parent["id"],"error":type(exc).__name__}),flush=True)
         for child in parent["children"]:child["status"]="skipped"
         parent["status"]="failed";store.save(parent);return parent
     if canceled(parent["owner"],parent["key"]):

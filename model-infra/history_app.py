@@ -742,6 +742,11 @@ def _direct_start(request, actions, invoke):
                    _queue_batch(owner, key, payload, route, invoke, staged, direct=direct))
         if not started:
             raise RuntimeError("Render pool unavailable for a direct run")
+        if count > 1 and isinstance(started, dict) and any(c.get("status") == "skipped" for c in started["children"]):
+            # FMEA F11b: the batch ended before its children were published (e.g. its preparation failed).
+            # Raise so the direct path stops the waiting GPU and closes the unpublished tasks now, instead
+            # of the GPU idling DIRECT_WAIT and the recorder retrying tasks that have no run.
+            raise RuntimeError("Batch ended before its renders were published")
     return actions._result(record)
 
 
@@ -832,9 +837,9 @@ def _queue_batch(owner, key, payload, route, invoke, staged=None, direct=None):
         if staged is not None:  # done by the waiter, outside the writer; still checked by queue_batch
             return staged["prepared"]
         return _history_action({**p, "action": "batch_prepare", "owner": owner, "key": key}, None)
-    queue_batch({**payload, "owner": owner, "key": key}, Path("/registry"), BatchStore(Path("/history/batches"), _commit),
-                stage_child, prepare, batch_canceled)
-    return True
+    parent = queue_batch({**payload, "owner": owner, "key": key}, Path("/registry"),
+                         BatchStore(Path("/history/batches"), _commit), stage_child, prepare, batch_canceled)
+    return parent if isinstance(parent, dict) else True
 
 
 def _settle_batch_child(owner, key, result):

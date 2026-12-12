@@ -1,0 +1,654 @@
+{
+ "title": "P3 live GPU qualification (owner-approved 2026-12-12, cap $1.00)",
+ "date": "2026-12-12",
+ "owner_isolation": "test owner supabase:<ref>:00000000-0000-4000-8000-000000000a11 (no person signs in as it); production app renderlab-render; ephemeral copy renderlab-fmea-gpu (ap-Th7iKdIAtBPmOInik5b1Co, stopped)",
+ "spend_usd": {
+  "billed_total": 0.8552,
+  "renderlab-render": 0.7995,
+  "renderlab-fmea-gpu": 0.0556,
+  "cap": 1.0,
+  "note": "Modal billing report --for today (includes ~$0.03 CPU/memory); G6 and G7 not run: projected total ~$0.97 + billing lag put the cap at risk"
+ },
+ "harness": [
+  "deploy/oracle/gpu_qual.py",
+  "model-infra/probes/render_fault_copy.py"
+ ],
+ "measurements": {
+  "gpu_accept_after_request_ready_s": {
+   "warm": [
+    0.26,
+    0.48,
+    0.53,
+    1.1,
+    1.12,
+    1.26,
+    1.3,
+    1.32,
+    1.39,
+    1.41,
+    1.54,
+    1.62,
+    1.81,
+    2.08,
+    2.3,
+    4.31,
+    4.61
+   ],
+   "cold_snapshot_restore": [
+    1.62,
+    2.3,
+    8.71,
+    1.3,
+    0.53,
+    1.1
+   ],
+   "cold_slow_restore": [
+    25.06,
+    25.53
+   ],
+   "fresh_boot_with_snapshot_creation": [
+    47.1,
+    34.33
+   ],
+   "note": "writer gpu_accepted 'seconds' (from _deliver start, i.e. after prompt + record); the start limit uses this same clock"
+  },
+  "spawn_to_accept_snapshot_creation_s": 56.7,
+  "snapshot_creation_boot_s": [
+   {
+    "boot": 21.13,
+    "warmup": 16.91
+   },
+   {
+    "boot": 15.58,
+    "warmup": 11.38
+   }
+  ],
+  "ephemeral_full_boots_s": [
+   {
+    "boot": 15.57,
+    "warmup": 13.25
+   },
+   {
+    "boot": 18.67,
+    "warmup": 14.57
+   },
+   {
+    "boot": 13.57,
+    "warmup": 11.37
+   },
+   {
+    "boot": 13.06,
+    "warmup": 11.26
+   },
+   {
+    "boot": 13.07,
+    "warmup": 11.52
+   }
+  ],
+  "comfy_execution_s": {
+   "lite_4_steps_1024": "15.5-18 (n=20)",
+   "full_8_steps_1248_first_on_container": 36.41
+  },
+  "prompt_writing_s": [
+   24.13,
+   8.95,
+   8.01,
+   9.86,
+   8.9,
+   13.12,
+   11.51,
+   12.69,
+   14.96,
+   14.61,
+   20.31,
+   24.27,
+   11.8,
+   7.68,
+   8.6
+  ],
+  "end_to_end_single_s": {
+   "cold": [
+    66.9,
+    33.05,
+    32.55,
+    36.75,
+    58.5,
+    37.08,
+    62.79,
+    41.39
+   ],
+   "warm": [
+    35.61,
+    51.91,
+    51.86
+   ]
+  },
+  "batch_of_4_one_gpu_s": 92.3
+ },
+ "thresholds_set": {
+  "fibo-2.start_limit_seconds": {
+   "before": null,
+   "after": 120,
+   "basis": "2 x 56.7 s worst observed spawn->accept (snapshot creation, n=2 creation boots); rounded up"
+  },
+  "fibo-2.render_limit_seconds": {
+   "before": 60,
+   "after": 80,
+   "basis": "2 x 36.4 s heaviest valid request (Full, 8 steps, 1248x1248, incl. Full-model load) - 60 s was only 1.6x"
+  },
+  "not_set": "kandinsky-imagesr-2 and birefnet start limits stay off: not measured (no GPU spend for them in this window)"
+ },
+ "defects_found_and_fixed": [
+  {
+   "id": "F11b",
+   "what": "every multi-image batch failed silently on Oracle: history_app.batch_canceled called state.read_file, which the Oracle LocalVolume lacked; queue_batch swallowed the AttributeError, so the GPU idled 300 s and the recorder retried run-less tasks ~60/min",
+   "fix": "LocalVolume.read_file/batch_upload (create-only); queue_batch logs batch_prepare_failed; _direct_start raises when children were skipped so the direct path aborts + closes them at once",
+   "verified": "offline LocalVolumeFaults x5, test_F11b..., DirectStartBatchFaults x2; live g11-batch4b: 4/4 images in 92.3 s on one GPU"
+  }
+ ],
+ "new_findings_open": [
+  {
+   "id": "F0",
+   "what": "the API accepts an invalid creative request (e.g. VGL too short, > 1,572,864 px) and the user sees not_confirmed after ~60 s; such a job also cannot be deleted (JobConflict)",
+   "detection": "job fails not_confirmed (wrong code); validation error in writer log (direct_path_skipped ValueError)",
+   "proposed_fix": "validate at submit (app_validate costs 119-167 ms measured per Generate press) or settle invalid_request from the writer's definite ValueError; owner trade-off (perceived time)"
+  },
+  {
+   "id": "X6b",
+   "what": "after cancel() Modal may still start a container for the call (G5: container started ~25 s after cancel; G4: boots continued >= 30 s after cancel until the app was stopped)",
+   "impact": "no render (abort marker / claim), but a GPU may idle up to keep_warm 300 s (~$0.12) or crash-loop",
+   "detection": "none automatic today (Modal container list vs active tasks is not monitored)"
+  }
+ ],
+ "results": [
+  {
+   "name": "g1-cold-2",
+   "elapsed": 33.05,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.32,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 33.05,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "0dab2d5d4e5df8425075bdfb6b2db399": {
+     "accepted.json": 1797065751.12,
+     "started.json": 1797065751.32,
+     "manifest.json": 1797065767.8
+    }
+   }
+  },
+  {
+   "name": "g1-cold-3",
+   "elapsed": 32.55,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.37,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 32.55,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "29f141fa05c16fadb2ec6d95a19a5f27": {
+     "accepted.json": 1797065809.57,
+     "started.json": 1797065809.68,
+     "manifest.json": 1797065826.15
+    }
+   }
+  },
+  {
+   "name": "g1-cold-4",
+   "elapsed": 36.75,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.45,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 36.75,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "e1e1877bc85742b5af836bb4ddd1324a": {
+     "accepted.json": 1797065866.53,
+     "started.json": 1797065871.45,
+     "manifest.json": 1797065887.01
+    }
+   }
+  },
+  {
+   "name": "g1-cold-5",
+   "elapsed": 58.5,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.31,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 58.5,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "eece819f70091c18f9cc76c211feddb7": {
+     "accepted.json": 1797065963.82,
+     "started.json": 1797065963.97,
+     "manifest.json": 1797065982.03
+    }
+   }
+  },
+  {
+   "name": "g1-cold-6",
+   "elapsed": 37.08,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.38,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 37.08,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "1ffc001b3dc1e58165b1ea8b32c84c16": {
+     "accepted.json": 1797066026.11,
+     "started.json": 1797066029.13,
+     "manifest.json": 1797066046.47
+    }
+   }
+  },
+  {
+   "name": "g1-cold-7",
+   "elapsed": 62.79,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.69,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 62.79,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "0baabc905c69ac873d7f1fdff9c98c59": {
+     "accepted.json": 1797066121.95,
+     "started.json": 1797066123.25,
+     "manifest.json": 1797066137.99
+    }
+   }
+  },
+  {
+   "name": "g1-cold-8",
+   "elapsed": 41.39,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.6,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 41.39,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "b267fb2847280dbe0c2d95287d68a562": {
+     "accepted.json": 1797066199.75,
+     "started.json": 1797066205.75,
+     "manifest.json": 1797066221.45
+    }
+   }
+  },
+  {
+   "name": "g11-batch4b",
+   "elapsed": 92.3,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 4,
+   "events": [
+    {
+     "t": 0.4,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 92.3,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "b66697917ace0b03251e0a98c7746835": {
+     "accepted.json": 1797067681.86,
+     "started.json": 1797067698.65,
+     "manifest.json": 1797067714.95
+    },
+    "cf7e1cd4b6b2d813bb9eedddf515c472": {
+     "accepted.json": 1797067682.14,
+     "started.json": 1797067715.35,
+     "manifest.json": 1797067729.45
+    },
+    "31a1233ef6a0dd254fe66a4406af63ea": {
+     "accepted.json": 1797067682.49,
+     "started.json": 1797067729.81,
+     "manifest.json": 1797067743.41
+    },
+    "87cac474c16465cd921270f3fff7819c": {
+     "accepted.json": 1797067682.78,
+     "started.json": 1797067744.21,
+     "manifest.json": 1797067758.45
+    }
+   }
+  },
+  {
+   "name": "g1-warm-1",
+   "elapsed": 35.61,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.31,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 35.61,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "dbdfe0fd0c6b12d8d2fd3019b1054364": {
+     "accepted.json": 1797067769.95,
+     "started.json": 1797067784.06,
+     "manifest.json": 1797067799.24
+    }
+   }
+  },
+  {
+   "name": "g1-warm-2",
+   "elapsed": 51.91,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.52,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 51.91,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "9412661010af9fc6421c4f9994bad012": {
+     "accepted.json": 1797067811.01,
+     "started.json": 1797067837.35,
+     "manifest.json": 1797067854.35
+    }
+   }
+  },
+  {
+   "name": "g1-warm-3",
+   "elapsed": 51.86,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.76,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 51.86,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "9db908a4366978dcdb51a9275d5b68a1": {
+     "accepted.json": 1797067890.45,
+     "started.json": 1797067911.82,
+     "manifest.json": 1797067928.4
+    }
+   }
+  },
+  {
+   "name": "g1-heavy",
+   "elapsed": 61.67,
+   "final": "failed",
+   "error": {
+    "code": "not_confirmed",
+    "message": "We couldn't confirm this render. Try again."
+   },
+   "runIds": 0,
+   "events": [
+    {
+     "t": 0.46,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 61.67,
+     "status": "failed",
+     "code": "not_confirmed"
+    }
+   ],
+   "r2_first_seen": {
+    "ea4e8a7dcb07b8a601f508b4d1b53c24": {}
+   }
+  },
+  {
+   "name": "g1-heavy2",
+   "elapsed": 61.15,
+   "final": "failed",
+   "error": {
+    "code": "not_confirmed",
+    "message": "We couldn't confirm this render. Try again."
+   },
+   "runIds": 0,
+   "events": [
+    {
+     "t": 0.36,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 61.15,
+     "status": "failed",
+     "code": "not_confirmed"
+    }
+   ],
+   "r2_first_seen": {
+    "4ab2278a56a6efd12b2a34f6bbefdc8c": {}
+   }
+  },
+  {
+   "seconds": 9.4,
+   "result": {
+    "version": 1,
+    "task": "7eae71238f1e40a4803feff70e40cad3",
+    "pool": "fibo-2",
+    "status": "failed",
+    "worker": "ta-01M9MSSAM9C0RVX55J1KVFY5VR.f85df847b6bf",
+    "error": "render_error"
+   },
+   "cause": null,
+   "task": "7eae71238f1e40a4803feff70e40cad3"
+  },
+  {
+   "name": "g1-heavy3",
+   "elapsed": 67.66,
+   "final": "succeeded",
+   "error": null,
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.38,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 67.66,
+     "status": "succeeded",
+     "code": null
+    }
+   ],
+   "r2_first_seen": {
+    "45056a4d19179d6f37c829030641c037": {
+     "accepted.json": 1797068243.75,
+     "started.json": 1797068256.52,
+     "manifest.json": 1797068294.66
+    }
+   }
+  },
+  {
+   "name": "g2b-limit30",
+   "elapsed": 91.77,
+   "final": "failed",
+   "error": {
+    "code": "timed_out",
+    "message": "The render took too long and was stopped. Try again."
+   },
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.3,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 91.77,
+     "status": "failed",
+     "code": "timed_out"
+    }
+   ],
+   "r2_first_seen": {
+    "6ba700953f8d82166120deb71d47f5c8": {
+     "accepted.json": 1797068406.87,
+     "started.json": 1797068407.55
+    }
+   }
+  },
+  {
+   "name": "g3-stop",
+   "elapsed": 89.26,
+   "final": "failed",
+   "error": {
+    "code": "gpu_stopped",
+    "message": "The GPU stopped unexpectedly. Try again."
+   },
+   "runIds": 1,
+   "events": [
+    {
+     "t": 0.37,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 89.25,
+     "status": "failed",
+     "code": "gpu_stopped"
+    }
+   ],
+   "r2_first_seen": {
+    "44b13f70e5d2d9bf0b7ff201eb8db029": {
+     "accepted.json": 1797068619.66,
+     "started.json": 1797068621.45
+    }
+   }
+  },
+  {
+   "name": "g5-prep-down",
+   "elapsed": 8.64,
+   "final": "failed",
+   "error": {
+    "code": "prompt_unavailable",
+    "message": "The prompt writer isn't responding. Try again in a minute."
+   },
+   "runIds": 0,
+   "events": [
+    {
+     "t": 0.4,
+     "status": "running",
+     "code": null
+    },
+    {
+     "t": 8.64,
+     "status": "failed",
+     "code": "prompt_unavailable"
+    }
+   ],
+   "r2_first_seen": {
+    "41c886407fede76836062d15c82e58f4": {}
+   }
+  },
+  {
+   "seconds": 121.06,
+   "task": "05c979051d434d258183b15369a56761"
+  },
+  {
+   "seconds": 121.3,
+   "result": null,
+   "cause": "gpu_unavailable",
+   "task": "05c979051d434d258183b15369a56761"
+  }
+ ],
+ "cleanup": {
+  "modal": "renderlab-render deployed 0 tasks; renderlab-fmea-gpu stopped; 0 containers",
+  "r2": "v1/staged/ 0 objects, v1/renders/ 0 objects (render_orphans cleaned 5 tasks closed without recording)",
+  "database": "23 render_tasks, 35 attempts, 17 jobs of the test owner deleted after export; 0 open tasks",
+  "history": "37 test-owner deletion records (no media) kept by design: action keys are never replayable",
+  "prep": "renderlab-prep active",
+  "pools": "fibo-2 render 80 / start 120 (new derived values); other pools unchanged"
+ }
+}
