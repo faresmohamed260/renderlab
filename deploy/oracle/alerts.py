@@ -172,6 +172,14 @@ def job_problems(now):
                 conditions["renders:uncertain"] = f"{r_unc} GPU render(s) uncertain (need recovery)"
             if r_stuck:
                 conditions["renders:stuck"] = f"{r_stuck} GPU render(s) waiting or running for over {STUCK_S // 60} min"
+            # FMEA X6 crash-loop breaker: one condition per broken pool, from its 2nd failed start in a row until
+            # a GPU of that pool starts again (render_queue.BREAKER_FAILURES; not re-sent at every 10 min trial).
+            for pool, fails, until in db.execute("""SELECT id, start_failures, paused_until
+                    FROM renderlab_jobs.render_pools WHERE start_failures >= 2""").fetchall():
+                when = (f"paused until {time.strftime('%H:%M UTC', time.gmtime(until))}" if until and until > now
+                        else "next render is the trial start")
+                conditions[f"gpu:breaker:{pool}"] = (f"GPU pool {pool}: {fails} failed starts in a row; new renders "
+                                                     f"fail at once as 'GPU unavailable' ({when})")
     except Exception as e:
         conditions["db:renders"] = f"render queue check failed ({type(e).__name__})"
     return conditions, events

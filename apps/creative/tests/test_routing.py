@@ -122,6 +122,20 @@ class RoutingTests(unittest.TestCase):
         for values in ({"instruction":"A cube","width":257},{"instruction":"A cube","steps":9},{"instruction":"A cube","unknown":1}):
             self.reject({**p,"values":values})
 
+    def test_corrupt_pixels_with_valid_checksums_are_rejected_at_submit(self):
+        """FMEA F0 (live 2026-12-12): PIL verify() passed a PNG whose compressed pixels were scrambled with valid
+        chunk CRCs, so it reached the GPU. The validator now decodes the image fully."""
+        import struct, zlib
+        stream=io.BytesIO(); Image.new("RGB",(64,64),"red").save(stream,"PNG"); d=bytearray(stream.getvalue())
+        i=d.find(b"IDAT"); n=struct.unpack(">I",d[i-4:i])[0]
+        bad=bytes(x^0x5A for x in d[i+4:i+4+n]); d[i+4:i+4+n]=bad
+        d[i+4+n:i+8+n]=struct.pack(">I",zlib.crc32(b"IDAT"+bad)&0xffffffff)
+        src={"name":"x.png","type":"image/png","data":base64.b64encode(bytes(d)).decode("ascii")}
+        for app in ("remove-background","enhance-upscale"):
+            with self.assertRaisesRegex(ValueError,"Invalid image bytes"):
+                resolve(request(app,values={},files={"image":[src]}))
+        resolve(request("remove-background",values={},files={"image":[image()]}))  # an intact image still passes
+
     def test_multiple_implementation_and_app_variant_narrowing(self):
         # Synthetic manifest only: proves explicit/default implementation routing.
         with tempfile.TemporaryDirectory() as td:

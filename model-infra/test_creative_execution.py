@@ -171,7 +171,8 @@ class AppExecutionTests(unittest.TestCase):
             data=json.loads(path.read_text());data.update(deleted=True,inputs=[],outputs=[],values={})
             path.write_text(json.dumps(data),encoding="utf-8")
             return True
-        self.assertIsNone(self.actions.handle({**req,"owner":"bob"},remove))
+        # Another owner never reaches alice's run: bob's key was never saved, so he gets his own tombstone.
+        self.assertEqual(self.actions.handle({**req,"owner":"bob"},remove)["status"],"deleted")
         with self.assertRaises(ValueError):self.actions.handle({**req,"requestHash":"a"*64},remove)
         with self.assertRaises(ValueError):self.actions.handle({**req,"id":r["result"]["id"]},remove)
         self.assertFalse(calls)
@@ -179,6 +180,30 @@ class AppExecutionTests(unittest.TestCase):
         self.assertEqual(self.actions.handle(req,remove)["status"],"deleted")
         self.assertEqual(self.actions.handle(self.request,remove)["status"],"deleted")
         self.assertEqual(len(calls),1)
+
+    def test_never_saved_action_delete_leaves_a_tombstone_that_blocks_a_late_submit(self):
+        """FMEA F0b: the API gave up on a submit the writer never saved; the submit may still be in flight."""
+        from managed_batch import digest
+        h=digest(self.request["request"])
+        req={"action":"app_delete","owner":"alice","key":"action-1","requestHash":h}
+        v=self.actions.handle(req,lambda _:self.fail("nothing to delete"))
+        self.assertEqual(v["status"],"deleted")
+        self.assertEqual(v["result"],{"deleted":True,"inputs":[],"outputs":[],"reservation":True,"creative":v["route"]})
+        self.assertEqual(self.actions.handle(req,lambda _:self.fail("again"))["status"],"deleted")  # idempotent
+        # The late submit (same key, same request) finds the tombstone and never runs.
+        self.assertEqual(self.actions.handle(self.request,lambda _:self.fail("late submit ran"))["status"],"deleted")
+        reserve={**self.request,"action":"app_reserve"}
+        r=self.actions.handle(reserve,lambda _:self.fail("late reserve ran"))
+        self.assertEqual((r["status"],r["new"]),("deleted",False))
+        # A different request under the same key is refused, as for any used key.
+        other={**self.request,"request":{**self.request["request"],"values":{**self.request["request"]["values"],"seed":99}}}
+        with self.assertRaises(ValueError):self.actions.handle(other,lambda _:self.fail("ran"))
+
+    def test_delete_of_a_key_held_by_a_legacy_run_is_not_tombstoned(self):
+        self.actions.claim_exists=lambda owner,key:True  # e.g. a gateway claim for this key
+        req={"action":"app_delete","owner":"alice","key":"action-1","requestHash":"a"*64}
+        self.assertIsNone(self.actions.handle(req,lambda _:self.fail("ran")))
+        self.assertIsNone(self.actions.record("alice","action-1"))
 
     def test_unstarted_evidence_rules(self):
         from creative_execution import unstarted_evidence

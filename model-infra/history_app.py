@@ -476,6 +476,7 @@ RENDER_APP = "renderlab-render"
 WATCH_PERIOD_SECONDS = 60      # how often it runs (oracle_host.SCHEDULES)
 START_BOUND_SECONDS = 120      # longest measured spawn -> acceptance, x2 (G1: 56.7 s); pools without a limit
 WATCH_FILE = Path(os.environ.get("RENDERLAB_GPU_WATCH_FILE", "/var/lib/renderlab/gpu-watch.json"))
+WARM_FILE = Path(os.environ.get("RENDERLAB_GPU_WARM_FILE", "/var/lib/renderlab/gpu-warm.json"))
 _WATCH = {"first": {}, "primed": False, "suspect": set()}
 
 
@@ -506,7 +507,7 @@ def _stop_container_gracefully(container_id):
 
 
 def render_gpu_watch(queue=None, list_containers=_render_containers, stop=_stop_container_gracefully,
-                     clock=None, report_file=None):
+                     clock=None, report_file=None, warm_file=None):
     """FMEA X6: Modal may start a container after its call was cancelled (G5) and a container whose start
     crashes may keep rebooting after the cancel (G4); a plain cancel does not stop a container (Modal docs).
     Every render container is started by a spawn that follows a committed render_tasks row (admit before
@@ -534,6 +535,9 @@ def render_gpu_watch(queue=None, list_containers=_render_containers, stop=_stop_
                 raise RuntimeError("Render queue not configured")
         containers = list_containers()  # FIRST: see the docstring
         act = queue.gpu_activity()
+        warm = _last_warm(warm_file)
+        if warm is not None:  # a pre-warmed GPU is expected to be used until its request is ready
+            act["last"] = max(t for t in (act["last"], warm + DIRECT_WAIT_SECONDS) if t is not None)
     except Exception as exc:
         report["errors"].append(type(exc).__name__)
         _write_watch(report_file, report)
@@ -571,11 +575,47 @@ def render_gpu_watch(queue=None, list_containers=_render_containers, stop=_stop_
     return report
 
 
+def _note_warm(at, path=None):
+    """FMEA X6 race: a pre-warmed GPU (fallback path) starts before its task row exists, for up to one
+    prompt-writing time. The watchdog counts this moment as activity. Best effort: if it cannot be written the
+    warm-up still runs, and the watchdog's two-pass rule still gives it one period."""
+    try:
+        path = Path(path or WARM_FILE)
+        tmp = Path(str(path) + ".tmp")
+        tmp.write_text(json.dumps({"t": at}), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as exc:
+        log_event_safe("gpu_warm_note_failed", None, error=type(exc).__name__)
+
+
+def _last_warm(path=None):
+    try:
+        value = json.loads(Path(path or WARM_FILE).read_text(encoding="utf-8"))["t"]
+        return float(value)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+WATCH_KEEP_SECONDS = 86400  # stops stay in the report this long (the alert job's render-event window is also 24 h)
+
+
 def _write_watch(path, report):
-    """Read by the P2 alert job (owner email). Atomic replace; a failure here is only logged."""
+    """Read by the P2 alert job (owner email). Atomic replace; a failure here is only logged.
+    FMEA X6 lost signal (live 2026-12-12): the report is rewritten every 60 s and the alert job reads it every
+    2 min, so a stop listed in one report only was overwritten before any alert saw it. Stops are therefore
+    kept for WATCH_KEEP_SECONDS (each with its time); the alert job sends one email per container id."""
+    now = report.get("t") or 0
+    fresh = [{**s, "t": now} for s in report.get("stopped") or []]
+    try:
+        old = json.loads(Path(path).read_text(encoding="utf-8")).get("stopped") or []
+    except (OSError, ValueError, AttributeError):
+        old = []
+    new = {s.get("container") for s in fresh}
+    kept = [s for s in old if isinstance(s, dict) and isinstance(s.get("t"), (int, float))
+            and now - s["t"] <= WATCH_KEEP_SECONDS and s.get("container") not in new]
     try:
         tmp = Path(str(path) + ".tmp")
-        tmp.write_text(json.dumps(report), encoding="utf-8")
+        tmp.write_text(json.dumps({**report, "stopped": kept + fresh}), encoding="utf-8")
         os.replace(tmp, path)
     except OSError as exc:
         log_event_safe("gpu_watch_report_failed", None, error=type(exc).__name__)
@@ -1253,12 +1293,22 @@ def _render_direct(request):
         if not isinstance(pool, str) or not queue.has_pool(pool) or any(queue.task_state(owner, k) is not None
                                                                            for k in keys):
             return None
-        t0 = time.monotonic()
-        reserving = True
-        reserved = history_action.remote({"action": "app_reserve", "owner": owner, "key": key, "request": app_request})
+        # FMEA X6 crash-loop breaker: a paused pool starts no GPU. A NEW action fails at once (below, outside
+        # this try); a repeat of an existing action still gets its own result.
+        paused = queue.paused(pool) > 0 and history_action.remote(
+            {"action": "app_get", "owner": owner, "key": key}) is None
+        if not paused:
+            t0 = time.monotonic()
+            reserving = True
+            reserved = history_action.remote({"action": "app_reserve", "owner": owner, "key": key,
+                                              "request": app_request})
     except Exception as exc:  # nothing reserved by us: the existing path decides
         _log("direct_path_skipped", exc, owner, key)
         return _reserve_failed(owner, key, exc) if "reserving" in locals() else None
+    if paused:
+        from render_worker import GpuPaused
+        log_event("gpu_pool_paused_refused", None, pool=pool)
+        raise GpuPaused("GPU start paused for this model")
     if not isinstance(reserved, dict) or reserved.get("new") is not True:
         return None  # an existing action: the existing path returns or follows it, never re-runs it
     reserved_s = time.monotonic() - t0
@@ -1577,6 +1627,7 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None, slots=None
                 stage = "gpu_accepted"
                 queue.set_stage(task, stage)
                 log_event("gpu_accepted", task, seconds=round(time.monotonic() - began, 2))
+                _start_ok(queue, task)
             if stage == "gpu_accepted" and signer.request("HEAD", render_key(task, "started.json"), timeout=30)[0] == 200:
                 stage = "rendering"
                 queue.set_stage(task, stage)
@@ -1592,6 +1643,7 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None, slots=None
                 if signer.request("HEAD", render_key(task, "accepted.json"), timeout=30)[0] != 200:
                     _cancel_call(call_id, slots)
                     log_event("gpu_start_limit", task, seconds=round(time.monotonic() - began, 2))
+                    _start_failed(queue, task)
                     return None, "gpu_unavailable"
                 stage = "gpu_accepted"  # it started at the last moment: it renders or reports not_started
                 queue.set_stage(task, stage)
@@ -1618,13 +1670,81 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None, slots=None
     return None, None
 
 
+def _task_pool(queue, task):
+    with queue.transaction() as db:
+        row = db.execute("SELECT pool FROM render_tasks WHERE id=?", (task,)).fetchone()
+    return row["pool"] if row else None
+
+
+def _start_ok(queue, task):
+    try:
+        pool = _task_pool(queue, task)
+        if pool:
+            queue.start_ok(pool)
+    except Exception as exc:  # bookkeeping only; the render goes on
+        log_event_safe("gpu_breaker_update_failed", None, task=task, error=type(exc).__name__)
+
+
+def _start_failed(queue, task):
+    """A failed start counts toward the pool's crash-loop breaker; a pause is logged (and emailed by alerts)."""
+    try:
+        pool = _task_pool(queue, task)
+        until = queue.start_failed(pool) if pool else None
+        if until is not None:
+            log_event_safe("gpu_pool_paused", None, pool=pool, until=round(until, 1))
+    except Exception as exc:
+        log_event_safe("gpu_breaker_update_failed", None, task=task, error=type(exc).__name__)
+
+
+def _start_check(signer, queue, row, now=None):
+    """Queue path start limit (FMEA F14/F15, X6): True when the task's GPU did not accept it within the pool's
+    start limit; the stop marker is written FIRST (the queue-path render checks it after accepting, so a GPU
+    that accepts now stops), then accepted.json is read once more, then the call is stopped. Not the direct
+    path's "abort" marker: F8 writes that for a task it then hands to this queue to be rendered."""
+    import time
+    from render_worker import render_key, staged_key, log_event
+    pool = queue.pool(row["pool"]) or {}
+    limit = pool.get("start_limit_seconds")
+    started = row.get("dispatched") or row["created"]
+    if not limit or (now or time.time()) - started < limit:
+        return False
+    if signer.request("HEAD", render_key(row["id"], "accepted.json"), timeout=30)[0] == 200:
+        queue.set_stage(row["id"], "gpu_accepted")
+        _start_ok(queue, row["id"])
+        return False
+    if signer.request("PUT", staged_key(row["id"], "stop"), b"{}", "application/json", timeout=60)[0] != 200:
+        return False  # cannot make it safe now: next pass
+    if signer.request("HEAD", render_key(row["id"], "accepted.json"), timeout=30)[0] == 200:
+        queue.set_stage(row["id"], "gpu_accepted")  # accepted at the last moment: it sees the abort and stops
+        return False
+    _cancel_call(row["call_id"], pool.get("renders_per_gpu"))
+    log_event("gpu_start_limit", row["id"], seconds=round((now or time.time()) - started, 1), path="queue")
+    _start_failed(queue, row["id"])
+    return True
+
+
+# FMEA (retry audit, 2026-12-12): a waiter follows its task until the queue settles it. Every path settles within
+# the uncertain hold (3,600 s) + the no-run window (2,700 s) + one backoff cap (900 s); past that the queue is
+# broken and the waiter stops following (one read of history; the F27 alert has already fired).
+FOLLOW_BACKSTOP_SECONDS = 3600 + 2700 + 900 + 300
+
+
+def owner_key_hash(owner, key):
+    import hashlib
+    return hashlib.sha256(json.dumps([owner, key]).encode()).hexdigest()[:16]
+
+
 def _follow_single(owner, key, queue):
     """Follow one queued single run until history has its final state (existing path loop)."""
     import time
     missing_since = time.monotonic()
     follower = _Follower(queue)
+    backstop = time.monotonic() + FOLLOW_BACKSTOP_SECONDS
     while True:
         time.sleep(1)
+        if time.monotonic() > backstop:  # the queue stopped settling it: answer from history, never re-run
+            log_event_safe("render_wait_backstop", None, owner_key=owner_key_hash(owner, key))
+            return history_action.remote({"action": "app_get", "owner": owner, "key": key})
         try:
             state_row = queue.task_state(owner, key)
         except Exception as exc:  # a brief database problem must not fail a run that is still rendering
@@ -1692,10 +1812,14 @@ def _wait_batch(owner, key, count, queue):
     keys = [child_key(owner, key, i) for i in range(count)]
     follower = _Follower(queue)
     first = True
+    backstop = time.monotonic() + FOLLOW_BACKSTOP_SECONDS
     while True:
         if not first:  # direct path: everything may already be recorded
             time.sleep(1)
         first = False
+        if time.monotonic() > backstop:  # the queue stopped settling it: answer from history, never re-run
+            log_event_safe("render_wait_backstop", None, owner_key=owner_key_hash(owner, key))
+            return history_action.remote({"action": "app_get", "owner": owner, "key": key})
         try:
             rows = {k: queue.task_state(owner, k) for k in keys}
         except Exception as exc:  # a brief database problem must not fail a batch that is still rendering
@@ -1734,6 +1858,7 @@ def _warm_gpus(queue, pool_id, images):
         n = max(1, min(gpus, pool["max_gpus"]))
         Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
         worker = _pool_worker(Render, pool)
+        _note_warm(time.time())  # before the spawn: the watchdog must never see the container first
         for _ in range(n):
             worker.warm.spawn()
         print(json.dumps({"render_warm": {"pool": pool_id, "gpus": n, "seconds": round(time.monotonic() - t0, 2)}}),
@@ -1810,12 +1935,24 @@ def render_dispatch():
         del recording[task]
         return _record_outcome(result, first)
 
-    totals = {"recorded": 0, "started": 0, "uncertain": 0, "deferred": 0}
+    def close(row):
+        """A task history will never have a run for (render_queue._no_run): make sure no GPU renders it later.
+        The abort marker stops a GPU still waiting for its request; a call is cancelled (terminated only on
+        1-slot pools). Raises if the marker cannot be written, so the task is not closed yet."""
+        from render_worker import staged_key
+        if _r2().request("PUT", staged_key(row["id"], "abort"), b"{}", "application/json", timeout=60)[0] != 200:
+            raise RuntimeError("Abort marker not written")
+        if row.get("call_id"):
+            _cancel_call(row["call_id"], _slots(queue, row["pool"]))
+
+    totals = {"recorded": 0, "started": 0, "uncertain": 0, "deferred": 0, "closed": 0}
     deadline = time.monotonic() + 540
     while time.monotonic() < deadline:
         started = queue.dispatch(spawn)  # start first: free slots never wait on recording
-        collected = queue.collect(poll, record, boot=BOOT, cause=call_failure)
+        collected = queue.collect(poll, record, boot=BOOT, cause=call_failure, close=close,
+                                  start_check=lambda row: _start_check(_r2(), queue, row))
         for name, values in (("recorded", collected["recorded"]), ("deferred", collected["deferred"]),
+                             ("closed", collected["closed"]),
                              ("started", started["started"]), ("uncertain", started["uncertain"])):
             totals[name] += len(values)
         if not queue.busy():

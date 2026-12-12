@@ -33,6 +33,10 @@ KNOWN_ERRORS = {"ValueError": ValueError, "KeyError": KeyError, "PermissionError
                 "TypeError": TypeError, "FileNotFoundError": FileNotFoundError, "TimeoutError": TimeoutError}
 from render_worker import RequestRejected  # noqa: E402  (FMEA F0: a definite rejection keeps its type)
 KNOWN_ERRORS["RequestRejected"] = RequestRejected
+from render_record import NoHistoryRun  # noqa: E402
+KNOWN_ERRORS["NoHistoryRun"] = NoHistoryRun
+from render_worker import GpuPaused  # noqa: E402
+KNOWN_ERRORS["GpuPaused"] = GpuPaused
 
 
 # ---- values over the socket: JSON, bytes tagged ----

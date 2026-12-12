@@ -396,7 +396,9 @@ class RequestValidationFaults(unittest.TestCase):
         self.assertEqual([c["action"] for c in self.transport.calls],["app_run"])  # no check, no re-run
         self.store.delete(OWNER,jid,"del-1")
         self.assertEqual(self.transport.calls[-1]["action"],"app_delete")
-        self.transport.results["fc-private-2"]=None  # the writer has no record: nothing was saved
+        route={"requestHash":digest(REQ["request"]),"batchCount":1}  # the writer's tombstone for a never-saved key
+        self.transport.results["fc-private-2"]={"route":route,"status":"deleted",
+            "result":{"deleted":True,"inputs":[],"outputs":[],"reservation":True,"creative":route}}
         self.assertEqual(self.store.status(OWNER,jid)["status"],"deleted")
 
     def test_not_started_job_can_be_deleted(self):
@@ -409,9 +411,25 @@ class RequestValidationFaults(unittest.TestCase):
             v=self.store.status(OWNER,jid)
         self.assertEqual((v["status"],v["error"]["code"]),("failed","not_started"))
         self.store.delete(OWNER,jid,"del-1")
-        self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
+        # The writer saves a tombstone for a never-saved action and returns it (creative_execution app_delete).
+        route={"requestHash":digest(REQ["request"]),"batchCount":1}
+        self.transport.results["fc-private-%d"%len(self.transport.calls)]={"route":route,"status":"deleted",
+            "result":{"deleted":True,"inputs":[],"outputs":[],"reservation":True,"creative":route}}
         self.assertEqual(self.store.status(OWNER,jid)["status"],"deleted")
         self.assertNotIn("app_run",[c["action"] for c in self.transport.calls[1:]])
+
+    def test_not_started_delete_without_writer_tombstone_is_not_deleted(self):
+        """F0b: a missing writer reply to the delete is never taken as 'deleted' (a late submit could land)."""
+        jid=self.store.submit({"action":"app_run","owner":OWNER,**REQ})["id"]
+        self.transport.results["fc-private-1"]=RuntimeError("Call lost in a writer restart; not re-run")
+        self.store.status(OWNER,jid)
+        for _ in range(6):
+            self.now+=16
+            self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
+            self.store.status(OWNER,jid)
+        self.store.delete(OWNER,jid,"del-1")
+        self.transport.results["fc-private-%d"%len(self.transport.calls)]=None
+        self.assertNotEqual(self.store.status(OWNER,jid)["status"],"deleted")
 
     def test_delete_still_refused_while_the_server_is_checking(self):
         jid=self.store.submit({"action":"app_run","owner":OWNER,**REQ})["id"]

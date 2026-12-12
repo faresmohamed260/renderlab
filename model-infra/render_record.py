@@ -35,6 +35,12 @@ MAX_MANIFEST_BYTES = 256 * 1024
 MAX_TOTAL_BYTES = 256 * 1024 * 1024
 
 
+class NoHistoryRun(Exception):
+    """FMEA (dispatcher retry loop, 2026-12-12): history has no run for this task's action, and every history
+    entry was readable (an unreadable one makes the writer raise instead). Definite for this moment only: the
+    queue decides when it is final (render_queue.collect)."""
+
+
 class RecordError(ValueError):
     """Evidence is missing or inconsistent: keep the run as it is, never guess or re-render."""
 
@@ -178,6 +184,7 @@ def cleanup(task, read_object, delete_object):
     names.append(render_key(task, "accepted.json"))  # GPU acceptance marker (FMEA F14)
     names.append(render_key(task, "failure.json"))  # why it failed (usually absent)
     names.append(staged_key(task, "abort"))  # direct path: a stopped GPU wait (usually absent)
+    names.append(staged_key(task, "stop"))  # queue path: start limit reached (usually absent)
     names += [render_key(task, "preview.jpg"), render_key(task, "progress.json")]  # step previews (may be absent)
     # Independent deletes in parallel; the manifest strictly last (see above).
     from concurrent.futures import ThreadPoolExecutor
@@ -202,6 +209,8 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
     instead of doing it here, so the history writer does not wait on R2 deletes."""
     if recorded is not None and recorded(job_id(task)):
         result = run_child({"action": "recover", "owner": owner, "key": key})
+        if result is None:  # recorded earlier and since deleted by its owner
+            raise NoHistoryRun("No history run for this action")
     else:
         committed, failure, reported = None, None, outcome
         if outcome == LOST:
@@ -216,6 +225,8 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
             if failure is None and reported in (LOST, "interrupted"):
                 failure = {"error": "not_confirmed"}
         result = run_child(child_request(owner, key, task, outcome, committed, failure))
+        if result is None:
+            raise NoHistoryRun("No history run for this action")
         ack = acknowledgment(task, owner, result)
         if ack:
             write_ack(ack["job_id"], ack)

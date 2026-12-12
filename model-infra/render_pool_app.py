@@ -371,10 +371,21 @@ class Render:
 
     @modal.method()
     def render(self, task: str) -> dict:
-        from render_worker import check_task
+        from render_worker import check_task, staged_key
         check_task(task)
         if self._accept([task]):
             return self._failed(task, "storage_unavailable")
+        # FMEA F14/F15 queue path: the dispatcher's start limit writes the stop marker BEFORE its last look at
+        # accepted.json, and this GPU writes accepted.json BEFORE looking for the marker, so a GPU that starts
+        # just as the limit runs out never renders a task the dispatcher has already failed. Its own name: the
+        # direct path's "abort" marker also exists for a task that F8 handed to the queue to be rendered.
+        try:
+            aborted = self.r2.request("HEAD", staged_key(task, "stop"), timeout=30)[0] == 200
+        except Exception as exc:  # cannot tell: do not render (the dispatcher decides from R2 evidence)
+            print(json.dumps({"event": "abort_check_failed", "task": task, "error": type(exc).__name__}), flush=True)
+            return self._failed(task, "storage_unavailable")
+        if aborted:
+            return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
         return self._render_or_fail(task)
 
     def _failed(self, task, code, status="failed", node=None):

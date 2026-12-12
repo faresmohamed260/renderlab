@@ -80,16 +80,43 @@ def watch(tasks):
     return seen
 
 
+def test_image(width, height, corrupt=False):
+    """A synthetic test picture (a red square on grey): no real media ever goes to a test job. corrupt: the
+    compressed pixels are scrambled but every chunk checksum is valid (F0: must be refused at submit)."""
+    import base64
+    import io
+    import struct
+    import zlib
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (width, height), (128, 128, 128))
+    ImageDraw.Draw(im).rectangle([width // 4, height // 4, 3 * width // 4, 3 * height // 4], fill=(200, 30, 30))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    d = bytearray(buf.getvalue())
+    if corrupt:
+        i = d.find(b"IDAT")
+        n = struct.unpack(">I", d[i - 4:i])[0]
+        bad = bytes(x ^ 0x5A for x in d[i + 4:i + 4 + n])
+        d[i + 4:i + 4 + n] = bad
+        d[i + 4 + n:i + 8 + n] = struct.pack(">I", zlib.crc32(b"IDAT" + bad) & 0xFFFFFFFF)
+    return {"name": "test.png", "type": "image/png", "data": base64.b64encode(bytes(d)).decode()}
+
+
 def run(a):
     jobs, client, owner = store()
     key = f"gpuqual-{a.name}-{uuid.uuid4().hex[:8]}"
-    values = {"seed": a.seed, "steps": a.steps, "width": a.size, "height": a.size}
-    if a.instruction:
-        values["instruction"] = a.instruction
-    else:
-        values["vgl_json"] = {"short_description": "a red ceramic cube on a wooden table, soft daylight"}
-    request = {"appId": "create-image", "values": values, "files": {}, "catalogRevision": revision(client, owner),
-               "variant": a.variant, **({"batchCount": a.count} if a.count > 1 else {})}
+    if a.app == "create-image":
+        values, files = {"seed": a.seed, "steps": a.steps, "width": a.size, "height": a.size}, {}
+        if a.instruction:
+            values["instruction"] = a.instruction
+        else:
+            values["vgl_json"] = {"short_description": "a red ceramic cube on a wooden table, soft daylight"}
+    else:  # enhance-upscale (Kandinsky) / remove-background (BiRefNet): one synthetic input image
+        values = {"scale": a.scale, "creativity": 4} if a.app == "enhance-upscale" else {}
+        files = {"image": [test_image(a.size, a.height or a.size, a.corrupt)]}
+    request = {"appId": a.app, "values": values, "files": files, "catalogRevision": revision(client, owner),
+               **({"variant": a.variant} if a.app == "create-image" else {}),
+               **({"batchCount": a.count} if a.count > 1 else {})}
     tasks = task_ids(owner, key, a.count)
     seen = watch(tasks)
     t0 = time.time()
@@ -192,6 +219,43 @@ def nodeerr_cmd(a):
                       "deleted": purge_task(signer, task)}))
 
 
+def stray_cmd(a):
+    """Writer env, X6 live: start one production render container that no task explains (a warm-up whose request
+    never comes, as after a cancel), WITHOUT the warm-up note, then watch the watchdog find and stop it.
+    Read-only on everything else: it only reads Modal's container list and the watchdog's report."""
+    sys.path.insert(0, "/opt/renderlab/writer/py")
+    import modal
+    import history_app
+    from queue_db import render_queue
+    queue = render_queue()
+    act = queue.gpu_activity()
+    if act["open"]:
+        print(json.dumps({"refused": "a render is open; the stray test needs an idle setup", "open": act["open"]}))
+        return
+    before = set(history_app._render_containers())
+    Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
+    t0 = time.time()
+    call = history_app._pool_worker(Render, queue.pool(a.pool)).warm.spawn().object_id
+    seen, stopped_report, gone = None, None, None
+    while time.time() - t0 < a.timeout:
+        now = set(history_app._render_containers())
+        new = now - before
+        if new and seen is None:
+            seen = {"t": round(time.time() - t0, 1), "containers": sorted(new)}
+        try:
+            rep = json.loads(Path("/var/lib/renderlab/gpu-watch.json").read_text())
+            if rep.get("stopped") and rep["t"] > t0 and stopped_report is None:
+                stopped_report = {"t": round(rep["t"] - t0, 1), "stopped": rep["stopped"]}
+        except (OSError, ValueError):
+            pass
+        if seen is not None and not (now & set(seen["containers"])):
+            gone = round(time.time() - t0, 1)
+            break
+        time.sleep(5)
+    print(json.dumps({"call": call, "pool": a.pool, "first_listed": seen, "watchdog_stop": stopped_report,
+                      "container_gone_s": gone, "elapsed": round(time.time() - t0, 1)}))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -204,14 +268,22 @@ if __name__ == "__main__":
     r.add_argument("--size", type=int, default=1024)
     r.add_argument("--seed", type=int, default=7)
     r.add_argument("--timeout", type=int, default=900)
+    r.add_argument("--app", default="create-image", choices=["create-image", "enhance-upscale", "remove-background"])
+    r.add_argument("--scale", default="x2")
+    r.add_argument("--height", type=int, default=0)
+    r.add_argument("--corrupt", action="store_true")
     t = sub.add_parser("tasks")
     t.add_argument("--since", type=float, default=0)
     sub.add_parser("delete_all")
     sub.add_parser("nodeerr")
+    st = sub.add_parser("stray")
+    st.add_argument("--pool", default="fibo-2")
+    st.add_argument("--timeout", type=float, default=600)
     d = sub.add_parser("deliver")
     d.add_argument("--call", required=True)
     d.add_argument("--task", required=True)
     d.add_argument("--limit", type=float, default=0)
     d.add_argument("--timeout", type=float, default=600)
     a = p.parse_args()
-    {"run": run, "tasks": tasks_cmd, "delete_all": delete_all, "deliver": deliver_cmd, "nodeerr": nodeerr_cmd}[a.cmd](a)
+    {"run": run, "tasks": tasks_cmd, "delete_all": delete_all, "deliver": deliver_cmd, "nodeerr": nodeerr_cmd,
+     "stray": stray_cmd}[a.cmd](a)

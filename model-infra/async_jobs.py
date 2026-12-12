@@ -23,7 +23,7 @@ RESOLVE_SECONDS = 60  # how long the server keeps checking an unknown outcome be
 # Owner 2026-12-11: a plain API. The user sees queued / running / succeeded / failed / canceled (plus
 # partial and deleted for batches and deletions) and, on failure, a code with a fixed message. The codes and
 # messages are the FMEA table in render_worker.py (one table for the GPU worker, writer and API).
-from render_worker import FAILURE_MESSAGES as FAILURES, STAGES, RequestRejected
+from render_worker import FAILURE_MESSAGES as FAILURES, STAGES, RequestRejected, GpuPaused
 NODE_TYPE = re.compile(r"[A-Za-z0-9_ .:+-]{1,64}")
 # Native states in which the render is known to be progressing (a GPU or the recorder still has it): the job
 # stays "running" while the server checks; "not_confirmed" is only for an outcome nobody can see.
@@ -378,22 +378,17 @@ class JobStore:
             error=None
             try:
                 result=self.transport.poll(attempt["receipt"])
-                if (attempt["operation"]=="delete" and result is None and original is not None
-                        and json.loads(original["run_ids"])==[]):
-                    # FMEA F0: the writer has no record of this action (nothing was ever saved), so there is
-                    # nothing to delete: the deletion is complete, not unconfirmed.
-                    result={"status":"deleted"}
-                    native,ids="deleted",[]
-                else:
-                    native,ids=self._summary(result,job["fingerprint"])
+                # FMEA F0b: a job the writer never saved is deleted by the writer itself (it saves a tombstone so a
+                # late submit cannot start); a missing reply is never taken as "deleted" here.
+                native,ids=self._summary(result,job["fingerprint"])
                 if attempt["operation"]=="delete" and (
                         native!="deleted" or original is None
                         or set(ids)!=set(json.loads(original["run_ids"]))):
                     raise ValueError("Deletion tombstone or original run identity unconfirmed")
-            except RequestRejected:
-                # FMEA F0: the writer rejected the request before reserving anything: definite, no check needed.
+            except (RequestRejected, GpuPaused) as exc:
+                # FMEA F0 / X6 breaker: the writer refused before reserving anything: definite, no check needed.
                 phase,native,ids,result="settled","failed",[],None
-                error='{"code":"invalid_request"}'
+                error='{"code":"invalid_request"}' if isinstance(exc, RequestRejected) else '{"code":"gpu_paused"}'
             except Exception as exc:
                 if not isinstance(exc, Pending) and not transport_failure(exc):
                     # Native may have committed despite a failed/expired receipt.

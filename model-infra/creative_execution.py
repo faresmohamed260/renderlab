@@ -146,6 +146,13 @@ class AppActions:
         check(not self.record(owner,key) and not self._run(owner,key) and not self._batch(owner,key)
               and not self._reserved_child(owner,key) and not self.claim_exists(owner,key),"Action key already reserved")
 
+    def _free(self,owner,key):
+        try:
+            self._available(owner,key)
+            return True
+        except Exception:
+            return False
+
     def _save(self,record):
         folder=self.root/"app-actions";folder.mkdir(parents=True,exist_ok=True)
         path=folder/(owner_key(record["owner"],record["key"])+".json")
@@ -236,7 +243,18 @@ class AppActions:
         old=self.record(owner,key)
         if action=="app_get":return self._result(old) if old else None
         if action=="app_delete":
-            if not old:return None
+            if not old:
+                # FMEA F0b: the API gave up on a submit the writer never saved. A tombstone (an ordinary record,
+                # failed + deleted) is saved under the key, so a submit still in flight cannot start later: its
+                # reservation finds this record and returns it instead of running. Only for a key nothing else
+                # holds (a legacy run/batch/claim keeps the old answer).
+                if not self._free(owner,key):return None
+                check(isinstance(request["requestHash"],str) and 1<=len(request["requestHash"])<=128,
+                      "Invalid request fingerprint")
+                route={"requestHash":request["requestHash"],"batchCount":1}
+                self._save({"version":1,"owner":owner,"key":key,"route":route,"childKeys":[],
+                            "failure":{"error":"not_started"},"deleted":True,"tombstone":True})
+                return self._result(self.record(owner,key))
             check(old["route"]["requestHash"]==request["requestHash"],"App action fingerprint mismatch")
             view=self._result(old)
             def deletion_confirmed(v):

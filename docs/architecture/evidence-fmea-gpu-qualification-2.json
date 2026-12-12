@@ -1,0 +1,214 @@
+{
+ "title": "P3 GPU qualification run 2 (owner cap $0.40, 2026-12-12)",
+ "gpu": "A10G",
+ "app": "renderlab-render (production, one setup)",
+ "kandinsky_first_runs_from_writer_journal": [
+  {
+   "name": "k-cold-1 (512->x2, fresh boot + snapshot creation)",
+   "container_running_after_task_created_s": 27.4,
+   "accepted_after_task_created_s": 29.3,
+   "end_to_end_s": 51.9,
+   "outcome": "succeeded"
+  },
+  {
+   "name": "k-warm-1",
+   "end_to_end_s": 24.9,
+   "gpu_s": 3.51,
+   "outcome": "succeeded"
+  },
+  {
+   "name": "k-warm-2",
+   "end_to_end_s": 22.1,
+   "gpu_s": 2.22,
+   "outcome": "succeeded"
+  }
+ ],
+ "runs": [
+  {
+   "name": "k-cold-2-heavy",
+   "final": "failed",
+   "elapsed_s": 56.1,
+   "error": "timed_out",
+   "r2_seconds_after_submit": {
+    "accepted": 20.2,
+    "started": 20.4
+   }
+  },
+  {
+   "name": "k-warm-heavy",
+   "final": "succeeded",
+   "elapsed_s": 21.39,
+   "error": null,
+   "r2_seconds_after_submit": {
+    "accepted": 2.0,
+    "started": 12.9,
+    "manifest": 14.7
+   }
+  },
+  {
+   "name": "k-tiny-8px",
+   "final": "succeeded",
+   "elapsed_s": 24.92,
+   "error": null,
+   "r2_seconds_after_submit": {
+    "accepted": 3.2,
+    "started": 19.8,
+    "manifest": 22.2
+   }
+  },
+  {
+   "name": "k-cold-3-heavy",
+   "final": "succeeded",
+   "elapsed_s": 73.5,
+   "error": null,
+   "r2_seconds_after_submit": {
+    "accepted": 22.8,
+    "started": 23.3,
+    "manifest": 69.2
+   }
+  },
+  {
+   "name": "k-warm-heavy-2",
+   "final": "succeeded",
+   "elapsed_s": 24.78,
+   "error": null,
+   "r2_seconds_after_submit": {
+    "accepted": 4.3,
+    "started": 18.0,
+    "manifest": 20.8
+   }
+  },
+  {
+   "name": "b-cold-1-heavy",
+   "final": "succeeded",
+   "elapsed_s": 42.7,
+   "error": null,
+   "r2_seconds_after_submit": {
+    "accepted": 31.1,
+    "started": 33.3,
+    "manifest": 39.0
+   }
+  },
+  {
+   "name": "b-warm-heavy",
+   "final": "succeeded",
+   "elapsed_s": 50.88,
+   "error": null,
+   "r2_seconds_after_submit": {
+    "accepted": 4.3,
+    "started": 31.8,
+    "manifest": 37.5
+   }
+  },
+  {
+   "name": "b-warm-small",
+   "final": "succeeded",
+   "elapsed_s": 36.99,
+   "error": null,
+   "r2_seconds_after_submit": {
+    "accepted": 4.8,
+    "started": 28.7,
+    "manifest": 30.9
+   }
+  },
+  {
+   "name": "b-cold-2",
+   "final": "failed",
+   "elapsed_s": 142.5,
+   "error": "gpu_unavailable",
+   "r2_seconds_after_submit": {}
+  }
+ ],
+ "container_boot_logs": {
+  "kandinsky render_boot_seconds": [
+   20.11,
+   13.58,
+   14.06
+  ],
+  "birefnet render_boot_seconds": [
+   23.19,
+   127.9
+  ],
+  "note": "every cold start logged 'Creating GPU memory snapshot' (no restore was used in this run; two deploys earlier the same day)"
+ },
+ "derived_limits": {
+  "kandinsky-imagesr-2": {
+   "start_limit_s": 60,
+   "basis": "2 x 29.3 s slowest acceptance (n=4 cold)",
+   "render_limit_s": 115,
+   "basis_render": "2.5 x 45.9 s cold first heavy render (1024^2 x4, model loads on first render); warm heavy 1.8-2.8 s",
+   "before": {
+    "start": 120,
+    "render": 30
+   },
+   "live_defect": "30 s render limit cut the first heavy render on a fresh container (timed_out at ~30 s after start)"
+  },
+  "birefnet": {
+   "start_limit_s": 280,
+   "basis": "2 x ~135 s (boot 127.9 s + ~7 s measured spawn-to-container) ",
+   "render_limit_s": 30,
+   "basis_render": "slowest 5.7 s (4096^2, cold or warm) x 2.5 = 14 s < schema minimum 30",
+   "before": {
+    "start": 120,
+    "render": 30
+   },
+   "live_defect": "120 s start limit (copied from FIBO) failed a healthy but slow fresh boot (127.9 s) as gpu_unavailable"
+  },
+  "fibo-2": {
+   "unchanged": {
+    "start": 120,
+    "render": 80
+   },
+   "not_measured_this_run": true
+  }
+ },
+ "breaker_live_no_gpu": {
+  "paused_job": {
+   "elapsed_s": 0.91,
+   "code": "gpu_paused",
+   "runIds": 0
+  },
+  "alert_condition": "GPU pool birefnet: 2 failed starts in a row ... (dry run)",
+  "real_start_failure_counted": "birefnet start_failures=1 after the 127.9 s boot; reset to 0 after the limit fix"
+ },
+ "watchdog_live": {
+  "pool": "kandinsky-imagesr-2",
+  "first_listed_s": 2.9,
+  "stopped_by_watchdog_s": 112.9,
+  "reason": "started_after_last_render",
+  "container_gone_s": 133.7,
+  "lost_signal_found": "no alert email: report rewritten every 60 s, alert job reads every 2 min; fixed (stops kept 24 h), alert path verified by dry run (would email)"
+ },
+ "g6_modal_blocked": {
+  "blocked_s": 86,
+  "scope": "iptables REJECT for uid renderlab to api.modal.com (5 v4 + 5 v6)",
+  "first_modal_call": "ConnectionError after ~60 s (client retry)",
+  "path": "direct path skipped before any reservation -> existing queue path after unblock",
+  "outcome": "succeeded, task created 10 s after unblock, finished 18.6 s later; no duplicate, nothing stuck",
+  "not_hit": "F8 branch (spawn fails after reservation) -- stays offline-tested",
+  "cost_finding": "fallback path started 2 containers for one render (pre-warm + render input on a 1-slot pool)"
+ },
+ "f0_corrupt_image": {
+  "before": "PIL verify() passed scrambled pixel data with valid CRCs (reached GPU)",
+  "after": "invalid_request in 0.66 s live, no run, no GPU"
+ },
+ "not_run": {
+  "G7": "budget",
+  "F17_end_to_end_live": "budget; the corrupt-image trigger is now refused at submit"
+ },
+ "spend": {
+  "baseline_today": 0.856,
+  "billed_after": 1.2617,
+  "test_hour_render_app": 0.4057,
+  "cap": 0.4,
+  "overrun": 0.0057,
+  "rate_assumed_per_h": 1.49,
+  "cause": "under-estimated per-second rate and container idle between runs; G6 unblock started 2 containers"
+ },
+ "cleanup": {
+  "jobs_deleted": 18,
+  "render_tasks_exported_then_deleted": 13,
+  "modal_apps": "renderlab-render deployed (0 tasks); probe app ap-fLhyntjYt4qTcOvLkrALAE stopped; Dict deleted",
+  "containers": 0
+ }
+}

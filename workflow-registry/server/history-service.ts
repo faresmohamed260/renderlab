@@ -78,7 +78,8 @@ async function main(request:any){
   const key=createHash("sha256").update(JSON.stringify([owner,request.key])).digest("hex");
   const existing=history.findAction(owner,key);
   if(action==="recover"){
-    if(!existing)return null;
+    // FMEA F0b: "no run" only when every history entry could be read; otherwise the answer is unknown.
+    if(!existing){if(history.unreadable().length)throw new Error("History entry unreadable; run existence unknown");return null;}
     if(["succeeded","failed","canceled"].includes(existing.status))return existing;
     // P4: trusted Python parent proved no GPU job exists for this action (gateway claim + queue).
     if(request.unstarted===true)return history.settleUnstarted(existing.id,owner);

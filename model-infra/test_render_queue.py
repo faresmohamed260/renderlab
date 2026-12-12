@@ -205,6 +205,8 @@ class QueueTests(unittest.TestCase):
         poll = lambda call: {"status": "succeeded"}
         self.assertEqual(self.q.collect(poll, lambda row, o: (_ for _ in ()).throw(RuntimeError("writer")))["deferred"], [tid])
         self.assertEqual(self.phases()[tid], "rendered")  # manifest kept; next pass records it
+        self.assertEqual(self.q.collect(poll, lambda row, o: o)["recorded"], [])  # backoff: not before 30 s
+        self.clock.t += 31
         self.assertEqual(self.q.collect(poll, lambda row, o: o)["recorded"], [tid])
         self.assertEqual(self.phases()[tid], "settled")
 
@@ -294,3 +296,112 @@ class QueueTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoHistoryRun(Exception):
+    """Same name as render_record.NoHistoryRun (the queue matches the type name across the writer boundary)."""
+
+
+class RecordRetryFaults(unittest.TestCase):
+    """FMEA (dispatcher retry loop, 2026-12-12): F11b showed tasks re-recorded ~60/min forever when history had
+    no run. Now: persisted bounded backoff; 'no run' closes the task only when proven final."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        path = Path(self.dir.name) / "q.db"
+        self.clock = Clock()
+        self.q = RenderQueue(lambda: sqlite_transaction(path), clock=self.clock)
+        self.q.create_schema()
+        self.q.set_budget(4)
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300)
+        self.tid = self.q.enqueue(job_id="j-1", owner="o", pool="fibo-2", input_ref="staged/1")
+        self.q.dispatch(lambda row: "fc-1")
+        self.poll = lambda call: {"status": "failed"}
+        self.closed = []
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def row(self):
+        with self.q.transaction() as db:
+            return dict(db.execute("SELECT * FROM render_tasks WHERE id=?", (self.tid,)).fetchone())
+
+    def collect(self, exc):
+        def record(row, outcome):
+            raise exc
+        return self.q.collect(self.poll, record, close=lambda row: self.closed.append(row["id"]))
+
+    def test_transient_failure_backs_off_doubling_to_the_cap_and_never_closes(self):
+        waits, tries = [], 0
+        for _ in range(12):
+            report = self.collect(RuntimeError("writer down"))
+            if report["deferred"]:
+                tries += 1
+                r = self.row()
+                waits.append(round(r["record_after"] - self.clock.t))
+                self.clock.t = r["record_after"] + 0.01
+        self.assertEqual(waits[:6], [30, 60, 120, 240, 480, 900])
+        self.assertTrue(all(w == 900 for w in waits[5:]))
+        self.assertEqual(self.closed, [])  # an unknown cause never ends the task
+        self.assertEqual(self.row()["phase"], "submitted")
+        self.assertEqual(self.row()["record_attempts"], tries)
+        self.assertEqual(self.row()["record_note"], "deferred: RuntimeError")
+
+    def test_task_is_not_asked_again_before_its_time(self):
+        self.collect(RuntimeError("x"))
+        calls = []
+        self.q.collect(self.poll, lambda row, o: calls.append(1) or "failed")
+        self.assertEqual(calls, [])  # skipped: record_after in the future
+        self.clock.t += 31
+        self.assertEqual(self.q.collect(self.poll, lambda row, o: "failed")["recorded"], [self.tid])
+
+    def test_backoff_survives_a_restart(self):
+        self.collect(RuntimeError("x"))
+        self.collect  # a new queue object (new dispatcher process) reads the same row
+        q2 = RenderQueue(self.q.transaction, clock=self.clock)
+        self.assertEqual(q2.collect(self.poll, lambda row, o: "failed")["recorded"], [])
+
+    def test_recording_in_progress_is_pending_not_a_failure(self):
+        report = self.collect(CallPending())
+        self.assertEqual(report["pending"], [self.tid])
+        self.assertEqual(self.row()["record_attempts"], 0)
+
+    def test_no_run_closes_only_when_seen_twice_and_the_submit_window_is_over(self):
+        r = self.collect(NoHistoryRun())
+        self.assertEqual(r["deferred"], [self.tid]); self.assertEqual(self.closed, [])
+        self.assertEqual(self.row()["record_note"], "no_history_run")
+        # Second sighting while young: still not closed; next look after the submit window.
+        self.clock.t = self.row()["record_after"] + 0.01
+        self.assertEqual(self.collect(NoHistoryRun())["deferred"], [self.tid])
+        self.assertGreaterEqual(self.row()["record_after"], self.row()["created"] + 2700)
+        self.assertEqual(self.closed, [])
+        self.clock.t = self.row()["record_after"] + 0.01
+        r = self.collect(NoHistoryRun())
+        self.assertEqual(r["closed"], [self.tid]); self.assertEqual(self.closed, [self.tid])
+        row = self.row()
+        self.assertEqual((row["phase"], row["outcome"], row["record_note"]), ("settled", "failed", "no_history_run: closed"))
+        self.assertEqual(self.q.collect(self.poll, lambda row, o: "failed")["recorded"], [])  # never again
+
+    def test_no_run_after_a_transient_error_needs_a_fresh_second_sighting(self):
+        self.collect(NoHistoryRun())
+        self.clock.t = self.row()["record_after"] + 3000
+        self.collect(RuntimeError("blip"))  # history unreadable this time: the no-run evidence is reset
+        self.clock.t = self.row()["record_after"] + 0.01
+        self.assertEqual(self.collect(NoHistoryRun())["deferred"], [self.tid])
+        self.assertEqual(self.closed, [])
+
+    def test_close_failure_keeps_the_task(self):
+        self.collect(NoHistoryRun())
+        self.clock.t = self.row()["created"] + 2701
+        def bad_close(row):
+            raise RuntimeError("R2 down")
+        r = self.q.collect(self.poll, lambda row, o: (_ for _ in ()).throw(NoHistoryRun()), close=bad_close)
+        self.assertEqual(r["deferred"], [self.tid])
+        self.assertEqual(self.row()["phase"], "submitted")
+        self.assertEqual(self.row()["record_note"], "deferred: RuntimeError")
+
+    def test_no_run_without_a_close_callback_never_closes(self):
+        self.collect(NoHistoryRun())
+        self.clock.t = self.row()["created"] + 9000
+        r = self.q.collect(self.poll, lambda row, o: (_ for _ in ()).throw(NoHistoryRun()))
+        self.assertEqual(r["closed"], [])

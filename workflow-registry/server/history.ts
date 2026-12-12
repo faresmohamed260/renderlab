@@ -7,7 +7,7 @@
 // A run is recorded before it is submitted, because submitting to a cold GPU can take minutes:
 // the UI shows it as "starting" right away instead of a spinner on a button.
 // Owner identity must come from the trusted application server, never the browser.
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { randomBytes, createHash } from "node:crypto";
 import type { MediaStore } from "./media-storage.ts";
@@ -636,6 +636,26 @@ export class History {
       queue: live?.queue ?? null,
       preview: live?.preview ? `${base}/preview?n=${live.preview.n}` : null,
     };
+  }
+
+  /** FMEA F0b: entry folders that exist but cannot be read now (corrupt or unreadable meta.json, or a folder whose
+   * meta.json is still being written). While any exist, "no run for this action" cannot be proven. A folder left
+   * without meta.json for over a minute never got a record (meta.json is written atomically), so it is not one. */
+  unreadable(now = Date.now()): string[] {
+    if (!existsSync(this.dir)) return [];
+    const out: string[] = [];
+    for (const d of readdirSync(this.dir).filter((d) => ID.test(d))) {
+      const meta = join(this.dir, d, "meta.json");
+      try {
+        JSON.parse(readFileSync(meta, "utf-8"));
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+          try { if (now - statSync(join(this.dir, d)).mtimeMs > 60_000) continue; } catch { /* gone: not a record */ continue; }
+        }
+        out.push(d);
+      }
+    }
+    return out;
   }
 
   private entries(): Entry[] {

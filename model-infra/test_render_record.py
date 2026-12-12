@@ -121,6 +121,14 @@ class RecordTests(unittest.TestCase):
         _, calls, _ = self.run_record("lost", result, store=Store())  # nothing in R2: interrupted
         self.assertEqual(calls[0]["interrupted_job"], job_id(TASK))
 
+    def test_no_history_run_is_a_typed_error_not_a_generic_failure(self):
+        """FMEA (dispatcher retry loop): history has no run for the action -> NoHistoryRun (the queue decides)."""
+        from render_record import NoHistoryRun
+        with self.assertRaises(NoHistoryRun):
+            self.run_record("failed", None, store=Store())
+        with self.assertRaises(NoHistoryRun):
+            self.run_record("succeeded", None)
+
     def test_failure_reason_reaches_history(self):
         """Owner 2026-12-11: the worker's reason code becomes the user's error message (history service)."""
         result = {"id": "r", "job": job_id(TASK), "status": "failed", "outputs": []}
@@ -202,7 +210,7 @@ class RecordTests(unittest.TestCase):
         def delete(k):
             order.append(k)
             store.pop(k, None)
-        self.assertEqual(cleanup(TASK, store.read, delete), 8)  # output, started, accepted, failure note, abort, 2 step-preview files, manifest
+        self.assertEqual(cleanup(TASK, store.read, delete), 9)  # output, started, accepted, failure note, abort, stop, 2 step-preview files, manifest
         self.assertEqual(order[-1], render_key(TASK, "manifest.json"))
         self.assertEqual(dict(store), {})
 
@@ -220,7 +228,7 @@ class RecordTests(unittest.TestCase):
             self.run_record("succeeded", self.succeeded, store=Store())
 
     def test_no_ack_until_terminal(self):
-        for result in (None, {"id": "r", "job": job_id(TASK), "status": "archive_pending", "outputs": []},
+        for result in ({"id": "r", "job": job_id(TASK), "status": "archive_pending", "outputs": []},
                        {"id": "r", "job": job_id(OTHER), "status": "succeeded", "outputs": []}):
             _, _, acks = self.run_record("interrupted", result)
             self.assertEqual(acks, [])

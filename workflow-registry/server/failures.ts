@@ -6,6 +6,7 @@ export type Failure = { error: string; node_type?: string; stage?: string };
 export const FAILURES: Record<string, string> = {
   gpu_stopped: "The GPU stopped unexpectedly. Try again.",
   gpu_unavailable: "No GPU could be started in time. Try again in a minute.",
+  gpu_paused: "This model's GPU keeps failing to start, so new renders are paused for up to 10 minutes. Nothing was rendered. Try again later.",
   gpu_out_of_memory: "The GPU ran out of memory for these settings. Try a smaller size.",
   render_error: "The render failed. Try again or change the settings.",
   timed_out: "The render took too long and was stopped. Try again.",

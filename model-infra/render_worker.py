@@ -195,6 +195,7 @@ FAILURE_MESSAGES = {
     # GPU and render (the GPU worker, ComfyUI or Modal reported it)
     "gpu_stopped": "The GPU stopped unexpectedly. Try again.",
     "gpu_unavailable": "No GPU could be started in time. Try again in a minute.",
+    "gpu_paused": "This model's GPU keeps failing to start, so new renders are paused for up to 10 minutes. Nothing was rendered. Try again later.",
     "gpu_out_of_memory": "The GPU ran out of memory for these settings. Try a smaller size.",
     "render_error": "The render failed. Try again or change the settings.",
     "timed_out": "The render took too long and was stopped. Try again.",
@@ -227,6 +228,11 @@ FAILURE_CODES = tuple(FAILURE_MESSAGES)
 # The step a failure happened at (internal_error says which step; the cause itself is unknown).
 STAGES = {"starting": "starting your render", "prompt": "writing the prompt", "saving": "saving your request",
           "gpu": "starting the GPU", "rendering": "rendering", "recording": "saving the image"}
+
+
+class GpuPaused(Exception):
+    """FMEA X6: the model's GPU pool is paused after repeated failed starts (crash-loop breaker). Raised before
+    anything is reserved: the job fails at once with gpu_paused, no GPU is started."""
 
 
 class RequestRejected(ValueError):

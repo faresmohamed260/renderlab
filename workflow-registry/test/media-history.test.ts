@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import {createHash} from "node:crypto";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,readdirSync,readFileSync,writeFileSync} from "node:fs";
+import {mkdtempSync,mkdirSync,rmSync,readdirSync,readFileSync,writeFileSync,utimesSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {History,type JobLike} from "../server/history.ts";
@@ -476,5 +476,22 @@ test("P4 stage records the run once and builds the submitted graph with staged i
     const bad={...prep,uploads:[{...prep.uploads[0],content_type:"image/gif"}]};
     await assert.rejects(runner.stagePreparedArchived(history,bad,"alice","stage-gif",originals),/PNG, JPEG or WebP/);
     assert.equal(history.findAction("alice","stage-gif"),null);  // no run recorded for an input pools cannot take
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("FMEA F0b: an unreadable history entry makes 'no run' unknown, never 'none'",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-unreadable-"));
+  try{
+    const history=new History(dir,{} as any);
+    assert.deepEqual(history.unreadable(),[]);
+    const id="20261212-120000000-abcd";
+    mkdirSync(join(dir,id));
+    assert.deepEqual(history.unreadable(),[id]);            // folder without meta.json, young: being written
+    const old=new Date(Date.now()-120_000);utimesSync(join(dir,id),old,old);
+    assert.deepEqual(history.unreadable(),[]);              // left over > 1 min: never a record (atomic write)
+    writeFileSync(join(dir,id,"meta.json"),"{not json");
+    assert.deepEqual(history.unreadable(),[id]);            // corrupt: unknown
+    writeFileSync(join(dir,id,"meta.json"),JSON.stringify({id,owner:"bob"}));
+    assert.deepEqual(history.unreadable(),[]);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });

@@ -71,7 +71,12 @@ def validate_mode(p,model,mode,registry):
                         require({"PNG":"image/png","JPEG":"image/jpeg","WEBP":"image/webp"}.get(im.format)==mime,"Image signature mismatch")
                         require(im.width*im.height<=spec["maxPixels"],"Image exceeds pixel limit")
                         im.verify()
-                except (OSError,Image.DecompressionBombError):raise ValueError("Invalid image bytes") from None
+                    # FMEA F0 (2026-12-12): verify() checks chunk checksums only; an image whose pixel data does
+                    # not decode passed it and failed later on the GPU. Decode it fully here (the size is capped
+                    # above), so a corrupt upload is invalid_request at submit and no GPU is started for it.
+                    with Image.open(io.BytesIO(data)) as im:
+                        im.load()
+                except (OSError,ValueError,SyntaxError,Image.DecompressionBombError):raise ValueError("Invalid image bytes") from None
                 originals.append({"id":k+"-"+str(i+1),"kind":"image","name":name,"type":mime,"data_base64":encoded})
                 uploads.append({"input_id":k,"file_path":name,"content_type":mime,"data_base64":encoded})
             if v:clean[k]=[x["data"] for x in v] if spec["maxCount"]>1 else v[0]["data"]

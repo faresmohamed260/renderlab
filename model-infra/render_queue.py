@@ -36,6 +36,19 @@ DIRECT_PREFIX = "direct:"
 # FMEA F5/F24: a direct task is owned by the writer process that started it (owner_boot = that process's boot
 # ID). The dispatcher records a direct task at once when its owner is gone (writer restarted) or gave it up
 # (release_direct). DIRECT_OWNED_SECONDS is only the last-resort backstop for a live owner that never finishes.
+# FMEA (dispatcher retry loop, 2026-12-12): a recording that fails is asked again after 30 s, doubling to at most
+# 15 min (the F27 stuck-task alert fires at 15 min, so the owner hears before the cap is reached). It never
+# gives up while the cause is unknown: an outcome nobody can confirm is never guessed.
+RECORD_BACKOFF_FIRST = 30
+RECORD_BACKOFF_MAX = 900
+# FMEA X6 crash-loop containment (2026-12-12). A GPU that does not accept its task within the pool's start limit
+# (2x the slowest measured start) is a failed start. BREAKER_FAILURES in a row with no successful start pause the
+# pool for BREAKER_PAUSE_SECONDS: new renders of that pool fail at once with gpu_unavailable instead of each
+# booting a GPU that crash-loops until the start limit. Basis: 0 failed starts in 11 normal cold/warm starts
+# (G1), so two in a row means the pool is broken, not slow; a pause of 10 min allows at most one trial start
+# (<= one start limit of GPU time, ~$0.05) per 10 min while it stays broken. Each pause emails the owner.
+BREAKER_FAILURES = 2
+BREAKER_PAUSE_SECONDS = 600
 DIRECT_OWNED_SECONDS = 2700  # > GPU wait for the request (300 s) + render limit (1800 s)
 # Lifecycle stage of a task as observed (FMEA lifecycle tracking): claimed -> gpu_accepted -> rendering ->
 # recorded. Each comes from evidence (queue claim, the GPU's accepted.json/started.json, the recorder).
@@ -47,7 +60,8 @@ SCHEMA = (
         renders_per_gpu INTEGER NOT NULL CHECK (renders_per_gpu BETWEEN 1 AND 8),
         keep_warm_seconds INTEGER NOT NULL CHECK (keep_warm_seconds BETWEEN 0 AND 3600),
         render_limit_seconds INTEGER NOT NULL DEFAULT 60 CHECK (render_limit_seconds BETWEEN 30 AND 1800),
-        start_limit_seconds INTEGER CHECK (start_limit_seconds BETWEEN 10 AND 1800))""",
+        start_limit_seconds INTEGER CHECK (start_limit_seconds BETWEEN 10 AND 1800),
+        start_failures INTEGER NOT NULL DEFAULT 0, paused_until REAL)""",
     """CREATE TABLE IF NOT EXISTS render_budget (
         id INTEGER PRIMARY KEY CHECK (id = 1), max_gpus INTEGER NOT NULL CHECK (max_gpus >= 0))""",
     """CREATE TABLE IF NOT EXISTS render_tasks (
@@ -57,7 +71,8 @@ SCHEMA = (
         phase TEXT NOT NULL, call_id TEXT, outcome TEXT, manifest TEXT,
         created REAL NOT NULL, dispatched REAL, finished REAL,
         gpu_group TEXT, progress_step INTEGER, progress_total INTEGER,
-        owner_boot TEXT, stage TEXT, stage_at REAL, error TEXT)""",
+        owner_boot TEXT, stage TEXT, stage_at REAL, error TEXT,
+        record_attempts INTEGER NOT NULL DEFAULT 0, record_after REAL, record_note TEXT)""",
 )
 
 
@@ -133,6 +148,33 @@ class RenderQueue:
         with self.transaction() as db:
             row = db.execute("SELECT * FROM render_pools WHERE id=?", (pool,)).fetchone()
         return dict(row) if row else None
+
+    def start_failed(self, pool):
+        """A GPU of this pool did not start within its start limit. Returns the pause end (or None)."""
+        now = self.clock()
+        with self.transaction() as db:
+            db.execute("UPDATE render_pools SET start_failures=start_failures+1 WHERE id=?", (pool,))
+            row = db.execute("SELECT start_failures FROM render_pools WHERE id=?", (pool,)).fetchone()
+            if row is None or row["start_failures"] < BREAKER_FAILURES:
+                return None
+            until = now + BREAKER_PAUSE_SECONDS
+            db.execute("UPDATE render_pools SET paused_until=? WHERE id=?", (until, pool))
+        return until
+
+    def start_ok(self, pool):
+        """A GPU of this pool accepted its task: the pool works; close the breaker."""
+        with self.transaction() as db:
+            db.execute("""UPDATE render_pools SET start_failures=0, paused_until=NULL
+                WHERE id=? AND (start_failures<>0 OR paused_until IS NOT NULL)""", (pool,))
+
+    def paused(self, pool):
+        """Seconds left in this pool's pause (0 = not paused). After the pause, the next render is the trial:
+        one more failed start pauses it again at once (the failure count is kept until a start succeeds)."""
+        with self.transaction() as db:
+            row = db.execute("SELECT paused_until FROM render_pools WHERE id=?", (pool,)).fetchone()
+        if row is None or row["paused_until"] is None:
+            return 0
+        return max(0.0, row["paused_until"] - self.clock())
 
     def gpu_activity(self):
         """FMEA X6: what may legitimately hold a GPU container right now. `open` = tasks not settled or
@@ -329,7 +371,9 @@ class RenderQueue:
         queued = db.execute("SELECT id, owner, pool, created FROM render_tasks WHERE phase='queued' "
                             "ORDER BY created, id").fetchall()
         chosen = []
-        waiting = [t for t in queued if t["pool"] in pools]
+        # A paused pool (crash-loop breaker) starts nothing; its tasks wait for the pause to end.
+        waiting = [t for t in queued if t["pool"] in pools
+                   and (pools[t["pool"]]["paused_until"] is None or pools[t["pool"]]["paused_until"] <= now)]
         while waiting:
             # Fair order: owner with the fewest renders in progress first, then the oldest task.
             waiting.sort(key=lambda t: (per_owner.get(t["owner"], 0), t["created"], t["id"]))
@@ -391,7 +435,47 @@ class RenderQueue:
         return report
 
     # ---- results ----------------------------------------------------------------------------
-    def collect(self, poll, record, boot=None, cause=None):
+    def _no_run(self, row, exc, now, close):
+        """A failed recording. Returns True when the task was closed for good (history provably has no run and
+        never will), else schedules the next try (bounded backoff, persisted so a restart does not reset it).
+
+        "No run" is final only when (1) the writer said so twice, at least one backoff apart, with every history
+        entry readable, and (2) the task is older than DIRECT_OWNED_SECONDS, so the submit function that creates
+        a batch child's run (render_direct_start) has certainly finished or died. Then the task is settled
+        failed (`no_history_run`) and `close(row)` stops any GPU still waiting for it; nothing is re-run and its
+        temporary objects are removed by the daily orphan sweep (F26)."""
+        import json
+        no_run = type(exc).__name__ == "NoHistoryRun"
+        seen_no_run = (row.get("record_note") or "").startswith("no_history_run")
+        attempts = int(row.get("record_attempts") or 0) + 1
+        closing = no_run and seen_no_run and row["created"] <= now - DIRECT_OWNED_SECONDS and close is not None
+        if closing:
+            try:
+                close(row)
+            except Exception as close_exc:  # not proven safe to close: keep it and try again later
+                closing, exc = False, close_exc
+        if closing:
+            with self.transaction() as db:
+                db.execute("""UPDATE render_tasks SET phase='settled', outcome='failed', finished=?, record_attempts=?,
+                    record_note=?, error=COALESCE(error, ?) WHERE id=? AND phase IN ('submitted','rendered','uncertain')""",
+                           (now, attempts, "no_history_run: closed", json.dumps({"error": "not_confirmed",
+                                                                                  "stage": "recorded"}), row["id"]))
+            print(json.dumps({"event": "record_closed_no_run", "task": row["id"], "attempts": attempts}), flush=True)
+            return True
+        wait = min(RECORD_BACKOFF_FIRST * 2 ** (attempts - 1), RECORD_BACKOFF_MAX)
+        after = now + wait
+        if no_run:  # first sighting (or still young): look again once the submit function is surely gone
+            after = max(after, row["created"] + DIRECT_OWNED_SECONDS) if seen_no_run else after
+        no_run = type(exc).__name__ == "NoHistoryRun"
+        note = ("no_history_run" if no_run else "deferred: " + type(exc).__name__)[:120]
+        with self.transaction() as db:
+            db.execute("UPDATE render_tasks SET record_attempts=?, record_after=?, record_note=? WHERE id=?",
+                       (attempts, after, note, row["id"]))
+        print(json.dumps({"event": "record_deferred", "task": row["id"], "attempts": attempts,
+                          "retry_in": round(after - now, 1), "reason": note}), flush=True)
+        return False
+
+    def collect(self, poll, record, boot=None, cause=None, close=None, start_check=None):
         """Read finished render calls and record them in history (M4). One pass; safe to repeat.
 
         poll(call_id) -> the call's return value, raises CallPending while it runs, or raises
@@ -406,10 +490,11 @@ class RenderQueue:
         """
         now = self.clock()
         with self.transaction() as db:
-            rows = db.execute("""SELECT * FROM render_tasks WHERE phase IN ('submitted','rendered')
-                OR (phase='uncertain' AND COALESCE(dispatched, created) <= ?) ORDER BY created, id""",
-                              (now - UNCERTAIN_HOLDS_SLOT_SECONDS,)).fetchall()
-        report = {"recorded": [], "pending": [], "deferred": []}
+            rows = db.execute("""SELECT * FROM render_tasks WHERE (phase IN ('submitted','rendered')
+                OR (phase='uncertain' AND COALESCE(dispatched, created) <= ?))
+                AND (record_after IS NULL OR record_after <= ?) ORDER BY created, id""",
+                              (now - UNCERTAIN_HOLDS_SLOT_SECONDS, now)).fetchall()
+        report = {"recorded": [], "pending": [], "deferred": [], "closed": []}
         for row in rows:
             row = dict(row)
             owned = row.get("owner_boot") is not None and (boot is None or row.get("owner_boot") == boot)
@@ -424,8 +509,12 @@ class RenderQueue:
                 try:
                     result = poll(row["call_id"])
                 except CallPending:
-                    report["pending"].append(row["id"])
-                    continue
+                    # FMEA F14/F15 on the queue path: a GPU that never accepted the task within the pool's start
+                    # limit is stopped (start_check writes the abort marker first, then looks once more).
+                    if not (start_check is not None and row.get("stage") != "gpu_accepted" and start_check(row)):
+                        report["pending"].append(row["id"])
+                        continue
+                    outcome, row["cause"] = "failed", "gpu_unavailable"
                 except Exception as exc:
                     outcome = "lost"
                     row["cause"] = cause(exc) if cause is not None else None
@@ -439,8 +528,14 @@ class RenderQueue:
                 final = record(row, outcome)
                 if final not in ("succeeded", "failed", "interrupted"):
                     raise ValueError("Unexpected recorded outcome")
-            except Exception:
-                report["deferred"].append(row["id"])
+            except Exception as exc:
+                if type(exc).__name__ == "CallPending":  # the recording itself is still running
+                    report["pending"].append(row["id"])
+                    continue
+                if self._no_run(row, exc, now, close):
+                    report["closed"].append(row["id"])
+                else:
+                    report["deferred"].append(row["id"])
                 continue
             self.settle(row["id"], final)
             report["recorded"].append(row["id"])
