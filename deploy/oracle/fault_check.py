@@ -170,8 +170,8 @@ def _present(r2, keys):
 
 def clean_seed():
     """F26 live: the reconciler on the real bucket and queue deletes a settled task's objects (including an
-    output no manifest names) and never an active task's or an unowned one's. The active task is an
-    `uncertain` render_tasks row, which the P2 alert reports: the same row checks alert delivery."""
+    output no manifest names) and never an active task's or an unowned one's. The active task is an open
+    render_tasks row dated past the stuck limit, which the P2 alert reports: the same row checks alert delivery."""
     import history_app
     from queue_db import render_queue
     q, r2 = render_queue(), _signer()
@@ -180,8 +180,8 @@ def clean_seed():
         q.admit_direct(task_id=task, job_id="fmea-" + task, owner=OWNER, action_key="fmea-" + task, pool="fibo-2",
                        input_ref=task, owner_boot="fmea-clean")
     q.close_unstarted(settled)  # settled (outcome interrupted)
-    with q.transaction() as db:  # active: uncertain, recent (the dispatcher waits an hour before recording it)
-        db.execute("UPDATE render_tasks SET phase='uncertain' WHERE id=? AND owner=?", (active, OWNER))
+    with q.transaction() as db:  # active: open (dispatching) and older than the stuck alert limit (15 min)
+        db.execute("UPDATE render_tasks SET created=created-1200 WHERE id=? AND owner=?", (active, OWNER))
     keys = {"settled": _task_objects(r2, settled, extra_output=True), "active": _task_objects(r2, active),
             "unowned": _task_objects(r2, unowned)}
     report = history_app.render_orphans(signer=r2, queue=q)
@@ -190,12 +190,12 @@ def clean_seed():
                                        "keys": keys, "seeded": time.time()}))
     return [check("F26 reconciler deleted every object of the settled task (incl. unmanifested output)",
                   left["settled"] == [], left=left["settled"]),
-            check("F26 reconciler kept every object of the active (uncertain) task",
+            check("F26 reconciler kept every object of the active (open) task",
                   left["active"] == keys["active"], kept=len(left["active"])),
             check("F26 reconciler kept objects with no task row (only counted)",
                   left["unowned"] == keys["unowned"], kept=len(left["unowned"])),
             check("F26 report", report.get("failed") == 0, report=report),
-            check("alert seed: uncertain test task present", q.task_phase(active) == "uncertain", task=active)]
+            check("alert seed: open test task present", q.task_phase(active) == "dispatching", task=active)]
 
 
 def clean_finish():
@@ -210,7 +210,7 @@ def clean_finish():
     # the admin connection afterwards (owner = 'fmea-test').
     with q.transaction() as db:  # the active row must stop holding a slot / raising the alert meanwhile
         db.execute("UPDATE render_tasks SET phase='settled', outcome='interrupted', finished=? "
-                   "WHERE owner=? AND id=? AND phase='uncertain'", (time.time(), OWNER, state["tasks"]["active"]))
+                   "WHERE owner=? AND id=? AND phase='dispatching'", (time.time(), OWNER, state["tasks"]["active"]))
     CLEAN_STATE.unlink()
     return [check("cleanup: test objects removed, active test row closed", remaining == [] and
                   q.task_phase(state["tasks"]["active"]) == "settled", remaining=remaining,

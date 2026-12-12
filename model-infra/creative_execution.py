@@ -69,7 +69,7 @@ def unstarted_evidence(entry,claim,task_phase,now):
     claim: the GPU gateway's durable record for this action's key (None: never received);
     task_phase: the render-queue row's phase (None: no row). A run with a job never qualifies."""
     if not isinstance(entry,dict) or entry.get("job"):return False
-    if task_phase not in (None,"canceled"):return False
+    if task_phase is not None:return False  # a task row exists: a GPU call may have started
     if claim is not None:
         return isinstance(claim,dict) and claim.get("phase")=="refused" and not claim.get("job_id")
     from datetime import datetime
@@ -79,23 +79,18 @@ def unstarted_evidence(entry,claim,task_phase,now):
 
 
 class AppActions:
-    def __init__(self, directory, commit, registry, app_root, claim_exists=lambda *_:False, terminal_verified=lambda *_:False, queue_run=None,
-                 unstarted=None, settle_unstarted=None, queue_batch=None):
+    def __init__(self, directory, commit, registry, app_root, claim_exists=lambda *_:False, terminal_verified=lambda *_:False,
+                 unstarted=None, settle_unstarted=None):
         self.root=Path(directory)
         self.commit=commit
         self.registry=Path(registry)
         self.app_root=Path(app_root)
         self.claim_exists=claim_exists
         self.terminal_verified=terminal_verified
-        # P4 M4: queue_run(owner,key,payload,route,invoke)->bool hands a single run to the render queue.
-        self.queue_run=queue_run
         # P4: unstarted(owner,key,run)->bool proves a job-less run never reached a GPU;
         # settle_unstarted(owner,key) records it as "Could not start" through the trusted path.
         self.unstarted=unstarted
         self.settle_unstarted=settle_unstarted
-        # P4: queue_batch(owner,key,payload,route,invoke,staged)->bool hands a whole batch to the render queue;
-        # staged: the waiter's shared preparation (or None: the writer prepares).
-        self.queue_batch=queue_batch
 
     def _read(self,path):
         try:return json.loads(path.read_text(encoding="utf-8"))
@@ -228,14 +223,6 @@ class AppActions:
         # starts the GPU itself, then asks the writer to record the run (render_direct_start).
         reserve_only=action=="app_reserve"
         if reserve_only:action="app_run"
-        queued=action=="app_run_queued"  # P4 M4: only the render waiter asks for the queue
-        staged=request.get("staged") if queued else None
-        if queued:
-            action="app_run"
-            request={k:v for k,v in request.items() if k!="staged"}
-            check(staged is None or (isinstance(staged,dict) and set(staged)=={"prepared","inputs"}
-                                     and isinstance(staged["prepared"],dict) and isinstance(staged["inputs"],list)),
-                  "Invalid staged render")
         expected={"action","owner","key","request"} if action=="app_run" else {"action","owner","key"}
         if action=="app_delete":expected=expected|{"requestHash"}
         check(action in ("app_run","app_get","app_recover","app_delete") and set(request)==expected,"Invalid app action envelope")
@@ -322,10 +309,5 @@ class AppActions:
         self._save(record)
         if reserve_only:return {**self._result(record),"new":True}
         native=resolved["modelRequest"]
-        if queued and not children and self.queue_run and self.queue_run(owner,key,{**native,"creative":route},route,invoke,staged):
-            return self._result(record)
-        check(staged is None or not children or staged["inputs"]==[],"Invalid staged batch")
-        if queued and children and self.queue_batch and self.queue_batch(owner,key,{**native,"creative":route},route,invoke,staged):
-            return self._result(record)
         invoke({"action":"batch_run" if children else "run","owner":owner,"key":key,**native,"creative":route})
         return self._result(record)

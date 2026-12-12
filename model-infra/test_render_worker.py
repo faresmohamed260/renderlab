@@ -2,11 +2,10 @@
 import hashlib
 import json
 import tempfile
-import threading
 import unittest
 from pathlib import Path
 
-from render_worker import (BundleError, isolate_outputs, start_decision, Slots, check_input, manifest, output_files, output_name,
+from render_worker import (BundleError, isolate_outputs, start_decision, comfy_state, check_input, manifest, output_files, output_name,
                            parse_bundle, render_key, staged_key)
 
 TASK = "a" * 32
@@ -96,17 +95,67 @@ class StartRecordTests(unittest.TestCase):
             start_decision(503, b"", "ta-1")
 
 
-class SlotTests(unittest.TestCase):
-    def test_one_render_per_slot(self):
-        slots = Slots(2)
-        a, b = slots.acquire(), slots.acquire()
-        self.assertNotEqual(a, b)
-        with self.assertRaises(TimeoutError):
-            slots.acquire(timeout=0.05)
-        threading.Timer(0.05, slots.release, (a,)).start()
-        self.assertEqual(slots.acquire(timeout=2), a)
-        with self.assertRaises(ValueError):
-            Slots(0)
+class ComfyHealthTests(unittest.TestCase):
+    """Owner decision 2 (2026-12-12): retire a container only on proof that its ComfyUI stopped."""
+    def test_comfy_state_needs_proof(self):
+        self.assertEqual(comfy_state(None, None), "ok")
+        self.assertEqual(comfy_state(1, None), "exited")
+        self.assertEqual(comfy_state(-9, ConnectionRefusedError()), "exited")
+        self.assertEqual(comfy_state(None, ConnectionRefusedError()), "closed")
+        for slow in (TimeoutError(), OSError("reset"), RuntimeError("x")):  # slow or odd is not proof
+            self.assertEqual(comfy_state(None, slow), "ok")
+
+    def test_one_render_per_container_and_no_slots(self):
+        import render_worker
+        self.assertFalse(hasattr(render_worker, "Slots"))
+        src = (Path(__file__).resolve().parent / "render_pool_app.py").read_text(encoding="utf-8")
+        self.assertIn("@modal.concurrent(max_inputs=1)", src)
+        self.assertNotIn("slots", src.lower().replace("slots in this", ""))
+        for gone in ("def warm(", "def direct(", "def render(", '"stop"'):
+            self.assertNotIn(gone, src)
+
+    def test_unhealthy_comfy_retires_container_via_modal(self):
+        """Fault injection: ComfyUI exits. The image fails renderer_stopped (never re-run), the container calls
+        modal.experimental.stop_fetching_inputs() exactly once, and later images in the call fail at once."""
+        import sys
+        import types
+        from unittest import mock
+        import render_pool_app as rpa
+        calls = []
+        fake_exp = types.ModuleType("modal.experimental")
+        fake_exp.stop_fetching_inputs = lambda: calls.append("stop")
+        r = object.__new__(rpa.Render._get_user_cls())
+        r.retired, r.worker, r.pool = False, "w", "fibo-2"
+        r.proc = mock.Mock()
+        r.proc.poll.return_value = 1  # ComfyUI process exited
+        failed, rendered = [], []
+        r._failed = lambda task, code, **kw: failed.append((task, code)) or {"task": task, "error": code}
+        r._render = lambda task, limit: rendered.append(task)
+        import modal
+        with mock.patch.dict(sys.modules, {"modal.experimental": fake_exp}), \
+                mock.patch.object(modal, "experimental", fake_exp, create=True), \
+                mock.patch.object(rpa, "urlopen", side_effect=rpa.URLError(ConnectionRefusedError())):
+            r._render_or_fail("a" * 32)
+            r._render_or_fail("b" * 32)
+        self.assertEqual(failed, [("a" * 32, "renderer_stopped"), ("b" * 32, "renderer_stopped")])
+        self.assertEqual(rendered, [])
+        self.assertEqual(calls, ["stop"])  # retired once
+
+    def test_render_exception_with_healthy_comfy_is_render_error(self):
+        from unittest import mock
+        import render_pool_app as rpa
+        r = object.__new__(rpa.Render._get_user_cls())
+        r.retired, r.worker, r.pool = False, "w", "fibo-2"
+        r.proc = mock.Mock()
+        r.proc.poll.return_value = None
+        failed = []
+        r._failed = lambda task, code, **kw: failed.append(code)
+        r._render = mock.Mock(side_effect=RuntimeError("bad graph"))
+        ok = mock.MagicMock()
+        with mock.patch.object(rpa, "urlopen", return_value=ok):
+            r._render_or_fail("a" * 32)
+        self.assertEqual(failed, ["render_error"])
+        self.assertFalse(r.retired)
 
 
 class FailureNoteTests(unittest.TestCase):
@@ -137,7 +186,7 @@ class FailureNoteTests(unittest.TestCase):
         for required in ('self._failed(task, "gpu_stopped", status="interrupted")', 'self._failed(task, "timed_out")',
                          "/interrupt", "deadline = time.monotonic() + limit",
                          'self._failed(task, code, node=node)',
-                         'self._failed(task, "no_output")', "def render(self, task: str, limit: int = RENDER_LIMIT)"):
+                         'self._failed(task, "no_output")', "def direct_batch(self, tasks: list, limit: int = RENDER_LIMIT)"):
             self.assertIn(required, src)
         self.assertNotIn("exception_message", src)  # ComfyUI's free text never leaves the GPU
         hist = (Path(__file__).resolve().parent / "history_app.py").read_text(encoding="utf-8")
@@ -173,10 +222,10 @@ class PoolAppBoundaryTests(unittest.TestCase):
         marker = "self.snap_task = os.environ.get('MODAL_TASK_ID')"
         self.assertIn(marker, before)
         before = before.replace(marker, "")
-        for forbidden in ("environ", "Signer", "MODAL_TASK_ID", "self.worker", "self.r2", "uuid", "Slots"):
+        for forbidden in ("environ", "Signer", "MODAL_TASK_ID", "self.worker", "self.r2", "uuid"):
             self.assertNotIn(forbidden, before)
         after = ast.unparse(methods["attach"])
-        for required in ("Signer", "self.worker", "uuid.uuid4()", "Slots"):
+        for required in ("Signer", "self.worker", "uuid.uuid4()", "self.retired = False"):
             self.assertIn(required, after)
         worker_line = next(l for l in after.splitlines() if "self.worker =" in l)
         self.assertNotIn("snap_task", worker_line)

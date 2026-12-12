@@ -165,11 +165,9 @@ def job_problems(now):
                     WHERE phase='settled' AND outcome IN ('failed','lost','interrupted') AND finished > %s""",
                                                  (now - 86400,)).fetchall():
                 events[f"render:{tid}"] = f"GPU render {outcome} (pool {pool})"
-            r_unc, r_stuck = db.execute("""SELECT count(*) FILTER (WHERE phase='uncertain'),
-                    count(*) FILTER (WHERE phase IN ('queued','dispatching','submitted','rendered') AND created < %s)
-                FROM renderlab_jobs.render_tasks""", (cut,)).fetchone()
-            if r_unc:
-                conditions["renders:uncertain"] = f"{r_unc} GPU render(s) uncertain (need recovery)"
+            # Single path (2026-12-12): no queue-side `uncertain` or `queued` phase exists any more.
+            r_stuck = db.execute("""SELECT count(*) FILTER (WHERE phase IN ('dispatching','submitted','rendered')
+                    AND created < %s) FROM renderlab_jobs.render_tasks""", (cut,)).fetchone()[0]
             if r_stuck:
                 conditions["renders:stuck"] = f"{r_stuck} GPU render(s) waiting or running for over {STUCK_S // 60} min"
             # FMEA X6 crash-loop breaker: one condition per broken pool, from its 2nd failed start in a row until

@@ -22,7 +22,7 @@ from pathlib import Path
 
 from render_worker import EXT_TYPES, INPUT_NAME, MAX_OUTPUT_BYTES, MAX_OUTPUTS, check_task, read_failure, render_key, staged_key
 
-OUTCOMES = {"succeeded", "failed", "interrupted", "canceled"}  # canceled: only while still queued
+OUTCOMES = {"succeeded", "failed", "interrupted"}  # single path: no queue, so no "canceled before a GPU"
 # "lost": the render call itself failed (worker gone) or its start was uncertain. A complete manifest
 # in R2 (written last by the worker) proves success; anything less settles as interrupted. Never re-run.
 LOST = "lost"
@@ -128,8 +128,6 @@ def child_request(owner, key, task, outcome, committed=None, failure=None):
         if not isinstance(committed, dict) or committed.get("id") != job:
             raise RecordError("Committed evidence required")
         request["committed_job"] = committed
-    elif outcome == "canceled":
-        request["canceled_job"] = job  # never reached a GPU: settles as canceled
     else:
         # Settles as failed without contacting any GPU; the message comes from the worker's reason code
         # (default "Could not finish. Try again.").
@@ -218,8 +216,8 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
             outcome = "succeeded" if manifest is not None else "interrupted"
         if outcome == "succeeded":
             committed = materialize(task, read_object(render_key(task, "manifest.json")), read_object, scratch)
-        elif outcome != "canceled":
-            # The reason observed where it happened (GPU worker, waiter or dispatcher). None at all means
+        else:
+            # The reason observed where it happened (GPU worker, submit function or reconciler). None at all means
             # nobody saw why: say exactly that, never guess "GPU stopped" (FMEA, owner standard 2026-12-12).
             failure = read_failure(read_object(render_key(task, "failure.json")))
             if failure is None and reported in (LOST, "interrupted"):

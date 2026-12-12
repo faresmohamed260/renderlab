@@ -4,6 +4,8 @@
 
 **Status: 🟠 accepted 2026-12-10 (O1–O3 as recommended); M0–M3 built, M4 (switch-over) next.** Owner asked for it on 2026-12-10 after decisions D4 and D7–D10 and the [GPU test](P4-SCALING.md#gpu-test-one-a10g-1-render-vs-2-at-once---2026-12-10-d9).
 
+> **Superseded in part (2026-12-12):** the dispatcher, budget, fair order, fallback path and 2-renders-per-GPU described here are replaced by the [single-path design](SINGLE-PATH-RENDER-DESIGN.md) (built offline, deployed at P7). Kept as history.
+
 ![Parallel renders design](../visuals/p4-parallel-renders.svg)
 
 | Goal | How the design meets it |

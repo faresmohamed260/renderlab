@@ -272,7 +272,7 @@ Walk-through S1 → S12 with the GPU evidence. Each stage has a durable record, 
 | G7 and F8 not run on a GPU | 🟨 not GPU-verified | G7 ran live on CPU with the real worker code and bucket; F8 offline end to end | 2 defects found and fixed on the way (§6c 1b, 6a) |
 | F17 not run end to end on a GPU | 🟨 not GPU-verified | GPU half live (G2a); job half offline, joined by one pinned fixture | cross-language test fails if either half changes |
 | Fallback 2-container fix, half-open trial: no live GPU run | 🟨 not GPU-verified | relies on Modal reporting a finished `warm` call; an unknown Modal state lets the render start (at worst the old cost: 1 extra boot) | offline ×17; bounded by the start limit |
-| Cancel on a 2-slot GPU stops the other render there (M13) | 🟥 our defect (SDK-confirmed + **live on CPU** 2026-12-12) | a BiRefNet render can fail `gpu_stopped` when the system cancels another BiRefNet start on the same GPU | fix A proposed (no Modal cancel on multi-slot pools), waiting on the owner |
+| Cancel on a 2-slot GPU stops the other render there (M13) | ✅ eliminated in source by the single-path design (one render per container; [§9](#9-single-path-reassessment-2026-12-12)) | none once deployed | live check at P7 (g) |
 | Qualification spend | 🟨 process | a run could still go over if the guard is not used | [`gpu_budget.py`](../../tools/gpu_budget.py) required for any future paid run |
 | Restore-path start failure, Google bodies unlike its docs, GPU out of memory | ❔ cannot be produced | classified as start failure / `prompt_failed` / offline-only OOM | none possible without a real event |
 
@@ -293,3 +293,50 @@ The owner asked why a job's failure time differs from the limit that caused it. 
 **Worst case for one image, by construction:** prompt (≤ 24.3 s measured; 300 s backstop) + start limit (120 s) + render limit (80 s FIBO) + ~4 s report ≈ **3.8 min** when every step runs to its limit. The Modal function timeout (`RENDER_TIMEOUT` + 300 s) and the waiter's 2,200 s wait are **backstops only**: they apply only if the self-enforced limits fail, which no test produced.
 
 **Not bounded by our limits:** `gpu_stopped` depends on Modal re-queuing a crashed input (~19 s, n=1). If Modal did not re-queue it, the call ends with `RemoteError` → also `gpu_stopped`. The time Modal takes for that is not measured.
+
+## 9. Single-path reassessment (2026-12-12)
+
+**Scope:** the five owner-approved changes in [SINGLE-PATH-RENDER-DESIGN.md](SINGLE-PATH-RENDER-DESIGN.md). Built and verified **offline only**. Not deployed; no paid resources used. Live checks are at P7.
+
+**Offline evidence:** `test_fault_injection` 136 tests, `test_render_queue` 24, `test_render_stage` 19, `test_render_worker` 18; full gate (`tools/check_regressions.py`) passes.
+
+### 9a. Failure modes eliminated
+
+| Was | Why it no longer exists | Proof |
+|---|---|---|
+| **M13** cancel on a 2-slot GPU stops the other render | One render per container for every model; every cancel terminates only its own container | `test_cancel_always_terminates_the_container`, `test_one_render_per_container_and_no_slots`; live at P7 (g) |
+| F8 hand-over race (spawn fails → queue → dispatcher must wait for publication) | No hand-over: the job fails `gpu_unavailable` with its reason, never re-run | `test_F8_spawn_fails_job_fails_gpu_unavailable_never_handed_on_or_retried` |
+| Fallback warm-up starting a 2nd GPU (G6 "2 containers") | No warm-up call; the real job's GPU starts early | removed; AST inventory: exactly 1 GPU call site |
+| Watchdog stopping a pre-warmed GPU before its task row | Task row committed before every GPU call | `test_container_of_a_new_task_is_protected_from_its_first_sighting` |
+| Dispatcher races: stale `dispatching`, `uncertain` hold, publish gate requeue loop | No dispatcher; the reconciler never starts a GPU | `test_claim4_exactly_one_gpu_start_site…`, `test_claim4_no_new_action_no_gpu…` |
+| Budget starvation / unfair order across pools and users | Budget and fair order removed (owner decisions 4–5) | `test_no_capacity_check_modal_schedules_the_gpus`, `test_more_renders_than_gpus_are_all_submitted…` |
+| Queue-path `stop` marker vs `abort` marker confusion | One marker (`abort`) | `test_abort_is_the_only_stop_marker` |
+| User cancel of a queued render racing the dispatcher | Nothing waits in our queue | `test_canceled_is_not_a_render_outcome_any_more` |
+
+### 9b. Failure modes that remain (unchanged handling)
+
+F0–F7, F9–F21, F23, F25–F28, X1–X7 keep their rows in §3. Changed wording only:
+- **F8** now means: spawn fails after the reservation → `gpu_unavailable`, tasks closed, abort marker written, never retried.
+- **F22, F24, F16b:** "dispatcher" is now the **reconciler** (`render_reconcile`, every minute); it records from call results and R2 evidence and never spawns.
+- **F14/F15:** the reconciler's start limit uses the abort marker (was `stop`).
+- **F17/F20:** a render exception is `render_error` only when ComfyUI is still healthy; otherwise `renderer_stopped` (9c N5).
+
+### 9c. New or changed risks
+
+| ID | Risk | Detection and handling | Status |
+|---|---|---|---|
+| N1 | A busy pool's wait in Modal's queue looks like a stuck start (both PENDING, probe E1) → healthy jobs failed `gpu_unavailable` | Start-limit clock runs only while the pool has a free GPU by our own evidence (`pool_full`: distinct accepted, unsettled GPU calls ≥ `max_gpus`). Unknown pool state (database error) keeps the clock running (old behaviour) and logs `pool_full_unknown`. Submit path and reconciler | 🟡 offline `PoolFullStartLimit` ×3, `test_N1_…`, `test_pool_full_counts_…`; live P7 (d) |
+| N2 | No cross-pool cap: up to Σ `max_gpus` GPUs at once | Modal per-pool `max_containers` = `max_gpus` (tested option set); $30 workspace limit. **Not verified:** what Modal does when the $30 is reached (it covers promotional credits only, [audit R5](MODAL-PLATFORM-AUDIT.md)) | 🟡 config; ❔ limit behaviour |
+| N3 | Modal's order inside a pool is undocumented | Accepted (owner decision 5); wait times logged (`waited_for_pool`) | ❔ |
+| N4 | More containers for parallel BiRefNet work (1 per render) | Accepted (decision 1); keep-warm tail per container | ❔ cost at P7 (c) |
+| N5 | ComfyUI dies inside a running container | Checked before each image and after any render exception: process exited or port refused → `renderer_stopped`, `stop_fetching_inputs()` once, later images in the call fail at once; a slow answer is **not** proof. A ComfyUI that hangs but still listens is bounded by the render limit (`timed_out`) | 🟡 offline `ComfyHealthTests` ×4, `test_comfy_that_stopped_mid_render…`; live P7 (i) |
+| N6 | **Found in this review:** writer restarts between commit and claim while storage is down → boot reconciliation cannot tell if the request was published → task released in `dispatching` with no call ID, never recorded (would have stayed stuck; the F27 alert would fire) | Reconciler now also takes unowned `dispatching` tasks, waits `DIRECT_OWNED_SECONDS` (2,700 s > GPU wait 300 s + render limit 1,800 s) so any GPU has stopped, then records `lost` (the R2 manifest decides succeeded/interrupted). Never polls or starts a call | ✅ offline `test_stale_dispatching_task_is_judged_…`; not injectable live |
+| N7 | Reservation raises with nothing saved: there is no other path any more | The error is raised to the job (failed with its reason); never re-run | ✅ offline `test_F7_reserve_raises_before_saving_raises_and_starts_nothing` |
+
+### 9d. R1, R6, R7 against the new design
+
+| Item | Before | Now | Finding |
+|---|---|---|---|
+| **R1** native `startup_timeout` | Recommended "don't add" (it restarts the start in a loop, probe E1) | Unchanged reasoning. N1 makes our start limit *later* while a pool is full, but a busy pool's queued input is not starting at all, so `startup_timeout` would not apply to it either | **Still don't add.** No change needed |
+| **R6** container restarts | Accept O1 (the restart loses the atomic claim, ends `gpu_stopped`) + O2 | Same mechanics; one render per container means a crash restarts exactly one input, never a sibling | **Accept O1 + O2.** Simpler: no sibling case left |
+| **R7** cancellation | M13 defect; option A proposed | M13 gone. Every system cancel writes the abort marker first, then `cancel(terminate_containers=True)`; only its own container stops. User cancel of a *started* render is still not offered (`cancel_render` says "already started; it will finish") | **Accept as is.** A user cancel of started renders is a separate feature (Perceived Performance programme) |

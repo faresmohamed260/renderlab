@@ -76,8 +76,13 @@ class FakeR2:
 
 
 class FakeQueue:
-    def __init__(self):
-        self.stages, self.progress = [], []
+    def __init__(self, full=False):
+        self.stages, self.progress, self.full = [], [], full  # full: bool, or a callable (checks so far) -> bool
+        self.full_checks = 0
+
+    def pool_full(self, pool):
+        self.full_checks += 1
+        return self.full(self.full_checks) if callable(self.full) else self.full
 
     def set_progress(self, task, step, total):
         self.progress.append(step)
@@ -118,7 +123,8 @@ def deliver(r2, call, timeout=30, start_limit=None, queue=None, clock=None):
     cancels = []
     with patch.object(history_app.modal.FunctionCall, "from_id", return_value=call), \
             patch("time.sleep", lambda s: None), \
-            patch.object(history_app, "_cancel_call", lambda c, s=None: cancels.append(c)), \
+            patch.object(history_app, "_cancel_call", lambda c: cancels.append(c)), \
+            patch.object(history_app, "_task_pool", lambda q, t: "fibo-2"), \
             patch("time.monotonic", clock or Clock(0.001)):
         out = history_app._deliver(r2, queue, TASK, "fc-test", timeout, start_limit=start_limit)
     return out, cancels, queue
@@ -130,8 +136,7 @@ MANIFEST = {"version": 1, "task": TASK, "status": "succeeded"}
 def sqlite_queue(tmp):
     q = RenderQueue(lambda: sqlite_transaction(Path(tmp) / "q.db"), clock=Clock(0.001))
     q.create_schema()
-    q.set_budget(4)
-    q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300)
+    q.set_pool("fibo-2", gpu="A10G", max_gpus=4, keep_warm_seconds=300)
     return q
 
 
@@ -238,17 +243,59 @@ class WaiterFaults(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------------------------------- worker
+class PoolFullStartLimit(unittest.TestCase):
+    """New risk N1 on the submit path (_deliver): while every GPU of the pool is busy (our own evidence), the
+    start-limit clock does not run; a task that waits in Modal's queue is not failed as a broken start."""
+
+    def test_clock_paused_while_the_pool_is_full_then_the_limit_applies(self):
+        r2 = FakeR2()
+        q = FakeQueue(full=lambda n: n <= 50)  # full for the first 50 checks, then a GPU frees
+        started = []
+        with patch.object(history_app, "_start_failed", lambda queue, task: started.append("failed")), \
+                patch.object(history_app, "_log_start_limit", lambda *a, **k: None):
+            out, cancels, _ = deliver(r2, FakeCall([]), timeout=10_000, start_limit=120, queue=q, clock=Clock(1.0))
+        self.assertEqual(out, (None, "gpu_unavailable"))
+        self.assertGreater(q.full_checks, 50)
+        self.assertEqual((cancels, started), (["fc-test"], ["failed"]))
+
+    def test_never_fails_while_the_pool_stays_full(self):
+        r2 = FakeR2()
+        with patch.object(history_app, "_start_failed", lambda queue, task: self.fail("not a failed start")):
+            out, cancels, _ = deliver(r2, FakeCall([]), timeout=600, start_limit=120, queue=FakeQueue(full=True),
+                                      clock=Clock(1.0))
+        self.assertEqual((out, cancels), ((None, None), []))  # only the delivery backstop ends the wait
+
+    def test_unknown_pool_state_keeps_the_clock_running(self):
+        r2 = FakeR2()
+        q = FakeQueue()
+        q.pool_full = lambda pool: (_ for _ in ()).throw(OSError("db down"))
+        with patch.object(history_app, "_start_failed", lambda queue, task: None), \
+                patch.object(history_app, "_log_start_limit", lambda *a, **k: None):
+            out, cancels, _ = deliver(r2, FakeCall([]), timeout=10_000, start_limit=120, queue=q, clock=Clock(1.0))
+        self.assertEqual(out, (None, "gpu_unavailable"))
+
+
 class WorkerFaults(unittest.TestCase):
     def worker(self, r2, name="w-test"):
         cls = render_pool_app.Render._get_user_cls()
         w = cls.__new__(cls)
-        w.r2, w.pool, w.worker, w.limit = r2, "fibo-2", name, 60
+        w.r2, w.pool, w.worker, w.limit, w.retired = r2, "fibo-2", name, 60, False
+        w.proc = type("P", (), {"poll": staticmethod(lambda: None)})()  # ComfyUI process alive
         return w
+
+    def healthy(self):  # ComfyUI answers /system_stats
+        class Ok:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+        return patch.object(render_pool_app, "urlopen", lambda *a, **k: Ok())
 
     def test_F20_storage_failure_is_reported_as_storage(self):
         r2 = FakeR2()
         w = self.worker(r2)
-        with patch.object(type(w), "_render", side_effect=StorageError("Storage write failed (503)")):
+        with self.healthy(), patch.object(type(w), "_render", side_effect=StorageError("Storage write failed (503)")):
             out = w._render_or_fail(TASK)
         self.assertEqual((out["status"], out["error"]), ("failed", "storage_unavailable"))
         self.assertEqual(json.loads(r2.objects[render_key(TASK, "failure.json")]), {"error": "storage_unavailable"})
@@ -267,35 +314,46 @@ class WorkerFaults(unittest.TestCase):
 
     def test_other_render_exception_is_render_error(self):
         w = self.worker(FakeR2())
-        with patch.object(type(w), "_render", side_effect=KeyError("bad graph")):
+        with self.healthy(), patch.object(type(w), "_render", side_effect=KeyError("bad graph")):
             self.assertEqual(w._render_or_fail(TASK)["error"], "render_error")
 
-    def queue_render(self, r2):
+    def test_comfy_that_stopped_mid_render_is_renderer_stopped_and_retires(self):
+        """Owner decision 2: a render exception while ComfyUI is gone is renderer_stopped (not render_error),
+        and the container stops taking inputs. The image is never re-run."""
+        import sys
+        import types
+        w = self.worker(FakeR2())
+        stops = []
+        exp = types.ModuleType("modal.experimental")
+        exp.stop_fetching_inputs = lambda: stops.append(1)
+        polls = iter([None, 1])  # alive before the render, exited after it failed
+        w.proc = type("P", (), {"poll": staticmethod(lambda: next(polls))})()
+        refused = render_pool_app.URLError(ConnectionRefusedError())
+        answers = iter([None, refused])
+
+        def probe(*a, **k):
+            err = next(answers)
+            if err:
+                raise err
+            return self.healthy().new()
+        with patch.dict(sys.modules, {"modal.experimental": exp}), patch.object(modal, "experimental", exp, create=True), \
+                patch.object(render_pool_app, "urlopen", probe), \
+                patch.object(type(w), "_render", side_effect=ConnectionResetError("comfy gone")):
+            out = w._render_or_fail(TASK)
+        self.assertEqual((out["status"], out["error"]), ("failed", "renderer_stopped"))
+        self.assertEqual((stops, w.retired), ([1], True))
+
+    def test_abort_is_the_only_stop_marker(self):
+        """Single path: the queue render (and its `stop` marker) is gone; abort stops a waiting GPU."""
+        r2 = FakeR2()
+        r2.objects[staged_key(TASK, "stop")] = b"{}"  # an old marker means nothing now
+        r2.objects[staged_key(TASK)] = b"bundle"
         w = self.worker(r2)
-        render = type(w).__dict__["render"]._get_raw_f()  # the plain method under @modal.method()
-        with patch.object(type(w), "_render", return_value={"status": "succeeded", "task": TASK}):
-            return render(w, TASK)
-
-    def test_queue_render_after_start_limit_stop_does_not_render(self):
-        r2 = FakeR2()
-        r2.objects[staged_key(TASK, "stop")] = b"{}"
-        out = self.queue_render(r2)
-        self.assertEqual(out["status"], "not_started")
-        self.assertIn(render_key(TASK, "accepted.json"), r2.objects)  # accepted first, then the check
-
-    def test_F8_handover_abort_marker_does_not_block_the_queue_render(self):
-        """Regression (found 2026-12-12 before deploy of the stop check): F8 writes the direct path's abort
-        marker and hands the SAME task to the queue; the queue render must still run."""
-        r2 = FakeR2()
+        self.assertTrue(w._published(TASK, time.monotonic()))
         r2.objects[staged_key(TASK, "abort")] = b"{}"
-        self.assertEqual(self.queue_render(r2)["status"], "succeeded")
-
-    def test_queue_render_that_cannot_read_the_stop_marker_does_not_render(self):
-        r2 = FakeR2()
-        real = r2.request
-        r2.request = lambda m, k, *a, **kw: (_ for _ in ()).throw(OSError("down")) if k.endswith("/stop") \
-            else real(m, k, *a, **kw)
-        self.assertEqual(self.queue_render(r2)["error"], "storage_unavailable")
+        self.assertFalse(w._published(TASK, time.monotonic()))  # abort wins even over a published request
+        src = Path(render_pool_app.__file__).read_text(encoding="utf-8")
+        self.assertNotIn('"stop")', src)
 
     def test_F14_acceptance_marker_written_first(self):
         r2 = FakeR2()
@@ -322,11 +380,8 @@ class WorkerFaults(unittest.TestCase):
     def _render_with_claim(self, r2, w):
         """Run the real _render up to the claim with the bundle, inputs and ComfyUI stubbed."""
         import render_worker
-        from render_worker import Slots
         r2.objects[staged_key(TASK)] = b"bundle"
-        tmp = tempfile.mkdtemp()
-        w.scratch, w.free = Path(tmp), Slots(1)
-        (w.scratch / "0").mkdir()
+        w.scratch = Path(tempfile.mkdtemp())
 
         def no_comfy(*a, **k):
             raise AssertionError("ComfyUI must not be called by the losing worker")
@@ -576,10 +631,10 @@ class BootRecovery(unittest.TestCase):
                 return contextlib.nullcontext()
         dispatched = []
         with patch("creative_execution.AppActions", Actions), patch.object(history_app, "_writer", Writer()):
-            report = history_app.reconcile_boot(queue=q, root=root, signer=r2, dispatch=lambda: dispatched.append(1))
+            report = history_app.reconcile_boot(queue=q, root=root, signer=r2, reconcile=lambda: dispatched.append(1))
         self.assertEqual(q.task_phase(unpublished), "settled")  # never published: closed, GPU wait aborted
         self.assertIn(staged_key(unpublished, "abort"), r2.objects)
-        self.assertEqual(q.orphaned_direct("boot-new"), [])  # published one released to the dispatcher
+        self.assertEqual(q.orphaned_direct("boot-new"), [])  # published one released to the reconciler
         self.assertEqual(failed, [("lost", {"error": "server_restarted"})])  # alive.json is newer than boot
         self.assertEqual((report["closed"], report["released"], report["reservations_failed"]), (1, 1, 1))
         self.assertEqual(dispatched, [1])
@@ -637,7 +692,7 @@ class DirectStartFaults(unittest.TestCase):
                 patch.object(history_app, "_prestage", lambda *a, **k: None), \
                 patch.object(history_app, "_pool_worker", lambda R, p: Worker), \
                 patch.object(history_app.modal.Cls, "from_name", lambda *a, **k: object()), \
-                patch.object(history_app, "_cancel_call", lambda c, s=None: self.cancels.append(c)):
+                patch.object(history_app, "_cancel_call", lambda c: self.cancels.append(c)):
             try:
                 out = history_app._render_direct({"owner": "alice", "key": "k", "request": {}})
             except Stop:
@@ -663,13 +718,13 @@ class DirectStartFaults(unittest.TestCase):
             self.assertEqual(self.q.task_phase(task), "settled")  # slot freed, nothing left for the recorder
         self.assertEqual(self.cancels, ["fc-half"] * 4)
 
-    def test_F7_reserve_raises_before_saving_existing_path_decides(self):
+    def test_F7_reserve_raises_before_saving_raises_and_starts_nothing(self):
         def reserve(req):
             raise RuntimeError("writer bug")
-        out, task = self.run_direct(reserve=reserve)  # app_get answers None: nothing was saved
-        self.assertIsNone(out)  # the existing path decides, exactly as before
+        with self.assertRaises(RuntimeError):  # single path: no other path; the job fails with this error
+            self.run_direct(reserve=reserve)  # app_get answers None: nothing was saved
         self.assertEqual(self.writer, ["app_reserve", "app_get"])
-        self.assertIsNone(self.q.task_phase(task))  # no GPU claimed, nothing started
+        self.assertEqual(self.q.busy(), False)  # no GPU claimed, nothing started
 
     def test_F7_reserve_raises_after_saving_fails_now_with_the_reason(self):
         def reserve(req):
@@ -681,46 +736,46 @@ class DirectStartFaults(unittest.TestCase):
         self.assertEqual(self.writer, ["app_reserve", "app_get", "render_fail"])  # never app_run
         self.assertIsNone(self.q.task_phase(task))
 
-    def test_F7_reserve_and_state_both_unknown_leaves_it_to_the_job_check(self):
+    def test_F7_reserve_and_state_both_unknown_raises_never_blind(self):
         def reserve(req):
             raise RuntimeError("writer down")
         self.get_fails = True
-        out, task = self.run_direct(reserve=reserve)
-        self.assertIsNone(out)  # the existing path (and then the job's own check) decide; nothing failed blind
+        with self.assertRaises(RuntimeError):  # the job's own check decides; nothing failed blind
+            self.run_direct(reserve=reserve)
         self.assertEqual(self.writer, ["app_reserve", "app_get"])
-        self.assertIsNone(self.q.task_phase(task))
+        self.assertFalse(self.q.busy())
 
-    def test_F8_spawn_fails_task_goes_to_the_queue_never_twice(self):
+    def test_F8_spawn_fails_job_fails_gpu_unavailable_never_handed_on_or_retried(self):
+        """Single path: a GPU call that cannot be made fails the job with gpu_unavailable (stage starting). No
+        waiting list takes it over, and the spawn is never tried again."""
+        spawns = []
+
         def spawn(tasks):
+            spawns.append(tasks)
             raise modal.exception.ConnectionError("modal api down")
         out, task = self.run_direct(spawn=spawn)
-        self.assertEqual(out, "stopped-at-start")  # the run is still recorded; the dispatcher renders it
-        self.assertEqual(self.q.task_phase(task), "queued")
-        self.assertIn(staged_key(task, "abort"), self.r2.objects)  # any waiting GPU is told to stop
-        self.assertNotIn(staged_key(task), self.r2.objects)  # nothing published: nothing can render it here
-
-    def test_F8_handover_then_dispatcher_starts_one_gpu_only_after_publication(self):
-        """End to end (2026-12-12): spawn fails -> task queued with its request unpublished -> the dispatcher
-        starts nothing (a GPU would find no request) -> the writer publishes -> exactly one GPU start."""
-        def spawn(tasks):
-            raise modal.exception.ConnectionError("modal api down")
-        _, task = self.run_direct(spawn=spawn)
-        spawned = []
-        def gate_spawn(row):
-            history_app._publish_gate(self.q, row, signer=self.r2)
-            spawned.append(row["id"])
-            return "fc-after"
-        self.assertEqual(self.q.dispatch(gate_spawn)["requeued"], [task])
-        self.assertEqual(spawned, [])
-        self.r2.objects[staged_key(task)] = b"{}"  # the writer recorded the run and published the request
-        self.assertEqual(self.q.dispatch(gate_spawn)["started"], [task])
-        self.assertEqual(self.q.dispatch(gate_spawn)["started"], [])  # never twice
-        self.assertEqual(spawned, [task])
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(out["failure"], {"error": "gpu_unavailable"})  # a named cause needs no stage
+        self.assertEqual(len(spawns), 1)
+        self.assertEqual(self.writer, ["app_reserve", "render_fail"])  # never render_direct_start
+        self.assertEqual(self.q.task_phase(task), "settled")
+        self.assertIn(staged_key(task, "abort"), self.r2.objects)  # a call that reached Modal stops at once
+        self.assertNotIn(staged_key(task), self.r2.objects)  # nothing published: nothing can render it
 
     def test_F8_call_made_but_claim_lost_call_is_cancelled(self):
         out, task = self.run_direct(started=False)
-        self.assertEqual(self.cancels, ["fc-half"])  # the half-made GPU call is stopped
-        self.assertEqual(self.q.task_phase(task), "queued")
+        self.assertEqual(self.cancels, ["fc-half"])  # the half-made GPU call is stopped (container terminated)
+        self.assertEqual(out["status"], "failed")
+        self.assertEqual(self.q.task_phase(task), "settled")
+
+    def test_more_renders_than_gpus_are_all_submitted_modal_queues_them(self):
+        """Owner decisions 3-5: no cross-pool budget, pool cap or fair order here. With max_gpus=4, a fifth
+        render is still submitted at once (Modal holds it until a container frees)."""
+        for i in range(4):
+            admit(self.q, ("%032x" % (i + 1)), history_app.BOOT, key="busy%d" % i)
+        out, task = self.run_direct()
+        self.assertEqual(out, "stopped-at-start")  # reached the writer's render_direct_start
+        self.assertEqual(self.q.task_phase(task), "submitted")
 
 
 # ------------------------------------------------- claim held by a crashed worker: never a permanently stuck job
@@ -819,9 +874,8 @@ class CleanupSafety(unittest.TestCase):
             r2.objects[staged_key(t)] = b"{}"
         r2.objects["v1/history/archive/keep.png"] = b"x"  # a final output elsewhere in the bucket
 
-    def test_every_live_phase_is_kept_only_settled_and_canceled_are_cleaned(self):
-        phases = {"queued": "1" * 32, "dispatching": "2" * 32, "submitted": "3" * 32, "rendered": "4" * 32,
-                  "uncertain": "5" * 32, "settled": "6" * 32, "canceled": "7" * 32}
+    def test_every_live_phase_is_kept_only_settled_is_cleaned(self):
+        phases = {"dispatching": "2" * 32, "submitted": "3" * 32, "rendered": "4" * 32, "settled": "6" * 32}
         r2 = FakeR2()
         self.objects(r2, phases.values())
         by_task = {t: p for p, t in phases.items()}
@@ -831,10 +885,10 @@ class CleanupSafety(unittest.TestCase):
                 return by_task.get(t)
         with patch("render_record.cleanup", wraps=__import__("render_record").cleanup):
             report = history_app.render_orphans(signer=r2, queue=Q())
-        self.assertEqual((report["cleaned"], report["active"]), (2, 5))
+        self.assertEqual((report["cleaned"], report["active"]), (1, 3))
         for phase, t in phases.items():
             left = [k for k in r2.objects if t in k]
-            if phase in ("settled", "canceled"):
+            if phase == "settled":
                 self.assertEqual(left, [], phase)
             else:
                 self.assertEqual(len(left), 5, phase)  # every object of a live task stays
@@ -874,7 +928,7 @@ class CleanupSafety(unittest.TestCase):
                 import contextlib
                 return contextlib.nullcontext()
         with patch.object(history_app, "_writer", Writer()):
-            report = history_app.reconcile_boot(queue=q, root=root, signer=FakeR2(), dispatch=lambda: None)
+            report = history_app.reconcile_boot(queue=q, root=root, signer=FakeR2(), reconcile=lambda: None)
         self.assertEqual(q.task_phase(TASK), "dispatching")
         self.assertEqual((report["closed"], report["released"]), (0, 0))
 
@@ -909,7 +963,7 @@ class CorrelationFaults(unittest.TestCase):
         self.assertEqual((event["event"], event["task"], event["error"]),
                          ("prestage_skipped", task_for("alice", "k"), "RuntimeError"))
         source = (HERE / "history_app.py").read_text(encoding="utf-8")
-        render_part = source[source.index("def _queue_batch("):source.index("def render_dispatch(")]
+        render_part = source[source.index("def _stage_run("):source.index("def render_reconcile(")]
         self.assertNotIn('print("', render_part)  # no free-text lines left in the render lifecycle
 
 
@@ -1093,8 +1147,8 @@ class GpuWatchFaults(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.q = RenderQueue(lambda: sqlite_transaction(Path(self.tmp.name) / "q.db"), clock=lambda: self.now)
         self.now = 10_000.0
-        self.q.create_schema(); self.q.set_budget(4)
-        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300,
+        self.q.create_schema()
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, keep_warm_seconds=300,
                         start_limit_seconds=120)
         self.containers, self.stopped = [], []
         self.file = Path(self.tmp.name) / "watch.json"
@@ -1108,7 +1162,6 @@ class GpuWatchFaults(unittest.TestCase):
         return self.watch()
 
     def watch(self, **kw):
-        kw.setdefault("warm_file", Path(self.tmp.name) / "warm.json")
         return history_app.render_gpu_watch(queue=self.q, list_containers=lambda: list(self.containers),
                                             stop=self.stopped.append, clock=lambda: self.now,
                                             report_file=self.file, **kw)
@@ -1127,28 +1180,13 @@ class GpuWatchFaults(unittest.TestCase):
         self.now += 86400; self.watch()              # after 24 h it is dropped
         self.assertEqual(json.loads(self.file.read_text())["stopped"], [])
 
-    def test_slow_prompt_prewarm_is_not_stopped_before_its_task_appears(self):
-        """Race review: the fallback path warms a GPU before its task row; prompt writing may take up to the
-        300 s backstop. The warm-up time counts as activity for that long."""
-        t = self.admit(); self.q.close_unstarted(t)
-        self.now += 5000
-        self.watch()  # primed, nothing running
-        history_app._note_warm(self.now, Path(self.tmp.name) / "warm.json")
-        self.containers = ["ta-prewarm"]
-        for _ in range(4):  # 4 passes over 240 s of prompt writing: kept
-            self.now += 60
-            self.watch()
-        self.assertEqual(self.stopped, [])
-        # The prompt never came (the request failed): after warm + 300 + keep_warm + start + 60 it is stopped.
-        self.now += 300 + 300 + 120 + 60
-        self.watch2()
-        self.assertEqual(self.stopped, ["ta-prewarm"])
-
-    def test_unreadable_warm_note_falls_back_to_two_pass_rule(self):
-        (Path(self.tmp.name) / "warm.json").write_text("{bad", encoding="utf-8")
-        self.watch(); self.containers = ["ta-x"]
-        self.now += 60
-        self.watch(); self.assertEqual(self.stopped, [])  # suspect only
+    def test_no_warm_notes_exist_any_more(self):
+        """Single path: every GPU call is made after its task row is committed, so the watchdog needs no warm-up
+        notes (the fallback path that warmed a GPU before its row is gone)."""
+        for name in ("_note_warm", "_note_warm_calls", "_warm_holds", "_publish_gate", "_warm_gpus", "WARM_FILE"):
+            self.assertFalse(hasattr(history_app, name), name)
+        import inspect
+        self.assertNotIn("warm_file", inspect.signature(history_app.render_gpu_watch).parameters)
 
     def admit(self, task="a" * 32):
         self.q.admit_direct(task_id=task, job_id="job-" + task[:6], owner="o", action_key="k" + task[:6], pool="fibo-2",
@@ -1210,17 +1248,18 @@ class GpuWatchFaults(unittest.TestCase):
         r = self.watch2()
         self.assertEqual(self.stopped, ["ta-x"]); self.assertIsNone(r["last"])
 
-    def test_warm_up_gap_before_the_task_row_is_not_stopped(self):
-        """Fallback path: _warm_gpus starts a GPU, the task row follows within one prompt-writing time."""
+    def test_container_of_a_new_task_is_protected_from_its_first_sighting(self):
+        """Commit before submit: the task row exists before Modal can start its container, so the container is
+        explained (open task) on every pass, while the prompt is still being written."""
         t = self.admit(); self.q.close_unstarted(t)
         self.now += 1000
-        self.watch()  # primed
-        self.containers = ["ta-warmup"]
-        self.watch(); self.assertEqual(self.stopped, [])  # suspect only
-        self.now += 30
-        self.admit("b" * 32)  # its task row appears
-        self.now += 30
-        self.watch(); self.assertEqual(self.stopped, [])
+        self.watch()  # primed, nothing open
+        self.admit("b" * 32)  # the row is committed, then the GPU call is made
+        self.containers = ["ta-new"]
+        for _ in range(5):
+            self.now += 60
+            self.assertEqual(self.watch()["open"], 1)
+        self.assertEqual(self.stopped, [])
 
     def test_listing_failure_stops_nothing_and_is_reported(self):
         def boom():
@@ -1264,16 +1303,18 @@ class GpuWatchFaults(unittest.TestCase):
             history_app._stop_container_gracefully("ta-r")
         cli.assert_called_once_with("container", "stop", "--graceful", "--yes", "ta-r")
 
-    def test_cancel_terminates_only_single_slot_containers(self):
+    def test_cancel_always_terminates_the_container(self):
+        """Owner decision 1: one render per container for every model, so a cancel never affects another render
+        (M13 removed) and always terminates the container (X6: a plain cancel left it running)."""
         calls = []
         class Call:
             def cancel(self, terminate_containers=False):
                 calls.append(terminate_containers)
         with patch.object(history_app.modal.FunctionCall, "from_id", return_value=Call()):
-            history_app._cancel_call("fc-1", 1)
-            history_app._cancel_call("fc-2", 2)  # BiRefNet: the other render would be rescheduled and fail
-            history_app._cancel_call("fc-3", None)
-        self.assertEqual(calls, [True, False, False])
+            history_app._cancel_call("fc-1")
+            history_app._cancel_call("fc-2")
+            history_app._cancel_call(None)  # no call was made: nothing to cancel
+        self.assertEqual(calls, [True, True])
 
     def test_scheduled_every_minute(self):
         from oracle_host import SCHEDULES
@@ -1325,7 +1366,7 @@ class LocalVolumeFaults(unittest.TestCase):
 
 
 class DirectStartBatchFaults(unittest.TestCase):
-    """The writer's render_direct_start for a batch whose queue_batch ended with unpublished children."""
+    """The writer's render_direct_start for a batch whose _stage_batch ended with unpublished children."""
 
     def run_start(self, children):
         from managed_batch import digest
@@ -1340,9 +1381,9 @@ class DirectStartBatchFaults(unittest.TestCase):
             def _result(self, record):
                 return {"status": "running"}
         with patch("creative_routing.resolve", return_value={"modelRequest": {}}), \
-                patch.object(history_app, "_queue_batch", lambda *a, **k: {"children": children}):
+                patch.object(history_app, "_stage_batch", lambda *a, **k: {"children": children}):
             return history_app._direct_start({"action": "render_direct_start", "owner": "o", "key": "k",
-                                              "request": {}, "staged": None, "direct": [True] * 4},
+                                              "request": {}, "staged": None},
                                              Actions(), None)
 
     def test_skipped_children_raise_so_the_direct_path_closes_them(self):
@@ -1352,28 +1393,77 @@ class DirectStartBatchFaults(unittest.TestCase):
     def test_staged_children_return_normally(self):
         self.assertEqual(self.run_start([{"status": "dispatching"}] * 4), {"status": "running"})
 
+    def test_old_envelope_with_direct_field_is_rejected(self):
+        with self.assertRaises(ValueError):  # single path: the per-image direct/queue flag is gone
+            history_app._direct_start({"action": "render_direct_start", "owner": "o", "key": "k", "request": {},
+                                       "staged": None, "direct": [True] * 4}, None, None)
+
 
 # ------------------------------------------------- X6 crash-loop containment + queue-path start limit (2026-12-12)
 class CrashLoopContainment(unittest.TestCase):
-    """A GPU that never accepts its task is stopped at the pool's start limit on BOTH paths, and repeated failed
-    starts pause the pool (no new GPU starts) until a trial start succeeds."""
+    """A GPU that never accepts its task is stopped at the pool's start limit (submit function and reconciler),
+    and repeated failed starts pause the pool (no new GPU starts) until a trial start succeeds. Single path: the
+    breaker is enforced where every GPU call is made (_render_direct); there is no dispatcher."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.now = 1000.0
         self.q = RenderQueue(lambda: sqlite_transaction(Path(self.tmp.name) / "q.db"), clock=lambda: self.now)
-        self.q.create_schema(); self.q.set_budget(4)
-        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300,
+        self.q.create_schema()
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, keep_warm_seconds=300,
                         start_limit_seconds=120)
         self.r2 = FakeR2()
         self.cancels = []
-        p = patch.object(history_app, "_cancel_call", lambda c, s=None: self.cancels.append((c, s)))
+        p = patch.object(history_app, "_cancel_call", lambda c: self.cancels.append(c))
         p.start(); self.addCleanup(p.stop)
 
     def queued_task(self, n=1):
-        tid = self.q.enqueue(job_id=f"j-{n}-{self.now}", owner="o", pool="fibo-2", input_ref="staged/x")
-        self.q.dispatch(lambda row: "fc-" + row["id"])
+        """A submitted task whose submit function is gone (the reconciler owns it)."""
+        tid = "%032x" % (n * 7919 + int(self.now))
+        self.q.admit_direct(task_id=tid, job_id=f"j-{tid[-8:]}", owner="o", action_key=f"k-{tid[-8:]}", pool="fibo-2",
+                            input_ref=tid)
+        self.q.direct_started(tid, "fc-" + tid)
+        self.q.release_direct(tid)
         return tid
+
+    def submit(self, key):
+        """A new action through the real _render_direct, stubbed up to the writer's render_direct_start.
+        Returns "started" (GPU call made), "paused" (refused, nothing reserved) or "followed" (a repeat)."""
+        from render_worker import GpuPaused
+        resolved = {"contractVersion": 1, "catalogRevision": "r", "appId": "create-image", "implementationId": "i",
+                    "modelId": "fibo-2", "modeId": "m", "workflowId": "w", "variant": "lite", "batchCount": 1}
+        spawned = []
+
+        def remote(req):
+            if req["action"] == "app_get":
+                return None
+            if req["action"] == "app_reserve":
+                return {"new": True, "status": "reserved"}
+            raise Stop()
+
+        class Worker:
+            class direct_batch:
+                @staticmethod
+                def spawn(tasks, limit=None):
+                    spawned.append(tasks)
+                    return type("C", (), {"object_id": "fc-" + tasks[0]})()
+        with patch("queue_db.render_queue", return_value=self.q), \
+                patch("creative_routing.resolve", return_value=resolved), \
+                patch.object(history_app.history_action, "remote", remote), \
+                patch.object(history_app, "_r2", return_value=self.r2), \
+                patch.object(history_app, "_prestage", lambda *a, **k: None), \
+                patch.object(history_app, "_pool_worker", lambda R, p: Worker), \
+                patch.object(modal.Cls, "from_name", lambda *a, **k: object()):
+            try:
+                out = history_app._render_direct({"owner": "o", "key": key, "request": {}})
+            except GpuPaused:
+                self.assertEqual(spawned, [])
+                return "paused"
+            except Stop:
+                self.assertEqual(len(spawned), 1)
+                return "started"
+        self.assertEqual(spawned, [])
+        return "followed" if out is None else out
 
     def row(self, tid):
         with self.q.transaction() as db:
@@ -1392,12 +1482,11 @@ class CrashLoopContainment(unittest.TestCase):
         self.assertEqual(self.q.paused("fibo-2"), 0)
         self.assertIsNone(self.q.start_failed("fibo-2"))  # count restarted
 
-    def test_paused_pool_dispatches_nothing_until_the_pause_ends(self):
+    def test_paused_pool_starts_nothing_until_the_pause_ends(self):
         self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
-        self.q.enqueue(job_id="j-p", owner="o", pool="fibo-2", input_ref="staged/x")
-        self.assertEqual(self.q.dispatch(lambda row: "fc")["started"], [])
+        self.assertEqual(self.submit("p1"), "paused")
         self.now += 601
-        self.assertEqual(len(self.q.dispatch(lambda row: "fc")["started"]), 1)
+        self.assertEqual(self.submit("p2"), "started")  # the trial
 
     def test_queue_path_start_limit_aborts_first_then_stops_the_call(self):
         tid = self.queued_task()
@@ -1405,9 +1494,9 @@ class CrashLoopContainment(unittest.TestCase):
         self.assertFalse(history_app._start_check(self.r2, self.q, row, now=self.now + 119))
         self.assertTrue(history_app._start_check(self.r2, self.q, row, now=self.now + 121))
         from render_worker import staged_key
-        self.assertIn(staged_key(tid, "stop"), self.r2.objects)
-        self.assertNotIn(staged_key(tid, "abort"), self.r2.objects)  # F8 hand-over marker untouched
-        self.assertEqual(self.cancels, [("fc-" + tid, 1)])
+        self.assertIn(staged_key(tid, "abort"), self.r2.objects)  # the one stop marker
+        self.assertNotIn(staged_key(tid, "stop"), self.r2.objects)
+        self.assertEqual(self.cancels, ["fc-" + tid])
         self.assertEqual(self.q.pool("fibo-2")["start_failures"], 1)
 
     def test_queue_path_gpu_that_accepted_is_never_stopped(self):
@@ -1424,12 +1513,12 @@ class CrashLoopContainment(unittest.TestCase):
         real = self.r2.request
         def racing(method, key, *a, **k):  # the GPU accepts right after the abort marker is written
             out = real(method, key, *a, **k)
-            if method == "PUT" and key.endswith("/stop"):
+            if method == "PUT" and key.endswith("/abort"):
                 self.r2.objects[render_key(tid, "accepted.json")] = b"{}"
             return out
         self.r2.request = racing
         self.assertFalse(history_app._start_check(self.r2, self.q, self.row(tid), now=self.now + 500))
-        self.assertEqual(self.cancels, [])  # its own abort check stops it instead (render_pool_app.render)
+        self.assertEqual(self.cancels, [])  # its own abort check stops it instead (render_pool_app._published)
 
     def test_collect_fails_the_task_with_gpu_unavailable_at_the_start_limit(self):
         tid = self.queued_task()
@@ -1492,17 +1581,29 @@ class CrashLoopContainment(unittest.TestCase):
         self.assertEqual(row["paused_until"], self.now + 600)
         self.assertEqual(self.q.breaker("fibo-2"), "open")
 
-    def test_half_open_starts_exactly_one_trial_even_with_many_waiting(self):
+    def test_half_open_starts_exactly_one_trial_even_with_many_new_renders(self):
         self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
-        for i in range(3):
-            self.q.enqueue(job_id=f"j-h{i}", owner=f"o{i}", pool="fibo-2", input_ref="staged/x")
         self.now += 601
         self.assertEqual(self.q.breaker("fibo-2"), "half_open")
-        self.assertEqual(len(self.q.dispatch(lambda row: "fc-" + row["id"])["started"]), 1)  # the trial
-        self.assertEqual(self.q.dispatch(lambda row: "fc")["started"], [])  # trial pending: no second GPU
-        self.assertEqual(self.q.breaker("fibo-2"), "open")
+        self.assertEqual([self.submit(f"h{i}") for i in range(3)], ["started", "paused", "paused"])
+        self.assertEqual(self.q.breaker("fibo-2"), "open")  # trial pending: no second GPU
 
-    def test_concurrent_dispatchers_get_one_trial(self):
+    def test_N1_start_limit_waits_while_the_pool_is_full_then_runs(self):
+        """New risk N1 (single path): Modal holds inputs above max_containers in its own queue. A task waiting
+        there must not be failed as a broken start while every GPU of the pool is busy (our evidence: accepted,
+        unsettled GPU calls >= max_gpus); once one frees, its clock starts and the limit applies normally."""
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=1, keep_warm_seconds=300, start_limit_seconds=120)
+        busy = self.queued_task(1)
+        self.q.set_stage(busy, "rendering")
+        waiting = self.queued_task(2)
+        row = self.row(waiting)
+        self.assertFalse(history_app._start_check(self.r2, self.q, row, now=self.now + 5000))  # pool full
+        self.assertEqual((self.cancels, self.q.pool("fibo-2")["start_failures"]), ([], 0))
+        self.q.settle(busy, "succeeded")
+        self.assertTrue(history_app._start_check(self.r2, self.q, row, now=self.now + 5000))  # free GPU, no accept
+        self.assertEqual(self.cancels, ["fc-" + waiting])
+
+    def test_concurrent_submits_get_one_trial(self):
         self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
         self.now += 601
         got = []
@@ -1512,58 +1613,50 @@ class CrashLoopContainment(unittest.TestCase):
 
     def test_trial_accepted_closes_the_breaker_and_the_rest_start(self):
         self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
-        for i in range(3):
-            self.q.enqueue(job_id=f"j-r{i}", owner=f"o{i}", pool="fibo-2", input_ref="staged/x")
         self.now += 601
-        self.q.dispatch(lambda row: "fc-" + row["id"])
+        self.assertEqual(self.submit("r0"), "started")
         self.q.start_ok("fibo-2")  # the trial GPU accepted its task
         self.assertEqual(self.q.breaker("fibo-2"), "closed")
-        self.assertEqual(len(self.q.dispatch(lambda row: "fc-" + row["id"])["started"]), 2)
+        self.assertEqual([self.submit("r1"), self.submit("r2")], ["started", "started"])
 
     def test_trial_that_fails_again_pauses_at_once_never_a_second_crash_loop_burst(self):
         self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
-        for i in range(3):
-            self.q.enqueue(job_id=f"j-f{i}", owner=f"o{i}", pool="fibo-2", input_ref="staged/x")
         for cycle in range(3):  # the model stays broken: each cooldown lets exactly ONE GPU try
             self.now = self.pool_row()["paused_until"] + 1
-            started = self.q.dispatch(lambda row: "fc-" + row["id"])["started"]
-            self.assertEqual(len(started), 1)
+            self.assertEqual([self.submit(f"f{cycle}-{i}") for i in range(3)], ["started", "paused", "paused"])
             until = self.q.start_failed("fibo-2")  # its start limit passed: failed again
             self.assertEqual(until, self.now + 600)  # paused again at once (count kept, not reset)
-            self.assertEqual(self.q.dispatch(lambda row: "fc")["started"], [])
+            self.assertEqual(self.submit(f"f{cycle}-x"), "paused")
         self.assertEqual(self.pool_row()["start_failures"], 5)
 
     def test_trial_never_judged_lease_expires_then_the_next_render_is_the_trial(self):
         from render_queue import BREAKER_TRIAL_EXTRA_SECONDS
         self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
-        for i in range(2):
-            self.q.enqueue(job_id=f"j-l{i}", owner=f"o{i}", pool="fibo-2", input_ref="staged/x")
         self.now += 601
-        self.assertEqual(len(self.q.dispatch(lambda row: "fc-" + row["id"])["started"]), 1)
+        self.assertEqual(self.submit("l0"), "started")
         self.now += 120 + BREAKER_TRIAL_EXTRA_SECONDS - 1
-        self.assertEqual(self.q.dispatch(lambda row: "fc")["started"], [])
+        self.assertEqual(self.submit("l1"), "paused")
         self.now += 2  # writer died before judging the trial: the lease ends
-        self.assertEqual(len(self.q.dispatch(lambda row: "fc-" + row["id"])["started"]), 1)
+        self.assertEqual(self.submit("l2"), "started")
 
-    def test_half_open_direct_path_leaves_the_trial_to_the_dispatcher_and_never_warms(self):
+    def test_half_open_repeat_is_followed_and_never_takes_the_trial(self):
         self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
         self.now += 601
         calls = []
+
         def remote(req):
             calls.append(req["action"])
-            return None
+            return {"status": "rendering"}  # app_get: the action exists
         resolved = {"contractVersion": 1, "catalogRevision": "r", "appId": "create-image", "implementationId": "i",
                     "modelId": "fibo-2", "modeId": "m", "workflowId": "w", "variant": "lite", "batchCount": 1}
         with patch("queue_db.render_queue", return_value=self.q), \
                 patch("creative_routing.resolve", return_value=resolved), \
                 patch.object(history_app, "history_action", type("H", (), {"remote": staticmethod(remote)})):
             self.assertIsNone(history_app._render_direct({"owner": "o", "key": "k1", "request": {"appId": "x"}}))
-        self.assertEqual(calls, [])  # nothing reserved here; the queue path takes it
-        spawned = []
-        with patch.object(history_app, "_pool_worker", lambda *a: spawned.append(a)), \
-                patch.object(modal.Cls, "from_name", lambda *a, **k: object()):
-            history_app._warm_gpus(self.q, "fibo-2", 1)
-        self.assertEqual(spawned, [])  # no warm-up GPU while the breaker is not closed
+        self.assertEqual(calls, ["app_get"])  # followed by the caller; nothing reserved
+        self.assertEqual(self.q.breaker("fibo-2"), "half_open")  # the trial is still free
+        self.assertEqual(self.submit("new"), "started")
+
 
 class AsyncPausedFault(unittest.TestCase):
     def test_gpu_paused_settles_the_job_at_once_as_gpu_unavailable(self):
@@ -1578,110 +1671,6 @@ class AsyncPausedFault(unittest.TestCase):
 
 
 # ------------------------------------------- duplicate GPU allocation on the fallback path (live G6, 2026-12-12)
-class WarmHoldFaults(unittest.TestCase):
-    """The dispatcher must not send a render input while this pool's warm-up is still booting (on a 1-slot pool
-    Modal then starts a second GPU). Bounded by the start limit; never turns a task uncertain."""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.dir = Path(self.tmp.name) / "warm.d"
-
-    def hold(self, now, done, pool="fibo-2", limit=120):
-        return history_app._warm_holds(pool, limit, now, done, path=self.dir)
-
-    def test_render_waits_while_the_warm_call_boots_then_goes(self):
-        history_app._note_warm_calls("fibo-2", 1000.0, ["fc-w"], path=self.dir)
-        self.assertTrue(self.hold(1020.0, lambda c: False))
-        self.assertFalse(self.hold(1030.0, lambda c: True))
-
-    def test_other_pools_are_never_held(self):
-        history_app._note_warm_calls("birefnet", 1000.0, ["fc-w"], path=self.dir)
-        self.assertFalse(self.hold(1001.0, lambda c: False))
-
-    def test_delayed_warm_result_holds_only_up_to_the_start_limit(self):
-        history_app._note_warm_calls("fibo-2", 1000.0, ["fc-w"], path=self.dir)
-        polled = []
-        self.assertTrue(self.hold(1119.0, lambda c: polled.append(c) or False))
-        self.assertFalse(self.hold(1121.0, lambda c: polled.append(c) or False))
-        self.assertEqual(polled, ["fc-w"])  # past the limit: not even asked
-
-    def test_lost_spawn_reply_holds_only_the_short_grace(self):
-        """The warm spawn's reply was lost (no call IDs recorded): hold 10 s, then the render starts itself."""
-        history_app._note_warm_calls("fibo-2", 1000.0, [], path=self.dir)
-        self.assertTrue(self.hold(1005.0, lambda c: self.fail("no call to poll")))
-        self.assertFalse(self.hold(1011.0, lambda c: self.fail("no call to poll")))
-
-    def test_batch_waits_for_every_warm_call(self):
-        history_app._note_warm_calls("fibo-2", 1000.0, ["a", "b"], path=self.dir)
-        self.assertTrue(self.hold(1010.0, lambda c: c == "a"))
-        self.assertFalse(self.hold(1010.0, lambda c: True))
-
-    def test_old_notes_are_removed_and_unreadable_ones_ignored(self):
-        history_app._note_warm_calls("fibo-2", 1000.0, ["x"], path=self.dir)
-        (self.dir / "junk.json").write_text("{", encoding="utf-8")
-        self.assertFalse(self.hold(5000.0, lambda c: False))
-        self.assertEqual([f.name for f in self.dir.glob("*.json")], ["junk.json"])
-
-    def dispatch_with(self, done):
-        """The real render_dispatch spawn closure, driven through RenderQueue.dispatch."""
-        q = sqlite_queue(self.tmp.name)
-        tid = q.enqueue(job_id="j-w", owner="o", pool="fibo-2", input_ref="staged/x")
-        spawned = []
-
-        class Call:
-            def __init__(self, cid): self.object_id = cid
-
-        class Method:
-            def spawn(self, task, limit=None):
-                assert limit == 60, limit  # R2: the pool's render limit travels with the call
-                spawned.append(task)
-                return Call("fc-render")
-
-        worker = type("W", (), {"render": Method()})()
-
-        class FakeFC:
-            @staticmethod
-            def from_id(cid):
-                return type("C", (), {"get": staticmethod(lambda timeout=0: done(cid))})()
-        history_app._note_warm_calls("fibo-2", time.time(), ["fc-w"], path=self.dir)
-        r2 = FakeR2()
-        r2.objects[staged_key(tid)] = b"{}"  # published
-        with patch.object(history_app, "WARM_CALLS_DIR", self.dir), \
-                patch.object(history_app, "_pool_worker", lambda R, p: worker), \
-                patch.object(history_app.modal, "FunctionCall", FakeFC), \
-                patch.object(history_app.modal.Cls, "from_name", lambda *a, **k: object()), \
-                patch("queue_db.render_queue", return_value=q), \
-                patch.object(history_app, "_r2", lambda: r2):
-            # one pass of the dispatcher's spawn: exercise via the closure through queue.dispatch
-            closure = history_app._dispatch_spawn(q, object())
-            report = q.dispatch(closure)
-        return report, spawned, q.task_phase(tid)
-
-    def test_dispatcher_requeues_while_warm_boots_never_uncertain(self):
-        def booting(cid):
-            raise TimeoutError()
-        report, spawned, phase = self.dispatch_with(booting)
-        self.assertEqual((len(report["requeued"]), spawned, phase), (1, [], "queued"))
-
-    def test_dispatcher_spawns_once_warm_has_booted(self):
-        report, spawned, phase = self.dispatch_with(lambda cid: {"ready": True})
-        self.assertEqual((len(report["started"]), phase), (1, "submitted"))
-
-    def test_ambiguous_warm_outcome_does_not_block_the_render(self):
-        """The warm call failed (crash, provider error): it has ended; the render starts and its own start limit
-        and the breaker judge the pool."""
-        def failed(cid):
-            raise RuntimeError("remote error")
-        report, spawned, phase = self.dispatch_with(failed)
-        self.assertEqual((len(report["started"]), phase), (1, "submitted"))
-
-    def test_modal_unreachable_while_checking_requeues_instead_of_uncertain(self):
-        def down(cid):
-            raise ConnectionError("modal down")
-        report, spawned, phase = self.dispatch_with(down)
-        self.assertEqual((len(report["requeued"]), len(report["uncertain"]), spawned, phase), (1, 0, [], "queued"))
-
-
 class AlertSubjectFaults(unittest.TestCase):
     """Live 2026-12-12: a watchdog stop was emailed as 'GPU render error'. The subject names what happened."""
 
@@ -1697,51 +1686,6 @@ class AlertSubjectFaults(unittest.TestCase):
 
 
 # ------------------------------------------------ F8 hand-over before publication (found offline 2026-12-12)
-class PublishGateFaults(unittest.TestCase):
-    """A task handed to the queue by F8 is not published until its prompt is written and its run recorded. The
-    dispatcher must not start a GPU for it before then (the GPU would fail `render_error`, the job lost)."""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.q = sqlite_queue(self.tmp.name)
-        self.r2 = FakeR2()
-
-    def f8_task(self, boot):
-        admit(self.q, TASK, boot)
-        self.q.direct_to_queue(TASK, TASK)  # F8: spawn failed, handed to the queue, request not published yet
-        with self.q.transaction() as db:
-            return dict(db.execute("SELECT * FROM render_tasks WHERE id=?", (TASK,)).fetchone())
-
-    def spawn(self, spawned):
-        def spawn(row):
-            history_app._publish_gate(self.q, row, signer=self.r2)
-            spawned.append(row["id"])
-            return "fc-render"
-        return spawn
-
-    def test_unpublished_task_of_a_live_owner_waits_then_starts_once_published(self):
-        self.f8_task(history_app.BOOT)
-        spawned = []
-        r = self.q.dispatch(self.spawn(spawned))
-        self.assertEqual((r["requeued"], spawned, self.q.task_phase(TASK)), ([TASK], [], "queued"))
-        self.r2.objects[staged_key(TASK)] = b"{}"  # the writer recorded the run and published
-        r = self.q.dispatch(self.spawn(spawned))
-        self.assertEqual((r["started"], spawned, self.q.task_phase(TASK)), ([TASK], [TASK], "submitted"))
-
-    def test_unpublished_task_whose_owner_died_is_closed_without_a_gpu(self):
-        self.f8_task("dead-process")
-        spawned = []
-        self.q.dispatch(self.spawn(spawned))
-        self.assertEqual((spawned, self.q.task_phase(TASK)), ([], "settled"))
-
-    def test_storage_error_while_checking_requeues_never_uncertain(self):
-        self.f8_task(history_app.BOOT)
-        self.r2.fail_all = True
-        spawned = []
-        r = self.q.dispatch(self.spawn(spawned))
-        self.assertEqual((r["requeued"], r["uncertain"], spawned), ([TASK], [], []))
-
-
 # ------------------------------------------------ G7 wrong R2 secret on the GPU (CPU-only chain, 2026-12-12)
 class WrongSecretChain(unittest.TestCase):
     """The GPU's R2 key is rejected (403 on every request). Found offline: its reason was dropped, because it can
@@ -1755,26 +1699,27 @@ class WrongSecretChain(unittest.TestCase):
     def worker_result(self, method):
         cls = render_pool_app.Render._get_user_cls()
         w = cls.__new__(cls)
-        w.r2, w.pool, w.worker, w.limit = self.Rejecting(), "fibo-2", "w-g7", 60
+        w.r2, w.pool, w.worker, w.limit, w.retired = self.Rejecting(), "fibo-2", "w-g7", 60, False
         raw = type(w).__dict__[method]._get_raw_f()
         with patch.object(type(w), "_render", side_effect=AssertionError("must not render")):
-            return raw(w, TASK)
+            return raw(w, [TASK])[0]
 
-    def test_queue_and_direct_gpu_report_storage_unavailable_without_rendering(self):
-        for method in ("render", "direct"):
-            out = self.worker_result(method)
-            self.assertEqual((out["status"], out["error"]), ("failed", "storage_unavailable"), method)
+    def test_gpu_reports_storage_unavailable_without_rendering(self):
+        out = self.worker_result("direct_batch")
+        self.assertEqual((out["status"], out["error"]), ("failed", "storage_unavailable"))
 
-    def test_dispatcher_keeps_the_reason_from_the_call_result(self):
+    def test_reconciler_keeps_the_reason_from_the_call_result(self):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         q = sqlite_queue(tmp.name)
-        tid = q.enqueue(job_id="j-g7", owner="o", pool="fibo-2", input_ref="staged/x")
-        q.dispatch(lambda row: "fc-g7")
+        tid = TASK
+        admit(q, tid, "gone-boot")
+        q.direct_started(tid, "fc-g7")
+        q.release_direct(tid)
         seen = {}
         def record(row, outcome):
             seen.update(outcome=outcome, cause=row.get("cause"))
             return "failed"
-        q.collect(lambda call: self.worker_result("render"), record)
+        q.collect(lambda call: self.worker_result("direct_batch"), record)
         self.assertEqual(seen, {"outcome": "failed", "cause": "storage_unavailable"})
         self.assertEqual(q.task_phase(tid), "settled")
 
@@ -1816,7 +1761,6 @@ class NodeErrorChain(unittest.TestCase):
         return srv.server_address[1]
 
     def test_node_error_reaches_the_history_request_with_the_node_type(self):
-        from render_worker import Slots
         import render_record
         port = self.comfy_400()
         r2 = FakeR2()
@@ -1825,8 +1769,8 @@ class NodeErrorChain(unittest.TestCase):
         r2.objects[staged_key(TASK)] = json.dumps({"version": 1, "task": TASK, "graph": graph, "inputs": []}).encode()
         cls = render_pool_app.Render._get_user_cls()
         w = cls.__new__(cls)
-        w.r2, w.pool, w.worker, w.limit = r2, "fibo-2", "w-f17", 60
-        w.free, w.slots = Slots(1), 1
+        w.r2, w.pool, w.worker, w.limit, w.retired = r2, "fibo-2", "w-f17", 60, False
+        w.proc = type("P", (), {"poll": staticmethod(lambda: None)})()  # the ComfyUI stand-in is up
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         w.scratch = Path(tmp.name)
         w._dirs()  # what the container does at boot
@@ -1849,15 +1793,15 @@ class StartFailureClaims(unittest.TestCase):
     """Owner question 2026-12-12, verified on the real code paths (Modal, R2, writer stubbed; no GPU):
     1. Generate -> GPU never starts -> specific error -> terminal failed.
     2. That job is never started again, also across several breaker cooldowns.
-    3. After a cooldown only a waiting (never-failed) render can be started.
-    4. Nothing waiting -> nothing started, in any breaker state."""
+    3. A GPU call is made only for a new user action (single path: nothing waits in our own queue).
+    4. No new action -> nothing started, in any breaker state."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.now = 1000.0
         self.q = RenderQueue(lambda: sqlite_transaction(Path(self.tmp.name) / "q.db"), clock=lambda: self.now)
-        self.q.create_schema(); self.q.set_budget(4)
-        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300,
+        self.q.create_schema()
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, keep_warm_seconds=300,
                         start_limit_seconds=120)
         self.r2, self.spawned, self.sent = FakeR2(), [], []
 
@@ -1903,9 +1847,14 @@ class StartFailureClaims(unittest.TestCase):
                 patch.object(history_app, "_pool_worker", lambda R, p: Worker), \
                 patch.object(history_app.modal.Cls, "from_name", lambda *a, **k: object()), \
                 patch.object(history_app.modal.FunctionCall, "from_id", return_value=FakeCall([])), \
-                patch.object(history_app, "_cancel_call", lambda c, s=None: None), \
+                patch.object(history_app, "_cancel_call", lambda c: None), \
                 patch("time.sleep", lambda s: None), patch("time.monotonic", Clock(1.0)):
-            out = history_app._render_direct({"owner": "alice", "key": key, "request": {}})
+            try:
+                out = history_app._render_direct({"owner": "alice", "key": key, "request": {}})
+            except Exception as exc:
+                if type(exc).__name__ != "GpuPaused":
+                    raise
+                out = "paused"
         return out, task, writer
 
     def test_claim1_gpu_never_starts_job_fails_with_gpu_unavailable_and_is_final(self):
@@ -1927,80 +1876,77 @@ class StartFailureClaims(unittest.TestCase):
         _, t2, _ = self.generate("k2")  # second failed start: breaker opens
         self.assertEqual(self.q.breaker("fibo-2"), "open")
         for cycle in range(5):
-            self.now = max(self.now, (self.q.paused("fibo-2") and self.now + self.q.paused("fibo-2")) or self.now) + 601
-            for _ in range(3):  # several dispatcher passes per cycle
-                self.q.dispatch(lambda row: self.spawned.append(row["id"]) or "fc")
+            self.now += 601 + (self.q.paused("fibo-2") or 0)
+            for _ in range(3):  # several reconciler passes per cycle; and the same clicks repeated
                 self.q.collect(lambda c: {"status": "failed"}, lambda row, o: "failed")
+                self.assertIsNone(self.generate("k1")[0])
+                self.assertIsNone(self.generate("k2")[0])
             self.assertEqual(self.spawned, [t1, t2], f"cycle {cycle}")  # only the two original clicks
             self.assertEqual((self.q.task_phase(t1), self.q.task_phase(t2)), ("settled", "settled"))
 
     def test_claim2_clicking_again_with_the_same_request_starts_no_gpu(self):
         _, task, _ = self.generate("k1")
         out, _, writer = self.generate("k1")  # the same action key (a repeat, e.g. a page reload)
-        self.assertIsNone(out)  # handed to the normal path, which returns the stored failed job
+        self.assertIsNone(out)  # followed by render_wait, which returns the stored failed job
         self.assertEqual((self.spawned, writer), ([task], []))  # nothing reserved, no GPU call
-        from render_queue import DIRECT_PREFIX, QueueError
-        self.assertEqual(self.q.enqueue(job_id=job_id(task), owner="alice", pool="fibo-2", input_ref=DIRECT_PREFIX + task,
-                                        task_id=task, action_key="k1"), task)  # idempotent: the same task, no new one
-        with self.assertRaises(QueueError):  # any other identity for this job is refused, never a second task
-            self.q.enqueue(job_id=job_id(task), owner="alice", pool="fibo-2", input_ref=task, task_id=task, action_key="k1")
+        self.assertEqual(self.q.admit_direct(task_id=task, job_id=job_id(task), owner="alice", action_key="k1",
+                                             pool="fibo-2", input_ref=task), "exists")  # never a second task
         self.assertEqual(self.q.task_phase(task), "settled")
 
-    # -- claim 3: only waiting, never-failed renders can be started
-    def test_claim3_only_queued_tasks_start_and_no_finished_state_returns_to_the_queue(self):
+    def test_claim3_no_finished_task_can_be_started_or_reopened(self):
         done = {}
         for name, finish in (("failed", "failed"), ("interrupted", "interrupted"), ("succeeded", "succeeded")):
-            tid = self.q.enqueue(job_id="j-" + name, owner="o", pool="fibo-2", input_ref="staged/" + name)
-            self.q.dispatch(lambda row: "fc-" + row["id"])
+            tid = ("%032x" % (len(done) + 11))
+            self.q.admit_direct(task_id=tid, job_id="j-" + name, owner="o", action_key="k-" + name, pool="fibo-2",
+                                input_ref=tid)
+            self.q.direct_started(tid, "fc-" + tid)
+            self.q.release_direct(tid)
             self.q.collect(lambda c, f=finish: {"status": f}, lambda row, o: o)
             done[name] = tid
-        unc = self.q.enqueue(job_id="j-unc", owner="o", pool="fibo-2", input_ref="staged/unc")
-        self.q.dispatch(lambda row: (_ for _ in ()).throw(RuntimeError("ambiguous")))  # -> uncertain
-        self.assertEqual(self.q.task_phase(unc), "uncertain")
-        for tid in [*done.values(), unc]:  # every way back into the queue is refused for them
-            self.assertFalse(self.q.direct_to_queue(tid, tid))
+        for name, tid in done.items():  # no way back for them
+            self.assertEqual(self.q.task_phase(tid), "settled", name)
             self.assertFalse(self.q.close_unstarted(tid))
-        self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
-        waiting = self.q.enqueue(job_id="j-wait", owner="o", pool="fibo-2", input_ref="staged/wait")
-        started = []
-        for _ in range(4):
-            self.now += 1000
-            started += self.q.dispatch(lambda row: "fc-" + row["id"])["started"]
-            self.q.start_ok("fibo-2")
-        self.assertEqual(started, [waiting])  # the one waiting render; nothing finished or uncertain
+            self.assertFalse(self.q.direct_started(tid, "fc-again"))
+            self.assertEqual(self.q.admit_direct(task_id=tid, job_id="j-" + name, owner="o", action_key="k-" + name,
+                                                 pool="fibo-2", input_ref=tid), "exists")
 
-    # -- claim 4: nothing waiting, nothing started
-    def test_claim4_no_waiting_render_no_gpu_in_any_breaker_state(self):
+    def test_claim4_no_new_action_no_gpu_in_any_breaker_state(self):
+        """There is no dispatcher: the reconciler, boot reconciliation and the breaker never make a GPU call."""
         self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
         for cycle in range(6):  # open -> half-open -> (no trial taken) ...
             self.now += 700
             self.assertEqual(self.q.breaker("fibo-2"), "half_open")
-            r = self.q.dispatch(lambda row: self.spawned.append(row["id"]) or "fc")
-            self.assertEqual((r["started"], self.spawned), ([], []))
+            self.q.collect(lambda c: {"status": "failed"}, lambda row, o: "failed")
+            self.assertEqual(self.spawned, [])
             self.assertEqual(self.q.breaker("fibo-2"), "half_open")  # no trial lease taken: nothing to try
         self.q.start_ok("fibo-2")
-        self.q.dispatch(lambda row: self.spawned.append(row["id"]) or "fc")
+        self.q.collect(lambda c: {"status": "failed"}, lambda row, o: "failed")
         self.assertEqual(self.spawned, [])  # closed: still nothing
 
-    def test_claim4_gpu_starts_exist_only_where_a_user_request_or_queued_render_leads(self):
-        """Source inventory: the only GPU starts in the writer/API code, and what reaches each of them."""
+    def test_claim4_exactly_one_gpu_start_site_reached_only_from_a_user_request(self):
+        """Source inventory (single path): exactly ONE GPU call site in the writer/API code: claim() inside
+        _render_direct, reached only from render_wait, which only the API calls for a user's app_run. The
+        reconciler and boot reconciliation never spawn a GPU."""
         import ast
         tree = ast.parse((HERE / "history_app.py").read_text(encoding="utf-8"))
-        sites = set()
+        sites, spawns = set(), []
         for fn in ast.walk(tree):
             if isinstance(fn, ast.FunctionDef):
                 for n in ast.walk(fn):
                     if isinstance(n, ast.Attribute) and n.attr == "spawn" and isinstance(n.value, ast.Attribute) \
                             and n.value.attr in ("render", "direct", "direct_batch", "warm"):
                         sites.add((fn.name, n.value.attr))
-        self.assertEqual(sites, {("_dispatch_spawn", "render"), ("spawn", "render"),  # nested: spawn in _dispatch_spawn
-                                 ("_render_direct", "direct_batch"), ("claim", "direct_batch"),  # claim in _render_direct
-                                 ("_warm_gpus", "warm")})
-        # spawn(row) is the dispatcher's, for queued rows only; claim() runs inside _render_direct; _warm_gpus only
-        # from _prestage. Both are reached only from render_wait, which only the API calls for a user's app_run.
+        self.assertEqual(sites, {("_render_direct", "direct_batch"), ("claim", "direct_batch")})  # claim is nested
+        reconcile = next(f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == "render_reconcile")
+        boot = next(f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == "reconcile_boot")
+        for fn in (reconcile, boot):
+            text = ast.unparse(fn)
+            self.assertNotIn("direct_batch", text, fn.name)
+            self.assertNotIn("_pool_worker", text, fn.name)
         src = (HERE / "history_app.py").read_text(encoding="utf-8")
         self.assertEqual(len(re.findall(r"(?<!def )\b_render_direct\(", src)), 1)  # the call in render_wait
-        self.assertEqual(len(re.findall(r"(?<!def )\b_warm_gpus\(", src)), 1)  # the call in _prestage
+        for gone in ("render_dispatch", "_warm_gpus", "_dispatch_spawn", "direct_to_queue", "app_run_queued"):
+            self.assertNotIn(gone, src)
         self.assertIn("render_wait", (HERE / "auth_api.py").read_text(encoding="utf-8"))
 
 
@@ -2013,8 +1959,8 @@ class ModalAuditR2R3R4(unittest.TestCase):
         cls = next(n for n in ast.parse(src).body if isinstance(n, ast.ClassDef) and n.name == "Render")
         params = [t.target.id for t in cls.body if isinstance(t, ast.AnnAssign)
                   and "modal.parameter" in ast.unparse(t.value)]
-        self.assertEqual(params, ["pool", "slots"])  # only what changes the boot
-        for m in ("render", "direct", "direct_batch"):
+        self.assertEqual(params, ["pool"])  # only what changes the boot (one render per container: no slots)
+        for m in ("direct_batch",):
             f = next(x for x in cls.body if isinstance(x, ast.FunctionDef) and x.name == m)
             self.assertIn("limit", [a.arg for a in f.args.args])
         seen = {}
@@ -2024,14 +1970,18 @@ class ModalAuditR2R3R4(unittest.TestCase):
                 seen.update(kw)
                 return "worker"
 
+        options = {}
+
         class R:
             @staticmethod
             def with_options(**kw):
-                return type("C", (), {"with_concurrency": staticmethod(lambda **k: Bound())})()
-        pool = {"id": "fibo-2", "gpu": "A10G", "keep_warm_seconds": 300, "renders_per_gpu": 1,
-                "render_limit_seconds": 80}
+                options.update(kw)
+                return Bound()
+        pool = {"id": "fibo-2", "gpu": "A10G", "keep_warm_seconds": 300, "max_gpus": 3, "render_limit_seconds": 80}
         self.assertEqual(history_app._pool_worker(R, pool), "worker")
-        self.assertEqual(seen, {"pool": "fibo-2", "slots": 1})
+        self.assertEqual(seen, {"pool": "fibo-2"})
+        # Owner decision 4: the pool's GPU limit is Modal's own per-pool max_containers (no budget of ours).
+        self.assertEqual(options, {"gpu": "A10G", "scaledown_window": 300, "max_containers": 3})
         self.assertEqual(history_app._render_limit(pool), 80)
         self.assertEqual(history_app._render_limit({}), 60)
 
@@ -2101,11 +2051,10 @@ class ModalAuditR2R3R4(unittest.TestCase):
         counts = {"backlog": 0, "num_total_runners": 1, "num_running_inputs": 0, "input_headroom": 1}
         with tempfile.TemporaryDirectory() as d:
             q = RenderQueue(lambda: sqlite_transaction(Path(d) / "q.db"), clock=lambda: 1000.0)
-            q.create_schema(); q.set_budget(4)
-            q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300)
+            q.create_schema()
+            q.set_pool("fibo-2", gpu="A10G", max_gpus=4, keep_warm_seconds=300)
             report = history_app.render_gpu_watch(queue=q, list_containers=lambda: [], stop=lambda c: None,
                                                   clock=lambda: 1000.0, report_file=Path(d) / "w.json",
-                                                  warm_file=Path(d) / "warm.json",
                                                   pool_stats=lambda pool: counts)
         self.assertEqual(report["pools"], {"fibo-2": {"modal": counts, "reading": "container_not_ready"}})
         self.assertEqual(report["stopped"], [])

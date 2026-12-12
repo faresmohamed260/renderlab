@@ -215,7 +215,7 @@ class AppExecutionTests(unittest.TestCase):
         self.assertFalse(unstarted_evidence(old,{"phase":"accepted","job_id":"j"},None,t))
         self.assertFalse(unstarted_evidence(old,{"phase":"reserved"},None,t))  # gateway unsure
         self.assertFalse(unstarted_evidence(old,None,"submitted",t))        # render queue still owns it
-        self.assertTrue(unstarted_evidence(old,None,"canceled",t))
+        self.assertFalse(unstarted_evidence(old,None,"settled",t))          # a task row: a GPU call may have run
         self.assertFalse(unstarted_evidence({"job":None,"created":"bad"},None,None,t))
 
     def test_app_delete_job_less_lost_run_only_with_proof(self):

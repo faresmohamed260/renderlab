@@ -220,8 +220,8 @@ def nodeerr_cmd(a):
 
 
 def stray_cmd(a):
-    """Writer env, X6 live: start one production render container that no task explains (a warm-up whose request
-    never comes, as after a cancel), WITHOUT the warm-up note, then watch the watchdog find and stop it.
+    """Writer env, X6 live: start one production render container that no task explains (a GPU call whose request
+    never comes, as after a cancel), then watch the watchdog find and stop it.
     Read-only on everything else: it only reads Modal's container list and the watchdog's report."""
     sys.path.insert(0, "/opt/renderlab/writer/py")
     import modal
@@ -235,7 +235,11 @@ def stray_cmd(a):
     before = set(history_app._render_containers())
     Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
     t0 = time.time()
-    call = history_app._pool_worker(Render, queue.pool(a.pool)).warm.spawn().object_id
+    # A GPU call for a task that is never published (no task row): the GPU boots and waits for a request that
+    # never comes. Exactly the stray the watchdog must stop (the old warm() no-op is gone with the single path).
+    pool = queue.pool(a.pool)
+    call = history_app._pool_worker(Render, pool).direct_batch.spawn(
+        [uuid.uuid4().hex], limit=history_app._render_limit(pool)).object_id
     seen, stopped_report, gone = None, None, None
     while time.time() - t0 < a.timeout:
         now = set(history_app._render_containers())

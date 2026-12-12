@@ -1,17 +1,16 @@
-"""P4 parallel renders, M2: GPU render pools (Modal app `renderlab-render`). NOT wired to users yet.
+"""GPU render pools (Modal app `renderlab-render`). Single-path design: docs/architecture/SINGLE-PATH-RENDER-DESIGN.md.
 
-One class, parameterized by pool (model) and slots (renders per GPU). The dispatcher picks the GPU
-type, keep-warm time and concurrency per pool from the queue settings at call time:
+One class, parameterized by pool (model). ONE render per container (owner decision 2026-12-12): one ComfyUI,
+one input at a time; Modal holds further inputs of the pool in its own queue and starts up to the pool's
+`max_gpus` containers. The writer's submit function sets the GPU type, keep-warm time and limit per pool:
 
     Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
-    call = (Render.with_options(gpu=pool["gpu"], scaledown_window=pool["keep_warm_seconds"])
-                  .with_concurrency(max_inputs=pool["renders_per_gpu"])
-                  (pool=pool["id"], slots=pool["renders_per_gpu"]).render.spawn(task_id))
+    call = history_app._pool_worker(Render, pool).direct_batch.spawn(tasks, limit=...)
 
 Workers hold no shared state: models read-only, scratch local to the container, inputs and outputs
 in private R2 with the dedicated render key (owner decision O2). No database, no other Modal
-functions (restrict_modal_access), never retried by Modal (retries=0): a lost container is a
-failed call, and the queue marks the task interrupted. Design: docs/architecture/P4-PARALLEL-RENDERS.md
+functions (restrict_modal_access), never retried by Modal (retries=0): a re-run after a crash is refused
+by the create-only started.json claim. A ComfyUI that stops retires its container (stop_fetching_inputs).
 """
 import json
 import os
@@ -20,7 +19,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import modal
@@ -39,7 +38,7 @@ image = (inference_image
          .add_local_file(root / "render_worker.py", "/root/render_worker.py")
          .add_local_file(root / "r2_signing.py", "/root/r2_signing.py")
          .add_local_file(root / "render_warmup.py", "/root/render_warmup.py")
-         # Scripts that import this module (qualification, dispatcher) need it inside the container too.
+         # Scripts that import this module (qualification, writer) need it inside the container too.
          .add_local_file(root / "render_pool_app.py", "/root/render_pool_app.py"))
 render_secret = modal.Secret.from_name("renderlab-r2-render", environment_name="main", required_keys=[
     "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_RENDER_ACCESS_KEY_ID", "R2_RENDER_SECRET_ACCESS_KEY"])
@@ -154,10 +153,9 @@ def _wait_http(url, proc, timeout):
          # Fast GPU start: Modal snapshots each container after ComfyUI has booted (start_comfy) and
          # restores later containers from it instead of booting again.
          enable_memory_snapshot=True, experimental_options={"enable_gpu_snapshot": True})
-@modal.concurrent(max_inputs=1)
+@modal.concurrent(max_inputs=1)  # one render per container (owner decision 2026-12-12; M13 removed)
 class Render:
     pool: str = modal.parameter()
-    slots: int = modal.parameter(default=1)
     # Modal audit M2/R2 (2026-12-12): the per-image time limit is NOT a parameter. Every parameter value is its own
     # container pool with its own memory snapshots (Modal docs, /guide/scale), so a limit change forced a fresh
     # boot (G1/G3: 47-57 s). It does not change what the container boots, so it travels with each call instead.
@@ -175,18 +173,14 @@ class Render:
         self.scratch = Path("/tmp/renderlab-render")
         shutil.rmtree(self.scratch, ignore_errors=True)
         self._dirs()
-        self.procs = []
-        for slot in range(self.slots):
-            d = self.scratch / str(slot)
-            self.procs.append(subprocess.Popen(
-                [sys.executable, COMFY + "/main.py", "--listen", "127.0.0.1", "--port", str(BASE_PORT + 2 * slot),
-                 "--input-directory", str(d / "input"), "--output-directory", str(d / "output"),
-                 "--user-directory", str(d / "user"), "--disable-auto-launch",
-                 # Step previews for the user (blur to sharp): ComfyUI's built-in latent-to-RGB preview,
-                 # no extra model. FIBO 2.0 uses the Flux2 latent format, which has RGB factors.
-                 "--preview-method", "latent2rgb"], cwd=COMFY))
-        for slot, proc in enumerate(self.procs):
-            _wait_http(f"http://127.0.0.1:{BASE_PORT + 2 * slot}/system_stats", proc, 300)
+        self.proc = subprocess.Popen(
+            [sys.executable, COMFY + "/main.py", "--listen", "127.0.0.1", "--port", str(BASE_PORT),
+             "--input-directory", str(self.scratch / "input"), "--output-directory", str(self.scratch / "output"),
+             "--user-directory", str(self.scratch / "user"), "--disable-auto-launch",
+             # Step previews for the user (blur to sharp): ComfyUI's built-in latent-to-RGB preview,
+             # no extra model. FIBO 2.0 uses the Flux2 latent format, which has RGB factors.
+             "--preview-method", "latent2rgb"], cwd=COMFY)
+        _wait_http(f"http://127.0.0.1:{BASE_PORT}/system_stats", self.proc, 300)
         t1 = time.monotonic()
         warmed = self._warm_models()
         print(json.dumps({"render_boot_seconds": round(t1 - t0, 2), "warmup_seconds": round(time.monotonic() - t1, 2),
@@ -198,47 +192,40 @@ class Render:
         graph = warmup_graph(self.pool)
         if graph is None:
             return False
-        ok = True
-        for slot in range(self.slots):
-            port = BASE_PORT + 2 * slot
-            try:
-                req = Request(f"http://127.0.0.1:{port}/prompt", data=json.dumps({"prompt": graph}).encode(),
-                              headers={"Content-Type": "application/json"})
-                with urlopen(req, timeout=30) as r:
-                    prompt_id = json.load(r)["prompt_id"]
-                deadline = time.monotonic() + 300
-                done = False
-                while time.monotonic() < deadline and not done:
-                    with urlopen(f"http://127.0.0.1:{port}/history/{prompt_id}", timeout=15) as r:
-                        state = (json.load(r).get(prompt_id) or {}).get("status", {})
-                    done = bool(state.get("completed") or state.get("status_str") == "error")
-                    time.sleep(0.25)
-                ok = ok and bool(state.get("completed"))
-            except Exception as exc:
-                print("render warm-up skipped: " + type(exc).__name__, flush=True)
-                ok = False
-            finally:
-                out = self.scratch / str(slot) / "output"
-                shutil.rmtree(out, ignore_errors=True)
-                out.mkdir(parents=True, exist_ok=True)
-        return ok
+        try:
+            req = Request(f"http://127.0.0.1:{BASE_PORT}/prompt", data=json.dumps({"prompt": graph}).encode(),
+                          headers={"Content-Type": "application/json"})
+            with urlopen(req, timeout=30) as r:
+                prompt_id = json.load(r)["prompt_id"]
+            deadline = time.monotonic() + 300
+            state = {}
+            while time.monotonic() < deadline:
+                with urlopen(f"http://127.0.0.1:{BASE_PORT}/history/{prompt_id}", timeout=15) as r:
+                    state = (json.load(r).get(prompt_id) or {}).get("status", {})
+                if state.get("completed") or state.get("status_str") == "error":
+                    break
+                time.sleep(0.25)
+            return bool(state.get("completed"))
+        except Exception as exc:
+            print("render warm-up skipped: " + type(exc).__name__, flush=True)
+            return False
+        finally:
+            out = self.scratch / "output"
+            shutil.rmtree(out, ignore_errors=True)
+            out.mkdir(parents=True, exist_ok=True)
 
     def _dirs(self):
-        for slot in range(self.slots):
-            for sub in ("input", "output", "user"):
-                (self.scratch / str(slot) / sub).mkdir(parents=True, exist_ok=True)
+        for sub in ("input", "output", "user"):
+            (self.scratch / sub).mkdir(parents=True, exist_ok=True)
 
     @modal.enter(snap=False)
     def attach(self):
         """After every boot or restore: per-container secrets and identity, never taken from a snapshot."""
         import uuid
         from r2_signing import Signer
-        from render_worker import Slots
         t0 = time.monotonic()
         self._dirs()
-        for slot, proc in enumerate(self.procs):
-            _wait_http(f"http://127.0.0.1:{BASE_PORT + 2 * slot}/system_stats", proc, 60)
-        self.free = Slots(self.slots)
+        _wait_http(f"http://127.0.0.1:{BASE_PORT}/system_stats", self.proc, 60)
         e = os.environ
         self.r2 = Signer(e["R2_ACCOUNT_ID"], e["R2_BUCKET_NAME"], e["R2_RENDER_ACCESS_KEY_ID"],
                          e["R2_RENDER_SECRET_ACCESS_KEY"])
@@ -247,20 +234,21 @@ class Render:
         self.worker = e.get("MODAL_TASK_ID", "local") + "." + uuid.uuid4().hex[:12]
         from render_worker import boot_kind
         self.boot = boot_kind(e, getattr(self, "snap_task", None), Path(RESTORE_STATE).exists())
+        self.retired = False
         print(json.dumps({"render_attach_seconds": round(time.monotonic() - t0, 2), "pool": self.pool,
-                          "slots": self.slots, "boot": self.boot}), flush=True)
-        print(f"Render pool {self.pool}: {self.slots} slot(s) ready", flush=True)
+                          "boot": self.boot}), flush=True)
+        print(f"Render pool {self.pool}: ready", flush=True)
 
     @modal.exit()
     def shutdown(self):
-        for proc in getattr(self, "procs", []):
-            if proc.poll() is None:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
+        proc = getattr(self, "proc", None)
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
         shutil.rmtree(getattr(self, "scratch", "/nonexistent"), ignore_errors=True)
 
     def _get(self, key):
@@ -293,14 +281,46 @@ class Render:
         if status != 200:
             raise StorageError(f"Storage write failed ({status})")
 
+    def _comfy_ok(self, task):
+        """Owner decision 2 (2026-12-12): before each image and after any render exception. When ComfyUI has
+        provably stopped (render_worker.comfy_state), retire this container: Modal sends it no more inputs
+        (stop_fetching_inputs; Modal's own ComfyUI example did the same) and it exits after this call. Images
+        still in this call fail renderer_stopped; nothing is re-run."""
+        from render_worker import comfy_state, log_event
+        if self.retired:
+            return False
+        port_error = None
+        try:
+            with urlopen(f"http://127.0.0.1:{BASE_PORT}/system_stats", timeout=5):
+                pass
+        except URLError as exc:
+            port_error = exc.reason
+        except Exception as exc:  # e.g. a slow answer: not proof that it stopped
+            port_error = exc
+        state = comfy_state(self.proc.poll(), port_error)
+        if state == "ok":
+            return True
+        self.retired = True
+        log_event("renderer_stopped", task, state=state, worker=self.worker, pool=self.pool)
+        try:
+            import modal.experimental
+            modal.experimental.stop_fetching_inputs()
+        except Exception as exc:  # not inside a Modal container (tests) or SDK refused: log it, still fail
+            log_event("retire_failed", task, error=type(exc).__name__, worker=self.worker)
+        return False
+
     def _render_or_fail(self, task, limit=RENDER_LIMIT):
         """A render exception becomes a classified failed result (FMEA F20): storage problems are
-        storage_unavailable, anything else render_error. Never reported as a stopped GPU."""
+        storage_unavailable; a ComfyUI that stopped is renderer_stopped (container retired); anything else
+        render_error. Never reported as a stopped GPU."""
         from render_worker import StorageError, log_event
+        if not self._comfy_ok(task):
+            return self._failed(task, "renderer_stopped")
         try:
             return self._render(task, limit)
         except Exception as exc:
-            code = "storage_unavailable" if isinstance(exc, StorageError) else "render_error"
+            code = ("storage_unavailable" if isinstance(exc, StorageError) else
+                    "render_error" if self._comfy_ok(task) else "renderer_stopped")
             log_event("render_exception", task, code=code, error=type(exc).__name__, worker=self.worker)
             return self._failed(task, code)
 
@@ -334,15 +354,11 @@ class Render:
             return self._render_or_fail(task, limit)
         return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
 
-    @modal.method()
-    def warm(self) -> dict:
-        """P4 fix 1: no-op called while the prompt is still being written, so the GPU is already up when
-        the render arrives. Touches nothing (no R2, no task)."""
-        return {"pool": self.pool, "ready": True}
-
     def _published(self, task, t0):
         """Wait for the writer to publish this task's request (after the run is durably recorded). False on an
-        abort marker or after DIRECT_WAIT: then nothing is rendered."""
+        abort marker or after DIRECT_WAIT: then nothing is rendered. The abort marker is the ONE stop signal
+        (unpublished request, start limit, closed task); it is checked before the request, so a GPU that
+        accepts after a start limit fired never renders."""
         from render_worker import staged_key
         while time.monotonic() - t0 < DIRECT_WAIT:
             if self.r2.request("HEAD", staged_key(task, "abort"), timeout=30)[0] == 200:
@@ -355,20 +371,12 @@ class Render:
         return False
 
     @modal.method()
-    def direct(self, task: str, limit: int = RENDER_LIMIT) -> dict:
-        """Direct path: started before the prompt is written, so the GPU boots while it is written. Renders
-        only once the request is published (the writer does that after the run is durably recorded); stops
-        unused on an abort marker or after DIRECT_WAIT. Nothing is started for an unpublished request."""
-        from render_worker import check_task, check_limit
-        check_task(task)
-        check_limit(limit)
-        return self._direct_one(task, time.monotonic(), self._accept([task]), limit)
-
-    @modal.method()
     def direct_batch(self, tasks: list, limit: int = RENDER_LIMIT) -> list:
-        """Owner direction 2026-12-11: a batch renders on ONE GPU, one image after another. Each image's
-        manifest is written to R2 as soon as it is done (the submit function delivers it from there), with
-        step previews while it renders. Same publish/abort rules as direct()."""
+        """The one render entry point (single path). Started by the submit function while the prompt is
+        written, so the GPU boots meanwhile; renders each image only once its request is published (after the
+        run is durably recorded), never on an abort marker, and stops unused after DIRECT_WAIT. A batch renders
+        on ONE GPU, one image after another; each image's manifest is written to R2 as soon as it is done (the
+        submit function delivers it from there), with step previews while it renders."""
         from render_worker import check_task, check_limit
         check_limit(limit)
         if not isinstance(tasks, list) or not 1 <= len(tasks) <= 4 or len(set(tasks)) != len(tasks):
@@ -379,26 +387,6 @@ class Render:
         unaccepted = self._accept(tasks)
         # one image failing must not stop the rest of the batch
         return [self._direct_one(task, t0, unaccepted, limit) for task in tasks]
-
-    @modal.method()
-    def render(self, task: str, limit: int = RENDER_LIMIT) -> dict:
-        from render_worker import check_task, check_limit, staged_key
-        check_task(task)
-        check_limit(limit)
-        if self._accept([task]):
-            return self._failed(task, "storage_unavailable")
-        # FMEA F14/F15 queue path: the dispatcher's start limit writes the stop marker BEFORE its last look at
-        # accepted.json, and this GPU writes accepted.json BEFORE looking for the marker, so a GPU that starts
-        # just as the limit runs out never renders a task the dispatcher has already failed. Its own name: the
-        # direct path's "abort" marker also exists for a task that F8 handed to the queue to be rendered.
-        try:
-            aborted = self.r2.request("HEAD", staged_key(task, "stop"), timeout=30)[0] == 200
-        except Exception as exc:  # cannot tell: do not render (the dispatcher decides from R2 evidence)
-            print(json.dumps({"event": "abort_check_failed", "task": task, "error": type(exc).__name__}), flush=True)
-            return self._failed(task, "storage_unavailable")
-        if aborted:
-            return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
-        return self._render_or_fail(task, limit)
 
     def _failed(self, task, code, status="failed", node=None):
         """A failed image: leave its reason in R2 for the recorder (a code and a node type only, never
@@ -425,9 +413,8 @@ class Render:
             raise BundleError("Staged request missing")
         graph, inputs = parse_bundle(task, raw)
         graph = isolate_outputs(graph, task)
-        slot = self.free.acquire(timeout=RENDER_TIMEOUT)
-        work = self.scratch / str(slot)
-        port = BASE_PORT + 2 * slot
+        work = self.scratch
+        port = BASE_PORT
         try:
             for sub in ("input", "output"):
                 shutil.rmtree(work / sub, ignore_errors=True)
@@ -500,4 +487,3 @@ class Render:
             for sub in ("input", "output"):
                 shutil.rmtree(work / sub, ignore_errors=True)
                 (work / sub).mkdir(exist_ok=True)
-            self.free.release(slot)

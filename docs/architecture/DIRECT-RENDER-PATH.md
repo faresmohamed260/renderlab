@@ -2,6 +2,8 @@
 
 > 🟠 **Status (2026-12-11): stage 1 built and live (canary QA account). Batch of 3: 68 s → 59.5 s measured.** Stage 2 live: finished images are shown while history is still recording them (batch of 3: first image at 40.6 s, done 54.5 s). See [Stage 1](#stage-1-built-and-measured---2026-12-11) and [Stage 2](#stage-2-images-before-history---2026-12-11). The proposal below was owner-approved the same day.
 
+> **2026-12-12:** the direct path is now the *only* path ([single-path design](SINGLE-PATH-RENDER-DESIGN.md), built offline, deployed at P7); the fallback queue path described below is removed.
+
 ![Today vs target render path](../visuals/direct-render-path.svg)
 
 ## Stage 1: built and measured - 2026-12-11

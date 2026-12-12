@@ -13,7 +13,6 @@ R2 layout (task IDs are random 32-hex, never user-chosen):
 import hashlib
 import json
 import re
-import threading
 import time
 from pathlib import Path
 
@@ -188,29 +187,15 @@ def output_name(index, path):
     return f"out-{index:02d}.{ext}", EXT_TYPES[ext]
 
 
-class Slots:
-    """Fixed set of local ComfyUI processes; one render per slot at a time."""
-
-    def __init__(self, count):
-        if not isinstance(count, int) or not 1 <= count <= 8:
-            raise ValueError("Invalid slot count")
-        self._free = list(range(count))
-        self._lock = threading.Condition()
-
-    def acquire(self, timeout=60):
-        deadline = time.monotonic() + timeout
-        with self._lock:
-            while not self._free:
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    raise TimeoutError("No free render slot")
-                self._lock.wait(left)
-            return self._free.pop(0)
-
-    def release(self, slot):
-        with self._lock:
-            self._free.append(slot)
-            self._lock.notify()
+def comfy_state(exit_code, port_error):
+    """Single-path design, owner decision 2: can this container's ComfyUI still render? Only definite evidence
+    retires a container: its process has exited, or its port refuses connections (nothing listens). A slow or
+    odd answer is NOT proof (a busy ComfyUI may answer late; the pool's render limit bounds a hung render)."""
+    if exit_code is not None:
+        return "exited"
+    if isinstance(port_error, ConnectionRefusedError):
+        return "closed"
+    return "ok"
 
 
 # Why a render failed (FMEA, docs/architecture/RENDER-FMEA.md). Codes only: the user sees a fixed message per
@@ -220,6 +205,7 @@ class Slots:
 FAILURE_MESSAGES = {
     # GPU and render (the GPU worker, ComfyUI or Modal reported it)
     "gpu_stopped": "The GPU stopped unexpectedly. Try again.",
+    "renderer_stopped": "The image renderer stopped unexpectedly. Try again.",
     "gpu_unavailable": "No GPU could be started in time. Try again in a minute.",
     "gpu_paused": "This model's GPU keeps failing to start, so new renders are paused for up to 10 minutes. Nothing was rendered. Try again later.",
     "gpu_out_of_memory": "The GPU ran out of memory for these settings. Try a smaller size.",

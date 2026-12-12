@@ -1,6 +1,6 @@
 # Modal platform audit (P3, 2026-12-12)
 
-> Follow-up: [architecture suitability assessment](MODAL-ARCHITECTURE-ASSESSMENT.md) (whole-integration review; R1/R6/R7 on hold).
+> Follow-up: [architecture suitability assessment](MODAL-ARCHITECTURE-ASSESSMENT.md) → approved and built offline as the [single-path design](SINGLE-PATH-RENDER-DESIGN.md) (M13 eliminated in source). R1/R6/R7 re-evaluated in [RENDER-FMEA §9d](RENDER-FMEA.md#9d-r1-r6-r7-against-the-new-design).
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Checklist](AUTH-READINESS.md) | [Render FMEA](RENDER-FMEA.md)
 

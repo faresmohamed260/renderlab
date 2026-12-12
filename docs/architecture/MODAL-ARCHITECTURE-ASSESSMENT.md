@@ -4,10 +4,7 @@
 
 The owner asked whether our whole Modal integration is the right design, not only whether it is well protected.
 
-**Status: findings and recommendations only.**
-- Nothing has been changed.
-- No paid resources were used.
-- R1, R6 and R7 stay on hold.
+**Status (updated 2026-12-12): the owner approved all five changes.** They are built and verified offline in [SINGLE-PATH-RENDER-DESIGN.md](SINGLE-PATH-RENDER-DESIGN.md); not deployed (P7). R1, R6 and R7 are re-evaluated in [RENDER-FMEA §9d](RENDER-FMEA.md#9d-r1-r6-r7-against-the-new-design) and wait for the owner's acceptance. The text below is the original assessment, kept as written.
 
 **Evidence labels**
 - ✅ confirmed: by the docs, the SDK source, Modal's reference code or our own measurements.
