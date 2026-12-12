@@ -1821,3 +1821,165 @@ class NodeErrorChain(unittest.TestCase):
                              lambda req: sent.append(req) or {"status": "failed"}, lambda job, ack: None, tmp.name)
         self.assertEqual(sent[0]["failure"], {"error": "render_error", "node_type": "KSampler"})
         self.assertEqual(json.loads(F17_FIXTURE.read_text()), {"failure": sent[0]["failure"]})
+
+
+# ------------------------------------------------ owner's four claims about GPU start failure (2026-12-12)
+START_FAIL_FIXTURE = HERE / "contracts" / "gpu_start_failure_chain.json"
+
+
+class StartFailureClaims(unittest.TestCase):
+    """Owner question 2026-12-12, verified on the real code paths (Modal, R2, writer stubbed; no GPU):
+    1. Generate -> GPU never starts -> specific error -> terminal failed.
+    2. That job is never started again, also across several breaker cooldowns.
+    3. After a cooldown only a waiting (never-failed) render can be started.
+    4. Nothing waiting -> nothing started, in any breaker state."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.now = 1000.0
+        self.q = RenderQueue(lambda: sqlite_transaction(Path(self.tmp.name) / "q.db"), clock=lambda: self.now)
+        self.q.create_schema(); self.q.set_budget(4)
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300,
+                        start_limit_seconds=120)
+        self.r2, self.spawned, self.sent = FakeR2(), [], []
+
+    # -- claim 1: the real direct path (what Generate runs), the GPU call never accepts its task
+    def generate(self, key):
+        import render_record
+        from render_stage import task_for
+        route = {"contractVersion": 1, "catalogRevision": "r", "appId": "a", "implementationId": "i",
+                 "modelId": "fibo-2", "modeId": "m", "workflowId": "w", "variant": "v", "batchCount": 1}
+        task = task_for("alice", key)
+        writer = []
+
+        def child(req):  # the history writer's answer to the recorder's request
+            self.sent.append(req)
+            return {"job": req["job_id"], "status": "failed", "owner": "alice", "id": "run-" + key}
+
+        def remote(req):
+            writer.append(req["action"])
+            if req["action"] == "app_reserve":
+                return {"new": True, "status": "reserved"}
+            if req["action"] == "render_direct_start":
+                self.r2.objects[staged_key(task)] = b"{}"  # the writer publishes the request
+                return None
+            if req["action"] == "render_record":  # the REAL recorder, reading the REAL failure note from R2
+                return render_record.record("alice", key, task, req["outcome"], lambda k: self.r2.objects.get(k),
+                                            child, lambda job, ack: None, self.tmp.name)
+            if req["action"] == "app_get":
+                return {"status": "failed"}
+            raise AssertionError(req["action"])
+
+        class Worker:
+            class direct_batch:
+                @staticmethod
+                def spawn(tasks):
+                    self.spawned.extend(tasks)
+                    return type("C", (), {"object_id": "fc-" + key})()
+        with patch("queue_db.render_queue", return_value=self.q), \
+                patch("creative_routing.resolve", return_value=route), \
+                patch.object(history_app.history_action, "remote", remote), \
+                patch.object(history_app, "_r2", return_value=self.r2), \
+                patch.object(history_app, "_prestage", lambda *a, **k: None), \
+                patch.object(history_app, "_pool_worker", lambda R, p: Worker), \
+                patch.object(history_app.modal.Cls, "from_name", lambda *a, **k: object()), \
+                patch.object(history_app.modal.FunctionCall, "from_id", return_value=FakeCall([])), \
+                patch.object(history_app, "_cancel_call", lambda c, s=None: None), \
+                patch("time.sleep", lambda s: None), patch("time.monotonic", Clock(1.0)):
+            out = history_app._render_direct({"owner": "alice", "key": key, "request": {}})
+        return out, task, writer
+
+    def test_claim1_gpu_never_starts_job_fails_with_gpu_unavailable_and_is_final(self):
+        out, task, writer = self.generate("k1")
+        self.assertEqual(self.spawned, [task])  # one GPU call, for this click
+        self.assertEqual(writer, ["app_reserve", "render_direct_start", "render_record", "app_get"])
+        self.assertEqual(json.loads(self.r2.objects[render_key(task, "failure.json")]), {"error": "gpu_unavailable"})
+        req = self.sent[0]
+        self.assertEqual((req["interrupted_job"], req["failure"]), (job_id(task), {"error": "gpu_unavailable"}))
+        self.assertEqual(self.q.task_phase(task), "settled")  # terminal in the queue
+        self.assertIn(staged_key(task, "abort"), self.r2.objects)  # its GPU, if it ever boots, will not render
+        self.assertEqual(FAILURE_MESSAGES["gpu_unavailable"], "No GPU could be started in time. Try again in a minute.")
+        # The history writer turns this request into the failed job; the TypeScript test reads this fixture.
+        self.assertEqual(json.loads(START_FAIL_FIXTURE.read_text()), {"failure": req["failure"]})
+
+    # -- claim 2: never started again, through several cooldowns
+    def test_claim2_failed_jobs_never_start_again_across_cooldown_cycles(self):
+        _, t1, _ = self.generate("k1")
+        _, t2, _ = self.generate("k2")  # second failed start: breaker opens
+        self.assertEqual(self.q.breaker("fibo-2"), "open")
+        for cycle in range(5):
+            self.now = max(self.now, (self.q.paused("fibo-2") and self.now + self.q.paused("fibo-2")) or self.now) + 601
+            for _ in range(3):  # several dispatcher passes per cycle
+                self.q.dispatch(lambda row: self.spawned.append(row["id"]) or "fc")
+                self.q.collect(lambda c: {"status": "failed"}, lambda row, o: "failed")
+            self.assertEqual(self.spawned, [t1, t2], f"cycle {cycle}")  # only the two original clicks
+            self.assertEqual((self.q.task_phase(t1), self.q.task_phase(t2)), ("settled", "settled"))
+
+    def test_claim2_clicking_again_with_the_same_request_starts_no_gpu(self):
+        _, task, _ = self.generate("k1")
+        out, _, writer = self.generate("k1")  # the same action key (a repeat, e.g. a page reload)
+        self.assertIsNone(out)  # handed to the normal path, which returns the stored failed job
+        self.assertEqual((self.spawned, writer), ([task], []))  # nothing reserved, no GPU call
+        from render_queue import DIRECT_PREFIX, QueueError
+        self.assertEqual(self.q.enqueue(job_id=job_id(task), owner="alice", pool="fibo-2", input_ref=DIRECT_PREFIX + task,
+                                        task_id=task, action_key="k1"), task)  # idempotent: the same task, no new one
+        with self.assertRaises(QueueError):  # any other identity for this job is refused, never a second task
+            self.q.enqueue(job_id=job_id(task), owner="alice", pool="fibo-2", input_ref=task, task_id=task, action_key="k1")
+        self.assertEqual(self.q.task_phase(task), "settled")
+
+    # -- claim 3: only waiting, never-failed renders can be started
+    def test_claim3_only_queued_tasks_start_and_no_finished_state_returns_to_the_queue(self):
+        done = {}
+        for name, finish in (("failed", "failed"), ("interrupted", "interrupted"), ("succeeded", "succeeded")):
+            tid = self.q.enqueue(job_id="j-" + name, owner="o", pool="fibo-2", input_ref="staged/" + name)
+            self.q.dispatch(lambda row: "fc-" + row["id"])
+            self.q.collect(lambda c, f=finish: {"status": f}, lambda row, o: o)
+            done[name] = tid
+        unc = self.q.enqueue(job_id="j-unc", owner="o", pool="fibo-2", input_ref="staged/unc")
+        self.q.dispatch(lambda row: (_ for _ in ()).throw(RuntimeError("ambiguous")))  # -> uncertain
+        self.assertEqual(self.q.task_phase(unc), "uncertain")
+        for tid in [*done.values(), unc]:  # every way back into the queue is refused for them
+            self.assertFalse(self.q.direct_to_queue(tid, tid))
+            self.assertFalse(self.q.close_unstarted(tid))
+        self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
+        waiting = self.q.enqueue(job_id="j-wait", owner="o", pool="fibo-2", input_ref="staged/wait")
+        started = []
+        for _ in range(4):
+            self.now += 1000
+            started += self.q.dispatch(lambda row: "fc-" + row["id"])["started"]
+            self.q.start_ok("fibo-2")
+        self.assertEqual(started, [waiting])  # the one waiting render; nothing finished or uncertain
+
+    # -- claim 4: nothing waiting, nothing started
+    def test_claim4_no_waiting_render_no_gpu_in_any_breaker_state(self):
+        self.q.start_failed("fibo-2"); self.q.start_failed("fibo-2")
+        for cycle in range(6):  # open -> half-open -> (no trial taken) ...
+            self.now += 700
+            self.assertEqual(self.q.breaker("fibo-2"), "half_open")
+            r = self.q.dispatch(lambda row: self.spawned.append(row["id"]) or "fc")
+            self.assertEqual((r["started"], self.spawned), ([], []))
+            self.assertEqual(self.q.breaker("fibo-2"), "half_open")  # no trial lease taken: nothing to try
+        self.q.start_ok("fibo-2")
+        self.q.dispatch(lambda row: self.spawned.append(row["id"]) or "fc")
+        self.assertEqual(self.spawned, [])  # closed: still nothing
+
+    def test_claim4_gpu_starts_exist_only_where_a_user_request_or_queued_render_leads(self):
+        """Source inventory: the only GPU starts in the writer/API code, and what reaches each of them."""
+        import ast
+        tree = ast.parse((HERE / "history_app.py").read_text(encoding="utf-8"))
+        sites = set()
+        for fn in ast.walk(tree):
+            if isinstance(fn, ast.FunctionDef):
+                for n in ast.walk(fn):
+                    if isinstance(n, ast.Attribute) and n.attr == "spawn" and isinstance(n.value, ast.Attribute) \
+                            and n.value.attr in ("render", "direct", "direct_batch", "warm"):
+                        sites.add((fn.name, n.value.attr))
+        self.assertEqual(sites, {("_dispatch_spawn", "render"), ("spawn", "render"),  # nested: spawn in _dispatch_spawn
+                                 ("_render_direct", "direct_batch"), ("claim", "direct_batch"),  # claim in _render_direct
+                                 ("_warm_gpus", "warm")})
+        # spawn(row) is the dispatcher's, for queued rows only; claim() runs inside _render_direct; _warm_gpus only
+        # from _prestage. Both are reached only from render_wait, which only the API calls for a user's app_run.
+        src = (HERE / "history_app.py").read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"(?<!def )\b_render_direct\(", src)), 1)  # the call in render_wait
+        self.assertEqual(len(re.findall(r"(?<!def )\b_warm_gpus\(", src)), 1)  # the call in _prestage
+        self.assertIn("render_wait", (HERE / "auth_api.py").read_text(encoding="utf-8"))

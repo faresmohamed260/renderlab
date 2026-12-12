@@ -495,3 +495,17 @@ test("FMEA F0b: an unreadable history entry makes 'no run' unknown, never 'none'
     assert.deepEqual(history.unreadable(),[]);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+test("GPU never started: the recorder's real request becomes a final failed job with the fixed message",async()=>{
+  // Fixture pinned by model-infra test_fault_injection.StartFailureClaims (real _render_direct + real recorder).
+  const fixture=JSON.parse(readFileSync(new URL("../../model-infra/contracts/gpu_start_failure_chain.json",import.meta.url),"utf8"));
+  const dir=mkdtempSync(join(tmpdir(),"renderlab-history-"));const store=new MemoryMedia();
+  try{
+    const run=await new History(dir,store).start(app,values,undefined,"alice");
+    const failed=new History(dir,store).settleInterrupted(run.id,"alice","job-s",false,readFailure(fixture.failure));
+    assert.equal(failed.status,"failed");assert.equal(failed.error?.code,"gpu_unavailable");
+    assert.equal(failed.error?.message,"No GPU could be started in time. Try again in a minute.");
+    // Final: settling again (a late or repeated report) changes nothing.
+    const again=new History(dir,store).settleInterrupted(run.id,"alice","job-s");
+    assert.equal(again.status,"failed");assert.equal(again.error?.code,"gpu_unavailable");
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

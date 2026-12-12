@@ -230,6 +230,8 @@ Owner direction: fix our remaining defects, no paid GPU. Data: [evidence-fmea-p3
 | 6b | F17 node name end to end | — | real worker → ComfyUI 400 stand-in on 127.0.0.1 → real recorder → pinned request → TypeScript API message "failed at step KSampler" | ✅ offline cross-language |
 | 6c | F8 | — | end-to-end offline (spawn fails → queued → not started until published → exactly one start) | ✅ offline |
 
+**Start failure, no automatic retry (owner question, verified by test, no GPU):** `StartFailureClaims` ×6 + TypeScript job test. (1) The real Generate path with a GPU that never accepts: `gpu_unavailable` at the 120 s start limit, failure note in R2, real recorder request, task settled; the history writer makes it a final failed job with the fixed message (fixture shared by both languages). (2) Through 5 breaker cooldowns × 3 dispatcher passes, no failed task is started again; clicking again with the same request starts no GPU (idempotent job). (3) Only `queued` tasks start; no finished or uncertain task can return to the queue. (4) With nothing waiting, no GPU starts in any breaker state (6 cycles; no trial taken); a source inventory pins the only 3 GPU start points, all reached from a user request or a queued render.
+
 **Still unverified on a real GPU:** the warm-up hold and half-open trial with real Modal timing; G7 on a GPU container (same code, run on CPU); F17 with real ComfyUI to the job view (both halves proven separately); F8's spawn failure after reservation (Modal cannot be made to fail exactly there).
 
 ## 7. Final engineering review of the render lifecycle (2026-12-12)
