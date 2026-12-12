@@ -326,10 +326,14 @@ class RecordRetryFaults(unittest.TestCase):
         with self.q.transaction() as db:
             return dict(db.execute("SELECT * FROM render_tasks WHERE id=?", (self.tid,)).fetchone())
 
-    def collect(self, exc):
+    def collect(self, exc, boot=None):
         def record(row, outcome):
             raise exc
-        return self.q.collect(self.poll, record, close=lambda row: self.closed.append(row["id"]))
+        return self.q.collect(self.poll, record, boot=boot, close=lambda row: self.closed.append(row["id"]))
+
+    def own(self, boot):
+        with self.q.transaction() as db:
+            db.execute("UPDATE render_tasks SET owner_boot=? WHERE id=?", (boot, self.tid))
 
     def test_transient_failure_backs_off_doubling_to_the_cap_and_never_closes(self):
         waits, tries = [], 0
@@ -366,23 +370,41 @@ class RecordRetryFaults(unittest.TestCase):
         self.assertEqual(report["pending"], [self.tid])
         self.assertEqual(self.row()["record_attempts"], 0)
 
-    def test_no_run_closes_only_when_seen_twice_and_the_submit_window_is_over(self):
+    def test_no_run_with_no_owner_closes_on_the_second_sighting_30_s_later(self):
+        """State-aware (2026-12-12): a queue task's run exists before it is queued and a released task's submit
+        function is done, so nothing can create the run any more: two sightings 30 s apart are enough."""
+        self.collect(NoHistoryRun())
+        self.assertEqual(round(self.row()["record_after"] - self.clock.t), 30)
+        self.clock.t = self.row()["record_after"] + 0.01
         r = self.collect(NoHistoryRun())
+        self.assertEqual((r["closed"], self.closed), ([self.tid], [self.tid]))
+
+    def test_no_run_whose_owner_process_is_gone_closes_on_the_second_sighting(self):
+        self.own("old-boot")
+        self.collect(NoHistoryRun(), boot="new-boot")
+        self.clock.t = self.row()["record_after"] + 0.01
+        self.assertEqual(self.collect(NoHistoryRun(), boot="new-boot")["closed"], [self.tid])
+
+    def test_no_run_closes_only_when_seen_twice_and_the_submit_window_is_over(self):
+        """A LIVE owner (same process) may still create the run: the 45 min backstop applies."""
+        self.own("live")
+        r = self.collect(NoHistoryRun(), boot="live")
         self.assertEqual(r["deferred"], [self.tid]); self.assertEqual(self.closed, [])
         self.assertEqual(self.row()["record_note"], "no_history_run")
         # Second sighting while young: still not closed; next look after the submit window.
         self.clock.t = self.row()["record_after"] + 0.01
-        self.assertEqual(self.collect(NoHistoryRun())["deferred"], [self.tid])
+        self.assertEqual(self.collect(NoHistoryRun(), boot="live")["deferred"], [self.tid])
         self.assertGreaterEqual(self.row()["record_after"], self.row()["created"] + 2700)
         self.assertEqual(self.closed, [])
         self.clock.t = self.row()["record_after"] + 0.01
-        r = self.collect(NoHistoryRun())
+        r = self.collect(NoHistoryRun(), boot="live")
         self.assertEqual(r["closed"], [self.tid]); self.assertEqual(self.closed, [self.tid])
         row = self.row()
         self.assertEqual((row["phase"], row["outcome"], row["record_note"]), ("settled", "failed", "no_history_run: closed"))
         self.assertEqual(self.q.collect(self.poll, lambda row, o: "failed")["recorded"], [])  # never again
 
     def test_no_run_after_a_transient_error_needs_a_fresh_second_sighting(self):
+        self.own("live")
         self.collect(NoHistoryRun())
         self.clock.t = self.row()["record_after"] + 3000
         self.collect(RuntimeError("blip"))  # history unreadable this time: the no-run evidence is reset

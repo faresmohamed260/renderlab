@@ -1,0 +1,51 @@
+{
+ "date": "2026-12-12",
+ "gpu_spend": 0,
+ "item1_duplicate_gpu": {
+  "root_cause": "fallback path: _warm_gpus spawns warm(), dispatcher spawns render() while the 1-slot warm container boots; Modal sees 2 pending inputs -> 2nd container (G6 live)",
+  "fix": "dispatcher holds a pool's render while its warm-up boots (history_app._warm_holds / _dispatch_spawn); breaker not closed -> no warm-up",
+  "faults_tested_offline": ["warm still booting", "warm done", "delayed warm reply (bounded by start limit)", "lost spawn reply (10 s grace)", "ambiguous warm outcome (FunctionTimeoutError, RuntimeError -> not held)", "Modal unreachable while checking -> requeued, never uncertain", "batch warm-up waits for all calls", "old/junk notes"],
+  "tests": "test_fault_injection.WarmHoldFaults x10"
+ },
+ "item1b_f8_publish_gate": {
+  "found": "F8 hands a task to the queue before its request is published; the dispatcher could start a GPU that finds no request",
+  "fix": "history_app._publish_gate: start only after HEAD staged = 200; 404 + owner process gone -> closed interrupted",
+  "tests": "PublishGateFaults x3, DirectStartFaults F8 end-to-end"
+ },
+ "item2_alert_email": {
+  "event": "synthetic gpu-stop:ta-SYNTHETIC-P3-ALERT-CHECK injected 14:45:50 UTC into /var/lib/renderlab/gpu-watch.json (no GPU)",
+  "alert_run": "renderlab-alerts 14:46:46 UTC events=1 email sent",
+  "resend": {"id": "01a26ab8-80d0-74a9-ae73-d8cc0f53ab4f", "status": "delivered", "sent": "2026-12-12T14:46:46Z"},
+  "dedupe": "next timer run 14:48:36: same event, no second email",
+  "fix": "subject now names a watchdog stop ('stopped 1 idle GPU') instead of 'GPU render error'"
+ },
+ "item3_no_run_window": {
+  "DIRECT_OWNED_SECONDS": "2700 = GPU request wait 300 + Modal call limit 1800 + margin; bounds a LIVE submit function only",
+  "backoff": "30 s first (>= 7x slowest measured recording 3.8 s), doubling to 900 s (= F27 stuck-task alert)",
+  "state_aware": "no owner_boot (queue/released) or owner_boot != this process -> close after 2 no-run answers 30 s apart",
+  "tests": "RecordRetryFaults x10"
+ },
+ "item4_breaker": {
+  "found": "after the pause all waiting renders could start at once",
+  "fix": "half-open single trial (take_trial lease = start limit + 360 s), direct path and warm-ups defer to it",
+  "tests": "CrashLoopContainment x16 (8 concurrent start_failed, 8 concurrent take_trial, repeated loops x3, lease expiry)",
+  "live": "all 3 pools 'closed' after deploy"
+ },
+ "item5_budget": {
+  "bill_hour_14": {"A10G": 0.2794, "memory": 0.0723, "cpu": 0.0534},
+  "container_seconds": 1018,
+  "real_rate_per_h": 1.434,
+  "assumed_rate_per_h": 1.49,
+  "cause": "container time (idle keep-warm between tests, CPU prep with GPU up, 2nd G6 container), not price",
+  "billing_lag": "Modal billing report covers full intervals only: the current hour is invisible",
+  "guard": "tools/gpu_budget.py (tests tools/test_gpu_budget.py x6)"
+ },
+ "item6": {
+  "G7_cpu_live": {"raw_put_status": 403, "render": "failed storage_unavailable", "direct": "failed storage_unavailable", "r2_leftovers": 0, "probe": "model-infra/probes/g7_cpu_probe.py"},
+  "G7_found": "call result's reason dropped when failure.json cannot be written; fixed on queue and direct paths (WrongSecretChain x3)",
+  "F17": "NodeErrorChain (real worker + 127.0.0.1 ComfyUI 400 stand-in + real recorder) -> contracts/f17_node_error_chain.json -> failures.test.ts message",
+  "F8": "end-to-end offline through the publish gate"
+ },
+ "gate": {"check_regressions": "exit 0 (584 + 9 + 35 + 5 + 41 + 8)", "npm_test": "32/0"},
+ "deploy": "Oracle writer + API: history_app.py, render_queue.py; ops: alerts.py; health 200; 0 tracebacks"
+}

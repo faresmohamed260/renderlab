@@ -49,6 +49,11 @@ RECORD_BACKOFF_MAX = 900
 # (<= one start limit of GPU time, ~$0.05) per 10 min while it stays broken. Each pause emails the owner.
 BREAKER_FAILURES = 2
 BREAKER_PAUSE_SECONDS = 600
+# Half-open: after the pause exactly ONE render may start (the trial). Taking the trial sets paused_until to a
+# lease (start limit + the request wait + one dispatcher minute: the longest until its start is judged), so no
+# second GPU starts meanwhile. Trial accepted -> start_ok closes the breaker; trial failed -> paused again; trial
+# never judged (writer died) -> the lease ends and the next render is the trial.
+BREAKER_TRIAL_EXTRA_SECONDS = 300 + 60
 DIRECT_OWNED_SECONDS = 2700  # > GPU wait for the request (300 s) + render limit (1800 s)
 # Lifecycle stage of a task as observed (FMEA lifecycle tracking): claimed -> gpu_accepted -> rendering ->
 # recorded. Each comes from evidence (queue claim, the GPU's accepted.json/started.json, the recorder).
@@ -166,6 +171,28 @@ class RenderQueue:
         with self.transaction() as db:
             db.execute("""UPDATE render_pools SET start_failures=0, paused_until=NULL
                 WHERE id=? AND (start_failures<>0 OR paused_until IS NOT NULL)""", (pool,))
+
+    def breaker(self, pool):
+        """'closed' (normal), 'open' (paused) or 'half_open' (the next start is the single trial)."""
+        with self.transaction() as db:
+            row = db.execute("SELECT start_failures, paused_until FROM render_pools WHERE id=?", (pool,)).fetchone()
+        if row is None or (row["start_failures"] or 0) < BREAKER_FAILURES:
+            return "closed"
+        return "open" if row["paused_until"] is not None and row["paused_until"] > self.clock() else "half_open"
+
+    def take_trial(self, pool, db=None):
+        """Half-open: atomically become the single trial start. True for exactly one caller per lease."""
+        def take(db):
+            row = db.execute("SELECT start_limit_seconds FROM render_pools WHERE id=?", (pool,)).fetchone()
+            lease = (row["start_limit_seconds"] or 120) + BREAKER_TRIAL_EXTRA_SECONDS if row else 0
+            now = self.clock()
+            cur = db.execute("""UPDATE render_pools SET paused_until=? WHERE id=? AND start_failures>=?
+                AND (paused_until IS NULL OR paused_until<=?)""", (now + lease, pool, BREAKER_FAILURES, now))
+            return cur.rowcount == 1
+        if db is not None:
+            return take(db)
+        with self.transaction() as db:
+            return take(db)
 
     def paused(self, pool):
         """Seconds left in this pool's pause (0 = not paused). After the pause, the next render is the trial:
@@ -371,9 +398,15 @@ class RenderQueue:
         queued = db.execute("SELECT id, owner, pool, created FROM render_tasks WHERE phase='queued' "
                             "ORDER BY created, id").fetchall()
         chosen = []
-        # A paused pool (crash-loop breaker) starts nothing; its tasks wait for the pause to end.
-        waiting = [t for t in queued if t["pool"] in pools
-                   and (pools[t["pool"]]["paused_until"] is None or pools[t["pool"]]["paused_until"] <= now)]
+        # Crash-loop breaker: an open pool starts nothing (its tasks wait); a half-open pool starts one trial.
+        def startable(pid):
+            p = pools[pid]
+            if (p["start_failures"] or 0) < BREAKER_FAILURES:
+                return True
+            return self.take_trial(pid, db)
+        allowed = {pid: startable(pid) for pid in {t["pool"] for t in queued if t["pool"] in pools}}
+        trial = {pid for pid in allowed if allowed[pid] and (pools[pid]["start_failures"] or 0) >= BREAKER_FAILURES}
+        waiting = [t for t in queued if allowed.get(t["pool"])]
         while waiting:
             # Fair order: owner with the fewest renders in progress first, then the oldest task.
             waiting.sort(key=lambda t: (per_owner.get(t["owner"], 0), t["created"], t["id"]))
@@ -391,6 +424,8 @@ class RenderQueue:
             if picked is None:
                 break
             waiting.remove(picked)
+            if picked["pool"] in trial:  # half-open: this is the single trial; the pool's others wait
+                waiting = [t for t in waiting if t["pool"] != picked["pool"]]
             running[picked["pool"]] += 1
             per_owner[picked["owner"]] = per_owner.get(picked["owner"], 0) + 1
             chosen.append(picked["id"])
@@ -435,20 +470,27 @@ class RenderQueue:
         return report
 
     # ---- results ----------------------------------------------------------------------------
-    def _no_run(self, row, exc, now, close):
+    def _no_run(self, row, exc, now, close, boot=None):
         """A failed recording. Returns True when the task was closed for good (history provably has no run and
         never will), else schedules the next try (bounded backoff, persisted so a restart does not reset it).
 
-        "No run" is final only when (1) the writer said so twice, at least one backoff apart, with every history
-        entry readable, and (2) the task is older than DIRECT_OWNED_SECONDS, so the submit function that creates
-        a batch child's run (render_direct_start) has certainly finished or died. Then the task is settled
+        "No run" is final only when (1) the writer said so twice, at least one backoff (30 s) apart, with every
+        history entry readable (an entry still being written raises instead), and (2) nothing can create the run
+        any more. Runs are created only by the task's submit function, inside the writer process, and its writer
+        calls never outlive it (GroupWriter.submit waits for its item). So (2) holds at once when the task has no
+        owner (released by its submit function, or a queue task, whose run exists before it is queued) or its
+        owner is another process (gone); only a live owner needs the DIRECT_OWNED_SECONDS backstop (2026-12-12:
+        was always 45 min). Then the task is settled
         failed (`no_history_run`) and `close(row)` stops any GPU still waiting for it; nothing is re-run and its
         temporary objects are removed by the daily orphan sweep (F26)."""
         import json
         no_run = type(exc).__name__ == "NoHistoryRun"
         seen_no_run = (row.get("record_note") or "").startswith("no_history_run")
         attempts = int(row.get("record_attempts") or 0) + 1
-        closing = no_run and seen_no_run and row["created"] <= now - DIRECT_OWNED_SECONDS and close is not None
+        owner = row.get("owner_boot")
+        owner_gone = owner is None or (boot is not None and owner != boot)
+        closing = (no_run and seen_no_run and close is not None
+                   and (owner_gone or row["created"] <= now - DIRECT_OWNED_SECONDS))
         if closing:
             try:
                 close(row)
@@ -465,7 +507,7 @@ class RenderQueue:
         wait = min(RECORD_BACKOFF_FIRST * 2 ** (attempts - 1), RECORD_BACKOFF_MAX)
         after = now + wait
         if no_run:  # first sighting (or still young): look again once the submit function is surely gone
-            after = max(after, row["created"] + DIRECT_OWNED_SECONDS) if seen_no_run else after
+            after = max(after, row["created"] + DIRECT_OWNED_SECONDS) if seen_no_run and not owner_gone else after
         no_run = type(exc).__name__ == "NoHistoryRun"
         note = ("no_history_run" if no_run else "deferred: " + type(exc).__name__)[:120]
         with self.transaction() as db:
@@ -521,6 +563,10 @@ class RenderQueue:
                 else:
                     status = result.get("status") if isinstance(result, dict) else None
                     outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
+                    if outcome == "failed" and isinstance(result.get("error"), str):
+                        # G7 (found offline 2026-12-12): a GPU that cannot write to storage cannot leave its
+                        # failure.json either; its reason is in the call result. The recorder keeps it.
+                        row["cause"] = result["error"][:64]
                     if outcome == "succeeded":
                         import json
                         self.mark_rendered(row["id"], json.dumps(result, separators=(",", ":")))
@@ -532,7 +578,7 @@ class RenderQueue:
                 if type(exc).__name__ == "CallPending":  # the recording itself is still running
                     report["pending"].append(row["id"])
                     continue
-                if self._no_run(row, exc, now, close):
+                if self._no_run(row, exc, now, close, boot):
                     report["closed"].append(row["id"])
                 else:
                     report["deferred"].append(row["id"])

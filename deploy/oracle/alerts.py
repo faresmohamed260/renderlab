@@ -236,7 +236,11 @@ def plan(state, conditions, events, now):
     n = len(conditions)
     subject = f"RenderLab: {n} problem{'s' if n != 1 else ''}" if n else "RenderLab: all clear"
     if fresh_events and not n:
-        subject = f"RenderLab: {len(fresh_events)} GPU render error{'s' if len(fresh_events) != 1 else ''}"
+        stops = sum(1 for k in fresh_events if k.startswith("gpu-stop:"))
+        errors = len(fresh_events) - stops
+        parts = ([f"{errors} GPU render error{'s' if errors != 1 else ''}"] if errors else []) + \
+                ([f"stopped {stops} idle GPU{'s' if stops != 1 else ''}"] if stops else [])
+        subject = "RenderLab: " + ", ".join(parts)
     nxt["last_sent"] = now
     return {"subject": subject, "text": "\n".join(lines) + "\n\nDashboard: http://127.0.0.1:8790 (on your PC)\n"}, nxt
 

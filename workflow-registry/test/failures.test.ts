@@ -36,3 +36,12 @@ test("failure notes: only known codes, step named only for internal errors", () 
   assert.equal(failureMessage({ error: "internal_error", stage: "prompt" }), "Something went wrong on our side while writing the prompt. Try again.");
   assert.equal(failureMessage({ error: "not_confirmed" }), FAILURES.not_confirmed);
 });
+
+test("F17 chain: the recorder's real history request names the failing node in the user's message", async () => {
+  // Pinned by model-infra test_fault_injection.NodeErrorChain (real worker + ComfyUI 400 stand-in + real recorder).
+  const { readFileSync } = await import("node:fs");
+  const fixture = JSON.parse(readFileSync(new URL("../../model-infra/contracts/f17_node_error_chain.json", import.meta.url), "utf8"));
+  const failure = readFailure(fixture.failure);
+  assert.deepEqual(failure, { error: "render_error", node_type: "KSampler" });
+  assert.equal(failureMessage(failure!), "The render failed at step KSampler. Try again or change the settings.");
+});

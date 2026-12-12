@@ -588,6 +588,124 @@ def _note_warm(at, path=None):
         log_event_safe("gpu_warm_note_failed", None, error=type(exc).__name__)
 
 
+# FMEA duplicate GPU allocation (live G6, 2026-12-12): the fallback path sends a `warm` input while the prompt is
+# written, then the dispatcher sends the `render` input. On a 1-slot pool the render input arrived while the warm
+# container was still booting with its slot taken by the warm input, so Modal started a SECOND GPU for one render
+# (2 containers seen live). Each warm-up is recorded (one file per warm-up, created once, never rewritten: the API
+# process writes them, the writer's dispatcher reads them), and the dispatcher holds that pool's renders
+# (NotStarted = requeued, never uncertain) until the warm calls have finished booting, for at most the pool's
+# start limit; then it starts the render as before (its own start limit and the breaker apply).
+WARM_CALLS_DIR = Path(os.environ.get("RENDERLAB_GPU_WARM_DIR", "/var/lib/renderlab/gpu-warm.d"))
+WARM_SPAWN_GRACE_SECONDS = 10  # note written before the spawn; its call IDs follow within one spawn call
+
+
+def _note_warm_calls(pool, at, calls, path=None):
+    """Record one warm-up (pool, time, call IDs). Best effort: without it the render may get its own GPU."""
+    import uuid
+    try:
+        d = Path(path or WARM_CALLS_DIR)
+        d.mkdir(parents=True, exist_ok=True)
+        f = d / f"{pool}.{int(at * 1000)}.{uuid.uuid4().hex[:8]}.json"
+        tmp = Path(str(f) + ".tmp")
+        tmp.write_text(json.dumps({"pool": pool, "t": at, "calls": list(calls)}), encoding="utf-8")
+        os.replace(tmp, f)
+        return f
+    except OSError as exc:
+        log_event_safe("gpu_warm_note_failed", None, error=type(exc).__name__)
+        return None
+
+
+def _warm_holds(pool, limit, now, poll, path=None):
+    """True while a recent warm-up of this pool is still booting, so a render spawned now would get its own GPU.
+    poll(call_id) -> True when that call has finished (any result or error). A Modal transport error propagates
+    (the caller requeues: nothing was started). Warm-ups older than `limit` never hold (start limit = the
+    longest a healthy start takes); files older than an hour are removed."""
+    d = Path(path or WARM_CALLS_DIR)
+    try:
+        files = sorted(d.glob("*.json"))
+    except OSError:
+        return False
+    hold = False
+    for f in files:
+        try:
+            note = json.loads(f.read_text(encoding="utf-8"))
+            age = now - float(note["t"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if age > 3600:
+            try:
+                f.unlink()
+            except OSError:
+                pass
+            continue
+        if note.get("pool") != pool or age > limit or hold:
+            continue
+        calls = note.get("calls") or []
+        if not calls:
+            hold = age <= WARM_SPAWN_GRACE_SECONDS  # spawn still in progress
+        elif not all(poll(c) for c in calls):
+            hold = True
+    return hold
+
+
+def _publish_gate(queue, row, signer=None, now=None):
+    """FMEA F8 (found offline 2026-12-12): a direct task whose GPU spawn failed goes to the queue BEFORE its
+    request is published (the writer publishes after the prompt is written and the run recorded). A GPU started
+    then finds no request and fails `render_error`. So the dispatcher starts a task only once its request is
+    published (R2 is strongly consistent: a 404 is final); before that it is requeued (NotStarted).
+    Nobody will publish it when its owning process is gone (owner_boot is another boot, or none: queue tasks are
+    published before they are queued) or after DIRECT_OWNED_SECONDS: then it is closed unstarted (interrupted)
+    and no GPU is used. A storage error requeues (nothing started)."""
+    import time
+    from render_queue import NotStarted, DIRECT_OWNED_SECONDS
+    from render_worker import staged_key
+    row = dict(row)  # a database row inside RenderQueue.dispatch
+    try:
+        status = (signer or _r2()).request("HEAD", staged_key(row["id"]), timeout=30)[0]
+    except Exception as exc:
+        raise NotStarted("publish check: " + type(exc).__name__) from None
+    if status == 200:
+        return
+    if status != 404:
+        raise NotStarted(f"publish check: HTTP {status}")
+    owner = row.get("owner_boot")
+    gone = owner is None or owner != BOOT or (now or queue.clock()) - row["created"] > DIRECT_OWNED_SECONDS
+    if gone and queue.close_unstarted(row["id"]):
+        log_event_safe("queue_task_closed_unpublished", row["id"])
+    raise NotStarted("request not published yet")
+
+
+def _dispatch_spawn(queue, Render):
+    """The dispatcher's spawn(row): holds a render while this pool's warm-up still boots (see WARM_CALLS_DIR)."""
+    import time
+    from render_queue import NotStarted
+
+    def warm_done(call_id):
+        try:
+            modal.FunctionCall.from_id(call_id).get(timeout=0)
+        except TimeoutError as exc:
+            return type(exc) is not TimeoutError  # FunctionTimeoutError etc.: the call has ended
+        except Exception as exc:
+            if _transport_error(exc):
+                raise
+        return True
+
+    def spawn(row):
+        pool = queue.pool(row["pool"])
+        _publish_gate(queue, row)
+        try:
+            if _warm_holds(row["pool"], pool.get("start_limit_seconds") or START_BOUND_SECONDS, time.time(),
+                           warm_done):
+                raise NotStarted("warm-up still booting")
+        except NotStarted:
+            raise
+        except Exception as exc:  # cannot reach Modal to check: nothing started, try again next pass
+            raise NotStarted(type(exc).__name__) from None
+        return _pool_worker(Render, pool).render.spawn(row["id"]).object_id
+
+    return spawn
+
+
 def _last_warm(path=None):
     try:
         value = json.loads(Path(path or WARM_FILE).read_text(encoding="utf-8"))["t"]
@@ -1295,7 +1413,10 @@ def _render_direct(request):
             return None
         # FMEA X6 crash-loop breaker: a paused pool starts no GPU. A NEW action fails at once (below, outside
         # this try); a repeat of an existing action still gets its own result.
-        paused = queue.paused(pool) > 0 and history_action.remote(
+        breaker = queue.breaker(pool)
+        if breaker == "half_open":  # the single trial start is the dispatcher's (one at a time, no warm-up)
+            return None
+        paused = breaker == "open" and history_action.remote(
             {"action": "app_get", "owner": owner, "key": key}) is None
         if not paused:
             t0 = time.monotonic()
@@ -1416,6 +1537,9 @@ def _render_direct(request):
                 # FMEA F13: the GPU was ready but the request never reached it. Say so; never "GPU stopped".
                 cause = cause or "not_published"
                 outcome = "interrupted"
+            from render_worker import FAILURE_CODES
+            if cause is None and status == "failed" and result.get("error") in FAILURE_CODES:
+                cause = result["error"]  # G7: a GPU that cannot write to storage reports its reason only here
             if cause is not None:
                 _note_failure(signer, task, cause, queue)
             if outcome == "succeeded":
@@ -1853,14 +1977,24 @@ def _warm_gpus(queue, pool_id, images):
     import time
     t0 = time.monotonic()
     try:
+        if queue.breaker(pool_id) != "closed":  # crash-loop breaker: no extra GPU starts until a trial works
+            print(json.dumps({"render_warm_skipped": {"pool": pool_id, "reason": "breaker"}}), flush=True)
+            return
         pool = queue.pool(pool_id)
         gpus = -(-images // pool["renders_per_gpu"])
         n = max(1, min(gpus, pool["max_gpus"]))
         Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
         worker = _pool_worker(Render, pool)
-        _note_warm(time.time())  # before the spawn: the watchdog must never see the container first
-        for _ in range(n):
-            worker.warm.spawn()
+        at = time.time()
+        _note_warm(at)  # before the spawn: the watchdog must never see the container first
+        note = _note_warm_calls(pool_id, at, [])  # before the spawn: the dispatcher holds this pool's renders
+        calls = [worker.warm.spawn().object_id for _ in range(n)]
+        if note is not None:
+            _note_warm_calls(pool_id, at, calls)
+            try:
+                note.unlink()
+            except OSError:
+                pass
         print(json.dumps({"render_warm": {"pool": pool_id, "gpus": n, "seconds": round(time.monotonic() - t0, 2)}}),
               flush=True)
     except Exception as exc:
@@ -1884,7 +2018,7 @@ def render_dispatch():
     the waiter kicks it on new work and the schedule catches anything left (e.g. uncertain tasks)."""
     import time
     from queue_db import render_queue
-    from render_queue import CallPending
+    from render_queue import CallPending, NotStarted
     queue = render_queue()
     if queue is None:
         return {"configured": False}
@@ -1905,8 +2039,7 @@ def render_dispatch():
                 raise CallPending() from None
             raise
 
-    def spawn(row):
-        return _pool_worker(Render, queue.pool(row["pool"])).render.spawn(row["id"]).object_id
+    spawn = _dispatch_spawn(queue, Render)
 
     recording = {}  # task -> (outcome, FunctionCall): recordings run on the writer without blocking starts
 
@@ -1916,7 +2049,8 @@ def render_dispatch():
         the next one simply asks again: recording is idempotent (an existing ack returns the final run)."""
         task = row["id"]
         if task not in recording:
-            if row.get("cause"):  # the call's own failure status (FMEA: never "GPU stopped" by default)
+            from render_worker import FAILURE_CODES
+            if row.get("cause") in FAILURE_CODES:  # the call's own failure (FMEA: never "GPU stopped" by default)
                 _note_failure(_r2(), task, row["cause"], queue)
             recording[task] = (outcome, history_action.spawn({"action": "render_record", "owner": row["owner"],
                                                               "key": row["action_key"], "task": task, "outcome": outcome}))
