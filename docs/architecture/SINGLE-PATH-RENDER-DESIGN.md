@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Checklist](AUTH-READINESS.md) | [Assessment](MODAL-ARCHITECTURE-ASSESSMENT.md) | [Render FMEA](RENDER-FMEA.md)
 
-> 🟡 **Status:** built and verified offline (full gate passes). Not deployed.
+> 🟡 **Status:** built and verified offline (full gate passes). Not deployed. Follow-up: [started-render cancel study](RENDER-CANCELLATION-STUDY.md) (R7, on hold).
 > - Deploying needs the GPU app, the Oracle writer and the database migration together, at P7.
 > - Live GPU checks are listed in [P7 qualification](#p7-qualification).
 > - No paid resources were used.

@@ -2,7 +2,13 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
-## Current checkpoint - 2026-12-12
+## Current checkpoint - 2026-12-13
+
+Your R1/R6/R7 decisions are recorded, and the cancel study is done without changing code or spending: stopping a running render is possible (ComfyUI and Modal both support it); it was our own earlier choice not to, and only Kandinsky can't stop mid-image. Your move: pick a cancel option (O0–O3).
+
+Detail (2026-12-13, $0): R1 not configured, R6 accepted, R7 on hold ([FMEA §9d](docs/architecture/RENDER-FMEA.md#9d-r1-r6-r7-against-the-new-design)). [Cancellation study](docs/architecture/RENDER-CANCELLATION-STUDY.md) from source at pinned versions: ComfyUI `dea870e` (`/api/jobs/{id}/cancel` atomic targeted stop; flag checked per node and per layer op on `comfy.ops` models; cleared per job), Kandinsky node `328b8a2` (checks only between images), Modal 1.7.0 (`max_inputs=1` → per-input `InputCancellation`, container survives without terminate; cancel covers the whole batch call). Gap noted: `comfy_failure` would report an interrupted job as `render_error`. Recommended O1 (abort marker polled in the render loop → ComfyUI job cancel; terminate as backstop). Unknown until a GPU check: stop time per model, VRAM after interrupt, reuse, Modal terminate latency. **Next action:** owner picks O0–O3; sign-in check still open. P3 stays open.
+
+## Earlier checkpoint - 2026-12-12
 
 Single-path design built and tested offline, nothing deployed and no money spent: every model now renders one image per GPU, a crashed ComfyUI retires its GPU, there is one way to start a GPU (Modal holds the overflow), and the old queue, warm-up and budget code is gone. Your move: accept the R1/R6/R7 findings; deploy and live checks wait for P7.
 

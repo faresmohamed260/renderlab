@@ -335,6 +335,8 @@ F0–F7, F9–F21, F23, F25–F28, X1–X7 keep their rows in §3. Changed wordi
 
 ### 9d. R1, R6, R7 against the new design
 
+**Owner decisions (2026-12-13):** R1 not configured (keep our safeguards) · R6 accepted (Modal restarts + our duplicate protection) · R7 on hold; started-render cancel studied in [RENDER-CANCELLATION-STUDY.md](RENDER-CANCELLATION-STUDY.md).
+
 | Item | Before | Now | Finding |
 |---|---|---|---|
 | **R1** native `startup_timeout` | Recommended "don't add" (it restarts the start in a loop, probe E1) | Unchanged reasoning. N1 makes our start limit *later* while a pool is full, but a busy pool's queued input is not starting at all, so `startup_timeout` would not apply to it either | **Still don't add.** No change needed |
