@@ -254,6 +254,8 @@ Walk-through S1 → S12 with the GPU evidence. Each stage has a durable record, 
 | Qualification spend | 🟨 process | a run could still go over if the guard is not used | [`gpu_budget.py`](../../tools/gpu_budget.py) required for any future paid run |
 | Restore-path start failure, Google bodies unlike its docs, GPU out of memory | ❔ cannot be produced | classified as start failure / `prompt_failed` / offline-only OOM | none possible without a real event |
 
+**Owner decisions on this table (2026-12-12):** variable GPU start times accepted; Kandinsky start limit stays 60 s; live GPU verification of the 🟨 rows deferred to P7 with these acceptance criteria and procedures preserved; breaker unchanged. Container restarts and delayed container stop after cancel: acceptance on hold pending the [Modal platform audit](MODAL-PLATFORM-AUDIT.md) (which also corrects §2: Modal does report queued vs running per pool via `get_current_stats()`, just not per call).
+
 ## 8. Time limits vs. when the user sees the failure (2026-12-12)
 
 The owner asked why a job's failure time differs from the limit that caused it. Answer from the measured G-test timelines: each limit counts only its own step. The time before that step (prompt, GPU start) is added on top, plus a short detection delay.
