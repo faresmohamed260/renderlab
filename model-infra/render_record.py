@@ -20,9 +20,10 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from render_worker import EXT_TYPES, INPUT_NAME, MAX_OUTPUT_BYTES, MAX_OUTPUTS, check_task, read_failure, render_key, staged_key
+from render_worker import (EXT_TYPES, INPUT_NAME, MAX_OUTPUT_BYTES, MAX_OUTPUTS, abort_reason, check_task, read_failure,
+                           render_key, staged_key)
 
-OUTCOMES = {"succeeded", "failed", "interrupted"}  # single path: no queue, so no "canceled before a GPU"
+OUTCOMES = {"succeeded", "failed", "interrupted", "canceled"}  # canceled: the user stopped it (R7 / O1) before an image existed
 # "lost": the render call itself failed (worker gone) or its start was uncertain. A complete manifest
 # in R2 (written last by the worker) proves success; anything less settles as interrupted. Never re-run.
 LOST = "lost"
@@ -128,6 +129,8 @@ def child_request(owner, key, task, outcome, committed=None, failure=None):
         if not isinstance(committed, dict) or committed.get("id") != job:
             raise RecordError("Committed evidence required")
         request["committed_job"] = committed
+    elif outcome == "canceled":
+        request["canceled_job"] = job  # the user stopped it before an image existed: settles as canceled
     else:
         # Settles as failed without contacting any GPU; the message comes from the worker's reason code
         # (default "Could not finish. Try again.").
@@ -214,9 +217,16 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
         if outcome == LOST:
             manifest = read_object(render_key(task, "manifest.json"))
             outcome = "succeeded" if manifest is not None else "interrupted"
+        if outcome != "succeeded":
+            # R7 / O1: a user cancel (the abort marker's body says so) settles as canceled, never failed. A finished
+            # image always wins: the worker reports succeeded once its manifest is written, and LOST becomes
+            # succeeded above when the manifest exists, so a late cancel never throws an image away.
+            marker = read_object(staged_key(task, "abort"))
+            if marker is not None and abort_reason(marker) == "canceled":
+                outcome = "canceled"
         if outcome == "succeeded":
             committed = materialize(task, read_object(render_key(task, "manifest.json")), read_object, scratch)
-        else:
+        elif outcome != "canceled":
             # The reason observed where it happened (GPU worker, submit function or reconciler). None at all means
             # nobody saw why: say exactly that, never guess "GPU stopped" (FMEA, owner standard 2026-12-12).
             failure = read_failure(read_object(render_key(task, "failure.json")))

@@ -80,6 +80,13 @@ A queued input and a stuck start look the same in Modal (both PENDING, probe E1)
 | Pool full, our input waits 3 min, then starts | Not failed. Its clock starts when a container frees up |
 | Pool not full, the GPU never starts | Fails `gpu_unavailable` at the pool's start limit, as before |
 | A finished container is still warm (idle) | Counts as free (its task is settled) |
+| A task left unsettled (stuck recorder, reconciler down) | Counts only until Modal's own call limit (2,100 s) after its GPU accepted it; then it no longer makes the pool full |
+| The pool never frees for our input | Last-resort backstop: the pause ends at 2,200 s after submission (the submit path's follow time, beyond Modal's call limit) and the start limit decides: `gpu_unavailable`, abort written, call stopped, never re-run |
+
+**N1 investigation (owner question, 2026-12-13):** before this fix, yes, a request could wait without limit:
+- a row nobody settled kept its pool "full" forever, pausing every start limit behind it;
+- at the submit path's 2,200 s backstop the task was recorded as lost while its call **stayed queued at Modal**, so it could later start, render and leave an unrecorded image.
+Both are fixed and tested offline (`test_N1_*`, `test_full_pool_pauses_the_limit_only_until_the_backstop`). A task that a GPU *has* accepted at the backstop is handed to the reconciler instead of being recorded as lost. Residual: under continuous load Modal's undocumented order (N3) could still starve one input until the backstop; it then fails with a clear reason and is never re-run.
 
 ## What was removed
 
@@ -117,6 +124,8 @@ See [RENDER-FMEA.md §9](RENDER-FMEA.md#9-single-path-reassessment-2026-12-12) f
 | N5: a ComfyUI that hangs but still listens is not retired | Bounded by the render limit (`timed_out`). The container stays until scale-down | residual, disclosed |
 | N6 (found in review): a task left `dispatching` with no call ID after a writer restart while storage was down | The reconciler records it from R2 evidence once any GPU has surely stopped (2,700 s) | offline test |
 | N7: a reservation error with nothing saved has no other path | The job fails with its reason; never re-run | offline test |
+| N1b (owner question 2026-12-13): unbounded wait behind a stale "full" pool; backstop left the Modal call queued | Stale rows expire at Modal's call limit; backstop is a failed start (abort + cancel) | offline tests |
+| R7 / O1 cancel | See [RENDER-FMEA §10](RENDER-FMEA.md#10-cancellation-o1-and-n1-review-2026-12-13) | offline tests |
 
 ## P7 qualification
 
@@ -130,3 +139,13 @@ Run once, on the final design:
 - (g) Cancel terminates only the one container (R7).
 - (h) Watchdog with no stray GPUs.
 - (i) ComfyUI killed mid-life → `renderer_stopped` and the container retired.
+
+Cancellation (R7 / O1, owner 2026-12-13; [study](RENDER-CANCELLATION-STUDY.md)). Measure, per model (FIBO, Kandinsky, BiRefNet):
+- (j) Cancel during inference: seconds from cancel to ComfyUI's stop (`render_stopped` log), how = `stopped` (not `killed`). This re-derives `STOP_CONFIRM_SECONDS` and `CANCEL_CHECK_SECONDS`.
+- (k) Kandinsky mid-image stop through the module hook: stops within the same image (not at its end).
+- (l) GPU memory after a stop: `vram_free` back to the `vram_ready` level within measurement noise; set the reuse rule from these numbers.
+- (m) Reuse: the next render on the same warm container succeeds, with normal timing.
+- (n) One image of a batch canceled while drawing: the others finish on the same container; the batch shows `partial`.
+- (o) Cancel before the GPU starts (single): no image, the Modal call cancelled, job `canceled`.
+- (p) Hook overhead: render time with the module hook within the run-to-run spread of the measured baseline (if not, limit the hook to pools that need it).
+- (q) Termination fallback: a stop that ComfyUI does not confirm kills ComfyUI, retires the container, and the rest of the batch still renders.

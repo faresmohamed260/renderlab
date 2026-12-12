@@ -223,11 +223,22 @@ class WaiterFaults(unittest.TestCase):
         self.assertEqual(got, {"task": TASK, "status": "not_started"})
         self.assertEqual(q.stages, ["gpu_accepted"])
 
-    def test_F14_start_limit_off_never_aborts(self):
-        """start_limit None (until measured live): only the backstop ends the wait, with no cause."""
+    def test_F14_start_limit_off_only_the_backstop_ends_the_wait(self):
+        """start_limit None: nothing aborts before the delivery backstop. N1 fix (2026-12-13): at the backstop a
+        task NO GPU ever accepted is a failed start (abort first, call stopped, gpu_unavailable), never "lost"
+        with its call still pending in Modal (it could have rendered later, unrecorded)."""
         r2 = FakeR2()
-        (got, cause), cancels, _ = deliver(r2, FakeCall([]), timeout=50, start_limit=None, clock=Clock(1.0))
-        self.assertEqual((got, cause, cancels), (None, None, []))
+        with patch.object(history_app, "_log_start_limit", lambda *a, **k: None):
+            (got, cause), cancels, _ = deliver(r2, FakeCall([]), timeout=50, start_limit=None, clock=Clock(1.0))
+        self.assertEqual((got, cause, cancels), (None, "gpu_unavailable", ["fc-test"]))
+        self.assertEqual(r2.objects[staged_key(TASK, "abort")], b"{}")
+
+    def test_N1_backstop_with_a_gpu_holding_the_task_hands_it_to_the_reconciler(self):
+        """N1 fix: at the backstop, a task a GPU accepted is never recorded as lost while it may still render."""
+        r2 = FakeR2()
+        r2.objects[render_key(TASK, "accepted.json")] = b"{}"
+        with self.assertRaises(history_app.DeliveryBackstop):
+            deliver(r2, FakeCall([]), timeout=50, start_limit=None, clock=Clock(1.0))
         self.assertNotIn(staged_key(TASK, "abort"), r2.objects)
 
     def test_F12_storage_down_while_waiting_does_not_end_the_wait(self):
@@ -258,12 +269,20 @@ class PoolFullStartLimit(unittest.TestCase):
         self.assertGreater(q.full_checks, 50)
         self.assertEqual((cancels, started), (["fc-test"], ["failed"]))
 
-    def test_never_fails_while_the_pool_stays_full(self):
+    def test_full_pool_pauses_the_limit_only_until_the_backstop(self):
+        """N1 investigation (2026-12-13): before the fix, a pool that stayed "full" paused the start limit for good,
+        and the backstop then recorded the task as lost with its call still queued at Modal. Now nothing fails
+        while the pool is full, and the backstop ends it as a failed start (abort, call stopped). Never re-run."""
         r2 = FakeR2()
-        with patch.object(history_app, "_start_failed", lambda queue, task: self.fail("not a failed start")):
+        started = []
+        with patch.object(history_app, "_start_failed", lambda queue, task: started.append(round(clock.t))), \
+                patch.object(history_app, "_log_start_limit", lambda *a, **k: None):
+            clock = Clock(1.0)
             out, cancels, _ = deliver(r2, FakeCall([]), timeout=600, start_limit=120, queue=FakeQueue(full=True),
-                                      clock=Clock(1.0))
-        self.assertEqual((out, cancels), ((None, None), []))  # only the delivery backstop ends the wait
+                                      clock=clock)
+        self.assertEqual((out, cancels), ((None, "gpu_unavailable"), ["fc-test"]))
+        self.assertEqual(len(started), 1)
+        self.assertGreaterEqual(started[0], 600)  # not at the 120 s start limit: only at the backstop
 
     def test_unknown_pool_state_keeps_the_clock_running(self):
         r2 = FakeR2()
@@ -280,6 +299,7 @@ class WorkerFaults(unittest.TestCase):
         cls = render_pool_app.Render._get_user_cls()
         w = cls.__new__(cls)
         w.r2, w.pool, w.worker, w.limit, w.retired = r2, "fibo-2", name, 60, False
+        w.comfy_down = False
         w.proc = type("P", (), {"poll": staticmethod(lambda: None)})()  # ComfyUI process alive
         return w
 
@@ -1597,10 +1617,25 @@ class CrashLoopContainment(unittest.TestCase):
         self.q.set_stage(busy, "rendering")
         waiting = self.queued_task(2)
         row = self.row(waiting)
-        self.assertFalse(history_app._start_check(self.r2, self.q, row, now=self.now + 5000))  # pool full
+        self.assertFalse(history_app._start_check(self.r2, self.q, row, now=self.now + 1000))  # pool full
         self.assertEqual((self.cancels, self.q.pool("fibo-2")["start_failures"]), ([], 0))
         self.q.settle(busy, "succeeded")
-        self.assertTrue(history_app._start_check(self.r2, self.q, row, now=self.now + 5000))  # free GPU, no accept
+        self.assertTrue(history_app._start_check(self.r2, self.q, row, now=self.now + 1000))  # free GPU, no accept
+        self.assertEqual(self.cancels, ["fc-" + waiting])
+
+    def test_N1_backstop_ends_the_pause_even_while_the_pool_stays_full(self):
+        """N1 investigation (2026-12-13): the reconciler's pause now ends at POOL_WAIT_BACKSTOP_SECONDS (the same
+        bound as the submit path); before the fix a pool that never freed kept the task waiting forever."""
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=1, keep_warm_seconds=300, start_limit_seconds=120)
+        busy = self.queued_task(1)
+        self.q.set_stage(busy, "rendering")
+        waiting = self.queued_task(2)
+        row = self.row(waiting)
+        with patch.object(self.q, "pool_full", lambda pool: True):  # the pool never frees
+            self.assertFalse(history_app._start_check(self.r2, self.q, row,
+                                                      now=self.now + history_app.POOL_WAIT_BACKSTOP_SECONDS - 10))
+            self.assertTrue(history_app._start_check(self.r2, self.q, row,
+                                                     now=self.now + history_app.POOL_WAIT_BACKSTOP_SECONDS + 10))
         self.assertEqual(self.cancels, ["fc-" + waiting])
 
     def test_concurrent_submits_get_one_trial(self):
@@ -1700,6 +1735,7 @@ class WrongSecretChain(unittest.TestCase):
         cls = render_pool_app.Render._get_user_cls()
         w = cls.__new__(cls)
         w.r2, w.pool, w.worker, w.limit, w.retired = self.Rejecting(), "fibo-2", "w-g7", 60, False
+        w.comfy_down = False
         raw = type(w).__dict__[method]._get_raw_f()
         with patch.object(type(w), "_render", side_effect=AssertionError("must not render")):
             return raw(w, [TASK])[0]
@@ -1770,6 +1806,7 @@ class NodeErrorChain(unittest.TestCase):
         cls = render_pool_app.Render._get_user_cls()
         w = cls.__new__(cls)
         w.r2, w.pool, w.worker, w.limit, w.retired = r2, "fibo-2", "w-f17", 60, False
+        w.comfy_down = False
         w.proc = type("P", (), {"poll": staticmethod(lambda: None)})()  # the ComfyUI stand-in is up
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         w.scratch = Path(tmp.name)

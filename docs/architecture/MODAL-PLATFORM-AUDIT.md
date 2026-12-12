@@ -1,6 +1,6 @@
 # Modal platform audit (P3, 2026-12-12)
 
-> Follow-up: [architecture suitability assessment](MODAL-ARCHITECTURE-ASSESSMENT.md) → approved and built offline as the [single-path design](SINGLE-PATH-RENDER-DESIGN.md) (M13 eliminated in source). R1/R6/R7 re-evaluated in [RENDER-FMEA §9d](RENDER-FMEA.md#9d-r1-r6-r7-against-the-new-design).
+> Follow-up: [architecture suitability assessment](MODAL-ARCHITECTURE-ASSESSMENT.md) → approved and built offline as the [single-path design](SINGLE-PATH-RENDER-DESIGN.md) (M13 eliminated in source). R1/R6/R7 re-evaluated in [RENDER-FMEA §9d](RENDER-FMEA.md#9d-r1-r6-r7-against-the-new-design). **Final owner decisions (2026-12-13):** R1 not configured · R6 accepted · R7 = O1 (per-image cancel), built offline ([§10](RENDER-FMEA.md#10-cancellation-o1-and-n1-review-2026-12-13)).
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Checklist](AUTH-READINESS.md) | [Render FMEA](RENDER-FMEA.md)
 

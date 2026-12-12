@@ -335,10 +335,79 @@ F0–F7, F9–F21, F23, F25–F28, X1–X7 keep their rows in §3. Changed wordi
 
 ### 9d. R1, R6, R7 against the new design
 
-**Owner decisions (2026-12-13):** R1 not configured (keep our safeguards) · R6 accepted (Modal restarts + our duplicate protection) · R7 on hold; started-render cancel studied in [RENDER-CANCELLATION-STUDY.md](RENDER-CANCELLATION-STUDY.md).
+**Final owner decisions (2026-12-13):** R1 not configured (keep our safeguards) · R6 accepted (Modal restarts + our duplicate protection) · R7 = **O1, implemented offline** ([§10](#10-cancellation-o1-and-n1-review-2026-12-13)).
 
 | Item | Before | Now | Finding |
 |---|---|---|---|
 | **R1** native `startup_timeout` | Recommended "don't add" (it restarts the start in a loop, probe E1) | Unchanged reasoning. N1 makes our start limit *later* while a pool is full, but a busy pool's queued input is not starting at all, so `startup_timeout` would not apply to it either | **Still don't add.** No change needed |
 | **R6** container restarts | Accept O1 (the restart loses the atomic claim, ends `gpu_stopped`) + O2 | Same mechanics; one render per container means a crash restarts exactly one input, never a sibling | **Accept O1 + O2.** Simpler: no sibling case left |
 | **R7** cancellation | M13 defect; option A proposed | M13 gone. Every system cancel writes the abort marker first, then `cancel(terminate_containers=True)`; only its own container stops. User cancel of a *started* render is still not offered (`cancel_render` says "already started; it will finish") | **Accept as is.** A user cancel of started renders is a separate feature (Perceived Performance programme) |
+
+## 10. Cancellation (O1) and N1 review (2026-12-13)
+
+**Scope:** owner-approved R7 / O1 ([study](RENDER-CANCELLATION-STUDY.md)) and the owner's N1 question. Built and verified **offline only**: no GPU, no Modal run, nothing deployed. Live checks (j)–(q) are in the [P7 list](SINGLE-PATH-RENDER-DESIGN.md#p7-qualification).
+
+**Offline evidence:** new `test_render_cancel.py` (34 tests; real worker code against a ComfyUI stand-in that follows ComfyUI's source at `dea870e`); `test_fault_injection` 138, `test_render_queue` 27, `test_job_management` 11 (+1); full gate 609 model-infra tests pass; registry Node tests 33/33.
+
+### 10a. How a cancel flows
+
+| Stage when the user cancels | What happens | Result | Proof |
+|---|---|---|---|
+| Before the task row exists (reserving) | User stop marker written; the GPU sees it before the request | `canceled`, nothing drawn | `test_cancel_before_the_task_row_exists_…` |
+| GPU not started yet (Modal queue) | Marker; if no GPU holds the call and every image in it is canceled, the Modal call is cancelled too | `canceled`; Modal queue freed | `test_cancel_writes_the_user_marker_and_cancels_an_unused_single_call` |
+| GPU waiting for the request | `_published` sees the user marker | `canceled` | `test_cancel_before_the_gpu_takes_the_image_…` |
+| Request arrived, ComfyUI not started | Checked just before `/prompt` | `canceled`, no ComfyUI job | `test_cancel_after_the_request_before_comfy_starts_…` |
+| **ComfyUI drawing** | Checked every 1 s → ComfyUI's own targeted job cancel → wait for its confirmation | `canceled`; container stays warm | `test_cancel_during_inference_stops_that_job_natively_…` |
+| One image of a batch | Only that image's marker; the batch call is never cancelled | others finish; batch `partial` | `test_one_image_of_a_batch_canceled_…` |
+| ComfyUI does not confirm in `STOP_CONFIRM_SECONDS` | ComfyUI process killed (GPU work ends), container retired, fresh ComfyUI for the rest of the call | `canceled`; rest of batch renders | `test_comfy_that_does_not_confirm_…`, `test_after_the_fallback_…` |
+| Image finished first | ComfyUI reports completed; the manifest is written | `succeeded`, image kept | `test_cancel_that_lands_as_the_image_finishes_keeps_the_image` |
+| Already recorded | Nothing written | "Render already finished" | `test_a_finished_render_cannot_be_canceled` |
+
+**Kandinsky (owner: do not assume the limit):** the limit was real in the custom node (it checks only between images; its pipeline is plain PyTorch, not ComfyUI's layers, and our workflow compiles nothing). It is now lifted without changing the third-party node: `comfy_module_interrupt.py` registers ComfyUI's own interrupt check before **every PyTorch module call**, so the same native cancel stops Kandinsky at its next layer. ✅ logic offline (`ModuleInterruptHook` ×5); ❔ inside real PyTorch/ComfyUI and its overhead: P7 (k), (p).
+
+### 10b. New failure modes and their handling
+
+| ID | Failure mode | Detection | Handling | Status |
+|---|---|---|---|---|
+| C1 | A system stop marker overwrites a user cancel (cancel then reported as failed) | — | Every system stop write is create-only (`_put_abort`); a user cancel never overwrites a system stop either | ✅ `test_system_stops_are_create_only_…`, `test_a_system_stop_is_never_overwritten` |
+| C2 | Cancel races the image's completion | ComfyUI `/history` says completed | Image kept (`succeeded`); a late cancel never deletes an image | ✅ race test |
+| C3 | Cancel reaches ComfyUI after the job ended and hits the next job | — | Targeted, atomic job cancel (`interrupt_if_running`); ComfyUI clears its flag at each job start | ✅ source + `test_interrupt_state_never_leaks_…` |
+| C4 | ComfyUI cannot be interrupted (node never checks) | No confirmation within `STOP_CONFIRM_SECONDS` | Kill ComfyUI, retire container, fresh ComfyUI for the rest | ✅ offline; ❔ timing P7 (j), (q) |
+| C5 | GPU memory not released after a stop | `render_stopped` logs `vram_free` vs `vram_ready` | Logged; reuse rule set from P7 measurements. A later OOM is still `gpu_out_of_memory` | 🟡 detection only until P7 (l) |
+| C6 | Marker read fails while rendering (storage blip) | Exception on the 1 s check | Keep rendering; check again next second (a cancel is delayed, never lost) | ✅ `test_unreadable_marker_check_keeps_rendering` |
+| C7 | Interrupted job reported as `render_error` | `execution_interrupted` in ComfyUI history | User cancel → `canceled`; render limit → `timed_out` | ✅ |
+| C8 | A canceled job shown as failed | Recorder reads the marker body | `canceled` wins over any failure; a finished image wins over cancel | ✅ `RecordCancel` |
+| C9b | Cancel lands while the job is still pending inside ComfyUI (no history entry is ever written for it) | ComfyUI `/queue` no longer lists it and history is still empty after a second read | Confirmed stop, no kill | ✅ `test_cancel_of_a_job_still_pending_inside_comfy_…` |
+| C9 | Restart after the kill fails | `_launch_comfy` raises | Rest of the call fails `renderer_stopped`; nothing re-run | ✅ |
+| C10 | Cancel during publish while storage fails (`stage_run` publish failure) | — | That path settles `storage_unavailable` directly (storage is down, so the marker cannot be read either) | ❔ residual, disclosed |
+| C11 | A cancel lands in the first second, before the submit function claims the task | — | The GPU still starts once, sees the marker and renders nothing (cost: one start + warm tail) | residual, disclosed |
+
+The render limit now uses the same confirmed stop (C4 applies to `timed_out` too): before, it sent `/interrupt` and moved on without knowing whether ComfyUI stopped.
+
+### 10c. N1: can a queued request wait forever? (owner question)
+
+**Before this fix: yes, in two ways** (found by reading the code; confirmed by offline tests that fail on the old code):
+1. `pool_full` counted every unsettled accepted row. A row left unsettled (stuck recorder, reconciler down) kept its pool "full" forever, so every start limit behind it stayed paused.
+2. At the submit path's 2,200 s backstop the task was recorded as lost, but its Modal call **stayed queued**: it could start later, render and leave an image nobody recorded.
+
+**Now:**
+- A row counts as busy only until Modal's own call limit (2,100 s, `GPU_CALL_LIMIT_SECONDS`, tested equal to the render app's timeout) after its GPU accepted it.
+- The pause has a last-resort end, `POOL_WAIT_BACKSTOP_SECONDS` = 2,200 s (the existing follow time, beyond the call limit), on both the submit path and the reconciler. Then the start limit decides: abort first, look once more, stop the call, `gpu_unavailable`, never re-run.
+- A task a GPU *did* accept is never recorded as lost at the backstop; the reconciler records it when its call ends.
+- Residual: Modal's order inside a pool is undocumented (N3). Under continuous load one input could still be starved until the backstop; it then fails with a clear reason.
+
+### 10d. P3 readiness assessment (2026-12-13)
+
+| Area | State | Evidence |
+|---|---|---|
+| Failure modes F0–F28, X1–X7 | 🟢 each has detection, a code and a test or stated reason | §3–§8 |
+| Single path (5 owner changes) | 🟢 built + offline; 🟠 not deployed | §9, full gate |
+| Cancellation O1 | 🟢 built + offline; 🟠 not deployed | §10a–b |
+| N1 busy-pool wait | 🟢 bounded, offline | §10c |
+| Duplicate prevention, no re-runs | 🟢 unchanged claim; cancel never re-runs | `StartFailureClaims`, cancel tests |
+| Modal decisions R1/R6/R7 | 🟢 final (R1 off, R6 accepted, R7 = O1) | §9d |
+| Live proof | 🟠 waits for P7: deploy + migration + checks (a)–(q) | [P7 list](SINGLE-PATH-RENDER-DESIGN.md#p7-qualification) |
+| Unknowns | ❔ $30 limit behaviour (N2), Modal order (N3), stop times and GPU memory after a stop (C4, C5), hook overhead | P7 |
+| Owner step | 🟠 sign-in check with the owner's account | HANDOFF |
+
+**Assessment:** P3's engineering work is complete offline. Nothing left in P3 can be proved without a GPU. P3 can close once P7 runs (a)–(q) and the owner's sign-in check is done. Perceived Performance Engineering remains the next dedicated programme after Reliability Engineering.

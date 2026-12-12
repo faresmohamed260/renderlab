@@ -101,6 +101,33 @@ class QueueTests(unittest.TestCase):
         self.assertFalse(self.q.pool_full("birefnet"))        # a settled task frees its GPU (idle-warm = free)
         self.assertFalse(self.q.pool_full("missing"))
 
+    def test_N1_stale_busy_rows_no_longer_keep_the_pool_full(self):
+        """N1 investigation (2026-12-13): a row its recorder never settled (stuck writer, reconciler down) used to
+        count as a busy GPU forever, pausing every start limit in that pool. A GPU that accepted longer ago than
+        Modal's own call limit cannot still hold it, so it no longer counts."""
+        from render_queue import GPU_CALL_LIMIT_SECONDS
+        a = self.submitted("a", pool="birefnet", release=False)
+        b = self.submitted("b", pool="birefnet", release=False)
+        self.q.set_stage(a, "rendering")
+        self.q.set_stage(b, "rendering")
+        self.assertTrue(self.q.pool_full("birefnet"))
+        self.clock.t += GPU_CALL_LIMIT_SECONDS - 5
+        self.assertTrue(self.q.pool_full("birefnet"))   # still inside Modal's call limit: may still render
+        self.clock.t += 10
+        self.assertFalse(self.q.pool_full("birefnet"))  # past it: those GPUs cannot hold the tasks any more
+
+    def test_call_tasks_lists_the_whole_batch(self):
+        t1 = self.submitted("x1", group="g2", release=False)
+        t2 = self.submitted("x2", group="g2", release=False)
+        single = self.submitted("y", release=False)
+        self.assertEqual(sorted(r["id"] for r in self.q.call_tasks(t1)), sorted([t1, t2]))
+        self.assertEqual([r["id"] for r in self.q.call_tasks(single)], [single])
+        self.assertEqual(self.q.call_tasks("0" * 32), [])
+
+    def test_canceled_outcome_settles(self):
+        t = self.submitted("c", release=False)
+        self.assertTrue(self.q.settle(t, "canceled"))
+
     def test_pool_render_limit(self):
         self.assertEqual(self.q.pool("fibo-2")["render_limit_seconds"], 60)  # default: ~2.5x the slowest measured render
         self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, keep_warm_seconds=300, render_limit_seconds=120)

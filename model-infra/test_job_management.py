@@ -55,6 +55,17 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual(self.client.get(self.url,headers=self.h).json()["status"],"running")
         self.assertEqual(len(self.transport.calls),1)
 
+    def test_one_image_of_a_batch_can_be_canceled(self):
+        """R7 / O1 (owner 2026-12-13): {"image": n} cancels one image; malformed envelopes never reach the writer."""
+        self.start()
+        r=self.client.post(self.url+"/cancel",json={"image":1},headers=self.h)
+        self.assertEqual(r.status_code,202,r.text)
+        self.cancel_batch.assert_called_once_with(OWNER,REQ["key"],native()["route"]["requestHash"],1)
+        for bad in ({"image":"1"},{"image":1,"x":2},{"image":None},{"image":True},{"image":9}):
+            code=self.client.post(self.url+"/cancel",json=bad,headers=self.h).status_code
+            self.assertIn(code,(400,409),bad)
+        self.assertEqual(self.cancel_batch.call_count,1)
+
     def test_native_refusal_never_reports_canceled(self):
         self.start()
         self.cancel_batch.return_value={"requested":False,"confirmed":False}

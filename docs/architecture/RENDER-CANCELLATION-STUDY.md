@@ -2,7 +2,7 @@
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Checklist](AUTH-READINESS.md) | [Single-path design](SINGLE-PATH-RENDER-DESIGN.md) | [Render FMEA](RENDER-FMEA.md) | [Modal audit](MODAL-PLATFORM-AUDIT.md)
 
-> 🔵 **Status: study only.** No code changed and no paid resources used. R7 stays on hold until the owner decides.
+> 🟡 **Status (2026-12-13): owner approved O1; built and verified offline** (no GPU, not deployed). Implementation, Kandinsky fix and new failure modes: [RENDER-FMEA §10](RENDER-FMEA.md#10-cancellation-o1-and-n1-review-2026-12-13). Live checks (j)–(q) at [P7](SINGLE-PATH-RENDER-DESIGN.md#p7-qualification). The study below is kept as written; its Kandinsky limit is now lifted by the module interrupt hook (§10a).
 
 **Owner question:** why can't users cancel a generation once ComfyUI has started? Now that each container runs one render, can ComfyUI and Modal stop it safely?
 

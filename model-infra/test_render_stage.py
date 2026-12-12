@@ -226,10 +226,12 @@ class RenderAckTests(unittest.TestCase):
 
 
 class RemovedOutcomeTests(unittest.TestCase):
-    def test_canceled_is_not_a_render_outcome_any_more(self):
-        from render_record import RecordError, child_request
-        with self.assertRaises(RecordError):  # nothing waits in a queue, so nothing is canceled before a GPU
-            child_request("a", "k", task_for("a", "k"), "canceled")
+    def test_canceled_is_a_user_cancel_outcome(self):
+        """R7 / O1: canceled is back, meaning the user stopped the render (any stage) before an image existed."""
+        from render_record import child_request
+        t = task_for("a", "k")
+        self.assertEqual(child_request("a", "k", t, "canceled")["canceled_job"], child_request("a", "k", t, "canceled")["job_id"])
+        self.assertNotIn("interrupted_job", child_request("a", "k", t, "canceled"))
         import render_stage
         self.assertFalse(hasattr(render_stage, "cancel_queued_render"))
         self.assertFalse(hasattr(render_stage, "queue_run"))

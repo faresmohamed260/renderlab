@@ -85,7 +85,7 @@ async function main(request:any){
     if(request.unstarted===true)return history.settleUnstarted(existing.id,owner);
     if(typeof request.job_id!=="string")return existing;
     if(request.interrupted_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id,false,readFailure(request.failure));
-    // P4: a render canceled while still queued (trusted render-queue recorder only; never reached a GPU).
+    // R7 / O1: a render the user canceled before an image existed (trusted render recorder only, from R2 evidence).
     if(request.canceled_job===request.job_id)return history.settleInterrupted(existing.id,owner,request.job_id,true);
     if(request.recovery_blocked)return existing;
     if(request.committed_job){

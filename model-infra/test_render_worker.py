@@ -125,7 +125,7 @@ class ComfyHealthTests(unittest.TestCase):
         fake_exp = types.ModuleType("modal.experimental")
         fake_exp.stop_fetching_inputs = lambda: calls.append("stop")
         r = object.__new__(rpa.Render._get_user_cls())
-        r.retired, r.worker, r.pool = False, "w", "fibo-2"
+        r.retired, r.comfy_down, r.worker, r.pool = False, False, "w", "fibo-2"
         r.proc = mock.Mock()
         r.proc.poll.return_value = 1  # ComfyUI process exited
         failed, rendered = [], []
@@ -145,7 +145,7 @@ class ComfyHealthTests(unittest.TestCase):
         from unittest import mock
         import render_pool_app as rpa
         r = object.__new__(rpa.Render._get_user_cls())
-        r.retired, r.worker, r.pool = False, "w", "fibo-2"
+        r.retired, r.comfy_down, r.worker, r.pool = False, False, "w", "fibo-2"
         r.proc = mock.Mock()
         r.proc.poll.return_value = None
         failed = []
@@ -184,7 +184,7 @@ class FailureNoteTests(unittest.TestCase):
     def test_worker_reports_failures_and_pool_limit(self):
         src = (Path(__file__).resolve().parent / "render_pool_app.py").read_text(encoding="utf-8")
         for required in ('self._failed(task, "gpu_stopped", status="interrupted")', 'self._failed(task, "timed_out")',
-                         "/interrupt", "deadline = time.monotonic() + limit",
+                         "/api/jobs/{prompt_id}/cancel", "deadline = time.monotonic() + limit",
                          'self._failed(task, code, node=node)',
                          'self._failed(task, "no_output")', "def direct_batch(self, tasks: list, limit: int = RENDER_LIMIT)"):
             self.assertIn(required, src)

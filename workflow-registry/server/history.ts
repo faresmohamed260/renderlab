@@ -513,7 +513,7 @@ export class History {
   }
 
   /** Settle a proven worker interruption without contacting or resubmitting the GPU.
-   * canceled: the render was canceled while still queued (it never reached a GPU). */
+   * canceled: the user canceled the render before an image existed (R7 / O1: any stage, also mid-render). */
   settleInterrupted(id: string, owner: string, job: string, canceled = false, failure?: Failure | null) {
     const entry = this.read(id, owner);
     if (!owner?.trim() || !entry || entry.deleted || entry.status === "deleting" || this.live.has(id))

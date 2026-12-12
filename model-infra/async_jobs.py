@@ -530,17 +530,20 @@ class JobStore:
             raise ValueError("Missing succeeded run receipt")
         return status,ids
 
-    def cancel(self, owner, jid, cancel_batch):
-        """Stop future batch children only; never kill an admitted GPU child."""
+    def cancel(self, owner, jid, cancel_batch, image=None):
+        """R7 / O1 (owner 2026-12-13): stop a running job, or one image of a batch (image = its index), at any
+        stage including active inference. Finished images are kept; nothing is ever re-run."""
+        if image is not None and (type(image) is not int or not 0<=image<4):
+            raise JobConflict("Invalid image index")
         with self.transaction() as db:
             job=self._job(db,owner,jid)
             latest=self._latest(db,jid)
             if latest["operation"]!="run" or latest["phase"]!="submitted":
-                raise JobConflict("Only an admitted pending batch may request cancellation")
+                raise JobConflict("Only a running generation may be canceled")
             key,fingerprint=job["action_key"],job["fingerprint"]
         # Native independently verifies the persisted creative route and batch
         # parent. Repeated requests write the same immutable marker.
-        value=cancel_batch(owner,key,fingerprint)
+        value=cancel_batch(owner,key,fingerprint) if image is None else cancel_batch(owner,key,fingerprint,image)
         if (type(value) is not dict or type(value.get("requested")) is not bool
                 or value.get("confirmed") is not False):
             raise ValueError("Cancellation outcome unverified")

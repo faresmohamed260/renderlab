@@ -319,6 +319,29 @@ def read_failure(body):
     return None
 
 
+# R7 / O1 (owner 2026-12-13): a user cancel is the same abort marker every other stop uses (the ONE stop signal),
+# with this body. A system stop (start limit, unpublished request, closed task) writes "{}". The recorder reads
+# the body: a user cancel settles as canceled (never failed), unless the image was already finished.
+CANCEL_BODY = b'{"reason":"canceled"}'
+
+
+def abort_reason(body):
+    """What an abort marker means: "canceled" (the user) or "stopped" (the system). Anything unreadable is a
+    system stop: only the exact user body counts as a cancel."""
+    try:
+        return "canceled" if json.loads(body) == {"reason": "canceled"} else "stopped"
+    except (ValueError, TypeError):
+        return "stopped"
+
+
+def comfy_interrupted(entry):
+    """ComfyUI stopped this prompt because it was interrupted (execution.py: execution_interrupted), not an error."""
+    try:
+        return any(kind == "execution_interrupted" for kind, _ in (entry or {}).get("status", {}).get("messages", []))
+    except (TypeError, ValueError):
+        return False
+
+
 def comfy_failure(entry):
     """ComfyUI's own report of a failed prompt (/history status messages, ComfyUI execution.py
     handle_execution_error at the pinned revision): (code, node type)."""

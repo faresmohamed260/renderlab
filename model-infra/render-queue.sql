@@ -2,6 +2,8 @@
 -- Applied at M4 (2026-12-10). The role's LOGIN password is set separately from a SCRAM verifier
 -- (auth-runtime/render_queue_credential.py); no password or verifier is stored here.
 -- Additive: new tables only, in the existing private receipts schema. No user-facing grants.
+-- Applied history. Superseded in part by render-queue-single-path.sql (single path, 2026-12-12): apply that
+-- file AFTER this one (it drops renders_per_gpu and render_budget and narrows the phases).
 BEGIN;
 SELECT pg_advisory_xact_lock(726830094201);
 

@@ -11,6 +11,14 @@ Workers hold no shared state: models read-only, scratch local to the container, 
 in private R2 with the dedicated render key (owner decision O2). No database, no other Modal
 functions (restrict_modal_access), never retried by Modal (retries=0): a re-run after a crash is refused
 by the create-only started.json claim. A ComfyUI that stops retires its container (stop_fetching_inputs).
+
+Cancel (R7 / O1, owner 2026-12-13; docs/architecture/RENDER-CANCELLATION-STUDY.md): a user cancel is the task's
+abort marker with CANCEL_BODY. The worker checks it before the request, before ComfyUI starts the image and every
+CANCEL_CHECK_SECONDS while it renders; then it stops that one ComfyUI job natively (targeted job cancel), so the
+rest of a batch carries on and the warm container is reused. If ComfyUI does not confirm the stop, the ComfyUI
+process is killed (GPU work ends at once), the container is retired, and a fresh ComfyUI serves the rest of the
+call. The module-level interrupt hook (comfy_module_interrupt.py) lets models that are not built on ComfyUI's own
+layers (Kandinsky ImageSR) stop mid-image too.
 """
 import json
 import os
@@ -38,6 +46,8 @@ image = (inference_image
          .add_local_file(root / "render_worker.py", "/root/render_worker.py")
          .add_local_file(root / "r2_signing.py", "/root/r2_signing.py")
          .add_local_file(root / "render_warmup.py", "/root/render_warmup.py")
+         # R7 / O1: ComfyUI loads every .py in custom_nodes at start; this one only registers the interrupt hook.
+         .add_local_file(root / "comfy_module_interrupt.py", f"{COMFY}/custom_nodes/renderlab_module_interrupt.py")
          # Scripts that import this module (qualification, writer) need it inside the container too.
          .add_local_file(root / "render_pool_app.py", "/root/render_pool_app.py"))
 render_secret = modal.Secret.from_name("renderlab-r2-render", environment_name="main", required_keys=[
@@ -47,6 +57,13 @@ RENDER_TIMEOUT = 1800  # Modal hard limit for one call (a batch renders up to 4 
 RENDER_LIMIT = 60  # default per-image limit; each pool sets its own (render_pools.render_limit_seconds)
 RESTORE_STATE = "/__modal/restore-state.json"  # written by Modal's worker for snapshot/restore tasks (SDK config)
 DIRECT_WAIT = 300  # direct path: how long a started GPU waits for its request (prompt + record)
+# R7 / O1. How often a rendering worker looks for a cancel: at most 3,600 R2 reads per GPU-hour (R2 free tier:
+# 10 M reads a month); the user waits this long + ComfyUI's own stop for the GPU work to end.
+CANCEL_CHECK_SECONDS = 1.0
+# How long ComfyUI gets to confirm a stop before its process is killed. Basis: the live render-limit interrupt
+# (G2b, 2026-12-12) took ComfyUI from /interrupt to a recorded job in 2 s (n=1); 5x that. Every stop logs its
+# own seconds (render_stopped), so P7 re-derives this from measurements.
+STOP_CONFIRM_SECONDS = 10
 
 
 class StepPreviews:
@@ -173,6 +190,14 @@ class Render:
         self.scratch = Path("/tmp/renderlab-render")
         shutil.rmtree(self.scratch, ignore_errors=True)
         self._dirs()
+        self._launch_comfy()
+        t1 = time.monotonic()
+        warmed = self._warm_models()
+        print(json.dumps({"render_boot_seconds": round(t1 - t0, 2), "warmup_seconds": round(time.monotonic() - t1, 2),
+                          "warmed": warmed, "pool": self.pool}), flush=True)
+
+    def _launch_comfy(self):
+        """Start this container's ComfyUI and wait until it answers (at boot, and after a stop fallback)."""
         self.proc = subprocess.Popen(
             [sys.executable, COMFY + "/main.py", "--listen", "127.0.0.1", "--port", str(BASE_PORT),
              "--input-directory", str(self.scratch / "input"), "--output-directory", str(self.scratch / "output"),
@@ -181,10 +206,6 @@ class Render:
              # no extra model. FIBO 2.0 uses the Flux2 latent format, which has RGB factors.
              "--preview-method", "latent2rgb"], cwd=COMFY)
         _wait_http(f"http://127.0.0.1:{BASE_PORT}/system_stats", self.proc, 300)
-        t1 = time.monotonic()
-        warmed = self._warm_models()
-        print(json.dumps({"render_boot_seconds": round(t1 - t0, 2), "warmup_seconds": round(time.monotonic() - t1, 2),
-                          "warmed": warmed, "pool": self.pool}), flush=True)
 
     def _warm_models(self):
         """P4 fix 2: load the pool's model on the GPU before the snapshot (render_warmup.py)."""
@@ -234,7 +255,9 @@ class Render:
         self.worker = e.get("MODAL_TASK_ID", "local") + "." + uuid.uuid4().hex[:12]
         from render_worker import boot_kind
         self.boot = boot_kind(e, getattr(self, "snap_task", None), Path(RESTORE_STATE).exists())
-        self.retired = False
+        self.retired = False  # stop_fetching_inputs already sent (once per container)
+        self.comfy_down = False  # this container's ComfyUI can no longer render
+        self.vram_ready = self._vram_free()  # baseline for the GPU memory check after a stopped render
         print(json.dumps({"render_attach_seconds": round(time.monotonic() - t0, 2), "pool": self.pool,
                           "boot": self.boot}), flush=True)
         print(f"Render pool {self.pool}: ready", flush=True)
@@ -287,7 +310,7 @@ class Render:
         (stop_fetching_inputs; Modal's own ComfyUI example did the same) and it exits after this call. Images
         still in this call fail renderer_stopped; nothing is re-run."""
         from render_worker import comfy_state, log_event
-        if self.retired:
+        if self.comfy_down:
             return False
         port_error = None
         try:
@@ -300,14 +323,112 @@ class Render:
         state = comfy_state(self.proc.poll(), port_error)
         if state == "ok":
             return True
-        self.retired = True
+        self.comfy_down = True
         log_event("renderer_stopped", task, state=state, worker=self.worker, pool=self.pool)
+        self._retire(task)
+        return False
+
+    def _retire(self, task):
+        """Modal sends this container no more inputs (stop_fetching_inputs, once); it exits after this call."""
+        from render_worker import log_event
+        if self.retired:
+            return
+        self.retired = True
         try:
             import modal.experimental
             modal.experimental.stop_fetching_inputs()
         except Exception as exc:  # not inside a Modal container (tests) or SDK refused: log it, still fail
             log_event("retire_failed", task, error=type(exc).__name__, worker=self.worker)
-        return False
+
+    def _vram_free(self):
+        """ComfyUI's own free GPU memory figure (/system_stats), or None. Logged around stopped renders (R7)."""
+        try:
+            with urlopen(f"http://127.0.0.1:{BASE_PORT}/system_stats", timeout=5) as r:
+                return int(json.load(r)["devices"][0]["vram_free"])
+        except Exception:
+            return None
+
+    def _canceled(self, task):
+        """True when the user canceled this task (its abort marker carries CANCEL_BODY). A system stop marker
+        does not stop a render that has started (it only ever guards the start)."""
+        from render_worker import staged_key, abort_reason
+        if self.r2.request("HEAD", staged_key(task, "abort"), timeout=30)[0] != 200:
+            return False
+        return abort_reason(self._get(staged_key(task, "abort"))[1]) == "canceled"
+
+    def _canceled_result(self, task, stage):
+        from render_worker import log_event
+        log_event("render_canceled", task, stage=stage, worker=self.worker, pool=self.pool)
+        return {"version": 1, "task": task, "pool": self.pool, "status": "canceled", "worker": self.worker}
+
+    def _stop_render(self, task, prompt_id, why):
+        """Stop this task's ComfyUI job: ComfyUI's native targeted cancel (atomic: it can never stop another
+        job), then wait for ComfyUI to confirm. Returns "completed" (it finished first: the image is kept),
+        "stopped" (ComfyUI stopped it; the warm container is reused) or "killed" (no confirmation within
+        STOP_CONFIRM_SECONDS: the ComfyUI process was killed, so the GPU work ended; the container is retired
+        and a fresh ComfyUI serves the rest of this call)."""
+        from render_worker import log_event, comfy_interrupted
+        t0 = time.monotonic()
+        try:
+            urlopen(Request(f"http://127.0.0.1:{BASE_PORT}/api/jobs/{prompt_id}/cancel", data=b"",
+                            method="POST"), timeout=10).close()
+        except Exception as exc:
+            log_event("comfy_cancel_failed", task, error=type(exc).__name__, worker=self.worker)
+        how = "killed"
+
+        def history():
+            try:
+                with urlopen(f"http://127.0.0.1:{BASE_PORT}/history/{prompt_id}", timeout=5) as r:
+                    return json.load(r).get(prompt_id)
+            except Exception:
+                return None
+
+        def queued():  # in ComfyUI's running or pending list (/queue items: [number, prompt_id, ...]); None: unknown
+            try:
+                with urlopen(f"http://127.0.0.1:{BASE_PORT}/queue", timeout=5) as r:
+                    q = json.load(r)
+                return any(item[1] == prompt_id for item in q.get("queue_running", []) + q.get("queue_pending", []))
+            except Exception:
+                return None
+        while time.monotonic() - t0 < STOP_CONFIRM_SECONDS:
+            entry = history()
+            if entry is None and queued() is False:
+                # A job still pending inside ComfyUI is removed by the cancel and gets no history entry. Read the
+                # history once more: a job that just completed is in history by the time it leaves the queue.
+                entry = history()
+                if entry is None:
+                    how = "stopped"
+                    break
+            state = (entry or {}).get("status", {})
+            if state.get("completed"):
+                how = "completed"
+                break
+            if state.get("status_str") == "error":
+                how = "stopped" if comfy_interrupted(entry) else "stopped_error"
+                break
+            time.sleep(0.25)
+        if how == "killed":
+            self._kill_comfy(task)
+        log_event("render_stopped", task, why=why, how=how, seconds=round(time.monotonic() - t0, 2),
+                  vram_free=self._vram_free(), vram_ready=getattr(self, "vram_ready", None),
+                  worker=self.worker, pool=self.pool)
+        return "stopped" if how == "stopped_error" else how
+
+    def _kill_comfy(self, task):
+        """Fallback when ComfyUI cannot be interrupted: end its process (the GPU work and its memory go with
+        it), retire this container (never reused) and start a fresh ComfyUI for the rest of this call."""
+        from render_worker import log_event
+        self._retire(task)
+        try:
+            self.proc.kill()
+            self.proc.wait(timeout=30)
+        except Exception as exc:
+            log_event("comfy_kill_failed", task, error=type(exc).__name__, worker=self.worker)
+        try:
+            self._launch_comfy()
+        except Exception as exc:  # the rest of this call fails renderer_stopped; nothing is re-run
+            self.comfy_down = True
+            log_event("comfy_restart_failed", task, error=type(exc).__name__, worker=self.worker)
 
     def _render_or_fail(self, task, limit=RENDER_LIMIT):
         """A render exception becomes a classified failed result (FMEA F20): storage problems are
@@ -350,19 +471,22 @@ class Render:
         except Exception as exc:  # R2 unreachable while waiting for the request
             log_event("publish_wait_failed", task, error=type(exc).__name__, worker=self.worker)
             return self._failed(task, "storage_unavailable")
+        if published == "canceled":
+            return self._canceled_result(task, "before_start")
         if published:
             return self._render_or_fail(task, limit)
         return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
 
     def _published(self, task, t0):
-        """Wait for the writer to publish this task's request (after the run is durably recorded). False on an
-        abort marker or after DIRECT_WAIT: then nothing is rendered. The abort marker is the ONE stop signal
+        """Wait for the writer to publish this task's request (after the run is durably recorded). False on a
+        system abort marker or after DIRECT_WAIT, "canceled" on a user cancel: then nothing is rendered. The abort marker is the ONE stop signal
         (unpublished request, start limit, closed task); it is checked before the request, so a GPU that
         accepts after a start limit fired never renders."""
-        from render_worker import staged_key
+        from render_worker import staged_key, abort_reason
         while time.monotonic() - t0 < DIRECT_WAIT:
             if self.r2.request("HEAD", staged_key(task, "abort"), timeout=30)[0] == 200:
-                return False
+                # R7: a user cancel is reported as canceled; any other stop as not started
+                return "canceled" if abort_reason(self._get(staged_key(task, "abort"))[1]) == "canceled" else False
             if self.r2.request("HEAD", staged_key(task), timeout=30)[0] == 200:
                 print(json.dumps({"render_direct_wait_seconds": round(time.monotonic() - t0, 2), "pool": self.pool}),
                       flush=True)
@@ -434,6 +558,8 @@ class Render:
                 if start_decision(200, body, self.worker) == "restarted":
                     # Another attempt already started this task (its GPU stopped and Modal re-ran it).
                     return self._failed(task, "gpu_stopped", status="interrupted")
+            if self._canceled(task):  # R7: canceled after the request arrived, before ComfyUI started it
+                return self._canceled_result(task, "before_render")
             previews = StepPreviews(port, task, self._put)
             previews.start()
             req = Request(f"http://127.0.0.1:{port}/prompt",
@@ -447,20 +573,36 @@ class Render:
                     return self._failed(task, "render_error", node=prompt_node_error(exc.read(65536)))
                 raise
             deadline = time.monotonic() + limit
+            next_cancel_check = time.monotonic() + CANCEL_CHECK_SECONDS
             entry = None
-            while time.monotonic() < deadline:
+            stopped = None  # why ComfyUI was told to stop this job: "canceled" or "timed_out"
+            while True:
                 with urlopen(f"http://127.0.0.1:{port}/history/{prompt_id}", timeout=15) as r:
                     entry = json.load(r).get(prompt_id)
                 state = (entry or {}).get("status", {})
                 if state.get("completed") or state.get("status_str") == "error":
                     break
+                now = time.monotonic()
+                if now >= deadline:  # over this pool's limit
+                    stopped = "timed_out"
+                elif now >= next_cancel_check:
+                    next_cancel_check = now + CANCEL_CHECK_SECONDS
+                    try:
+                        if self._canceled(task):
+                            stopped = "canceled"
+                    except Exception as exc:  # cannot read the marker now: keep rendering, look again
+                        print(json.dumps({"event": "cancel_check_failed", "task": task,
+                                          "error": type(exc).__name__}), flush=True)
+                if stopped:
+                    how = self._stop_render(task, prompt_id, stopped)
+                    if how != "completed":
+                        return (self._canceled_result(task, "rendering") if stopped == "canceled"
+                                else self._failed(task, "timed_out"))
+                    # it finished before the stop landed: the image is kept (never thrown away for a late stop)
+                    with urlopen(f"http://127.0.0.1:{port}/history/{prompt_id}", timeout=15) as r:
+                        entry = json.load(r).get(prompt_id)
+                    break
                 time.sleep(0.25)
-            else:  # over this pool's limit: stop ComfyUI and report it
-                try:
-                    urlopen(Request(f"http://127.0.0.1:{port}/interrupt", data=b"", method="POST"), timeout=10).close()
-                except Exception as exc:
-                    print("interrupt failed: " + type(exc).__name__, flush=True)
-                return self._failed(task, "timed_out")
             # Last preview upload done before the manifest: once the manifest exists the image may be
             # recorded and its render objects cleaned up, so nothing may be written after it.
             previews.stop()

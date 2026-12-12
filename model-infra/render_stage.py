@@ -148,7 +148,7 @@ def check_record_request(request):
     """render_record envelope: the task must be the one derived from this owner and action key."""
     if not isinstance(request, dict) or set(request) != RECORD_ENVELOPE:
         raise ValueError("Invalid render record envelope")
-    if request["outcome"] not in ("succeeded", "failed", "interrupted", "lost"):
+    if request["outcome"] not in ("succeeded", "failed", "interrupted", "canceled", "lost"):
         raise ValueError("Invalid render outcome")
     if not isinstance(request["task"], str) or not re.fullmatch(r"[0-9a-f]{32}", request["task"]) \
             or request["task"] != task_for(request["owner"], request["key"]):

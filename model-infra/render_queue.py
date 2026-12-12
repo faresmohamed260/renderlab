@@ -18,7 +18,11 @@ import uuid
 from contextlib import contextmanager
 
 PHASES = ("dispatching", "submitted", "rendered", "settled")
-OUTCOMES = ("succeeded", "failed", "interrupted")
+# N1 fix (2026-12-13): Modal's hard limit for one GPU call (render_pool_app: timeout=RENDER_TIMEOUT + 300). A GPU that
+# accepted a task longer ago than this cannot still hold it, so that task no longer makes its pool "full".
+# test_fault_injection checks it equals the render app's own value.
+GPU_CALL_LIMIT_SECONDS = 2100
+OUTCOMES = ("succeeded", "failed", "interrupted", "canceled")
 POOL_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 GPU_TYPES = {"T4", "L4", "A10G", "L40S", "A100-40GB", "A100-80GB", "H100", "H200", "B200"}
 # The submit function claims the task, starts its GPU and records the result itself.
@@ -201,11 +205,16 @@ class RenderQueue:
         """Single-path design, start limit while the pool is full (new risk N1): True when this pool's GPUs are
         all busy by OUR durable evidence, so a newly submitted input may be waiting in Modal's queue for a
         container rather than failing to start. Busy = a batch (gpu_group) with a task submitted and accepted
-        by its GPU (accepted.json seen), not settled. Modal's own counts are never used for this (R4)."""
+        by its GPU (accepted.json seen), not settled. Modal's own counts are never used for this (R4).
+
+        N1 fix (2026-12-13): a row counts only while its GPU call can still be running (stage seen within
+        GPU_CALL_LIMIT_SECONDS, Modal's own call limit). A row left unsettled by a stuck recorder or a missing
+        reconciler no longer keeps the pool "full" forever, which would have paused every start limit behind it."""
         with self.transaction() as db:
             p = db.execute("SELECT max_gpus FROM render_pools WHERE id=?", (pool,)).fetchone()
             row = db.execute("""SELECT count(DISTINCT COALESCE(gpu_group, id)) AS n FROM render_tasks
-                WHERE pool=? AND phase='submitted' AND stage IN ('gpu_accepted','rendering')""", (pool,)).fetchone()
+                WHERE pool=? AND phase='submitted' AND stage IN ('gpu_accepted','rendering') AND stage_at > ?""",
+                             (pool, self.clock() - GPU_CALL_LIMIT_SECONDS)).fetchone()
         return p is not None and int(row["n"]) >= p["max_gpus"]
 
     # ---- submit path ------------------------------------------------------------------------
@@ -389,7 +398,7 @@ class RenderQueue:
                     row["cause"] = cause(exc) if cause is not None else None
                 else:
                     status = result.get("status") if isinstance(result, dict) else None
-                    outcome = status if status in ("succeeded", "failed", "interrupted") else "lost"
+                    outcome = status if status in ("succeeded", "failed", "interrupted", "canceled") else "lost"
                     if outcome == "failed" and isinstance(result.get("error"), str):
                         # G7 (found offline 2026-12-12): a GPU that cannot write to storage cannot leave its
                         # failure.json either; its reason is in the call result. The recorder keeps it.
@@ -399,7 +408,7 @@ class RenderQueue:
                         self.mark_rendered(row["id"], json.dumps(result, separators=(",", ":")))
             try:
                 final = record(row, outcome)
-                if final not in ("succeeded", "failed", "interrupted"):
+                if final not in ("succeeded", "failed", "interrupted", "canceled"):
                     raise ValueError("Unexpected recorded outcome")
             except Exception as exc:
                 if type(exc).__name__ == "CallPending":  # the recording itself is still running
@@ -425,6 +434,16 @@ class RenderQueue:
             row = db.execute("SELECT id, phase, outcome, call_id, stage, stage_at, error FROM render_tasks WHERE owner=? AND action_key=?",
                              (owner, action_key)).fetchone()
         return dict(row) if row else None
+
+    def call_tasks(self, task_id):
+        """R7 / O1: every task that shares this task's GPU call (its batch), with phase, stage and call ID."""
+        with self.transaction() as db:
+            row = db.execute("SELECT COALESCE(gpu_group, id) AS g FROM render_tasks WHERE id=?", (task_id,)).fetchone()
+            if row is None:
+                return []
+            rows = db.execute("SELECT id, phase, stage, call_id FROM render_tasks WHERE COALESCE(gpu_group, id)=?",
+                              (row["g"],)).fetchall()
+        return [dict(r) for r in rows]
 
     # ---- recorder side ----------------------------------------------------------------------
     def mark_rendered(self, task_id, manifest_json):

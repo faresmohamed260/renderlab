@@ -393,9 +393,10 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
             identity=await job_identity(request)
             if not management:raise JobMissing()
             body=await read_body(request)
-            if type(body) is not dict or body:
-                raise BadRequest("Empty cancellation envelope required")
-            value=await run_in_threadpool(job_store.cancel,identity.owner,job_id,cancel_batch)
+            # R7 / O1: {} cancels the job; {"image": n} cancels one image of a batch
+            if type(body) is not dict or set(body)-{"image"} or ("image" in body and type(body["image"]) is not int):
+                raise BadRequest("Cancellation envelope must be {} or {\"image\": n}")
+            value=await run_in_threadpool(job_store.cancel,identity.owner,job_id,cancel_batch,body.get("image"))
             return JSONResponse(value,status_code=202 if value["requested"] else 409)
         except (AuthError,BadRequest) as exc:
             return error(exc.status,str(exc))
@@ -530,8 +531,10 @@ def build_runtime():
     transport = RoutingTransport(history, render_waiter)
     transport.local_poll = writer_client.poll
 
-    def cancel_batch(owner, key, fingerprint):
-        return writer_function("batch_cancel").remote(owner, key, fingerprint)
+    def cancel_batch(owner, key, fingerprint, image=None):
+        if image is None:
+            return writer_function("batch_cancel").remote(owner, key, fingerprint)
+        return writer_function("batch_cancel").remote(owner, key, fingerprint, image)
     from postgres_jobs import PostgresJobStore
     jobs = PostgresJobStore(dsn=postgres_dsn, project_ref=ref,
                             expected_host=os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
