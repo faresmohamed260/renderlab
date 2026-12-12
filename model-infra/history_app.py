@@ -500,6 +500,19 @@ def _render_containers():
     return sorted(r["container_id"] for r in rows if r["app_name"] == RENDER_APP)
 
 
+def _watch_pool_stats(queue, read):
+    out = {}
+    try:
+        with queue.transaction() as db:
+            pools = [dict(r) for r in db.execute("SELECT * FROM render_pools ORDER BY id").fetchall()]
+    except Exception as exc:
+        return {"error": type(exc).__name__}
+    for pool in pools:
+        stats = read(pool)
+        out[pool["id"]] = {"modal": stats, "reading": pool_stats_reading(stats)}
+    return out
+
+
 def _stop_container_gracefully(container_id):
     """Graceful: the container finishes any input it is running, then exits (Modal docs, `modal container
     stop --graceful`). So a render in progress can never be cut off by this."""
@@ -507,7 +520,7 @@ def _stop_container_gracefully(container_id):
 
 
 def render_gpu_watch(queue=None, list_containers=_render_containers, stop=_stop_container_gracefully,
-                     clock=None, report_file=None, warm_file=None):
+                     clock=None, report_file=None, warm_file=None, pool_stats=None):
     """FMEA X6: Modal may start a container after its call was cancelled (G5) and a container whose start
     crashes may keep rebooting after the cancel (G4); a plain cancel does not stop a container (Modal docs).
     Every render container is started by a spawn that follows a committed render_tasks row (admit before
@@ -551,6 +564,8 @@ def render_gpu_watch(queue=None, list_containers=_render_containers, stop=_stop_
             del first[cid]
     _WATCH["primed"] = True
     report.update(containers=len(containers), open=act["open"], last=act["last"])
+    # Modal audit R4: Modal's own counts per pool next to ours (diagnostics only; the stop rule is unchanged).
+    report["pools"] = _watch_pool_stats(queue, pool_stats or _pool_stats)
     suspects, _WATCH["suspect"] = _WATCH["suspect"], set()
     if act["open"] == 0:
         start = act["start"] or START_BOUND_SECONDS
@@ -701,7 +716,7 @@ def _dispatch_spawn(queue, Render):
             raise
         except Exception as exc:  # cannot reach Modal to check: nothing started, try again next pass
             raise NotStarted(type(exc).__name__) from None
-        return _pool_worker(Render, pool).render.spawn(row["id"]).object_id
+        return _pool_worker(Render, pool).render.spawn(row["id"], limit=_render_limit(pool)).object_id
 
     return spawn
 
@@ -1455,7 +1470,9 @@ def _render_direct(request):
             return time.monotonic()
         try:
             Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
-            call = _pool_worker(Render, queue.pool(pool)).direct_batch.spawn([tasks[i] for i in admitted]).object_id
+            settings = queue.pool(pool)
+            call = (_pool_worker(Render, settings).direct_batch
+                    .spawn([tasks[i] for i in admitted], limit=_render_limit(settings)).object_id)
             for i in admitted:
                 calls[i] = call
                 if not queue.direct_started(tasks[i], call):
@@ -1750,7 +1767,8 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None, slots=None
             if stage == "claimed" and signer.request("HEAD", render_key(task, "accepted.json"), timeout=30)[0] == 200:
                 stage = "gpu_accepted"
                 queue.set_stage(task, stage)
-                log_event("gpu_accepted", task, seconds=round(time.monotonic() - began, 2))
+                log_event("gpu_accepted", task, seconds=round(time.monotonic() - began, 2),
+                          boot=_accepted_boot(signer, task))
                 _start_ok(queue, task)
             if stage == "gpu_accepted" and signer.request("HEAD", render_key(task, "started.json"), timeout=30)[0] == 200:
                 stage = "rendering"
@@ -1766,7 +1784,7 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None, slots=None
                 signer.request("PUT", staged_key(task, "abort"), b"{}", "application/json", timeout=60)
                 if signer.request("HEAD", render_key(task, "accepted.json"), timeout=30)[0] != 200:
                     _cancel_call(call_id, slots)
-                    log_event("gpu_start_limit", task, seconds=round(time.monotonic() - began, 2))
+                    _log_start_limit(task, _pool_of(queue, task), round(time.monotonic() - began, 2), "direct")
                     _start_failed(queue, task)
                     return None, "gpu_unavailable"
                 stage = "gpu_accepted"  # it started at the last moment: it renders or reports not_started
@@ -1792,6 +1810,14 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None, slots=None
         return next((r for r in results if isinstance(r, dict) and r.get("task") == task), None), None
     log_event("delivery_backstop", task, seconds=round(time.monotonic() - began, 2))
     return None, None
+
+
+def _pool_of(queue, task):
+    try:
+        name = _task_pool(queue, task)
+        return queue.pool(name) if name else None
+    except Exception:
+        return None
 
 
 def _task_pool(queue, task):
@@ -1842,7 +1868,7 @@ def _start_check(signer, queue, row, now=None):
         queue.set_stage(row["id"], "gpu_accepted")  # accepted at the last moment: it sees the abort and stops
         return False
     _cancel_call(row["call_id"], pool.get("renders_per_gpu"))
-    log_event("gpu_start_limit", row["id"], seconds=round((now or time.time()) - started, 1), path="queue")
+    _log_start_limit(row["id"], pool, round((now or time.time()) - started, 1), "queue")
     _start_failed(queue, row["id"])
     return True
 
@@ -1968,7 +1994,67 @@ def _pool_worker(Render, pool):
     n = pool["renders_per_gpu"]
     cls = (Render.with_options(gpu=pool["gpu"], scaledown_window=pool["keep_warm_seconds"])
            .with_concurrency(max_inputs=n))
-    return cls(pool=pool["id"], slots=n, limit=int(pool.get("render_limit_seconds") or 60))
+    # Modal audit R2: only what changes the boot is a parameter (each value is its own pool + snapshots); the
+    # per-image limit travels with each call (_render_limit).
+    return cls(pool=pool["id"], slots=n)
+
+
+def _render_limit(pool):
+    """Seconds one image of this pool may render, passed with every render call (Modal audit R2)."""
+    return int(pool.get("render_limit_seconds") or 60)
+
+
+# ---- Modal audit R4: Modal's own live counts for a pool (diagnostics only, never a decision) ----
+POOL_STATS_FIELDS = ("backlog", "num_total_runners", "num_running_inputs", "input_headroom")
+
+
+def _pool_stats(pool, Render=None):
+    """Modal's live counts for one pool (Function.get_current_stats, SDK 1.7.0 _functions.py:2282): inputs
+    waiting, containers, inputs running, free input slots. Each parameter set is its own pool (Modal docs
+    /guide/scale), so the counts are read on the same bound instance renders use (_pool_worker). Best effort:
+    {"error": name} when Modal cannot be asked. Confirmed facts only; see pool_stats_reading for the reading."""
+    try:
+        Render = Render or modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
+        st = _pool_worker(Render, pool).render.get_current_stats()
+        return {k: int(getattr(st, k)) for k in POOL_STATS_FIELDS}
+    except Exception as exc:
+        return {"error": type(exc).__name__}
+
+
+def pool_stats_reading(stats):
+    """What Modal's counts suggest, kept apart from the counts themselves (owner: confirmed vs inferred).
+    An INFERENCE, never used to decide anything: the counts are a snapshot and may lag."""
+    if not isinstance(stats, dict) or "error" in stats or not all(k in stats for k in POOL_STATS_FIELDS):
+        return "unknown"
+    if stats["num_total_runners"] == 0:
+        return "no_container"  # Modal had not given this pool a container at that moment
+    if stats["num_running_inputs"] == 0:
+        return "container_not_ready"  # container(s) exist but run nothing: booting, or failing to start
+    if stats["backlog"] > 0 and stats["input_headroom"] == 0:
+        return "pool_full"  # every slot busy, inputs waiting behind them
+    return "running"
+
+
+def _log_start_limit(task, pool, seconds, path):
+    """The start limit fired: log Modal's counts (confirmed) next to the reading (inferred), FMEA X2."""
+    from render_worker import log_event
+    stats = _pool_stats(pool) if isinstance(pool, dict) and pool.get("id") else {"error": "NoPool"}
+    log_event("gpu_start_limit", task, seconds=seconds, path=path, pool_stats=stats,
+              pool_stats_reading=pool_stats_reading(stats))
+
+
+def _accepted_boot(signer, task):
+    """R3: the GPU's own record of how its container started (fresh / snapshot_created / restored / unknown),
+    read once when the task is accepted. Best effort: None if it cannot be read."""
+    from render_worker import render_key
+    try:
+        status, body = signer.request("GET", render_key(task, "accepted.json"), timeout=30)[:2]
+        if status == 200:
+            boot = json.loads(body).get("boot")
+            return boot if boot in ("fresh", "snapshot_created", "restored", "unknown") else None
+    except Exception:
+        pass
+    return None
 
 
 def _warm_gpus(queue, pool_id, images):

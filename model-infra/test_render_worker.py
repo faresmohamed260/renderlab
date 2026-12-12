@@ -135,13 +135,14 @@ class FailureNoteTests(unittest.TestCase):
     def test_worker_reports_failures_and_pool_limit(self):
         src = (Path(__file__).resolve().parent / "render_pool_app.py").read_text(encoding="utf-8")
         for required in ('self._failed(task, "gpu_stopped", status="interrupted")', 'self._failed(task, "timed_out")',
-                         "/interrupt", "deadline = time.monotonic() + self.limit",
+                         "/interrupt", "deadline = time.monotonic() + limit",
                          'self._failed(task, code, node=node)',
-                         'self._failed(task, "no_output")', "limit: int = modal.parameter(default=RENDER_LIMIT)"):
+                         'self._failed(task, "no_output")', "def render(self, task: str, limit: int = RENDER_LIMIT)"):
             self.assertIn(required, src)
         self.assertNotIn("exception_message", src)  # ComfyUI's free text never leaves the GPU
         hist = (Path(__file__).resolve().parent / "history_app.py").read_text(encoding="utf-8")
-        self.assertIn('limit=int(pool.get("render_limit_seconds") or 60)', hist)
+        self.assertIn('return int(pool.get("render_limit_seconds") or 60)', hist)
+        self.assertNotIn("limit: int = modal.parameter", src)  # R2: never a pool/snapshot parameter
 
 
 class PoolAppBoundaryTests(unittest.TestCase):
@@ -168,11 +169,17 @@ class PoolAppBoundaryTests(unittest.TestCase):
         self.assertEqual(snap_flag(methods["start_comfy"]), "True")
         self.assertEqual(snap_flag(methods["attach"]), "False")
         before = ast.unparse(methods["start_comfy"])
+        # R3: the one allowed read is the snapshot marker (which task ran this hook); it is never an identity.
+        marker = "self.snap_task = os.environ.get('MODAL_TASK_ID')"
+        self.assertIn(marker, before)
+        before = before.replace(marker, "")
         for forbidden in ("environ", "Signer", "MODAL_TASK_ID", "self.worker", "self.r2", "uuid", "Slots"):
             self.assertNotIn(forbidden, before)
         after = ast.unparse(methods["attach"])
         for required in ("Signer", "self.worker", "uuid.uuid4()", "Slots"):
             self.assertIn(required, after)
+        worker_line = next(l for l in after.splitlines() if "self.worker =" in l)
+        self.assertNotIn("snap_task", worker_line)
 
 
 class WarmupGraphTests(unittest.TestCase):

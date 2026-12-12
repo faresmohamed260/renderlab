@@ -15,6 +15,20 @@ from unittest.mock import patch
 import modal
 
 import history_app
+
+# Modal audit R4: tests never ask the real Modal for pool counts (a live read is free but not offline).
+_OFFLINE_STATS = None
+_REAL_POOL_STATS = history_app._pool_stats
+
+
+def setUpModule():
+    global _OFFLINE_STATS
+    _OFFLINE_STATS = patch.object(history_app, "_pool_stats", lambda pool, Render=None: {"error": "Offline"})
+    _OFFLINE_STATS.start()
+
+
+def tearDownModule():
+    _OFFLINE_STATS.stop()
 import render_pool_app
 from render_queue import RenderQueue, sqlite_transaction, CallPending
 from render_record import record, job_id
@@ -607,7 +621,8 @@ class DirectStartFaults(unittest.TestCase):
         class Worker:
             class direct_batch:
                 @staticmethod
-                def spawn(tasks):
+                def spawn(tasks, limit=None):
+                    assert limit == 60, limit  # R2: the pool's render limit travels with the call
                     if spawn:
                         return spawn(tasks)
                     return type("C", (), {"object_id": "fc-half"})()
@@ -1617,7 +1632,10 @@ class WarmHoldFaults(unittest.TestCase):
             def __init__(self, cid): self.object_id = cid
 
         class Method:
-            def spawn(self, task): spawned.append(task); return Call("fc-render")
+            def spawn(self, task, limit=None):
+                assert limit == 60, limit  # R2: the pool's render limit travels with the call
+                spawned.append(task)
+                return Call("fc-render")
 
         worker = type("W", (), {"render": Method()})()
 
@@ -1873,7 +1891,8 @@ class StartFailureClaims(unittest.TestCase):
         class Worker:
             class direct_batch:
                 @staticmethod
-                def spawn(tasks):
+                def spawn(tasks, limit=None):
+                    assert type(limit) is int, limit  # R2
                     self.spawned.extend(tasks)
                     return type("C", (), {"object_id": "fc-" + key})()
         with patch("queue_db.render_queue", return_value=self.q), \
@@ -1983,3 +2002,110 @@ class StartFailureClaims(unittest.TestCase):
         self.assertEqual(len(re.findall(r"(?<!def )\b_render_direct\(", src)), 1)  # the call in render_wait
         self.assertEqual(len(re.findall(r"(?<!def )\b_warm_gpus\(", src)), 1)  # the call in _prestage
         self.assertIn("render_wait", (HERE / "auth_api.py").read_text(encoding="utf-8"))
+
+
+class ModalAuditR2R3R4(unittest.TestCase):
+    """Modal platform audit 2026-12-12: R2 per-call render limit, R3 fresh vs restored start, R4 pool counts."""
+
+    def test_R2_limit_is_a_call_argument_not_a_pool_parameter(self):
+        import ast
+        src = (HERE / "render_pool_app.py").read_text(encoding="utf-8")
+        cls = next(n for n in ast.parse(src).body if isinstance(n, ast.ClassDef) and n.name == "Render")
+        params = [t.target.id for t in cls.body if isinstance(t, ast.AnnAssign)
+                  and "modal.parameter" in ast.unparse(t.value)]
+        self.assertEqual(params, ["pool", "slots"])  # only what changes the boot
+        for m in ("render", "direct", "direct_batch"):
+            f = next(x for x in cls.body if isinstance(x, ast.FunctionDef) and x.name == m)
+            self.assertIn("limit", [a.arg for a in f.args.args])
+        seen = {}
+
+        class Bound:
+            def __call__(self, **kw):
+                seen.update(kw)
+                return "worker"
+
+        class R:
+            @staticmethod
+            def with_options(**kw):
+                return type("C", (), {"with_concurrency": staticmethod(lambda **k: Bound())})()
+        pool = {"id": "fibo-2", "gpu": "A10G", "keep_warm_seconds": 300, "renders_per_gpu": 1,
+                "render_limit_seconds": 80}
+        self.assertEqual(history_app._pool_worker(R, pool), "worker")
+        self.assertEqual(seen, {"pool": "fibo-2", "slots": 1})
+        self.assertEqual(history_app._render_limit(pool), 80)
+        self.assertEqual(history_app._render_limit({}), 60)
+
+    def test_R2_worker_validates_the_limit(self):
+        from render_worker import check_limit, BundleError
+        self.assertEqual(check_limit(115), 115)
+        for bad in (29, 1801, 60.0, "60", True, None):
+            with self.assertRaises(BundleError):
+                check_limit(bad)
+
+    def test_R2_worker_uses_the_call_limit_for_the_render_deadline(self):
+        src = (HERE / "render_pool_app.py").read_text(encoding="utf-8")
+        self.assertIn("deadline = time.monotonic() + limit", src)
+        self.assertNotIn("self.limit", src)
+
+    def test_R3_boot_kind_from_modal_mechanics(self):
+        from render_worker import boot_kind
+        snap = {"MODAL_ENABLE_SNAP_RESTORE": "1", "MODAL_TASK_ID": "ta-1"}
+        self.assertEqual(boot_kind({"MODAL_TASK_ID": "ta-1"}, "ta-1", False), "fresh")  # no snapshot task
+        self.assertEqual(boot_kind({"MODAL_ENABLE_SNAP_RESTORE": "0"}, None, True), "fresh")
+        self.assertEqual(boot_kind(snap, "ta-1", True), "snapshot_created")
+        self.assertEqual(boot_kind(snap, "ta-0", True), "restored")
+        # missing evidence is reported as unknown, never guessed
+        self.assertEqual(boot_kind(snap, "ta-0", False), "unknown")
+        self.assertEqual(boot_kind(snap, None, True), "unknown")
+        self.assertEqual(boot_kind({"MODAL_ENABLE_SNAP_RESTORE": "1"}, "ta-0", True), "unknown")
+
+    def test_R3_accepted_marker_carries_the_boot_kind_to_the_writer_log(self):
+        r2 = FakeR2()
+        from render_worker import render_key
+        r2.objects[render_key("a" * 32, "accepted.json")] = json.dumps({"worker": "w", "boot": "restored"}).encode()
+        self.assertEqual(history_app._accepted_boot(r2, "a" * 32), "restored")
+        r2.objects[render_key("b" * 32, "accepted.json")] = json.dumps({"worker": "w", "boot": "<script>"}).encode()
+        self.assertIsNone(history_app._accepted_boot(r2, "b" * 32))  # only known labels are logged
+        self.assertIsNone(history_app._accepted_boot(r2, "c" * 32))  # missing: None, never raises
+        src = (HERE / "render_pool_app.py").read_text(encoding="utf-8")
+        self.assertIn('"boot": getattr(self, "boot", None)', src)
+
+    def test_R4_reading_separates_counts_from_inference(self):
+        read = history_app.pool_stats_reading
+        base = {"backlog": 1, "num_total_runners": 0, "num_running_inputs": 0, "input_headroom": 0}
+        self.assertEqual(read(base), "no_container")
+        self.assertEqual(read({**base, "num_total_runners": 1}), "container_not_ready")
+        self.assertEqual(read({**base, "num_total_runners": 1, "num_running_inputs": 1}), "pool_full")
+        self.assertEqual(read({**base, "num_total_runners": 1, "num_running_inputs": 1, "input_headroom": 1}),
+                         "running")
+        self.assertEqual(read({"error": "AuthError"}), "unknown")
+        self.assertEqual(read({"backlog": 1}), "unknown")
+
+    def test_R4_pool_stats_never_raise(self):
+        def boom(*a, **k):
+            raise RuntimeError("modal down")
+        with patch.object(history_app, "_pool_worker", boom):
+            self.assertEqual(_REAL_POOL_STATS({"id": "fibo-2"}, Render=object()),
+                             {"error": "RuntimeError"})
+
+    def test_R4_start_limit_logs_modal_counts_and_reading(self):
+        logged = []
+        counts = {"backlog": 1, "num_total_runners": 1, "num_running_inputs": 0, "input_headroom": 1}
+        with patch.object(history_app, "_pool_stats", lambda pool, Render=None: counts), \
+                patch("render_worker.log_event", lambda e, t, **f: logged.append((e, f))):
+            history_app._log_start_limit("t" * 32, {"id": "fibo-2"}, 121.0, "direct")
+        self.assertEqual(logged, [("gpu_start_limit", {"seconds": 121.0, "path": "direct", "pool_stats": counts,
+                                                         "pool_stats_reading": "container_not_ready"})])
+
+    def test_R4_watchdog_report_has_modal_counts_and_the_stop_rule_is_unchanged(self):
+        counts = {"backlog": 0, "num_total_runners": 1, "num_running_inputs": 0, "input_headroom": 1}
+        with tempfile.TemporaryDirectory() as d:
+            q = RenderQueue(lambda: sqlite_transaction(Path(d) / "q.db"), clock=lambda: 1000.0)
+            q.create_schema(); q.set_budget(4)
+            q.set_pool("fibo-2", gpu="A10G", max_gpus=4, renders_per_gpu=1, keep_warm_seconds=300)
+            report = history_app.render_gpu_watch(queue=q, list_containers=lambda: [], stop=lambda c: None,
+                                                  clock=lambda: 1000.0, report_file=Path(d) / "w.json",
+                                                  warm_file=Path(d) / "warm.json",
+                                                  pool_stats=lambda pool: counts)
+        self.assertEqual(report["pools"], {"fibo-2": {"modal": counts, "reading": "container_not_ready"}})
+        self.assertEqual(report["stopped"], [])

@@ -2,7 +2,13 @@
 
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Checklist](AUTH-READINESS.md) | [Render FMEA](RENDER-FMEA.md)
 
-The owner asked for this before P3 closes: check what Modal already provides, then compare our render code against it. Status: **findings only. Nothing in the code or deployment has changed.** No GPU was used, and no Modal app was started.
+The owner asked for this before P3 closes: check what Modal already provides, then compare our render code against it. No GPU was used, and no Modal app was started.
+
+**Status (round 2, 2026-12-12)**
+- **R2, R3 and R4 are built and tested offline.** They are not deployed: the render app and the Oracle writer must go out together, at P7.
+- **R5 needs no change.** You already have a $30 Modal limit.
+- **R1, R6 and R7 are researched.** Options and recommendations are in [Round 2](#round-2-owner-decisions-2026-12-12). Nothing is changed until you decide.
+- **New defect found (R7, M13).** On BiRefNet (the only 2-slot pool), cancelling one render can stop the other render running on the same GPU.
 
 **Sources used**
 - Official Modal docs, read 2026-12-12 (listed in [Sources](#sources)).
@@ -18,18 +24,19 @@ The owner asked for this before P3 closes: check what Modal already provides, th
 
 | # | Area | What Modal provides | Our implementation | Verdict |
 |---|---|---|---|---|
-| M1 | Start-up bound | `startup_timeout` | **not set** → Modal allows a start up to the full call timeout of **2,100 s** | 🔴 missed capability |
-| M2 | Pools and snapshots | each parameter value gets its own container pool and snapshots | the per-image `limit` is a class **parameter** | 🔴 wrong design assumption |
-| M3 | Memory snapshots | GPU snapshot is **alpha**; it needs 2–3 snapshots per GPU type, and every redeploy makes them obsolete | assumed to be ready after one start | 🟠 incorrect assumption (explains the slow starts) |
-| M4 | Queued vs running | `get_current_stats()`: backlog, container count and running inputs for each pool | FMEA says the two "cannot be told apart" | 🟠 missed capability (diagnostics) |
+| M1 | Start-up bound | `startup_timeout` | **not set** → Modal allows a start up to the full call timeout of **2,100 s** | 🔴 missed capability · R1 researched, waiting on owner |
+| M2 | Pools and snapshots | each parameter value gets its own container pool and snapshots | the per-image `limit` was a class **parameter** | 🟢 fixed in source (R2), deploy at P7 |
+| M3 | Memory snapshots | GPU snapshot is **alpha**; it needs 2–3 snapshots per GPU type, and every redeploy makes them obsolete | assumed to be ready after one start | 🟢 every start now labelled (R3), deploy at P7 |
+| M4 | Queued vs running | `get_current_stats()`: backlog, container count and running inputs for each pool | FMEA said the two "cannot be told apart" | 🟢 counts now logged and watched (R4), deploy at P7 |
 | M5 | Prewarm | `autoscaler.update(min_containers / buffer_containers)` for each pool | a dummy `warm()` call plus warm-hold files | 🔵 possible simplification; keep for now |
 | M6 | Crash re-run | deployed apps re-run crashed or preempted work **indefinitely**; a GPU cannot opt out | atomic claim, start limit, breaker | 🟢 needed, not redundant |
 | M7 | Cancel and stop | `cancel(terminate_containers)`, `container stop --graceful`, 30 s exit grace | used as documented | 🟢 correct; the watchdog is still needed |
-| M8 | Spending | Workspace budget (hard cap) and spend limit, set by the owner in Modal settings | only our own `gpu_budget.py` guard and the breaker | 🟠 missed capability (owner setting) |
+| M8 | Spending | Workspace budget (hard cap) and spend limit, set by the owner in Modal settings | **already set by the owner: $30 a month, covering promotional credits only** | 🟢 in place (corrected: the first version wrongly said it was never set) |
 | M9 | Alerts | Modal has no failure alerts or webhooks; metrics come only through Datadog | Resend email alerts plus the watchdog | 🟢 needed, not redundant |
 | M10 | Timeouts | `timeout` excludes queue time, counts per attempt, results are kept 7 days | self-enforced limits; Modal's timeout is a backstop | 🟢 correct |
 | M11 | GPU fallback | `gpu=["A10G", "L4", …]` in order of preference | A10G only | ⚪ not recommended now |
 | M12 | Pickle | `allow_pickle=False` | we send basic types only | ⚪ hardening, outside P3 |
+| M13 | Cancel on a shared GPU | in a non-async method with input concurrency, a cancel **shuts the whole container down** (SDK) | BiRefNet (2 slots) uses plain cancel and assumes the other render is safe | 🔴 our defect · R7, waiting on owner |
 
 ## Findings
 
@@ -44,7 +51,7 @@ The owner asked for this before P3 closes: check what Modal already provides, th
   - In G4, however, a GPU **kept booting ≥ 30 s after the cancel**.
   - A boot that hangs (rather than crashes) is then stopped only by our watchdog, which needs two passes about 1 min apart. Modal itself would bill it for up to 2,100 s.
 - **Native fix:** set `startup_timeout` on `Render`, so Modal itself ends a start that hangs.
-- **Value derived from measurements:** use the existing "2 × slowest measured" rule.
+- **Value derived from measurements** (round 1; **corrected in round 2 to 280 s**, [see below](#r1-native-start-up-limit-study)): use the existing "2 × slowest measured" rule.
   - The slowest full start seen is 128 s (BiRefNet fresh boot).
   - That gives **256 s**.
   - It stays above the boot-plus-snapshot-creation path (47–57 s measured).
@@ -133,7 +140,9 @@ This matches our probe: a re-run happens with `retries=0`, and a failing `@enter
 
 The docs give **no guarantee** that a cancelled input cannot still start, and no time for when a container stops ❔. Both were seen in G4/G5. The watchdog therefore stays.
 
-### M8 🟠 Modal has a native spending cap that we never set
+### M8 🟢 Modal's native spending cap is already set (corrected)
+
+**Correction (owner, 2026-12-12):** a $30 monthly limit is already configured, covering promotional credits only. The first version of this audit wrongly said it was never set. No change is needed. The documentation below stays for reference.
 
 Docs ✅ (Modal budgets page):
 - **Workspace budget:** "the hard outer cap for the entire Workspace".
@@ -181,14 +190,14 @@ Our Resend alerts and watchdog are the only way the owner is told.
 
 | # | Change | Effort | Needs | Verification |
 |---|---|---|---|---|
-| R1 | Set `startup_timeout=256` on `Render` (M1) | small | owner OK; CPU probe first (cents) to learn what Modal does with the timed-out input; then a redeploy, which resets snapshots once | offline tests + CPU probe; GPU check deferred to P7 |
+| R1 | Set `startup_timeout` on `Render` (M1); round 2: **280 s**, not 256 s ([why](#r1-native-start-up-limit-study)) | small | owner OK; CPU probe first (cents) to learn what Modal does with the timed-out input; then a redeploy, which resets snapshots once | offline tests + CPU probe; GPU check deferred to P7 |
 | R2 | Move `limit` from class parameter to call argument (M2) | small–medium | owner OK; redeploy (do it together with R1: one snapshot reset) | offline tests; GPU start deferred to P7 |
 | R3 | Label every GPU start "restored" or "fresh boot" from Modal's own log line, in qualification tooling and the `gpu_accepted` record (M3) | small | none (no GPU) | CPU-side parsing tests; real labels at P7 |
 | R4 | Record `get_current_stats()` when a start limit fires; fix the FMEA §2 wording (M4) | small | CPU probe for parameterized instances | offline + CPU probe |
-| R5 | Set a Modal Workspace budget well above normal use (M8) | 2 min | **owner only** (Modal settings) | none possible without spending |
+| R5 | ~~Set a Modal Workspace budget~~ Already set: $30 a month, promotional credits only (owner) | — | — | no change |
 | — | Keep: atomic claim, start limit, breaker, watchdog, alerts, warm-hold, budget guard | — | — | already verified |
 
-Suggested order: R4 doc fix and R3 now (no Modal cost). Then one CPU probe for M1 and M4. Then R1 + R2 in one deploy, GPU-verified in P7. R5 whenever you like.
+Round 1 suggested order: R3 + R4 first, then a CPU probe, then R1 + R2. **Superseded by the owner's round-2 decisions below.**
 
 ## Not answered by Modal's docs or our tests ❔
 
@@ -227,3 +236,157 @@ Suggested order: R4 doc fix and R3 now (no Modal cost). Then one CPU probe for M
 - [probe results](evidence-fmea-modal-probe.json)
 - [RENDER-FMEA](RENDER-FMEA.md)
 - code: [render_pool_app.py](../../model-infra/render_pool_app.py) and [history_app.py](../../model-infra/history_app.py)
+
+## Round 2: owner decisions (2026-12-12)
+
+| # | Decision | Done now (no paid resources) |
+|---|---|---|
+| R1 | Approved in principle: study the exact behaviour, then justify the value | Studied ([below](#r1-native-start-up-limit-study)). **Waiting on owner:** value and a paid CPU probe |
+| R2 | Approved: build, verify offline, live check at P7 | 🟢 Built and tested offline. Not deployed |
+| R3 | Approved: record fresh vs restored from reliable evidence | 🟢 Built and tested offline. Not deployed |
+| R4 | Approved: add Modal's counts to our monitoring, keeping fact apart from guess | 🟢 Built and tested offline. Not deployed |
+| R5 | Already set at $30 (promotional credits only) | Audit corrected |
+| R6 | On hold: can Modal prevent restarts natively? | Studied ([below](#r6-container-restarts-study)) |
+| R7 | On hold: map the whole cancellation lifecycle | Studied ([below](#r7-cancellation-lifecycle-study)). **New defect M13** |
+
+### Built: R2, R3, R4 (offline, not deployed)
+
+**R2: per-image limit**
+- `Render` now has only `pool` and `slots` as parameters.
+- `render`, `direct` and `direct_batch` take `limit` as an argument. It is checked to be a whole number between 30 and 1800 s, the same bounds as `render_pools`.
+- The writer passes the pool's `render_limit_seconds` with every call.
+- Result: a limit change no longer creates a new pool or new snapshots.
+- Tests:
+  - an AST check that the only parameters are `pool` and `slots`;
+  - the binding, the limit value and its validation;
+  - the deadline in the worker uses the call's limit;
+  - all fakes assert the limit reaches the spawn.
+
+**R3: fresh vs restored start.** The evidence comes from Modal's own SDK mechanics (1.7.0), not from timing:
+- `MODAL_ENABLE_SNAP_RESTORE` is `"1"` only in snapshot and restore containers (`_container_entrypoint.run_function`).
+- A restore rewrites `MODAL_TASK_ID` from `/__modal/restore-state.json` (`task_lifecycle_manager.memory_restore`).
+- The `snap=True` hook records its own task ID, so a different ID after restore means **restored**, and the same ID means **snapshot_created**.
+- Missing or contradictory evidence is recorded as **unknown**, never guessed.
+
+Where the label goes:
+- the container's start log;
+- `accepted.json`;
+- the writer's `gpu_accepted` event.
+
+The existing test that "nothing secret is captured in the snapshot" now allows exactly this one marker. It also checks that the marker is never used as the worker identity.
+
+**Still unproven** ❔: that the snapshot-making container keeps the same task ID after its snapshot. The SDK suggests it does. Live confirmation at P7 will compare the label with Modal's own dashboard icon.
+
+**R4: Modal pool counts**
+- When a start limit fires (direct and queue path), `gpu_start_limit` now logs Modal's counts as fact: `pool_stats` = backlog, containers, running inputs, free slots.
+- It also logs a separate guess, `pool_stats_reading`:
+  - `no_container`
+  - `container_not_ready`
+  - `pool_full`
+  - `running`
+  - `unknown`
+- The watchdog report now holds the same counts and reading for each pool.
+- Neither is used to decide anything; the stop rule is unchanged.
+
+**Evidence that it works** ✅ (partial): during the test run, one read reached the real deployed app with this session's Modal login, through the same bound pool object. It returned `0/0/0/0` while idle. That read is free: it starts no container. Tests are now kept offline, so CI never calls Modal. Whether the counts are attributed per pool is still ❔ unverified.
+
+Tests: 9 new tests in `ModalAuditR2R3R4`. The full render suite has 196 tests, all OK.
+
+### R1 native start-up limit study
+
+**Exact behaviour (what we know)**
+- ✅ `startup_timeout` bounds one container's start: imports plus `@enter` hooks, including our snapshot `start_comfy` and the post-restore `attach`. It does not include time waiting for a GPU. The default is `timeout` (SDK `_functions.py:1040`).
+- ✅ It can only be set once for the whole `Render` class. `Cls.with_options` accepts `timeout` but **not** `startup_timeout` (SDK `cls.py:773-790`), so it cannot differ per pool.
+- ❔ When the limit is passed, Modal's docs don't say whether the input fails or the container is restarted.
+  - Modal's documented crash rule for deployed apps is: re-schedule "indefinitely" with crash-loop backoff.
+  - 🟡 Likely result: a start that times out is killed and retried, like a crash loop. It would bound each **attempt**, not the total.
+
+**Justifying the value against our per-pool start limits**
+- Our start limits count from "request ready" to "GPU accepted the task". That is waiting for a GPU **plus** the container start.
+- So a container start that a pool's limit would allow is always shorter than that limit.
+- The limits are: FIBO 120 s, Kandinsky 60 s, BiRefNet 280 s.
+
+| Choice | Effect |
+|---|---|
+| **280 s = the longest pool start limit (recommended)** | It never stops a start that any of our limits would still accept. A start over 280 s has already failed its job in every pool. |
+| 256 s (round 1: 2 × slowest boot) | ❌ Wrong. It could kill a BiRefNet start that our own 280 s limit still allows. Corrected. |
+| Per pool (60 / 120 / 280) | Not possible: Modal allows only one value for the whole class. |
+
+**Implications**
+
+| | Without R1 (today) | With R1 at 280 s |
+|---|---|---|
+| User | The job fails at the pool's start limit (`gpu_unavailable`) | Same: our start limit still decides |
+| Hung start, Oracle watchdog working | Stopped by the watchdog about 1–2 min after the start limit | Same, or Modal ends it at 280 s, whichever is first |
+| Hung start, Oracle watchdog down | Modal allows up to **2,100 s** of A10G (≈ $0.84) | At most 280 s per attempt (≈ $0.11). A loop of attempts is possible (❔) until the call is cancelled |
+| Snapshot | — | Changing the decorator means a redeploy, which resets snapshots once. Do it together with R2 at P7 |
+
+**Paid CPU probe requested (not run).** See [Paid experiments requested](#paid-experiments-requested-not-run).
+
+### R6 container restarts study
+
+**Can Modal prevent restarts natively? No.** Evidence ✅:
+- Docs: in deployed apps, crashed containers' work is re-scheduled "indefinitely".
+- Docs: preemption restarts "the same input".
+- Docs: `nonpreemptible` "is not supported for GPU Functions".
+- Our probe: `retries=0` does not stop it.
+- SDK: each attempt carries an internal retry count and attempt token (`container_io_manager.IOContext`), but neither is public API. The only public context IDs are `current_input_id` and `current_function_call_id`.
+
+**Options**
+
+| Option | User experience | Resources | Policy |
+|---|---|---|---|
+| **O1 (today, recommended): the restarted attempt loses the atomic claim and ends `gpu_stopped`** | Job fails, measured about 89 s after the start (G3); the message says to try again | 1 extra container start (restore ≈ 6 s, fresh 30–60 s) + ≈ 5 s run, ≈ $0.003–0.02 | ✅ never re-renders |
+| O2: reduce the causes we control | Fewer restarts | Free | ✅. Causes we control: running out of memory (A10G memory request 32 GiB; render limits stop runaway renders), crashes in our own code (ComfyUI is a separate process). Preemption cannot be avoided |
+| O3: cancel the call as soon as the first attempt dies | — | — | Not possible: Modal re-queues before anything outside can see the death (G3 re-ran in about 19 s) |
+| O4: let Modal's restart finish the image | Image arrives, later | One more full render | ❌ an automatic re-run, forbidden by owner policy |
+
+**Recommendation:** accept with O1 + O2. A cancelled input is never restarted ("without retrying"). The one exception is M13 below, where our own cancel restarts **another** render.
+
+### R7 cancellation lifecycle study
+
+**Where cancels come from today**
+- Users can cancel only **queued** renders: `cancel_render` → `render_stage.cancel_queued_render`.
+- "Single-image cancellation not supported" for a started render. A batch stop lets started renders finish.
+- Every Modal `cancel()` is issued by the system, for a render that has **not started drawing**:
+  - the GPU was started but the request could not be published;
+  - the prompt failed after the GPU started;
+  - the start limit fired;
+  - the dispatcher closed a task that will never run.
+- An abort or stop marker is always written first, and each input checks it itself.
+
+**What Modal does with a cancel (SDK 1.7.0 `_container_entrypoint.call_function`)**
+- **1 slot** (FIBO, Kandinsky): the cancel raises `InputCancellation` inside the input. That is a `BaseException`, so our `except Exception` does not swallow it, and the `finally` clean-up runs. Our `terminate_containers=True` then stops the container, and with it ComfyUI.
+- **2 slots** (BiRefNet): any cancel of an input already inside the container sends **SIGINT to the whole container**. The SDK warns that this "shuts down the container, causing concurrently running inputs to be rescheduled". That is true even with `terminate_containers=False`.
+- The other render is re-scheduled, loses its claim, and ends `gpu_stopped`. That disrupts an unrelated generation.
+- Our `_cancel_call` assumed the reverse. ✅ Confirmed from SDK source; not live-tested.
+
+| Stage when cancelled | What happens (RenderLab → Modal → ComfyUI) | Unrelated renders | Resources | Evidence |
+|---|---|---|---|---|
+| Before a GPU is given (input queued) | Abort marker written → cancel removes the input → nothing reaches ComfyUI | Safe | A container Modal had already decided to start may still boot (G5: about 25 s after cancel) and sit idle, until the watchdog's graceful stop (about 1–2 min) or `scaledown_window` | ✅ docs + G5 |
+| During container start (`@enter`) | Input not delivered yet → cancel removes it → the container finishes booting with nothing to do | Safe | Same as above. A start that crash-loops kept booting ≥ 30 s after cancel (G4). R1 would cap each attempt | ✅ G4 |
+| Started, waiting for its request (direct path) | **1 slot:** `InputCancellation` + container terminated. **2 slots:** SIGINT kills the container | **2 slots: ❌ the other render is stopped (M13)** | 1 slot: freed at once | ✅ SDK |
+| During inference | Not issued today (no user cancel of started renders; the render limit uses ComfyUI's own `/interrupt` on that slot's server only) | Safe | GPU freed by ComfyUI | ✅ code |
+| Several jobs on one container | See the 2-slot rows | ❌ M13 | — | ✅ SDK |
+| Late start after cancel | Container starts with no input; idle | Safe | Watchdog: 2 sightings ≥ 1 min apart, then graceful stop | ✅ G5 + watchdog live |
+| Restart after cancel | The cancelled input is never restarted. With `terminate_containers=True`, other inputs on that container are re-scheduled (we only terminate 1-slot containers). With 2 slots, SIGINT re-schedules the sibling (M13) | M13 only | — | ✅ docs + SDK |
+
+**Options for M13 (the only defect)**
+
+| Option | User experience | Resources | Effort / proof |
+|---|---|---|---|
+| **A (recommended): on multi-slot pools, never send a Modal cancel. Rely on the abort/stop markers already written** (each input stops itself: ≤ 0.25 s + one R2 read on the direct path; the queue path checks once it accepts) | No unrelated render is ever stopped | A start that crash-loops on BiRefNet keeps its call pending. That is no new cost (G4: cancel did not stop the booting anyway); the breaker and watchdog limit it | Small; offline tests; uses only mechanisms already verified |
+| B: make the render methods `async` (render in a worker thread). Modal then cancels only that input's task (SDK: async + concurrency → `task.cancel()`), plus `/interrupt` on that slot's ComfyUI | Same as A, and a single started render can later be cancelled natively | Same | Bigger change; needs GPU qualification (P7) |
+| C: set BiRefNet to 1 slot (`renders_per_gpu = 1`) | Same as A | Up to 2× GPUs for parallel BiRefNet work | Config only; cost is your call |
+
+**Recommendation:** A now (small, verifiable offline). B only if per-render user cancel is wanted later (it is a Perceived Performance topic).
+
+### Paid experiments requested (not run)
+
+One CPU-only probe, on a small separate app with no GPU. Estimated cost < $0.05 (0.125 CPU × a few minutes, list price). It would be stopped and cleaned up like the earlier probe.
+
+| Question | Probe |
+|---|---|
+| R1: does a start that times out fail the input or restart? How many times? | `startup_timeout=10` with an `@enter` that sleeps 60 s; record boots, call graph, `get()` |
+| R4: are counts reported for each parameter set? | 2 parameter sets; send work to one; read both |
+| R7 M13 live: does a cancel on a 2-slot sync method stop the sibling? Does the async version spare it? | sync vs async method, `max_inputs=2`, cancel one of two running inputs |

@@ -46,6 +46,7 @@ render_secret = modal.Secret.from_name("renderlab-r2-render", environment_name="
 BASE_PORT = 8188
 RENDER_TIMEOUT = 1800  # Modal hard limit for one call (a batch renders up to 4 images in turn)
 RENDER_LIMIT = 60  # default per-image limit; each pool sets its own (render_pools.render_limit_seconds)
+RESTORE_STATE = "/__modal/restore-state.json"  # written by Modal's worker for snapshot/restore tasks (SDK config)
 DIRECT_WAIT = 300  # direct path: how long a started GPU waits for its request (prompt + record)
 
 
@@ -157,7 +158,9 @@ def _wait_http(url, proc, timeout):
 class Render:
     pool: str = modal.parameter()
     slots: int = modal.parameter(default=1)
-    limit: int = modal.parameter(default=RENDER_LIMIT)  # seconds one image may take (per pool)
+    # Modal audit M2/R2 (2026-12-12): the per-image time limit is NOT a parameter. Every parameter value is its own
+    # container pool with its own memory snapshots (Modal docs, /guide/scale), so a limit change forced a fresh
+    # boot (G1/G3: 47-57 s). It does not change what the container boots, so it travels with each call instead.
 
     @modal.enter(snap=True)
     def start_comfy(self):
@@ -165,6 +168,9 @@ class Render:
         from render_worker import POOL_ID
         if not POOL_ID.fullmatch(self.pool):
             raise ValueError("Invalid pool")
+        # R3: which task ran this hook. A container restored from the snapshot keeps this value in memory, while
+        # Modal rewrites MODAL_TASK_ID for the new container (SDK 1.7.0 task_lifecycle_manager.memory_restore).
+        self.snap_task = os.environ.get("MODAL_TASK_ID")
         t0 = time.monotonic()
         self.scratch = Path("/tmp/renderlab-render")
         shutil.rmtree(self.scratch, ignore_errors=True)
@@ -239,8 +245,10 @@ class Render:
         # O3 relies on a distinct worker per container. Restored containers share one snapshot, so the
         # identity is made fresh here (os.urandom after restore), not only from the environment.
         self.worker = e.get("MODAL_TASK_ID", "local") + "." + uuid.uuid4().hex[:12]
+        from render_worker import boot_kind
+        self.boot = boot_kind(e, getattr(self, "snap_task", None), Path(RESTORE_STATE).exists())
         print(json.dumps({"render_attach_seconds": round(time.monotonic() - t0, 2), "pool": self.pool,
-                          "slots": self.slots}), flush=True)
+                          "slots": self.slots, "boot": self.boot}), flush=True)
         print(f"Render pool {self.pool}: {self.slots} slot(s) ready", flush=True)
 
     @modal.exit()
@@ -285,12 +293,12 @@ class Render:
         if status != 200:
             raise StorageError(f"Storage write failed ({status})")
 
-    def _render_or_fail(self, task):
+    def _render_or_fail(self, task, limit=RENDER_LIMIT):
         """A render exception becomes a classified failed result (FMEA F20): storage problems are
         storage_unavailable, anything else render_error. Never reported as a stopped GPU."""
         from render_worker import StorageError, log_event
         try:
-            return self._render(task)
+            return self._render(task, limit)
         except Exception as exc:
             code = "storage_unavailable" if isinstance(exc, StorageError) else "render_error"
             log_event("render_exception", task, code=code, error=type(exc).__name__, worker=self.worker)
@@ -302,7 +310,8 @@ class Render:
         no accepted.json means no GPU ever had the task. Returns the tasks whose marker could not be written."""
         from render_worker import render_key, log_event
         failed = []
-        body = json.dumps({"worker": self.worker, "accepted": time.time()}).encode()
+        # R3: how this container started (fresh / snapshot created / restored), for the writer's gpu_accepted log.
+        body = json.dumps({"worker": self.worker, "accepted": time.time(), "boot": getattr(self, "boot", None)}).encode()
         for task in tasks:
             try:
                 self._put(render_key(task, "accepted.json"), body, "application/json")
@@ -311,7 +320,7 @@ class Render:
                 log_event("accept_write_failed", task, error=type(exc).__name__, worker=self.worker)
         return failed
 
-    def _direct_one(self, task, t0, unaccepted):
+    def _direct_one(self, task, t0, unaccepted, limit=RENDER_LIMIT):
         """One image of a direct call; never raises (every failure becomes a classified result)."""
         from render_worker import log_event
         if task in unaccepted:
@@ -322,7 +331,7 @@ class Render:
             log_event("publish_wait_failed", task, error=type(exc).__name__, worker=self.worker)
             return self._failed(task, "storage_unavailable")
         if published:
-            return self._render_or_fail(task)
+            return self._render_or_fail(task, limit)
         return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
 
     @modal.method()
@@ -346,20 +355,22 @@ class Render:
         return False
 
     @modal.method()
-    def direct(self, task: str) -> dict:
+    def direct(self, task: str, limit: int = RENDER_LIMIT) -> dict:
         """Direct path: started before the prompt is written, so the GPU boots while it is written. Renders
         only once the request is published (the writer does that after the run is durably recorded); stops
         unused on an abort marker or after DIRECT_WAIT. Nothing is started for an unpublished request."""
-        from render_worker import check_task
+        from render_worker import check_task, check_limit
         check_task(task)
-        return self._direct_one(task, time.monotonic(), self._accept([task]))
+        check_limit(limit)
+        return self._direct_one(task, time.monotonic(), self._accept([task]), limit)
 
     @modal.method()
-    def direct_batch(self, tasks: list) -> list:
+    def direct_batch(self, tasks: list, limit: int = RENDER_LIMIT) -> list:
         """Owner direction 2026-12-11: a batch renders on ONE GPU, one image after another. Each image's
         manifest is written to R2 as soon as it is done (the submit function delivers it from there), with
         step previews while it renders. Same publish/abort rules as direct()."""
-        from render_worker import check_task
+        from render_worker import check_task, check_limit
+        check_limit(limit)
         if not isinstance(tasks, list) or not 1 <= len(tasks) <= 4 or len(set(tasks)) != len(tasks):
             raise ValueError("Invalid batch")
         for task in tasks:
@@ -367,12 +378,13 @@ class Render:
         t0 = time.monotonic()
         unaccepted = self._accept(tasks)
         # one image failing must not stop the rest of the batch
-        return [self._direct_one(task, t0, unaccepted) for task in tasks]
+        return [self._direct_one(task, t0, unaccepted, limit) for task in tasks]
 
     @modal.method()
-    def render(self, task: str) -> dict:
-        from render_worker import check_task, staged_key
+    def render(self, task: str, limit: int = RENDER_LIMIT) -> dict:
+        from render_worker import check_task, check_limit, staged_key
         check_task(task)
+        check_limit(limit)
         if self._accept([task]):
             return self._failed(task, "storage_unavailable")
         # FMEA F14/F15 queue path: the dispatcher's start limit writes the stop marker BEFORE its last look at
@@ -386,7 +398,7 @@ class Render:
             return self._failed(task, "storage_unavailable")
         if aborted:
             return {"version": 1, "task": task, "pool": self.pool, "status": "not_started", "worker": self.worker}
-        return self._render_or_fail(task)
+        return self._render_or_fail(task, limit)
 
     def _failed(self, task, code, status="failed", node=None):
         """A failed image: leave its reason in R2 for the recorder (a code and a node type only, never
@@ -399,7 +411,7 @@ class Render:
             print("failure note skipped: " + type(exc).__name__, flush=True)
         return {"version": 1, "task": task, "pool": self.pool, "status": status, "worker": self.worker, **note}
 
-    def _render(self, task: str) -> dict:
+    def _render(self, task: str, limit: int = RENDER_LIMIT) -> dict:
         from render_worker import (check_task, parse_bundle, check_input, isolate_outputs, start_decision, output_files, output_name,
                                    manifest, staged_key, render_key, comfy_failure, prompt_node_error, BundleError,
                                    MAX_OUTPUT_BYTES)
@@ -447,7 +459,7 @@ class Render:
                 if exc.code == 400:
                     return self._failed(task, "render_error", node=prompt_node_error(exc.read(65536)))
                 raise
-            deadline = time.monotonic() + self.limit
+            deadline = time.monotonic() + limit
             entry = None
             while time.monotonic() < deadline:
                 with urlopen(f"http://127.0.0.1:{port}/history/{prompt_id}", timeout=15) as r:

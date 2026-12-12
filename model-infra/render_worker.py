@@ -47,6 +47,32 @@ def check_task(task):
     return task
 
 
+LIMIT_RANGE = (30, 1800)  # same bounds as render_pools.render_limit_seconds; 1800 = the Modal call limit
+
+
+def check_limit(limit):
+    """Per-call image time limit (Modal audit R2): an int within the pool table's own bounds."""
+    if type(limit) is not int or not LIMIT_RANGE[0] <= limit <= LIMIT_RANGE[1]:
+        raise BundleError("Invalid render limit")
+    return limit
+
+
+def boot_kind(environ, snap_task, restore_state_exists):
+    """Modal audit R3: how this GPU container started, from Modal's own mechanics (SDK 1.7.0), not timing:
+    - MODAL_ENABLE_SNAP_RESTORE is "1" only for snapshot and restore tasks (_container_entrypoint.run_function);
+      without it Modal neither took nor restored a snapshot: "fresh".
+    - A restore rewrites MODAL_TASK_ID from /__modal/restore-state.json (task_lifecycle_manager.memory_restore),
+      while snap_task (set in the snap=True hook) keeps the task that made the snapshot: a different value
+      means "restored"; the same value means this container ran the hook itself and made the snapshot.
+    - "unknown" when the evidence is missing or contradictory (never guessed)."""
+    if environ.get("MODAL_ENABLE_SNAP_RESTORE") != "1":
+        return "fresh"
+    now = environ.get("MODAL_TASK_ID")
+    if not restore_state_exists or not now or not snap_task:
+        return "unknown"
+    return "snapshot_created" if snap_task == now else "restored"
+
+
 def parse_bundle(task, raw):
     """Validate a staged request. Returns (graph, inputs)."""
     check_task(task)
