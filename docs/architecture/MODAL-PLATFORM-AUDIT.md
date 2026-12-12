@@ -1,5 +1,7 @@
 # Modal platform audit (P3, 2026-12-12)
 
+> Follow-up: [architecture suitability assessment](MODAL-ARCHITECTURE-ASSESSMENT.md) (whole-integration review; R1/R6/R7 on hold).
+
 [Dashboard](../README.md) | [Handoff](../../HANDOFF.md) | [Checklist](AUTH-READINESS.md) | [Render FMEA](RENDER-FMEA.md)
 
 The owner asked for this before P3 closes: check what Modal already provides, then compare our render code against it. No GPU was used, and no Modal app was started.

@@ -40,7 +40,7 @@ enderlab-inference\dashboard-logs`. It is read-only: milestones are parsed from 
 | Account settings and private media optimization | Open |
 | Production API and Stitch integration | Not released |
 
-**Next programme (planned, not started):** Perceived Performance Engineering, after Reliability Engineering completes ([scope](architecture/AUTH-READINESS.md#planned-programmes-not-started)). Latest reliability work: [Modal platform audit](architecture/MODAL-PLATFORM-AUDIT.md).
+**Next programme (planned, not started):** Perceived Performance Engineering, after Reliability Engineering completes ([scope](architecture/AUTH-READINESS.md#planned-programmes-not-started)). Latest reliability work: [Modal platform audit](architecture/MODAL-PLATFORM-AUDIT.md) · [Modal architecture assessment](architecture/MODAL-ARCHITECTURE-ASSESSMENT.md).
 
 **Owner scope:** no generation quotas, billing, credits, subscriptions or Apple sign-in. Stitch remains external; retired frontend stays removed. Current tasks live in the release checklist only. Historical evidence is retained.
 
