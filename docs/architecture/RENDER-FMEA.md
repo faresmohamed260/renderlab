@@ -379,10 +379,10 @@ F0–F7, F9–F21, F23, F25–F28, X1–X7 keep their rows in §3. Changed wordi
 | C8 | A canceled job shown as failed | Recorder reads the marker body | `canceled` wins over any failure; a finished image wins over cancel | ✅ `RecordCancel` |
 | C9b | Cancel lands while the job is still pending inside ComfyUI (no history entry is ever written for it) | ComfyUI `/queue` no longer lists it and history is still empty after a second read | Confirmed stop, no kill | ✅ `test_cancel_of_a_job_still_pending_inside_comfy_…` |
 | C9 | Restart after the kill fails | `_launch_comfy` raises | Rest of the call fails `renderer_stopped`; nothing re-run | ✅ |
-| C10 | Cancel during publish while storage fails (`stage_run` publish failure) | — | That path settles `storage_unavailable` directly (storage is down, so the marker cannot be read either) | ❔ residual, disclosed |
-| C11 | A cancel lands in the first second, before the submit function claims the task | — | The GPU still starts once, sees the marker and renders nothing (cost: one start + warm tail) | residual, disclosed |
-| B1 (review 2026-12-13) | A canceled/failed image of a batch is reported only when the whole call returns (delivery watches the manifest only) | — | The image shows "running" until the later images finish | 🟠 gap, fix proposed ([closure plan](P3-CLOSURE-PLAN.md#2-batch-continuation-when-the-fallback-retires-a-container)) |
-| B2 (review 2026-12-13) | The fallback relaunches ComfyUI even when no image is left | — | Wasted GPU seconds; cancel reported later | 🟠 gap, fix proposed |
+| C10 | Cancel during publish while storage fails (`stage_run` publish failure) | Saved cancel in Supabase (`render_cancels`), read by `settle_failed` and the recorder | Settles **canceled**, not `storage_unavailable`; the publish-failure stop is create-only and never overwrites the user's marker | ✅ closed by D1 (§11) |
+| C11 | A cancel lands in the first second, before the submit function claims the task | The claim reads `render_cancels` under the queue lock | No GPU starts; reservation settles canceled (`render_cancel_reserved`) | ✅ closed by D1 (§11); Modal boot after a pre-start call cancel ❔ P7 (o) |
+| B1 (review 2026-12-13) | A canceled/failed image of a batch is reported only when the whole call returns (delivery watches the manifest only) | GPU writes `ended.json` per image; delivery reads it next to the manifest | Image settles at once, batch continues | ✅ closed by D2 (§11) |
+| B2 (review 2026-12-13) | The fallback relaunches ComfyUI even when no image is left | `needs_restart` flag | Restart only before the next image that renders | ✅ closed by D3 (§11) |
 
 **Review 2026-12-13 ([closure plan](P3-CLOSURE-PLAN.md#1-c10-and-c11)):** C10 and C11 are our own gaps, not platform limits (one cancel record in the queue database closes both; C10 also needs `stage_run`'s stop write made create-only). One platform unknown is left for P7 (o).
 
@@ -414,4 +414,45 @@ The render limit now uses the same confirmed stop (C4 applies to `timed_out` too
 | Unknowns | ❔ $30 limit behaviour (N2), Modal order (N3), stop times and GPU memory after a stop (C4, C5), hook overhead | P7 |
 | Owner step | 🟠 sign-in check with the owner's account | HANDOFF |
 
-**Assessment:** P3's engineering work is complete offline. Nothing left in P3 can be proved without a GPU. P3 can close once P7 runs (a)–(q) and the owner's sign-in check is done. Perceived Performance Engineering remains the next dedicated programme after Reliability Engineering.
+**Assessment (superseded by §11):** P3's engineering work is complete offline. Nothing left in P3 can be proved without a GPU. P3 can close once P7 runs (a)–(q) and the owner's sign-in check is done. Perceived Performance Engineering remains the next dedicated programme after Reliability Engineering.
+
+## 11. D1–D3 implemented (2026-12-13)
+
+Owner decisions D1–D5 (2026-12-13). **All offline; nothing deployed; $0.** Full gate 644 tests OK (was 610), Node 33/33.
+
+### 11a. D1: Supabase-backed cancellation
+
+State lives in the existing Supabase render queue ([`render-cancel.sql`](../../model-infra/render-cancel.sql), applied at P7 before the deploy). Order: **save → R2 marker → Modal call cancel**. The user sees `cancel.state`: `requested` → `confirmed` | `finished_first` | `not_applied`.
+
+| # | Failure (injected) | Detection | Handling | Test |
+|---|---|---|---|---|
+| D1-1 | Supabase down when the user cancels | DB error on save | Cancel refused with an error; nothing written to R2; no Modal call | ✅ `test_supabase_down_refuses_the_cancel…` |
+| D1-2 | R2 down after the save | `_deliver_cancel` → `pending` | "Stop requested" (saved); reconciler delivers the marker later; Modal call left alone (no proof it is unused) | ✅ `test_r2_down_keeps_the_saved_cancel…` |
+| D1-3 | Modal call cancel fails | Exception on `_cancel_call` | Saved cancel stands; GPU stops from the marker | ✅ `test_modal_cancel_failure_never_undoes…` |
+| D1-4 | A system stop marker existed first (412) | Create-only PUT refused + body check | Cancel marked `superseded`; the system stop decides the outcome | ✅ `test_a_system_stop_first_supersedes…` |
+| D1-5 | R2 loses a marker | Modal-call decision reads Supabase, not R2 | Call still cancelled when every image is canceled | ✅ `test_modal_call_cancelled_from_the_saved_state…` |
+| D1-6 | Cancel before the GPU claim (C11) | Claim reads `canceled_tasks` | No spawn; `render_cancel_reserved` | ✅ `test_C11_…` (×2) |
+| D1-7 | Storage down + cancel (C10) | `settle_failed` and recorder read Supabase | Settles canceled | ✅ `test_C10_…` (×2), recorder test |
+| D1-8 | Cancel status lookup fails | `cancel_state_unknown` log | Treated as not canceled (outcome from the GPU) — never re-runs | ✅ by construction; logged |
+| D1-9 | Settled task / other owner | Queue check | `settled` (no-op) / refused | ✅ |
+| D1-10 | Requested vs confirmed view | `jobs.cancel` + outcome | `requested`, `confirmed`, `finished_first` | ✅ `test_D1_status_…` (×2) |
+
+**Supabase outage (unchanged limit, disclosed):** the API checks every session in Supabase, so during an outage nothing can be canceled or started. A render already running keeps going and is recorded when the database returns.
+
+### 11b. D2: per-image batch status
+
+The GPU writes `renders/<task>/ended.json` the moment an image ends without an image (canceled, failed, not started); delivery reads it next to the manifest. Best effort: if that write fails (`end_note_skipped`), the image settles when the call returns, as before. Removed by `cleanup`. Tests: `test_D2_…` (×3).
+
+### 11c. D3: restart only when needed
+
+After the kill fallback, `needs_restart` is set; ComfyUI starts again only before the next image that renders (`comfy_restarted` logs its seconds). No restart when the rest is canceled or nothing is left. Tests: `test_D3_…` (×2), updated fallback test.
+
+### 11d. P3 closure assessment
+
+| Area | State |
+|---|---|
+| Engineering (F0–F28, X1–X7, C1–C11, B1–B2, N1, D1–D3) | 🟢 complete offline, fault-injected |
+| Live qualification | 🟠 pending → [P7 acceptance criteria](P7-ACCEPTANCE.md) |
+| Unknowns for P7 | ❔ stop times, GPU memory after a stop, hook cost, Modal boot after a pre-start cancel, $30 limit (N2), Modal order (N3) |
+
+**P3 = engineering complete, live qualification pending** (owner D5). Every live requirement is in [P7-ACCEPTANCE](P7-ACCEPTANCE.md).

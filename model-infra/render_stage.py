@@ -90,7 +90,7 @@ def prestage_batch(owner, key, route, native, queue, run_prepare, registry):
 
 
 def stage_run(owner, key, payload, route, invoke, queue, put_object, staged=None, clock=None, settle_failed=None,
-              defer=None):
+              defer=None, put_abort=None):
     """In the writer: record one single (non-batch) run and stage its graph and inputs, then publish its request
     to the GPU already waiting for it (single path: the task row exists and its call was started while the
     prompt was written). Raises on failure after the run was recorded.
@@ -98,7 +98,9 @@ def stage_run(owner, key, payload, route, invoke, queue, put_object, staged=None
     staged: the waiter's prestage result. The writer then skips preparation and, when its own bundle
     lists exactly the same inputs (name, checksum, size), skips uploading them.
     defer(fn): runs fn once the recorded run is durable (group commit); default: now. The request is published
-    only then: a GPU never renders an unsaved run."""
+    only then: a GPU never renders an unsaved run.
+    put_abort(task): the system stop marker, create-only (D1 / C10: never overwrites a user's cancel marker);
+    default: put_object (tests)."""
     import time
     clock = clock or time.monotonic
     t0 = clock()
@@ -128,7 +130,10 @@ def stage_run(owner, key, payload, route, invoke, queue, put_object, staged=None
                     # Recorded but not published: no GPU will render it. Settle "Could not finish" and
                     # tell the waiting GPU to stop (best effort; it also stops at its wait limit).
                     try:
-                        put_object(staged_key(task, "abort"), b"{}", "application/json")
+                        if put_abort is not None:
+                            put_abort(task)
+                        else:
+                            put_object(staged_key(task, "abort"), b"{}", "application/json")
                     except Exception:
                         pass
                     if settle_failed is not None:  # FMEA F12: the storage write is what failed

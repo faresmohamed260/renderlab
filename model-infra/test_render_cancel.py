@@ -323,7 +323,7 @@ class WorkerCancel(unittest.TestCase):
         self.assertLess(time.monotonic() - t0, 5)  # not the 40 s the job would take
         self.assertEqual(out[0]["status"], "canceled")
         self.assertTrue(w.proc.kill.called)
-        self.assertEqual((self.retires, self.launches), (["stop"], ["launch"]))  # retired once, fresh ComfyUI
+        self.assertEqual((self.retires, self.launches), (["stop"], []))  # retired once; D3: no image left, no restart
         stop = [f for e, t, f in self.logs if e == "render_stopped"][0]
         self.assertEqual(stop["how"], "killed")
 
@@ -525,6 +525,252 @@ class OracleCancel(unittest.TestCase):
     def test_record_maps_a_canceled_result(self):
         self.assertEqual(history_app._record_outcome({"status": "canceled"}, "canceled"), "canceled")
         self.assertEqual(history_app._record_outcome({"status": "canceled"}, "lost"), "canceled")
+
+
+class SupabaseCancel(unittest.TestCase):
+    """D1 (owner 2026-12-13): the cancel decision is saved in the render queue (Supabase Postgres in production;
+    the same RenderQueue code on SQLite here) BEFORE the GPU's R2 marker. Partial failures between Supabase, R2
+    and Modal are injected one at a time."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.tmp = tmp
+        self.now = 1000.0
+        self.q = RenderQueue(lambda: sqlite_transaction(Path(tmp.name) / "q.db"), clock=lambda: self.now)
+        self.q.create_schema()
+        self.q.set_pool("fibo-2", gpu="A10G", max_gpus=4, keep_warm_seconds=300, start_limit_seconds=120)
+        self.r2, self.cancels, self.spawned, self.sent = FakeR2(), [], [], []
+        for p in (patch("queue_db.render_queue", lambda: self.q),
+                  patch.object(history_app, "_r2", lambda: self.r2),
+                  patch.object(history_app, "_cancel_call", lambda c: self.cancels.append(c))):
+            p.start(); self.addCleanup(p.stop)
+
+    def admit(self, key, group=None, call="fc-1"):
+        t = task_for("o", key)
+        self.q.admit_direct(task_id=t, job_id="job-" + t, owner="o", action_key=key, pool="fibo-2", input_ref=t,
+                            group=group)
+        self.q.direct_started(t, call)
+        return t
+
+    # -- persistence order and partial failures -----------------------------------------------------------
+    def test_supabase_down_refuses_the_cancel_and_writes_nothing(self):
+        t = self.admit("k1")
+        with patch.object(self.q, "request_cancel", side_effect=OSError("database unreachable")):
+            with self.assertRaises(OSError):
+                history_app.cancel_render("o", "k1")
+        self.assertNotIn(staged_key(t, "abort"), self.r2.objects)  # nothing half done
+        self.assertEqual(self.cancels, [])
+
+    def test_r2_down_keeps_the_saved_cancel_and_the_reconciler_delivers_it(self):
+        t = self.admit("k1")
+        self.r2.fail_all = True
+        out = history_app.cancel_render("o", "k1")
+        self.assertEqual(out, {"requested": True, "confirmed": False, "reason": "Stop requested"})  # saved
+        self.assertEqual(self.q.undelivered_cancels(), [t])
+        self.assertEqual(self.cancels, [])  # cannot prove no GPU holds it: the Modal call is left alone
+        self.r2.fail_all = False
+        self.assertEqual(history_app.deliver_cancels(self.r2, self.q), {t: "delivered"})
+        self.assertEqual(self.r2.objects[staged_key(t, "abort")], CANCEL_BODY)
+        self.assertEqual(self.q.undelivered_cancels(), [])
+
+    def test_modal_cancel_failure_never_undoes_the_saved_cancel(self):
+        t = self.admit("k1")
+        with patch.object(history_app, "_cancel_call", side_effect=RuntimeError("modal down")):
+            out = history_app.cancel_render("o", "k1")
+        self.assertTrue(out["requested"])
+        self.assertEqual(self.q.canceled_tasks([t]), {t})
+        self.assertEqual(self.r2.objects[staged_key(t, "abort")], CANCEL_BODY)  # the GPU still stops
+
+    def test_a_system_stop_first_supersedes_the_cancel(self):
+        t = self.admit("k1")
+        self.r2.objects[staged_key(t, "abort")] = b"{}"
+        self.assertFalse(history_app.cancel_render("o", "k1")["requested"])
+        self.assertEqual(self.q.canceled_tasks([t]), set())  # the system stop decides the outcome
+        self.assertEqual(self.r2.objects[staged_key(t, "abort")], b"{}")
+
+    def test_settled_task_saves_nothing_and_other_owners_are_refused(self):
+        t = self.admit("k1")
+        self.q.settle(t, "succeeded")
+        self.assertEqual(self.q.request_cancel(t, "o"), "settled")
+        self.assertEqual(self.q.canceled_tasks([t]), set())
+        t2 = self.admit("k2")
+        from render_queue import QueueError
+        with self.assertRaises(QueueError):
+            self.q.request_cancel(t2, "mallory")
+        self.assertEqual(self.q.request_cancel(t2, "o"), "saved")
+        self.assertEqual(self.q.request_cancel(t2, "o"), "repeat")
+
+    def test_modal_call_cancelled_from_the_saved_state_not_r2(self):
+        a = self.admit("b0", group="g")
+        b = self.admit("b1", group="g")
+        history_app.cancel_render("o", "b0")
+        self.assertEqual(self.cancels, [])
+        del self.r2.objects[staged_key(a, "abort")]  # R2 lost the first marker: the saved decision still counts
+        history_app.cancel_render("o", "b1")
+        self.assertEqual(self.cancels, ["fc-1"])
+        self.assertEqual(self.q.canceled_tasks([a, b]), {a, b})
+
+    # -- C10: storage down after the cancel; C11: cancel before the GPU starts -------------------------------
+    def test_C10_settle_failed_reports_canceled_from_supabase_while_r2_is_down(self):
+        t = self.admit("k1")
+        self.q.request_cancel(t, "o")
+        sent = []
+        with patch.object(history_app, "run_history_child", lambda req, *a: sent.append(req) or {"status": "canceled"}), \
+                patch.object(history_app, "_settle_batch_child", lambda *a: None):
+            history_app._settle_failed("o", "k1")(t, {"error": "storage_unavailable"})
+        self.assertIn("canceled_job", sent[0])
+        self.assertNotIn("failure", sent[0])
+
+    def test_C10_stage_run_publish_failure_never_overwrites_the_user_marker(self):
+        from render_stage import stage_run
+        t = task_for("o", "k1")
+        self.r2.objects[staged_key(t, "abort")] = CANCEL_BODY
+
+        def put(key, data, ctype):
+            raise OSError("storage down")
+        q = type("Q", (), {"has_pool": staticmethod(lambda p: True)})()
+        staged = {"entry": {}, "stage": {"graph": {"9": {"inputs": {"filename_prefix": "x"}}}, "inputs": []}}
+        with patch("render_stage.bundle", lambda task, stage: (b"{}", [])), patch("time.sleep", lambda s: None):
+            with self.assertRaises(OSError):
+                stage_run("o", "k1", {}, {"modelId": "fibo-2", "batchCount": 1}, lambda p: staged, q, put,
+                          settle_failed=lambda task, note: None,
+                          put_abort=lambda task: history_app._put_abort(self.r2, task))
+        self.assertEqual(self.r2.objects[staged_key(t, "abort")], CANCEL_BODY)
+
+    def test_recorder_settles_canceled_from_supabase_without_the_r2_marker(self):
+        sent = []
+        render_record.record("o", "k", T1, "interrupted", lambda key: None,
+                             lambda req: sent.append(req) or {"status": "canceled"}, lambda j, a: None,
+                             self.tmp.name, canceled=True)
+        self.assertIn("canceled_job", sent[0])
+
+    def generate(self, key, count=1):
+        from test_fault_injection import FakeCall, Clock
+        route = {"contractVersion": 1, "catalogRevision": "r", "appId": "a", "implementationId": "i",
+                 "modelId": "fibo-2", "modeId": "m", "workflowId": "w", "variant": "v", "batchCount": count}
+        writer = []
+
+        def remote(req):
+            writer.append(req["action"])
+            if req["action"] == "app_reserve":
+                return {"new": True, "status": "reserved"}
+            if req["action"] == "render_cancel_reserved":
+                return {"status": "canceled"}
+            if req["action"] == "render_direct_start":
+                raise RuntimeError("stop here: the publish step is not under test")
+            if req["action"] == "render_fail":
+                return {"status": "failed"}
+            raise AssertionError(req["action"])
+
+        class Worker:
+            class direct_batch:
+                @staticmethod
+                def spawn(tasks, limit=None):
+                    self.spawned.append(list(tasks))
+                    self.markers_at_spawn = {t: self.r2.objects.get(staged_key(t, "abort")) for t in tasks}
+                    return type("C", (), {"object_id": "fc-" + key})()
+        with patch("creative_routing.resolve", return_value=route), \
+                patch.object(history_app.history_action, "remote", remote), \
+                patch.object(history_app, "_prestage", lambda *a, **k: None), \
+                patch.object(history_app, "_pool_worker", lambda R, p: Worker), \
+                patch.object(history_app.modal.Cls, "from_name", lambda *a, **k: object()), \
+                patch.object(history_app.modal.FunctionCall, "from_id", return_value=FakeCall([])), \
+                patch("time.sleep", lambda s: None), patch("time.monotonic", Clock(1.0)):
+            out = history_app._render_direct({"owner": "o", "key": key, "request": {}})
+        return out, writer
+
+    def test_C11_cancel_saved_before_the_claim_starts_no_gpu(self):
+        t = task_for("o", "early")
+        self.assertEqual(history_app.cancel_render("o", "early")["requested"], True)  # no task row yet
+        out, writer = self.generate("early")
+        self.assertEqual(self.spawned, [])  # no GPU, no cost
+        self.assertEqual(writer, ["app_reserve", "render_cancel_reserved"])
+        self.assertEqual(out, {"status": "canceled"})
+        self.assertEqual(self.q.task_phase(t), "settled")
+
+    def test_C11_one_image_canceled_early_has_its_marker_before_the_gpu_starts(self):
+        from managed_batch import child_key
+        a, b = task_for("o", child_key("o", "bk", 0)), task_for("o", child_key("o", "bk", 1))
+        self.q.request_cancel(b, "o")  # saved while R2 was down: no marker yet
+        self.generate("bk", count=2)
+        self.assertEqual(self.spawned, [[a, b]])  # image 0 still renders
+        self.assertEqual(self.markers_at_spawn, {a: None, b: CANCEL_BODY})
+
+
+class BatchStatusAndRestart(unittest.TestCase):
+    """D2: each image's end is reported on its own; D3: ComfyUI restarts only for an image that renders."""
+
+    def test_D2_delivery_returns_a_canceled_image_while_its_batch_call_still_runs(self):
+        from test_fault_injection import FakeCall, FakeQueue
+        r2 = FakeR2()
+        r2.objects[render_key(T2, "accepted.json")] = b"{}"
+        ended = {"version": 1, "task": T2, "pool": "fibo-2", "status": "canceled", "worker": "w"}
+        r2.objects[render_key(T2, "ended.json")] = json.dumps(ended).encode()
+        call = FakeCall([])  # the batch call never returns during this test
+        with patch.object(history_app.modal.FunctionCall, "from_id", return_value=call), \
+                patch("time.sleep", lambda s: None):
+            out = history_app._deliver(r2, FakeQueue(), T2, "fc-1", 60)
+        self.assertEqual(out, (ended, None))
+        self.assertLessEqual(call.gets, 1)
+
+    def test_D2_an_end_note_for_another_task_is_ignored(self):
+        from test_fault_injection import FakeCall, FakeQueue
+        r2 = FakeR2()
+        r2.objects[render_key(T2, "accepted.json")] = b"{}"
+        r2.objects[render_key(T2, "ended.json")] = json.dumps({"task": T3, "status": "canceled"}).encode()
+        with patch.object(history_app.modal.FunctionCall, "from_id",
+                          return_value=FakeCall([TimeoutError()] * 3 + [[{"task": T2, "status": "succeeded"}]])), \
+                patch("time.sleep", lambda s: None):
+            out = history_app._deliver(r2, FakeQueue(), T2, "fc-1", 60)
+        self.assertEqual(out[0]["status"], "succeeded")
+
+
+class WorkerBatchReporting(WorkerCancel):
+    def test_D2_canceled_image_is_reported_before_the_next_image_finishes(self):
+        comfy = FakeComfy(self.scratch / "output", steps=40)
+        w = self.worker(comfy)
+        self.cancel_when_running(comfy, T2, nth=2)
+        out = self.batch(w, [T1, T2, T3])
+        self.assertEqual([o["status"] for o in out], ["succeeded", "canceled", "succeeded"])
+        puts = self.r2.puts
+        self.assertLess(puts.index(render_key(T2, "ended.json")), puts.index(render_key(T3, "manifest.json")))
+        self.assertNotIn(render_key(T1, "ended.json"), self.r2.objects)  # finished images use their manifest
+
+    def test_D3_no_restart_when_the_rest_of_the_batch_is_canceled(self):
+        comfy = FakeComfy(self.scratch / "output", steps=2000, stops=False)
+        w = self.worker(comfy)
+
+        def go():
+            comfy.wait_running()
+            for t in (T1, T2):
+                self.r2.objects[staged_key(t, "abort")] = CANCEL_BODY
+        threading.Thread(target=go, daemon=True).start()
+        with patch.object(render_pool_app, "STOP_CONFIRM_SECONDS", 0.3):
+            out = self.batch(w, [T1, T2])
+        self.assertEqual([o["status"] for o in out], ["canceled", "canceled"])
+        self.assertEqual(self.launches, [])  # nothing left to render: no restart
+        self.assertTrue(w.proc.kill.called)
+
+    def test_D3_restart_happens_just_before_the_next_rendering_image(self):
+        comfy = FakeComfy(self.scratch / "output", steps=200, stops=False)
+        w = self.worker(comfy)
+        self.cancel_when_running(comfy, T1)
+        order = []
+        real_kill = w.proc.kill.side_effect
+
+        def kill():
+            order.append("kill"); real_kill()
+
+        def relaunch():
+            order.append("restart"); comfy.steps = 10
+        w.proc.kill.side_effect = kill
+        w._launch_comfy = relaunch
+        with patch.object(render_pool_app, "STOP_CONFIRM_SECONDS", 0.3):
+            out = self.batch(w, [T1, T2])
+        self.assertEqual([o["status"] for o in out], ["canceled", "succeeded"])
+        self.assertEqual(order, ["kill", "restart"])
+        self.assertLess(self.r2.puts.index(render_key(T1, "ended.json")), len(self.r2.puts))
+        self.assertTrue(any(e == "comfy_restarted" for e, t, f in self.logs))
 
 
 class ModuleInterruptHook(unittest.TestCase):

@@ -66,6 +66,28 @@ class ManagementTests(unittest.TestCase):
             self.assertIn(code,(400,409),bad)
         self.assertEqual(self.cancel_batch.call_count,1)
 
+    def test_D1_status_shows_cancel_requested_then_confirmed(self):
+        self.start()
+        self.assertNotIn("cancel",self.client.get(self.url,headers=self.h).json())
+        self.assertEqual(self.client.post(self.url+"/cancel",json={"image":2},headers=self.h).status_code,202)
+        self.assertEqual(self.client.post(self.url+"/cancel",json={"image":0},headers=self.h).status_code,202)
+        v=self.client.get(self.url,headers=self.h).json()
+        self.assertEqual((v["status"],v["cancel"]),("running",{"state":"requested","images":[0,2]}))
+        self.cancel()  # the whole job
+        self.assertEqual(self.client.get(self.url,headers=self.h).json()["cancel"],{"state":"requested","images":None})
+        self.transport.results["fc-private-1"]=native("canceled",result={"status":"canceled"})
+        v=self.client.get(self.url,headers=self.h).json()
+        self.assertEqual((v["status"],v["cancel"]["state"]),("canceled","confirmed"))
+        listed=self.client.get("/v1/jobs",headers=self.h).json()["items"][0]
+        self.assertEqual(listed["cancel"]["state"],"confirmed")
+
+    def test_D1_a_render_that_finished_first_says_so(self):
+        self.start()
+        self.cancel()
+        self.transport.results["fc-private-1"]=native()
+        v=self.client.get(self.url,headers=self.h).json()
+        self.assertEqual((v["status"],v["cancel"]["state"]),("succeeded","finished_first"))
+
     def test_native_refusal_never_reports_canceled(self):
         self.start()
         self.cancel_batch.return_value={"requested":False,"confirmed":False}

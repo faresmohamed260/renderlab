@@ -68,6 +68,12 @@ SCHEMA = (
         gpu_group TEXT, progress_step INTEGER, progress_total INTEGER,
         owner_boot TEXT, stage TEXT, stage_at REAL, error TEXT,
         record_attempts INTEGER NOT NULL DEFAULT 0, record_after REAL, record_note TEXT)""",
+    # D1 (owner 2026-12-13): the user's cancel decision, saved in the render queue (Supabase Postgres) BEFORE the
+    # GPU's R2 stop marker. A row may exist before its task row (a cancel in the first moment). delivered: when the
+    # R2 marker was written (the GPU's only signal); superseded: a system stop had already decided the outcome.
+    """CREATE TABLE IF NOT EXISTS render_cancels (
+        task_id TEXT PRIMARY KEY, owner TEXT NOT NULL, requested REAL NOT NULL, delivered REAL,
+        superseded INTEGER NOT NULL DEFAULT 0)""",
 )
 
 
@@ -444,6 +450,57 @@ class RenderQueue:
             rows = db.execute("SELECT id, phase, stage, call_id FROM render_tasks WHERE COALESCE(gpu_group, id)=?",
                               (row["g"],)).fetchall()
         return [dict(r) for r in rows]
+
+    # ---- D1: the user's cancel (owner 2026-12-13) --------------------------------------------
+    def request_cancel(self, task_id, owner):
+        """Save the user's cancel under the queue lock (the same lock the GPU-start claim takes). Returns
+        "settled" (the task already finished: nothing saved), "saved" (new) or "repeat" (already saved)."""
+        if not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id):
+            raise QueueError("Invalid task ID")
+        if not isinstance(owner, str) or not 0 < len(owner) <= 256:
+            raise QueueError("Invalid owner")
+        with self.transaction() as db:
+            row = db.execute("SELECT owner, phase FROM render_tasks WHERE id=?", (task_id,)).fetchone()
+            if row is not None and row["owner"] != owner:
+                raise QueueError("Task owner mismatch")
+            if row is not None and row["phase"] == "settled":
+                return "settled"
+            if db.execute("SELECT task_id FROM render_cancels WHERE task_id=?", (task_id,)).fetchone():
+                return "repeat"
+            db.execute("INSERT INTO render_cancels(task_id, owner, requested) VALUES(?,?,?)",
+                       (task_id, owner, self.clock()))
+        return "saved"
+
+    def cancel_delivered(self, task_id):
+        """The R2 stop marker now exists (the GPU can see it)."""
+        with self.transaction() as db:
+            db.execute("UPDATE render_cancels SET delivered=? WHERE task_id=? AND delivered IS NULL",
+                       (self.clock(), task_id))
+
+    def cancel_superseded(self, task_id):
+        """A system stop marker was there first: that stop decides the outcome, not this cancel."""
+        with self.transaction() as db:
+            db.execute("UPDATE render_cancels SET superseded=1, delivered=COALESCE(delivered, ?) WHERE task_id=?",
+                       (self.clock(), task_id))
+
+    def canceled_tasks(self, task_ids):
+        """The tasks among task_ids with a user cancel that decides their outcome (not superseded)."""
+        ids = [t for t in task_ids if isinstance(t, str) and TASK_ID.fullmatch(t)]
+        if not ids:
+            return set()
+        with self.transaction() as db:
+            rows = db.execute("SELECT task_id FROM render_cancels WHERE superseded=0 AND task_id IN (%s)"
+                              % ",".join("?" * len(ids)), tuple(ids)).fetchall()
+        return {r["task_id"] for r in rows}
+
+    def undelivered_cancels(self, limit=50):
+        """Saved cancels whose R2 marker was not written yet and whose task is not settled (the reconciler
+        writes those markers). Oldest first."""
+        with self.transaction() as db:
+            rows = db.execute("""SELECT c.task_id FROM render_cancels c LEFT JOIN render_tasks t ON t.id=c.task_id
+                WHERE c.delivered IS NULL AND c.superseded=0 AND (t.id IS NULL OR t.phase<>'settled')
+                ORDER BY c.requested LIMIT ?""", (limit,)).fetchall()
+        return [r["task_id"] for r in rows]
 
     # ---- recorder side ----------------------------------------------------------------------
     def mark_rendered(self, task_id, manifest_json):

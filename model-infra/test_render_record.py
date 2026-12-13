@@ -210,7 +210,7 @@ class RecordTests(unittest.TestCase):
         def delete(k):
             order.append(k)
             store.pop(k, None)
-        self.assertEqual(cleanup(TASK, store.read, delete), 9)  # output, started, accepted, failure note, abort, stop, 2 step-preview files, manifest
+        self.assertEqual(cleanup(TASK, store.read, delete), 10)  # output, started, accepted, failure note, D2 end note, abort, stop, 2 step-preview files, manifest
         self.assertEqual(order[-1], render_key(TASK, "manifest.json"))
         self.assertEqual(dict(store), {})
 

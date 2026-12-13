@@ -199,6 +199,20 @@ class AppExecutionTests(unittest.TestCase):
         other={**self.request,"request":{**self.request["request"],"values":{**self.request["request"]["values"],"seed":99}}}
         with self.assertRaises(ValueError):self.actions.handle(other,lambda _:self.fail("ran"))
 
+    def test_D1_canceled_before_any_gpu_reports_canceled_and_can_be_deleted(self):
+        reserve={**self.request,"action":"app_reserve"}
+        self.assertTrue(self.actions.handle(reserve,lambda _:self.fail("reserve ran"))["new"])
+        rec=self.actions.cancel_reserved("alice","action-1")
+        self.assertTrue(rec["canceled"])
+        v=self.actions.handle({"action":"app_get","owner":"alice","key":"action-1"},lambda _:None)
+        self.assertEqual((v["status"],v["result"]),("canceled",{"status":"canceled"}))
+        self.assertEqual(self.actions.cancel_reserved("alice","action-1"),rec)  # idempotent
+        # The same click again never runs: the key is used.
+        self.assertEqual(self.actions.handle(self.request,lambda _:self.fail("late submit ran"))["status"],"canceled")
+        req={"action":"app_delete","owner":"alice","key":"action-1","requestHash":v["route"]["requestHash"]}
+        d=self.actions.handle(req,lambda _:self.fail("nothing stored to delete"))
+        self.assertEqual(d["status"],"deleted")
+
     def test_delete_of_a_key_held_by_a_legacy_run_is_not_tombstoned(self):
         self.actions.claim_exists=lambda owner,key:True  # e.g. a gateway claim for this key
         req={"action":"app_delete","owner":"alice","key":"action-1","requestHash":"a"*64}

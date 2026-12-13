@@ -37,7 +37,7 @@ BOXES = [
     (504, 782, 216, 58, "Media speed-ups", "Direct links · thumbnails · B3", ["B3"]),
     (40, 896, 128, 58, "Library reads", "P1 · skip the line", ["P1"]),
     (178, 896, 128, 58, "Alerts", "P2 · health · metrics", ["P2"]),
-    (316, 896, 128, 58, "Heartbeat", "P3 · worker loss", ["P3"]),
+    (316, 896, 128, 58, "Reliability", "P3 · FMEA · cancel", ["P3"]),
     (454, 896, 128, 58, "Queue & events", "P4 · P5 · progress", ["P4", "P5"]),
     (592, 896, 128, 58, "DB backups", "P6 · owner decision", ["P6"]),
     # Appended (not inserted) so LINKS box indexes stay valid.

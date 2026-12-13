@@ -257,6 +257,7 @@ class Render:
         self.boot = boot_kind(e, getattr(self, "snap_task", None), Path(RESTORE_STATE).exists())
         self.retired = False  # stop_fetching_inputs already sent (once per container)
         self.comfy_down = False  # this container's ComfyUI can no longer render
+        self.needs_restart = False  # D3: the fallback killed ComfyUI; start it again only for a rendering image
         self.vram_ready = self._vram_free()  # baseline for the GPU memory check after a stopped render
         print(json.dumps({"render_attach_seconds": round(time.monotonic() - t0, 2), "pool": self.pool,
                           "boot": self.boot}), flush=True)
@@ -416,7 +417,9 @@ class Render:
 
     def _kill_comfy(self, task):
         """Fallback when ComfyUI cannot be interrupted: end its process (the GPU work and its memory go with
-        it), retire this container (never reused) and start a fresh ComfyUI for the rest of this call."""
+        it) and retire this container (never reused). D3 (owner 2026-12-13): ComfyUI is started again only when
+        a later image of this call actually renders (_restart_if_needed); a canceled or last image costs no
+        restart."""
         from render_worker import log_event
         self._retire(task)
         try:
@@ -424,9 +427,20 @@ class Render:
             self.proc.wait(timeout=30)
         except Exception as exc:
             log_event("comfy_kill_failed", task, error=type(exc).__name__, worker=self.worker)
+        self.needs_restart = True
+
+    def _restart_if_needed(self, task):
+        """D3: before an image renders after the fallback killed ComfyUI. A failed restart fails this and the
+        remaining images renderer_stopped; nothing is re-run."""
+        from render_worker import log_event
+        if not getattr(self, "needs_restart", False) or self.comfy_down:
+            return
+        self.needs_restart = False
+        t0 = time.monotonic()
         try:
             self._launch_comfy()
-        except Exception as exc:  # the rest of this call fails renderer_stopped; nothing is re-run
+            log_event("comfy_restarted", task, seconds=round(time.monotonic() - t0, 2), worker=self.worker)
+        except Exception as exc:
             self.comfy_down = True
             log_event("comfy_restart_failed", task, error=type(exc).__name__, worker=self.worker)
 
@@ -435,6 +449,7 @@ class Render:
         storage_unavailable; a ComfyUI that stopped is renderer_stopped (container retired); anything else
         render_error. Never reported as a stopped GPU."""
         from render_worker import StorageError, log_event
+        self._restart_if_needed(task)
         if not self._comfy_ok(task):
             return self._failed(task, "renderer_stopped")
         try:
@@ -509,8 +524,21 @@ class Render:
             check_task(task)
         t0 = time.monotonic()
         unaccepted = self._accept(tasks)
-        # one image failing must not stop the rest of the batch
-        return [self._direct_one(task, t0, unaccepted, limit) for task in tasks]
+        # one image failing must not stop the rest of the batch; each image's end is reported on its own (D2)
+        return [self._report_end(self._direct_one(task, t0, unaccepted, limit)) for task in tasks]
+
+    def _report_end(self, result):
+        """D2 (owner 2026-12-13): an image that ends WITHOUT an image (canceled, failed, not started) says so in R2
+        at once (render/<task>/ended.json), so the writer settles it while the rest of the batch still renders,
+        instead of when the whole call returns. A finished image is already reported by its manifest. Best
+        effort: without the note the call's own result settles it at the end, as before."""
+        from render_worker import render_key, log_event
+        if isinstance(result, dict) and result.get("status") != "succeeded" and isinstance(result.get("task"), str):
+            try:
+                self._put(render_key(result["task"], "ended.json"), json.dumps(result).encode(), "application/json")
+            except Exception as exc:
+                log_event("end_note_skipped", result["task"], error=type(exc).__name__, worker=self.worker)
+        return result
 
     def _failed(self, task, code, status="failed", node=None):
         """A failed image: leave its reason in R2 for the recorder (a code and a node type only, never

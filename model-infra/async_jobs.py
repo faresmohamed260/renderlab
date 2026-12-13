@@ -48,6 +48,28 @@ def failure_of(value):
     return json.dumps(note, separators=(",", ":"))
 
 
+def cancel_view(stored, status):
+    """D1 (owner 2026-12-13): requested vs confirmed. "requested": the stop is saved, the render has not settled
+    yet. "confirmed": it settled as canceled (or as partial, finished images kept). "finished_first": every
+    image finished before the stop reached it. "not_applied": it ended another way (failed, deleted)."""
+    if not stored:
+        return None
+    try:
+        value = json.loads(stored)
+        images = value.get("images")
+    except (ValueError, AttributeError):
+        return None
+    if status in ("queued", "running"):
+        state = "requested"
+    elif status in ("canceled", "partial"):
+        state = "confirmed"
+    elif status == "succeeded":
+        state = "finished_first"
+    else:
+        state = "not_applied"
+    return {"state": state, "images": images if isinstance(images, list) else None}
+
+
 def public_error(stored):
     try:
         note = json.loads(stored) if stored else {}
@@ -159,6 +181,8 @@ class JobStore:
                 UNIQUE(job_id,operation,operation_key))""")
             if "error" not in {r[1] for r in db.execute("PRAGMA table_info(attempts)").fetchall()}:
                 db.execute("ALTER TABLE attempts ADD COLUMN error TEXT")
+            if "cancel" not in {r[1] for r in db.execute("PRAGMA table_info(jobs)").fetchall()}:
+                db.execute("ALTER TABLE jobs ADD COLUMN cancel TEXT")  # D1: the user's stop request
 
     @contextmanager
     def read_transaction(self):
@@ -207,7 +231,7 @@ class JobStore:
         if not isinstance(jid, str) or not JOB_ID.fullmatch(jid):
             raise JobMissing()
         row = db.execute("""SELECT j.id AS jj_id, j.owner AS jj_owner, j.action_key AS jj_action_key,
-                j.fingerprint AS jj_fingerprint, j.created AS jj_created, a.*
+                j.fingerprint AS jj_fingerprint, j.created AS jj_created, j.cancel AS jj_cancel, a.*
             FROM jobs j LEFT JOIN attempts a ON a.seq=(SELECT MAX(b.seq) FROM attempts b WHERE b.job_id=j.id)
             WHERE j.owner=? AND j.id=?""", (owner, jid)).fetchone()
         if row is None:
@@ -296,6 +320,10 @@ class JobStore:
                  "runIds": json.loads(attempt["run_ids"]), "operation": attempt["operation"]}
         if error is not None:
             value["error"] = error
+        cancel = cancel_view(job["cancel"] if "cancel" in (job.keys() if hasattr(job, "keys") else ()) else None,
+                             status)
+        if cancel is not None:
+            value["cancel"] = cancel
         return value
 
     def _dispatch(self, seq, payload):
@@ -330,7 +358,7 @@ class JobStore:
                     raise JobConflict("Action key already used with different inputs")
                 return self.view(old,self._latest(db,old["id"]))
             jid=uuid.uuid4().hex
-            db.execute("INSERT INTO jobs VALUES(?,?,?,?,?)",
+            db.execute("INSERT INTO jobs(id,owner,action_key,fingerprint,created) VALUES(?,?,?,?,?)",
                        (jid,owner,key,fingerprint,self.clock()))
             seq=self._insert(db,jid,"run",key)
         self._dispatch(seq,payload)
@@ -547,6 +575,18 @@ class JobStore:
         if (type(value) is not dict or type(value.get("requested")) is not bool
                 or value.get("confirmed") is not False):
             raise ValueError("Cancellation outcome unverified")
+        if value["requested"]:
+            # D1: keep the request on the receipt, so the status shows "requested" until the render settles.
+            with self.transaction() as db:
+                row = db.execute("SELECT cancel FROM jobs WHERE owner=? AND id=?", (owner, jid)).fetchone()
+                old = json.loads(row["cancel"]) if row and row["cancel"] else None
+                if image is None or (old is not None and old.get("images") is None):
+                    images = None
+                else:
+                    images = sorted(set((old or {}).get("images") or []) | {image})
+                db.execute("UPDATE jobs SET cancel=? WHERE owner=? AND id=?",
+                           (json.dumps({"at": round(self.clock(), 3), "images": images}, separators=(",", ":")),
+                            owner, jid))
         return {"id":jid,"requested":value["requested"],"confirmed":False,
                 "status":"stop_requested" if value["requested"] else "not_requested"}
 

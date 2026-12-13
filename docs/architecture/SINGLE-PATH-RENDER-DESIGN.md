@@ -111,6 +111,8 @@ Both are fixed and tested offline (`test_N1_*`, `test_full_pool_pauses_the_limit
 
 All task data is disposable test data. The new code cannot insert pool settings on the old schema, so it must be deployed together with the migration.
 
+Then [`render-cancel.sql`](../../model-infra/render-cancel.sql) (D1, 2026-12-13): adds `render_cancels` and `jobs.cancel`. Additive; also before the API/writer deploy.
+
 ## New or changed failure modes
 
 See [RENDER-FMEA.md §9](RENDER-FMEA.md#9-single-path-reassessment-2026-12-12) for the full reassessment.
@@ -128,6 +130,8 @@ See [RENDER-FMEA.md §9](RENDER-FMEA.md#9-single-path-reassessment-2026-12-12) f
 | R7 / O1 cancel | See [RENDER-FMEA §10](RENDER-FMEA.md#10-cancellation-o1-and-n1-review-2026-12-13) | offline tests |
 
 ## P7 qualification
+
+> **Complete list now in [P7-ACCEPTANCE](P7-ACCEPTANCE.md)** (adds D1–D3, G7, F17 and the owner's authenticated API test). The list below is kept for its detail.
 
 Run once, on the final design:
 - (a) Deploy the migration, the writer and `renderlab-render` together.

@@ -174,6 +174,19 @@ class AppActions:
         self._write_record(updated)
         return updated
 
+    def cancel_reserved(self,owner,key):
+        """D1 (owner 2026-12-13): the user canceled before any GPU started (the claim found the saved cancel), so
+        no run exists and none ever will. Marks the reservation canceled. Only while no run/batch exists."""
+        record=self.record(owner,key)
+        check(record is not None,"Unknown app action")
+        route=record["route"]
+        check((self._batch(owner,key) if route["batchCount"]>1 else self._run(owner,key)) is None,
+              "Action already has a run")
+        if record.get("canceled") or record.get("failure"):return record
+        updated={**record,"canceled":True}
+        self._write_record(updated)
+        return updated
+
     def _write_record(self,record):
         path=self.root/"app-actions"/(owner_key(record["owner"],record["key"])+".json")
         check(path.exists(),"Unknown app action")
@@ -198,7 +211,7 @@ class AppActions:
                     result={**result,"status":status,"outputs":[]}
             # The native operator response does not need owner or action hash.
             result={k:v for k,v in result.items() if k not in ("owner","actionHash")}
-        elif record.get("failure") and record.get("deleted"):
+        elif (record.get("failure") or record.get("canceled")) and record.get("deleted"):
             status="deleted"
             result={"deleted":True,"inputs":[],"outputs":[],"reservation":True,"creative":route}
         elif record.get("failure"):
@@ -206,6 +219,9 @@ class AppActions:
             status="failed"
             result={"status":"failed","error":{"code":failure.get("error"),
                                                **({"stage":failure["stage"]} if failure.get("stage") else {})}}
+        elif record.get("canceled"):  # D1: canceled before any GPU started; nothing was rendered or stored
+            status="canceled"
+            result={"status":"canceled"}
         else:status="reserved"
         return {"route":route,"status":status,"result":result}
 
@@ -259,7 +275,8 @@ class AppActions:
                 return view
             result=view["result"]
             check(result is not None,"Resolve outstanding action before deletion")
-            if old.get("failure") and view["status"]=="failed" and "id" not in result:
+            if ((old.get("failure") and view["status"]=="failed") or (old.get("canceled") and view["status"]=="canceled")) \
+                    and "id" not in result and "children" not in result:
                 # A reservation that failed before any run: nothing stored to remove; mark it deleted.
                 self._write_record({**old,"deleted":True})
                 return self._result(self.record(owner,key))

@@ -307,7 +307,7 @@ def app_terminal_verified(owner,key,entry):
 @modal.concurrent(max_inputs=16)  # P4: inputs wait in-container so queued starts/recordings can group
 def history_action(request: dict):
     """Use .spawn() for a long generation. All actions serialize on one CPU writer."""
-    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record","render_cancel","app_reserve","render_direct_start","render_fail"} or {"batch_parent","creative"}&set(request):
+    if not isinstance(request,dict) or request.get("action") not in {"run","recover","list","get","file","delete","batch_run","batch_get","batch_recover","batch_delete","batch_archive_inspect","app_run","app_get","app_recover","app_delete","app_catalog","app_validate","account_purge","account_runs","library_reconcile","render_record","render_cancel","app_reserve","render_direct_start","render_fail","render_cancel_reserved"} or {"batch_parent","creative"}&set(request):
         raise ValueError("Unknown or internal history action")
     if request["action"] in GROUPED:
         return _writer.submit(request)  # one writer lock either way: never two writers at once
@@ -320,7 +320,7 @@ def history_action(request: dict):
         return _handle(request)
 
 
-GROUPED = ("render_record","render_direct_start","render_fail")
+GROUPED = ("render_record","render_direct_start","render_fail","render_cancel_reserved")
 
 
 def _drain():
@@ -384,6 +384,13 @@ def _handle(request):
             return _direct_start(request,actions,invoke)
         if request["action"]=="render_fail":
             return _render_fail(request,actions)
+        if request["action"]=="render_cancel_reserved":
+            # D1: only the submit function sends this, when the claim found every image canceled before a GPU
+            # started. Only while no run exists (checked in cancel_reserved).
+            if set(request)!={"action","owner","key"}:raise ValueError("Invalid cancel envelope")
+            from managed_batch import owner_key
+            owner_key(request["owner"],request["key"])
+            return actions._result(actions.cancel_reserved(request["owner"],request["key"]))
         if request["action"]=="render_record":
             # Only the submit function or the reconciler sends this, after the render call ended. The task must be the
             # one derived from this owner and action key; outputs are verified against R2 checksums.
@@ -861,6 +868,7 @@ def _stage_run(owner, key, payload, route, invoke, staged=None):
         if status != 200:
             raise StorageError(f"Staging write failed ({status})")
     return stage_run(owner, key, payload, route, invoke, queue, put, staged, settle_failed=_settle_failed(owner, key),
+                     put_abort=lambda task: _put_abort(signer, task),
                      defer=_group.after)
 
 
@@ -931,14 +939,30 @@ def _render_fail(request, actions):
     return actions._result(record)
 
 
+def _user_canceled(task):
+    """True when the render queue holds a user cancel that decides this task. Unknown (queue unreachable) ->
+    False: the observed failure is reported as before (never a guess)."""
+    try:
+        from queue_db import render_queue
+        queue = render_queue()
+        return queue is not None and task in queue.canceled_tasks([task])
+    except Exception as exc:
+        print(json.dumps({"event": "cancel_state_unknown", "task": task, "error": type(exc).__name__}), flush=True)
+        return False
+
+
 def _settle_failed(owner, key):
     def settle_failed(task, failure=None):
         # Trusted recorder path (invoke strips trusted fields by design). Settles without any GPU contact.
+        # D1 / C10: a user cancel saved in the render queue settles canceled, not failed. The queue is Supabase,
+        # independent of R2, so this holds while storage is down (the usual reason this path runs).
         from render_record import child_request
         env = {**os.environ, "RENDERLAB_GPU_URL": NO_DIRECT_GPU,
                "RENDERLAB_PREP_URL": "https://render-pools.invalid", "RENDERLAB_HISTORY_DIR": "/history/runs"}
-        result = run_history_child(child_request(owner, key, task, "interrupted", failure=failure), env, _commit,
-                                   _library_before_commit, _after_commit)
+        request = child_request(owner, key, task, "interrupted", failure=failure)
+        if _user_canceled(task):
+            request = child_request(owner, key, task, "canceled")
+        result = run_history_child(request, env, _commit, _library_before_commit, _after_commit)
         _settle_batch_child(owner, key, result)
     return settle_failed
 
@@ -967,7 +991,8 @@ def _stage_batch(owner, key, payload, route, invoke, staged=None):
     def stage_child(child):
         ckey = child["key"]
         stage_run(owner, ckey, child, {"modelId": pool, "batchCount": 1}, invoke, queue, put, None,
-                  settle_failed=_settle_failed(owner, ckey), defer=_group.after)
+                  settle_failed=_settle_failed(owner, ckey), defer=_group.after,
+                  put_abort=lambda task: _put_abort(signer, task))
 
     def prepare(p):  # CPU preparation only (no GPU); straight to the history child, like run_batch
         if staged is not None:  # done by the waiter, outside the writer; still checked by queue_batch
@@ -1064,56 +1089,82 @@ def _settle_unstarted(owner, key):
 
 
 def cancel_render(owner, key):
-    """R7 / O1 (owner 2026-12-13): stop ONE image (a single run, or one image of a batch) at any stage: before its
-    GPU starts, while the prompt is written, while it waits for its request, or while ComfyUI draws it.
+    """R7 / O1 + D1 (owner 2026-12-13): stop ONE image (a single run, or one image of a batch) at any stage.
 
-    Writes the task's abort marker with CANCEL_BODY, create-only, so an earlier system stop (start limit,
-    unpublished request) is never overwritten: that stop already decided the outcome. The GPU worker checks the
-    marker and stops only this image, natively (ComfyUI job cancel); the rest of a batch carries on and the warm
-    container is reused. The recorder settles it as canceled unless the image was already finished (a finished
-    image is never thrown away). The Modal call is cancelled too only when no GPU has taken it yet and every
-    image in it is canceled (it frees Modal's queue; nothing else could use that container). Never re-runs."""
+    Order (each step idempotent; nothing is ever re-run):
+    1. The decision is saved in the render queue (Supabase Postgres) under the queue lock, the same lock the
+       GPU-start claim takes: a claim that runs after this never starts a GPU for it. Fails -> error, nothing
+       else written.
+    2. The GPU's signal, the R2 stop marker {"reason":"canceled"}, create-only. A system stop marker already
+       there decides the outcome instead (the cancel is marked superseded). Fails -> the cancel stays saved and
+       the reconciler writes the marker (deliver_cancels).
+    3. The Modal call is cancelled only when no GPU has taken it and every image in it is canceled.
+    Returns requested (the decision is saved) and confirmed=False: confirmation is the task settling, which the
+    job status shows."""
     from queue_db import render_queue
     from render_stage import task_for
-    from render_worker import staged_key, CANCEL_BODY, abort_reason, log_event
+    from render_worker import log_event
     queue = render_queue()
+    if queue is None:
+        raise RuntimeError("Render queue not configured")
     task = task_for(owner, key)
-    row = queue.task_state(owner, key) if queue is not None else None
-    if row is not None and row["phase"] == "settled":
+    state = queue.request_cancel(task, owner)
+    if state == "settled":
         return {"requested": False, "confirmed": False, "reason": "Render already finished"}
+    log_event("render_cancel_requested", task, saved=state)
     signer = _r2()
-    status = signer.request("PUT", staged_key(task, "abort"), CANCEL_BODY, "application/json", timeout=60,
-                            create_only=True)[0]
-    if status == 412:  # a stop marker exists: ours (a repeat) or the system's (that stop decides)
-        if abort_reason(signer.request("GET", staged_key(task, "abort"), timeout=30)[1]) != "canceled":
-            return {"requested": False, "confirmed": False, "reason": "Render is already stopping"}
-    elif status != 200:
-        raise RuntimeError(f"Cancel not saved ({status})")
-    log_event("render_cancel_requested", task, phase=None if row is None else row["phase"],
-              stage=None if row is None else row["stage"])
-    if row is not None:
-        try:
-            _cancel_unused_call(signer, queue, task)
-        except Exception as exc:  # the worker still sees the marker and renders nothing
-            log_event("cancel_call_skipped", task, error=type(exc).__name__)
+    if _deliver_cancel(signer, queue, task) == "superseded":
+        return {"requested": False, "confirmed": False, "reason": "Render is already stopping"}
+    try:
+        _cancel_unused_call(signer, queue, task)
+    except Exception as exc:  # the worker still sees the marker (or the claim sees the saved cancel)
+        log_event("cancel_call_skipped", task, error=type(exc).__name__)
     return {"requested": True, "confirmed": False, "reason": "Stop requested"}
 
 
+def _deliver_cancel(signer, queue, task):
+    """Write the GPU's stop marker for a saved cancel. Returns "delivered", "superseded" (a system stop was
+    there first) or "pending" (storage did not answer: the reconciler retries)."""
+    from render_worker import staged_key, CANCEL_BODY, abort_reason, log_event
+    try:
+        status = signer.request("PUT", staged_key(task, "abort"), CANCEL_BODY, "application/json", timeout=60,
+                                create_only=True)[0]
+        if status == 412:
+            if abort_reason(signer.request("GET", staged_key(task, "abort"), timeout=30)[1]) != "canceled":
+                queue.cancel_superseded(task)
+                return "superseded"
+        elif status != 200:
+            raise RuntimeError(f"Stop marker not saved ({status})")
+        queue.cancel_delivered(task)
+        return "delivered"
+    except Exception as exc:
+        log_event("cancel_marker_pending", task, error=type(exc).__name__)
+        return "pending"
+
+
+def deliver_cancels(signer, queue):
+    """Reconciler: write the stop marker for every saved cancel whose marker is not written yet (storage was
+    down when the user canceled). Never starts or re-runs anything."""
+    done = {}
+    for task in queue.undelivered_cancels():
+        done[task] = _deliver_cancel(signer, queue, task)
+    return done
+
+
 def _cancel_unused_call(signer, queue, task):
-    """Cancel the batch's GPU call at Modal only if no GPU has accepted it and every image in it is settled or
-    canceled by the user. A call a GPU already holds is left to the worker (per image, container reused)."""
-    from render_worker import staged_key, render_key, abort_reason
+    """Cancel the batch's GPU call at Modal only if no GPU has accepted it and every unsettled image in it has a
+    saved user cancel. A call a GPU already holds is left to the worker (per image, container reused)."""
+    from render_worker import render_key
     tasks = queue.call_tasks(task)
     call_id = next((t["call_id"] for t in tasks if t["call_id"]), None)
     if call_id is None:
         return
+    canceled = queue.canceled_tasks([t["id"] for t in tasks])
     for t in tasks:
         if signer.request("HEAD", render_key(t["id"], "accepted.json"), timeout=30)[0] == 200:
             return
-        if t["phase"] != "settled":
-            marker = signer.request("GET", staged_key(t["id"], "abort"), timeout=30)
-            if marker[0] != 200 or abort_reason(marker[1]) != "canceled":
-                return
+        if t["phase"] != "settled" and t["id"] not in canceled:
+            return
     _cancel_call(call_id)
 
 
@@ -1200,7 +1251,8 @@ def record_render(owner, key, task, outcome):
         try:
             result = record(owner, key, task, outcome, read, child, write_ack, scratch,
                             recorded=lambda job: (Path("/history/acks") / (job + ".json")).is_file(),
-                            delete_object=delete, defer=_group.after, cleanup_later=_cleanup_handoff)
+                            delete_object=delete, defer=_group.after, cleanup_later=_cleanup_handoff,
+                            canceled=outcome != "succeeded" and _user_canceled(task))
             _settle_batch_child(owner, key, result)
             return result
         finally:
@@ -1269,6 +1321,10 @@ DIRECT_WAIT_SECONDS = 300  # the GPU waits this long for the request (prompt + r
 # of this input has ended at least one call in that time. Past it, the pool-full pause no longer applies and the
 # start limit decides (gpu_unavailable, never re-run). Not a guarantee of service: Modal's order is undocumented (N3).
 POOL_WAIT_BACKSTOP_SECONDS = DIRECT_WAIT_SECONDS + 1900
+
+
+class CanceledBeforeStart(Exception):
+    """D1: every image of this action was canceled before its GPU started (the claim saw the saved cancel)."""
 
 
 class DeliveryBackstop(Exception):
@@ -1347,6 +1403,14 @@ def _render_direct(request):
             if queue.admit_direct(task_id=task, job_id=job_id(task), owner=owner, action_key=k, pool=pool,
                                   input_ref=task, group=group, owner_boot=BOOT) != "direct":
                 raise RuntimeError("Task exists for a new reservation")
+        # D1: a cancel saved before this point (same queue lock) is seen here. All images canceled: no GPU starts.
+        # Some canceled: their stop marker must exist before the GPU starts (R2 is the GPU's only signal).
+        canceled = queue.canceled_tasks(tasks)
+        if canceled == set(tasks):
+            raise CanceledBeforeStart()
+        for task in canceled:
+            if _deliver_cancel(signer, queue, task) == "pending":
+                raise RuntimeError("Stop marker for a canceled image not written")
         try:
             Render = modal.Cls.from_name("renderlab-render", "Render", environment_name="main")
             settings = queue.pool(pool)
@@ -1382,6 +1446,13 @@ def _render_direct(request):
         step["stage"] = "saving"
         history_action.remote({"action": "render_direct_start", "owner": owner, "key": key, "request": app_request,
                                "staged": staged})
+    except CanceledBeforeStart:
+        # D1: nothing was published and no GPU call exists. Settle every image canceled; never re-run.
+        log_event("render_canceled_before_start", group, images=count)
+        for task in tasks:
+            queue.settle(task, "canceled")
+            queue.set_stage(task, "recorded")
+        return history_action.remote({"action": "render_cancel_reserved", "owner": owner, "key": key})
     except Exception as exc:
         # FMEA F7-F12: settle with the step's own reason. Only images whose request was never published are
         # stopped and failed (no GPU can render them); a published one renders and is delivered as usual.
@@ -1635,6 +1706,12 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None):
             status, body = signer.request("GET", render_key(task, "manifest.json"), timeout=30)[:2]
             if status == 200:
                 return json.loads(body), None
+            if stage != "claimed":  # D2: this image ended without an image (canceled/failed): settle it now,
+                status, body = signer.request("GET", render_key(task, "ended.json"), timeout=30)[:2]
+                if status == 200:  # not when the whole batch call returns
+                    ended = json.loads(body)
+                    if isinstance(ended, dict) and ended.get("task") == task:
+                        return ended, None
             if stage == "claimed" and signer.request("HEAD", render_key(task, "accepted.json"), timeout=30)[0] == 200:
                 stage = "gpu_accepted"
                 queue.set_stage(task, stage)
@@ -1927,6 +2004,11 @@ def render_reconcile():
     queue = render_queue()
     if queue is None:
         return {"configured": False}
+    try:  # D1: saved cancels whose stop marker could not be written yet (storage was down)
+        if queue.undelivered_cancels(1):
+            print(json.dumps({"event": "cancels_delivered", "tasks": deliver_cancels(_r2(), queue)}), flush=True)
+    except Exception as exc:  # next minute again; the claim and the recorder also read the saved cancel
+        print(json.dumps({"event": "cancel_delivery_deferred", "error": type(exc).__name__}), flush=True)
     if not queue.busy():
         return {"idle": True}  # the minute schedule costs one short query when nothing is open
 

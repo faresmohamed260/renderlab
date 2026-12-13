@@ -184,6 +184,7 @@ def cleanup(task, read_object, delete_object):
     names.append(render_key(task, "started.json"))
     names.append(render_key(task, "accepted.json"))  # GPU acceptance marker (FMEA F14)
     names.append(render_key(task, "failure.json"))  # why it failed (usually absent)
+    names.append(render_key(task, "ended.json"))  # D2: image ended without an image (usually absent)
     names.append(staged_key(task, "abort"))  # direct path: a stopped GPU wait (usually absent)
     names.append(staged_key(task, "stop"))  # queue path: start limit reached (usually absent)
     names += [render_key(task, "preview.jpg"), render_key(task, "progress.json")]  # step previews (may be absent)
@@ -198,7 +199,7 @@ def cleanup(task, read_object, delete_object):
 
 
 def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch, recorded=None, delete_object=None,
-           defer=None, cleanup_later=None):
+           defer=None, cleanup_later=None, canceled=False):
     """The whole recorder step. Returns the history run (unchanged if it was already terminal).
 
     run_child(request) -> history result; write_ack(job, ack) persists durably; scratch: empty temp dir.
@@ -207,7 +208,9 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
     delete_object(key): when given, the task's staged/render objects are removed after the ack.
     defer(fn): runs fn once the ack is durable (group commit); default: now.
     cleanup_later(task): when given, hands the R2 cleanup to another worker (after the ack is durable)
-    instead of doing it here, so the history writer does not wait on R2 deletes."""
+    instead of doing it here, so the history writer does not wait on R2 deletes.
+    canceled: D1, the render queue (Supabase) holds the user's cancel for this task; it settles canceled unless
+    the image was finished (the R2 marker body is the fallback evidence when the queue was not asked)."""
     if recorded is not None and recorded(job_id(task)):
         result = run_child({"action": "recover", "owner": owner, "key": key})
         if result is None:  # recorded earlier and since deleted by its owner
@@ -221,9 +224,12 @@ def record(owner, key, task, outcome, read_object, run_child, write_ack, scratch
             # R7 / O1: a user cancel (the abort marker's body says so) settles as canceled, never failed. A finished
             # image always wins: the worker reports succeeded once its manifest is written, and LOST becomes
             # succeeded above when the manifest exists, so a late cancel never throws an image away.
-            marker = read_object(staged_key(task, "abort"))
-            if marker is not None and abort_reason(marker) == "canceled":
+            if canceled:
                 outcome = "canceled"
+            else:
+                marker = read_object(staged_key(task, "abort"))
+                if marker is not None and abort_reason(marker) == "canceled":
+                    outcome = "canceled"
         if outcome == "succeeded":
             committed = materialize(task, read_object(render_key(task, "manifest.json")), read_object, scratch)
         elif outcome != "canceled":
