@@ -45,6 +45,8 @@ Historical numbers: old Modal-CPU path, batch of 3 FIBO, 2026-12-11 ([evidence](
 
 ## 3. Proposed improvements (owner picks; no order implied)
 
+**Full detail per proposal (before/after, actual vs perceived, resources, verification, alternatives): [PERCEIVED-PERFORMANCE-PROPOSALS.md](PERCEIVED-PERFORMANCE-PROPOSALS.md).**
+
 | ID | Proposal | Fixes | Kind | Needs your decision on |
 |---|---|---|---|---|
 | PP1 | Read stages from Supabase `render_tasks` (one query, already indexed) and stop reading Modal volumes | G1 | Bug fix (backend) | Go-ahead only |

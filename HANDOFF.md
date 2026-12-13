@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-13
 
+All nine Perceived Performance proposals are now written up in detail for you to approve one by one; nothing was built or changed, $0.
+
+Detail (2026-12-13, $0, docs only): [PERCEIVED-PERFORMANCE-PROPOSALS.md](docs/architecture/PERCEIVED-PERFORMANCE-PROPOSALS.md) — per proposal: current behaviour, problem, solution, before/after example, actual vs perceived impact, resources, complexity, verification, alternatives, recommendation; plus a coverage table for the whole journey (start-up, skeletons, instant feedback, blur-to-sharp, hints, delay thresholds, progress, background work, cancel feedback, library, slow network, reconnect). Scope widened (disclosed): PP6 adds slow network/reconnect, PP7 adds start-up/navigation/skeletons, PP9 adds library browsing. New evidence used: step previews upload every ≥0.4 s (`StepPreviews`), `POST /v1/jobs` idempotent by key, B3 media timings (2026-12-10, old Modal API). **Next action:** owner approves/rejects each PP (choices on PP3/PP4/PP5/PP6); then offline build only, PP1+PP2 first.
+
 B5 day 2 of 7: both servers above the idle line (22.8% / 22.9%); backups fresh.
 
 Detail (2026-12-13, scheduled `renderlab-b5-monitor`, read-only, $0): `status_data.safety_check()` = warn (expected while the 7-day record builds): backup 10 min old; renderlab-api p95 CPU 22.8% over 1.6 days, renderlab-prompt p95 22.9% over 1.6 days (Oracle idle line 20%). No restarts needed, nothing changed. **Next action:** keep monitoring daily; B5 can close on or after 2026-12-18 once both servers have 7 days above 20%.
