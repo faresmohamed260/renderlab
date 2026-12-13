@@ -6,7 +6,7 @@
 
 | # | Question | Short answer |
 |---|---|---|
-| 1 | C10 / C11: platform or our gap? | 🟠 **Both are our own gaps**, fixable offline with one small change. Only one platform unknown is left in C11 (does Modal still boot a container for a call cancelled before it starts?) → measured at P7 (o) |
+| 1 | C10 / C11: platform or our gap? | 🟠 **Both are our own gaps**, fixable offline with one small change in the **existing Supabase Postgres render queue** (no new database; [flow](#1b-proposed-cancel-flow-corrected-2026-12-13)). Only one platform unknown is left in C11 (does Modal still boot a container for a call cancelled before it starts?) → measured at P7 (o) |
 | 2 | Batch after the fallback | 🟢 The rest of the batch renders on a fresh ComfyUI in the same container, and finished images are kept. 🟠 **New finding B1:** a canceled or failed image is only reported when the *whole* batch call ends. 🟡 B2: a fresh ComfyUI is started even when nothing is left to render |
 | 3 | Kandinsky hook | Correctness: 🟢 no effect (the hook never touches tensors). Speed: ~3 µs per layer call (measured on CPU), thought to be under 1 % of a render, ❔ until P7 (p). Other workflows: active in all three pools, adds stop points only |
 | 4 | P7 plan and cost | 16 check groups. **Expected ≈ $0.89, worst case ≈ $2.89** (A10G all-in $0.000398/s). Recommended cap **$1.50**, enforced per test by `gpu_budget.py` |
@@ -19,10 +19,48 @@
 
 | | What happens today | Platform limit? | Gap | Proposed fix (not built) |
 |---|---|---|---|---|
-| **C10** cancel, then storage (R2) fails while the request is published | Nothing is rendered. The job shows **"Could not finish" (`storage_unavailable`) instead of "Canceled"**. Also, `render_stage.stage_run` writes its stop marker *without* create-only, so it can overwrite your cancel marker (the C1 fix covered only `history_app.py`) | ❌ No. Our own database on Oracle is local and works while R2 is down | 🟠 ours | (a) make `stage_run`'s stop write create-only; (b) also record the cancel in the Oracle render-queue database; settle as `canceled` when it is there |
+| **C10** cancel, then storage (R2) fails while the request is published | Nothing is rendered. The job shows **"Could not finish" (`storage_unavailable`) instead of "Canceled"**. Also, `render_stage.stage_run` writes its stop marker *without* create-only, so it can overwrite your cancel marker (the C1 fix covered only `history_app.py`) | ❌ No. The render queue (Supabase Postgres) is a different provider from R2 (Cloudflare), so it still works while R2 is down | 🟠 ours | (a) make `stage_run`'s stop write create-only; (b) also record the cancel in the render queue; settle as `canceled` when it is there |
 | **C11** cancel in the first moment, before the task row exists | The GPU is still started. It finds the marker and renders nothing, but costs one start: restore 0.5–9 s, fresh boot 23–128 s (≈ $0.0002–0.05). That container then stays warm for the next render | 🟡 Partly. If the cancel arrives after Modal accepted the call but before a GPU took it, we cancel the call, but whether Modal still boots or bills a container is ❔ undocumented | 🟠 ours (the main window) | The same queue-database record: the start step checks it in the same transaction that claims the task, and refuses to start a GPU for a canceled task. Measure the leftover Modal window at P7 (o) |
 
-One change closes both: a cancel record in the render-queue database (one small table, added to the single-path migration that P7 applies anyway), plus about 3 call sites and tests.
+One change closes both: a cancel record in the render queue (one small table, added to the single-path migration that P7 applies anyway), plus about 3 call sites and tests.
+
+> **Correction (2026-12-13, owner question):** an earlier version of this plan said "our own database on Oracle is local". That was wrong. The render queue is the existing **Supabase Postgres** database (schema `renderlab_jobs`, login role `renderlab_render_queue`, TLS to Supabase: [`queue_db.py`](../../model-infra/queue_db.py)). The Oracle writer uses it over the network. Nothing on Oracle stores render state locally. The fix still holds, because it only needs a store that is independent of R2.
+
+### 1b. Proposed cancel flow (corrected 2026-12-13)
+
+**Where state lives** (unchanged roles; no new database, no local store on Oracle):
+
+| Store | Provider | Holds | Who can reach it |
+|---|---|---|---|
+| Render queue (`renderlab_jobs`) | Supabase Postgres | **The cancel decision (new):** one row per canceled task, plus task rows, stages, pools | Oracle writer and API only |
+| Stop marker `staged/<task>/abort` | Cloudflare R2 | **The GPU's signal:** create-only body `{"reason":"canceled"}` | Oracle writer (writes), GPU (reads) |
+| ComfyUI job | inside the GPU container | the running render | the GPU worker |
+
+The GPU never gets database credentials: it holds only its R2 render secret (`restrict_modal_access`). So R2 stays the only way a stop reaches it.
+
+**Flow** (all writes are idempotent; nothing is ever re-run):
+
+| # | Where | Step | If it fails |
+|---|---|---|---|
+| 1 | API (Oracle) | Checks the session in Supabase, finds the job and its owner | Error to the user; nothing written |
+| 2 | Writer → Supabase | **Saves the cancel** (`INSERT … ON CONFLICT DO NOTHING`) inside the queue's advisory lock, the same lock the GPU-start claim takes | Error 503; nothing written to R2, so nothing is left half done |
+| 3 | GPU start (Oracle, same lock) | Before starting a GPU, the claim checks for a saved cancel and refuses to start one (closes C11's main window) | — |
+| 4 | Writer → R2 | Writes the create-only stop marker | The API still answers "stop requested". The reconciler (runs every minute) writes markers for saved cancels whose task is not yet settled |
+| 5 | Writer → Modal | Cancels the GPU call only if no GPU has taken it and every image in it is canceled | Logged; the GPU still sees the marker |
+| 6 | GPU (Modal) | Checks the R2 marker before the request, before ComfyUI, then every 1 s while drawing → ComfyUI's targeted cancel (fallback: kill + retire) | A failed check is retried the next second |
+| 7 | Writer → Supabase | Records the outcome: a finished image is kept as `succeeded`; otherwise a saved cancel settles as `canceled`, even when R2 is down (closes C10) | Existing bounded record retry until Supabase answers |
+
+**When Supabase is unavailable:**
+
+| Moment | What happens | Why |
+|---|---|---|
+| Before you press cancel | The cancel is **refused with an error**; nothing changes. You can try again later | Every signed-in request checks the session in Supabase (instant sign-out), and the job's owner is stored there. We do not bypass that check |
+| New generations | None start: the claim needs the render queue | No new GPU spend during the outage |
+| Renders already running | Continue to the end. Each is bounded by its per-image limit (FIBO 80 s, Kandinsky 115 s, BiRefNet 30 s) | The GPU only uses R2 |
+| Cancel already saved | The GPU still stops: the marker is in R2. If the R2 write was pending, the reconciler retries it once Supabase answers | Step 4 |
+| Results | Wait in R2 and are recorded when Supabase is back (existing bounded retry). Status pages need Supabase too | Unchanged behaviour |
+
+**Not chosen:** a separate local database on Oracle. It would create a second record of the truth on one free server. It also could not help, because sign-in and job ownership already depend on Supabase, so no cancel can be accepted without it.
 
 ## 2. Batch continuation when the fallback retires a container
 
@@ -112,7 +150,7 @@ Free during the run: R3 start labels, R4 pool counts, (h) no stray GPUs afterwar
 
 | # | Decision | Agent recommendation |
 |---|---|---|
-| D1 | C10 + C11 (cancel record in the queue database) | Fix before P7 (offline, small, rides on the P7 migration) |
+| D1 | C10 + C11 (cancel record in the Supabase render queue, [flow](#1b-proposed-cancel-flow-corrected-2026-12-13)) | Fix before P7 (offline, small, rides on the P7 migration) |
 | D2 | B1 (canceled or failed batch images reported when they stop, not at the end) | Fix before P7 |
 | D3 | B2 (restart ComfyUI only when an image is left) | Fix before P7 |
 | D4 | P7 spend cap | $1.50 with the guard (expected $0.89, worst $2.89) |
