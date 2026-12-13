@@ -159,7 +159,7 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
-- Perceived Performance: approve or reject each of PP1–PP9 in the [detailed proposals](PERCEIVED-PERFORMANCE-PROPOSALS.md#your-decisions-one-per-proposal) (choices needed on PP3, PP4, PP5, PP6). Nothing is decided or built yet.
+- Perceived Performance: approve or reject each of PP1–PP9 in the [detailed proposals](PERCEIVED-PERFORMANCE-PROPOSALS.md#your-decisions-one-per-proposal) (choices needed on PP3, PP4, PP5, PP6). PP4 queue position: approve B + C + E + D′ and the wording in [PP4-QUEUE-POSITION](PP4-QUEUE-POSITION.md#6-recommendation-and-what-is-needed-from-you). Nothing is decided or built yet.
 - P2 tidy-up (1 min, optional): request a password reset for yourself to confirm sign-in emails still arrive after narrowing the Supabase key; delete "RenderLab Modal production monitor" in Resend.
 - B5 check (2 min, when convenient): Oracle Console → Compute → Instances → `renderlab-api` (then `renderlab-prompt`) → Metrics → CPU utilization: tell the agent the peaks each hour (about 20–25% or about 45–50%). That shows which number Oracle counts.
 

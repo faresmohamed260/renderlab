@@ -103,6 +103,7 @@
 | **Verification** | Offline: pool not full → no wait field; full → count of this pool only. P7 check (d) (pool limited to 1 GPU, 2 renders) shows the message on the second render. |
 | **Alternatives** | (a) keep a minutes estimate from pool turnover — only after PP2 data; (b) hide queue info entirely — less honest when a pool is full. |
 | **Recommendation** | 🟢 Do; minutes estimate later only if measured. **Your call:** wording. |
+| **Update 2026-12-13** | Owner wants a live queue position + ETA: options, accuracy and limits in [PP4-QUEUE-POSITION](PP4-QUEUE-POSITION.md) (Modal gives no per-call position or order; our render queue can, without a scheduler). |
 
 ## PP5 — One delay-notification policy
 

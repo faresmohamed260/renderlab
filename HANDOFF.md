@@ -4,6 +4,10 @@
 
 ## Current checkpoint - 2026-12-13
 
+Queue position check done, nothing built, $0: Modal can't tell one job's place in line, but our own render records can show an exact "requests ahead of you" count without bringing back our own scheduler.
+
+Detail (2026-12-13, docs only, no paid test): [PP4-QUEUE-POSITION.md](docs/architecture/PP4-QUEUE-POSITION.md). Modal SDK 1.7.0: `get_current_stats` per pool only (backlog/runners/running/headroom); `FunctionCall` has no position, `InputStatus.PENDING` = queued or running; official docs (scale, job-queue, Function, FunctionCall, timeouts) state no dispatch order (N3) and no freshness. Approaches A–F: recommend B (exact submitted-earlier count from `render_tasks`, grouped per call, cancels excluded via D1) + C (log out-of-order service to measure N3) + E (exact image position inside own batch) + D′ (Modal counts as drift alarm only); F = own dispatcher, rejected (scheduler). ETA as a range only from PP2/PP3 measurements. **Next action:** owner approves B/C/E/D′ + wording; then offline build.
+
 All nine Perceived Performance proposals are now written up in detail for you to approve one by one; nothing was built or changed, $0.
 
 Detail (2026-12-13, $0, docs only): [PERCEIVED-PERFORMANCE-PROPOSALS.md](docs/architecture/PERCEIVED-PERFORMANCE-PROPOSALS.md) — per proposal: current behaviour, problem, solution, before/after example, actual vs perceived impact, resources, complexity, verification, alternatives, recommendation; plus a coverage table for the whole journey (start-up, skeletons, instant feedback, blur-to-sharp, hints, delay thresholds, progress, background work, cancel feedback, library, slow network, reconnect). Scope widened (disclosed): PP6 adds slow network/reconnect, PP7 adds start-up/navigation/skeletons, PP9 adds library browsing. New evidence used: step previews upload every ≥0.4 s (`StepPreviews`), `POST /v1/jobs` idempotent by key, B3 media timings (2026-12-10, old Modal API). **Next action:** owner approves/rejects each PP (choices on PP3/PP4/PP5/PP6); then offline build only, PP1+PP2 first.
