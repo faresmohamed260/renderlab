@@ -381,6 +381,10 @@ F0–F7, F9–F21, F23, F25–F28, X1–X7 keep their rows in §3. Changed wordi
 | C9 | Restart after the kill fails | `_launch_comfy` raises | Rest of the call fails `renderer_stopped`; nothing re-run | ✅ |
 | C10 | Cancel during publish while storage fails (`stage_run` publish failure) | — | That path settles `storage_unavailable` directly (storage is down, so the marker cannot be read either) | ❔ residual, disclosed |
 | C11 | A cancel lands in the first second, before the submit function claims the task | — | The GPU still starts once, sees the marker and renders nothing (cost: one start + warm tail) | residual, disclosed |
+| B1 (review 2026-12-13) | A canceled/failed image of a batch is reported only when the whole call returns (delivery watches the manifest only) | — | The image shows "running" until the later images finish | 🟠 gap, fix proposed ([closure plan](P3-CLOSURE-PLAN.md#2-batch-continuation-when-the-fallback-retires-a-container)) |
+| B2 (review 2026-12-13) | The fallback relaunches ComfyUI even when no image is left | — | Wasted GPU seconds; cancel reported later | 🟠 gap, fix proposed |
+
+**Review 2026-12-13 ([closure plan](P3-CLOSURE-PLAN.md#1-c10-and-c11)):** C10 and C11 are our own gaps, not platform limits (one cancel record in the queue database closes both; C10 also needs `stage_run`'s stop write made create-only). One platform unknown is left for P7 (o).
 
 The render limit now uses the same confirmed stop (C4 applies to `timed_out` too): before, it sent `/interrupt` and moved on without knowing whether ComfyUI stopped.
 
