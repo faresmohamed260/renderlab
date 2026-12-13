@@ -7,8 +7,8 @@
 
 | # | Step | Pass when |
 |---|---|---|
-| 0.1 | Apply [`render-queue-single-path.sql`](../../model-infra/render-queue-single-path.sql), then [`render-cancel.sql`](../../model-infra/render-cancel.sql), then [`perceived-performance.sql`](../../model-infra/perceived-performance.sql) | All commit; `render_cancels`, `jobs.cancel` and `render_tasks.timeline` exist; grants as written |
-| 0.2 | Deploy the Oracle writer and API, and Modal `renderlab-render`, together | Writer and API start (they read the new column/table); `/health` ok |
+| 0.1 | Apply [`render-queue-single-path.sql`](../../model-infra/render-queue-single-path.sql), then [`render-cancel.sql`](../../model-infra/render-cancel.sql), then [`perceived-performance.sql`](../../model-infra/perceived-performance.sql), then [`perceived-performance-realtime.sql`](../../model-infra/perceived-performance-realtime.sql). **Owner:** turn off "Allow public access" in Supabase Realtime settings | All commit; `render_cancels`, `jobs.cancel` and `render_tasks.timeline` exist; `publish_progress` executable only by the writer role; the own-topic policy exists on `realtime.messages`; public access off; grants as written |
+| 0.2 | Deploy the Oracle writer and API (bundle includes `progress_events.py`, `perceived.py`, `render_progress.py`, `render_stage.py`), and Modal `renderlab-render`, together | Writer and API start (they read the new column/table); `/health` ok |
 | 0.3 | Confirm 0 GPU containers, then open the spend guard with the owner's cap | `gpu_budget.py open --cap <owner cap>` |
 
 ## 1. Owner's authenticated API test (owner's own account, no GPU)
@@ -75,6 +75,10 @@ Rides on the renders above; no extra GPU work. Source of truth: [PERCEIVED-PERFO
 | PP-b | Stages from the API during a single and a batch of 4 (AC1, PP8) | Polled stages follow the recorded events in order; per-image cancel states correct |
 | PP-c | Two requests against a full pool (AC4/AC5) | `waiting.ahead` counts the earlier one only; `earlier_waiting` logged; `queue_count_drift` noted |
 | PP-d | API role reads after the migration | Progress answers carry stages (not dropped by a permission error) |
+| PP-e | Live messages (PP6) during a single and a batch of 4, watched with the owner's signed-in Realtime channel | One message per real change, per image, in order; no `progress_event_skipped` in logs; GET agrees with the last message |
+| PP-f | Isolation: a second test user subscribes to the owner's topic | Join refused or no messages received; a client send to the topic is refused |
+| PP-g | Reconnect: drop the connection mid-render, then reconnect | GET after resubscribe shows the true state; no older stage shown; nothing submitted twice |
+| PP-h | Failed send (fault injection: revoke `publish_progress` from the writer for one render, then restore) | Render completes; `progress_event_skipped` logged; the app catches up from GET |
 
 ## Stays offline (cannot be produced safely or cheaply)
 

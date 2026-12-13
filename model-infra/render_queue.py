@@ -96,10 +96,70 @@ class QueueError(ValueError):
 
 
 class RenderQueue:
-    def __init__(self, transaction, *, clock=time.time):
-        """`transaction` is a context manager factory yielding a connection with execute(sql, params)."""
+    def __init__(self, transaction, *, clock=time.time, publish=None):
+        """`transaction` is a context manager factory yielding a connection with execute(sql, params).
+        publish: PP6 live progress (progress_events.RealtimeSend), called inside the state write's own transaction;
+        None = no live messages (tests, tools)."""
         self.transaction = transaction
         self.clock = clock
+        self.publish = publish
+
+    def _waiting(self, db, task_id):
+        """(pool full, earlier calls still waiting) for a task no GPU has taken yet; None otherwise."""
+        me = db.execute("""SELECT pool, created, phase, stage, COALESCE(gpu_group, id) AS g FROM render_tasks
+            WHERE id=?""", (task_id,)).fetchone()
+        if me is None or me["phase"] not in ("dispatching", "submitted") or me["stage"] != "claimed":
+            return None
+        p = db.execute("SELECT max_gpus FROM render_pools WHERE id=?", (me["pool"],)).fetchone()
+        busy = db.execute("""SELECT count(DISTINCT COALESCE(gpu_group, id)) AS n FROM render_tasks
+            WHERE pool=? AND phase='submitted' AND stage IN ('gpu_accepted','rendering') AND stage_at > ?""",
+                          (me["pool"], self.clock() - GPU_CALL_LIMIT_SECONDS)).fetchone()
+        ahead = db.execute("""SELECT count(DISTINCT COALESCE(t.gpu_group, t.id)) AS n FROM render_tasks t
+            WHERE t.pool=? AND t.created<? AND COALESCE(t.gpu_group, t.id)<>? AND t.phase='submitted'
+            AND t.stage='claimed' AND t.created>?
+            AND NOT EXISTS (SELECT 1 FROM render_cancels c WHERE c.task_id=t.id AND c.superseded=0)""",
+                           (me["pool"], me["created"], me["g"], self.clock() - GPU_CALL_LIMIT_SECONDS)).fetchone()
+        return (p is not None and int(busy["n"]) >= p["max_gpus"], int(ahead["n"]))
+
+    def _publish(self, db, task_id):
+        """PP6: send this image's new live state in the SAME transaction as the state write, so a message never
+        describes a state that was rolled back. Isolated by a savepoint: a failed send is undone and logged, and
+        the state write commits as usual (live messages are hints; GET /v1/jobs stays authoritative)."""
+        if self.publish is None:
+            return False
+        from progress_events import payload
+        db.execute("SAVEPOINT progress_event")
+        try:
+            row = db.execute("SELECT * FROM render_tasks WHERE id=?", (task_id,)).fetchone()
+            sent = False
+            if row is not None:
+                row = dict(row)
+                wait = self._waiting(db, task_id)
+                canceled = db.execute("SELECT 1 AS x FROM render_cancels WHERE task_id=? AND superseded=0",
+                                      (task_id,)).fetchone() is not None
+                sent = self.publish(db, row["owner"], payload(row, canceled=canceled, at=self.clock(),
+                                                              pool_full=wait[0] if wait else None,
+                                                              ahead=wait[1] if wait else None))
+            db.execute("RELEASE SAVEPOINT progress_event")
+            return bool(sent)
+        except Exception as exc:
+            db.execute("ROLLBACK TO SAVEPOINT progress_event")
+            db.execute("RELEASE SAVEPOINT progress_event")
+            print(json.dumps({"event": "progress_event_skipped", "task": task_id, "error": type(exc).__name__}),
+                  flush=True)
+            return False
+
+    def refresh_waiting(self, task_id, last=None):
+        """PP4: while no GPU has taken this task, the confirmed count of earlier waiting requests changes as other
+        renders start, end or are canceled. Re-sends the live state only when (pool full, ahead) changed since
+        `last`. Returns the current pair (None once a GPU took the task). The writer's first check (last=None)
+        sends once even if nothing changed since the request was published: one possibly repeated message per
+        waiting image, instead of a count that could stay stale if it changed in between."""
+        with self.transaction() as db:
+            now = self._waiting(db, task_id)
+            if now is not None and now != last:
+                self._publish(db, task_id)
+            return now
 
     def _timeline_add(self, db, task_id, *events, at=None, times=None):
         """Add events not yet in the task's timeline (first observation wins). Inside the caller's transaction.
@@ -135,7 +195,10 @@ class RenderQueue:
         """PP2: record lifecycle events that have no state change of their own (prompt written, request
         published, waited for a full pool). Best effort for the caller: a failure here never affects a render."""
         with self.transaction() as db:
-            return self._timeline_add(db, task_id, *events, at=at, times=times)
+            added = self._timeline_add(db, task_id, *events, at=at, times=times)
+            if added and "published" in tuple(events) + tuple(times or ()):
+                self._publish(db, task_id)  # preparing -> starting_gpu / waiting_for_gpu
+            return added
 
     def timeline(self, task_id):
         with self.transaction() as db:
@@ -330,6 +393,8 @@ class RenderQueue:
         with self.transaction() as db:
             cur = db.execute("""UPDATE render_tasks SET phase='settled', outcome='interrupted', finished=?
                 WHERE id=? AND phase IN ('dispatching','submitted')""", (self.clock(), task_id))
+            if cur.rowcount == 1:
+                self._publish(db, task_id)
             return cur.rowcount == 1
 
     def orphaned_direct(self, boot):
@@ -351,6 +416,8 @@ class RenderQueue:
                              (stage, self.clock(), task_id, *lower))
             if cur.rowcount == 1 and stage != "claimed":
                 self._timeline_add(db, task_id, stage)
+            if cur.rowcount == 1 and stage != "recorded":  # recorded follows settle, which already sent "done"
+                self._publish(db, task_id)
             return cur.rowcount == 1
 
     def set_error(self, task_id, note_json):
@@ -366,9 +433,10 @@ class RenderQueue:
             raise QueueError("Invalid progress")
         with self.transaction() as db:
             cur = db.execute("""UPDATE render_tasks SET progress_step=?, progress_total=?
-                WHERE id=? AND phase='submitted' AND COALESCE(progress_step, 0) <= ?""", (step, total, task_id, step))
+                WHERE id=? AND phase='submitted' AND COALESCE(progress_step, 0) < ?""", (step, total, task_id, step))
             if cur.rowcount == 1:
                 self._timeline_add(db, task_id, "first_preview")
+                self._publish(db, task_id)
             return cur.rowcount == 1
 
     def direct_started(self, task_id, call_id):
@@ -414,6 +482,7 @@ class RenderQueue:
                     record_note=?, error=COALESCE(error, ?) WHERE id=? AND phase IN ('dispatching','submitted','rendered')""",
                            (now, attempts, "no_history_run: closed", json.dumps({"error": "not_confirmed",
                                                                                   "stage": "recorded"}), row["id"]))
+                self._publish(db, row["id"])
             print(json.dumps({"event": "record_closed_no_run", "task": row["id"], "attempts": attempts}), flush=True)
             return True
         wait = min(RECORD_BACKOFF_FIRST * 2 ** (attempts - 1), RECORD_BACKOFF_MAX)
@@ -544,6 +613,8 @@ class RenderQueue:
                 return "repeat"
             db.execute("INSERT INTO render_cancels(task_id, owner, requested) VALUES(?,?,?)",
                        (task_id, owner, self.clock()))
+            if row is not None:
+                self._publish(db, task_id)  # PP8: "Canceling…" for this image at once
         return "saved"
 
     def cancel_delivered(self, task_id):
@@ -584,6 +655,7 @@ class RenderQueue:
                              (manifest_json, task_id))
             if cur.rowcount == 1:
                 self._timeline_add(db, task_id, "image_ready")
+                self._publish(db, task_id)
             return cur.rowcount == 1
 
     def settle(self, task_id, outcome):
@@ -592,6 +664,8 @@ class RenderQueue:
         with self.transaction() as db:
             cur = db.execute("""UPDATE render_tasks SET phase='settled', outcome=?, finished=?
                 WHERE id=? AND phase IN ('dispatching','submitted','rendered')""", (outcome, self.clock(), task_id))
+            if cur.rowcount == 1:
+                self._publish(db, task_id)
             return cur.rowcount == 1
 
 

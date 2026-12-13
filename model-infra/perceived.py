@@ -13,12 +13,22 @@ Stages (per image, PP1/PP8):
   saving           the image exists; it is being saved to the library
   done             settled: `outcome` succeeded | failed | canceled | interrupted
 
-ETA and delay notices (PP3/PP5) need an owner-approved EtaPolicy. ETA_POLICY is None until then, so no ETA and
-no "slower than usual" flag are produced. They are user-feedback thresholds, independent of backend timeouts.
+ETA and delay notices (PP3/PP5) need an owner-approved EtaPolicy. Owner decision 2026-12-13: no numbers until P7
+measurements and enough real renders exist; no provisional estimates. ETA_POLICY stays None until then, so no ETA
+and no "slower than usual" flag are produced. They are user-feedback thresholds, independent of backend timeouts.
 """
 import json
 import statistics
 from dataclasses import dataclass
+
+def cancel_state(stage, outcome):
+    """PP8: one image's cancel feedback once a cancel is saved for it. requested: saved, the image has not ended;
+    confirmed: it ended canceled; finished_first: it finished before the stop reached it; not_applied: it ended
+    another way (failed, interrupted)."""
+    if stage != "done":
+        return "requested"
+    return {"canceled": "confirmed", "succeeded": "finished_first"}.get(outcome, "not_applied")
+
 
 STAGES = ("preparing", "waiting_for_gpu", "starting_gpu", "waiting_in_batch", "generating", "saving", "done")
 OUTCOMES = frozenset({"succeeded", "failed", "canceled", "interrupted"})

@@ -1,6 +1,6 @@
 # Perceived Performance Engineering — source of truth
 
-> 🟡 **Backend built offline (2026-12-13), $0, nothing deployed.** The owner approved PP1–PP9 on 2026-12-13. This page records status, evidence, verification and gaps for each item. Method: the same as [RENDER-FMEA](RENDER-FMEA.md). Use platform features first, measure everything, never invent a progress figure, ETA or state, and prove behaviour with tests.
+> 🟡 **Backend built offline (2026-12-13), $0, nothing deployed.** The owner approved PP1–PP9 and made the final PP3/PP4/PP5/PP6 decisions on 2026-12-13 ([decisions](#owner-decisions-2026-12-13)). The Stitch designs were updated for review ([designs](#ui-designs-google-stitch)). This page records status, evidence, verification and gaps for each item. Method: the same as [RENDER-FMEA](RENDER-FMEA.md). Use platform features first, measure everything, never invent a progress figure, ETA or state, and prove behaviour with tests.
 > Labels: ✅ verified · 🟡 built, live proof at P7 · 🔵 frontend (app not built yet) · ⏸️ waiting for an owner decision · ❔ unknown. **⚙️ actual** = the work itself gets faster. **👁️ perceived** = the wait feels shorter or clearer, but the work takes the same time.
 > Background: [investigation](PERCEIVED-PERFORMANCE-INVESTIGATION.md) · [PP1–PP9 proposals](PERCEIVED-PERFORMANCE-PROPOSALS.md) · [PP4 queue position](PP4-QUEUE-POSITION.md) · [P7 live checks](P7-ACCEPTANCE.md#6-perceived-performance-pp1pp9)
 
@@ -10,15 +10,15 @@
 |---|---|---|---|
 | PP1 | Stage progress from real backend events | 🟡 Built and tested offline | 👁️ perceived (and ⚙️ one fewer Modal read per poll) |
 | PP2 | End-to-end timing across the backend and frontend | 🟡 Backend built · 🔵 browser marks | Measurement only |
-| PP3 | "ETA: 20–50 seconds" from measured ranges; omitted without evidence | 🟡 Built, **switched off** · ⏸️ policy values | 👁️ |
-| PP4 | Confirmed count of earlier waiting requests, plus ETA when reliable | 🟡 Built · order check logged | 👁️ |
-| PP5 | "Slower than usual" from measured stage times, independent of timeouts | 🟡 Built, **switched off** · ⏸️ policy values | 👁️ |
-| PP6 | Compare polling, SSE, WebSockets and Supabase Realtime first | ✅ Research done ([below](#pp6-research-how-status-reaches-the-app)) · ⏸️ choice | ⚙️ + 👁️ |
-| PP7 | Instant feedback and skeletons as app-wide standards | 🔵 Standard written ([patterns](#app-wide-ux-patterns)) | 👁️ |
+| PP3 | "ETA: 20–50 seconds" from measured ranges; omitted without evidence | 🟡 Built, **switched off until P7 data** (decided: no provisional numbers) | 👁️ |
+| PP4 | "2 earlier requests waiting", updated live | 🟡 Built · wording approved · live count over Realtime | 👁️ |
+| PP5 | "Slower than usual" from measured stage times, independent of timeouts | 🟡 Built, **switched off until P7 data** (decided: no provisional numbers) | 👁️ |
+| PP6 | **Supabase Realtime** (chosen over adaptive polling) | 🟡 Built and tested offline ([below](#pp6-supabase-realtime)) · migration not applied | ⚙️ + 👁️ |
+| PP7 | Instant feedback and skeletons as app-wide standards | 🔵 Standard written · 🎨 in the Stitch design system | 👁️ |
 | PP8 | Per-image progress, previews, cancel feedback and errors | 🟡 Built and tested offline · 🔵 display | 👁️ |
 | PP9 | Progressive reveal, blur-to-sharp, thumbnails, lazy load, prefetch, cache, stable layout | 🟡 Stored sizes in the API · 🔵 the rest | 👁️ (⚙️ for thumbnails) |
 
-**Waiting on you:** [three decisions](#decisions-waiting-for-you). **Live proof:** P7, once spending is authorized.
+**Waiting on you:** [review the updated Stitch designs](#ui-designs-google-stitch). **At P7 (your setting):** turn off Realtime "Allow public access". **Live proof:** P7, once spending is authorized.
 
 ## What was built (offline)
 
@@ -34,6 +34,7 @@
 | Removed guesses | `async_jobs.queue_ahead`, `auth_api.writer_backlog` | The serial-render queue estimate (G3) is gone. It assumed one GPU |
 | Stored sizes | [`library_index.py`](../../model-infra/library_index.py) | Each library output carries `sizes.thumb/preview` (pixels) **only when stored**, so the app can reserve the box before the image loads. No new image processing |
 | Migration | [`perceived-performance.sql`](../../model-infra/perceived-performance.sql) | `timeline` column with size/JSON check, read grants for the API role, two partial indexes. **Not applied** (P7 step 0) |
+| Live events (PP6) | [`progress_events.py`](../../model-infra/progress_events.py), `render_queue.RenderQueue(publish=…)`, [`perceived-performance-realtime.sql`](../../model-infra/perceived-performance-realtime.sql) | Sends one small per-image message on each real state change, inside the same transaction. See [PP6](#pp6-supabase-realtime). **Not applied** (P7 step 0) |
 
 ### Real-event mapping (PP1)
 
@@ -53,7 +54,7 @@
 | Stage | Why there is no ETA | What would make one honest |
 |---|---|---|
 | `waiting_for_gpu` | It depends on when *other* renders finish. We do not model GPU turnover, and Modal's order is not documented (N3) | P7 data on how long a full pool takes to free a GPU, plus the order check (option C) showing submit order holds |
-| `waiting_in_batch` | It depends on the images ahead on the same GPU | Sum of the measured render times for `imagesAhead` images. Not built because it is a policy choice ([decision 1](#decisions-waiting-for-you)) |
+| `waiting_in_batch` | It depends on the images ahead on the same GPU | Sum of the measured render times for `imagesAhead` images. Not built: it is a policy choice for after P7 data |
 
 ## Verification (offline, 2026-12-13)
 
@@ -66,9 +67,10 @@
 | [`test_job_progress.py`](../../model-infra/test_job_progress.py) | Rewritten: receipt-only, reserved-not-admitted, no Modal volume reads, identity mismatch refused, batch listing | ✅ |
 | [`test_async_jobs.py`](../../model-infra/test_async_jobs.py) | No invented queue estimate; per-image cancel feedback | ✅ |
 | [`test_library_index.py`](../../model-infra/test_library_index.py) | Stored sizes travel with the item; missing or invalid sizes are never invented | ✅ |
-| Full gate `tools/check_regressions.py` | Everything together | ✅ 666 tests OK (was 644) · Node 33/33 |
+| [`test_progress_realtime.py`](../../model-infra/test_progress_realtime.py) `Live` (9) · `Rules` (4) · `Migration` (3) | PP6: each real change sent once, in order; only to the owner's topic; batch images independent; cancel requested → confirmed / finished first; live waiting count sent only when it changes; a failed or half-failed send never affects the render; no message survives a rolled-back state write; the app merge rule ignores late, duplicated and replayed messages; the live path never submits work; SQL function and policy are locked down | ✅ |
+| Full gate `tools/check_regressions.py` | Everything together | ✅ 683 tests OK (was 666) · Node 33/33 |
 
-**Not verified offline (honest list):** real Postgres behaviour of the migration and grants (❔ until P7 step 0); timeline values from a real GPU (P7); slow, interrupted and delayed connections in a browser (🔵 no app yet; the backend side, a failed read, is tested); the poll gap between an event and the app seeing it (🔵 needs browser marks).
+**Not verified offline (honest list):** real Postgres behaviour of the migrations and grants (❔ until P7 step 0); `realtime.send`, the RLS policy, replay and reconnect against real Supabase (SQLite stands in for `realtime.messages` offline); timeline values from a real GPU (P7); slow, interrupted and delayed connections in a browser (🔵 no app yet; the backend side, a failed read, is tested); the poll gap between an event and the app seeing it (🔵 needs browser marks).
 
 ## Acceptance criteria (measurable)
 
@@ -99,7 +101,50 @@ Sources were read on 2026-12-13: Supabase docs ([Realtime limits](https://supaba
 | Fallback still needed | — | Yes: GET for resync | Yes | Yes: GET for resync and when Realtime is down |
 | New failure modes | None | Proxy buffering, reload behaviour for SSE (❔ not stated by Caddy) | Reload drops (✅ documented) | Trigger failure, RLS mistakes, publication/replication lag, a second source of truth to reconcile |
 
-**Recommendation (not a decision):** keep **adaptive polling** for now. The interval should follow how fast each stage changes: no faster than the 0.4 s preview cadence while generating, and slower while preparing or waiting. The values come from P7 timings (PP2), not guesses. Reconsider **Supabase Realtime Broadcast** (private channels, owner-scoped RLS) only if PP2 shows the poll gap is a meaningful share of press-Generate → image-on-screen. Realtime is the platform-native push option and avoids holding connections on Oracle. SSE and WebSockets add Oracle-side connection handling and auth work without removing the database poll. **Your choice:** [decision 2](#decisions-waiting-for-you).
+**Owner decision (2026-12-13):** Supabase Realtime, not adaptive polling. The implementation is below.
+
+## PP6: Supabase Realtime
+
+Sources read on 2026-12-13: Supabase [Realtime overview](https://supabase.com/docs/guides/realtime), [Broadcast](https://supabase.com/docs/guides/realtime/broadcast) (database broadcast, `realtime.send`, replay), [Authorization](https://supabase.com/docs/guides/realtime/authorization), [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes), [limits](https://supabase.com/docs/guides/realtime/limits). Live database checked read-only the same day: RLS is on for `realtime.messages`, no Realtime policies exist, `realtime.send`/`realtime.topic` exist, and no `renderlab_jobs` table is published.
+
+**Mechanism chosen: Broadcast from the database on a private channel per user.** Supabase recommends Broadcast for scale and security; Postgres Changes runs on a single thread and would expose table rows through a publication. No table is exposed, and there is no new server, socket or poll loop on Oracle.
+
+```mermaid
+flowchart LR
+  W[Writer state write<br/>render_queue, one transaction] -->|SAVEPOINT| F[renderlab_jobs.publish_progress<br/>SECURITY DEFINER, writer only]
+  F -->|realtime.send private| T[(realtime.messages<br/>topic renderlab:progress:&lt;user id&gt;)]
+  T -->|RLS: own topic, read only| A[App: one private channel]
+  A -->|subscribe, reconnect, gap, done| G[GET /v1/jobs/id<br/>authoritative]
+```
+
+| Requirement | How it is met | Proof |
+|---|---|---|
+| Near-real-time progress and completion | A message is sent in the same transaction as each real change: stage, step, saved, done, waiting count | `Live` tests ✅ · latency at P7 |
+| Independent per-image updates | One message per image (`task`), never a batch summary | `test_batch_images_are_independent_messages` ✅ |
+| Accurate cancellation feedback | `request_cancel` sends `cancel: requested`; settle sends `confirmed` / `finished_first` / `not_applied` from the real outcome | `test_cancel_requested_then_confirmed` ✅ |
+| Reconnection and reconciliation | supabase-js reconnects on its own; on every (re)subscribe the app reads `GET /v1/jobs/{id}` and merges by the lifecycle rule ([`merge`](../../model-infra/progress_events.py)) | Rule tests ✅ · browser at P7/app |
+| Recovery of missed events | GET is the full state, so missed messages need no replay. Replay (`since`, at most 25, private channels, supabase-js ≥ 2.74.0) is optional and flagged `meta.replayed` | Design · live at P7 |
+| User-level authorization and isolation | Topic `renderlab:progress:<auth uid>`. RLS SELECT policy: `authenticated` users read only their own topic. No INSERT policy, so clients cannot send. Only the writer role may call the function | `Migration` + topic tests ✅ · two-user check at P7 |
+| No duplicate generation requests | The live path only reads; submit stays idempotent by key | `test_live_path_never_submits_work` ✅ |
+| Subscription management | One channel per signed-in user for all renders; remove it on sign-out; `setAuth` on token refresh (rechecks access); no per-job channels | App (🔵) |
+| No unnecessary writes or messages | No new table or trigger: the message rides the existing write. Repeated steps and unchanged waiting counts send nothing. Payload ≤ 1000 chars, no user text | `test_single_render_sends_each_real_change_once`, `test_waiting_count_is_live_and_sent_only_on_change` ✅ |
+| Status API preserved | `GET /v1/jobs/{id}` unchanged and authoritative; it now also names each image's `task` and the `live` topic | `test_job_progress` ✅ |
+
+**Payload v1 (per image):** `v, task, seq (ms), stage, stageSince (ms)`, plus `step/total` while generating, `waiting.ahead` while waiting for a GPU, `outcome` when done, `cancel` when a cancel exists. Unknown versions are ignored by the app.
+
+**Failure modes (FMEA):**
+
+| Failure | Detection | Handling |
+|---|---|---|
+| `realtime.send` fails | Exception in the savepoint | Rolled back to the savepoint, `progress_event_skipped` logged, the state still commits; the app catches up from GET |
+| State write rolls back | Same transaction | No message exists for a state that never happened ✅ |
+| Message late, duplicated or replayed | Lifecycle rank + `seq` | Ignored by `merge` ✅ |
+| Connection lost | supabase-js channel status | "Reconnecting…", then GET ("Catching up…") on resubscribe |
+| Realtime down or quota reached | Channel error / no subscribe | App falls back to GET on its own schedule (rate set at app build, from P7 timings) |
+| Access revoked mid-session | Rechecked only on join or new token | Keep JWT expiry short (Supabase guidance); messages contain no user text |
+| Public channel access left on | Dashboard setting | Owner turns off "Allow public access" at P7 step 0 |
+
+**Still open (not decided here):** the GET fallback interval while Realtime is down, and whether ETA/slow (once P7 data turns them on) travel in a payload v2 or are re-read from GET. Both wait for P7 timings.
 
 ## App-wide UX patterns
 
@@ -112,7 +157,7 @@ These are standards for the app (PP5, PP7, PP8). They are 🔵 until the app exi
 | Stage copy (PP1) | Named stage + data the API gives: "Starting a GPU", "2 earlier requests waiting", "Image 2 of 4 — step 12 of 28", "Saving". No percentage invented from time |
 | ETA (PP3) | Exactly `ETA: 20–50 seconds` when the API sends `eta`; nothing when it does not. Never "about", never a single number |
 | Slow (PP5) | When `slow` is true: "Taking longer than usual — still working." The job continues and nothing is canceled. The threshold is measured and does not depend on backend timeouts |
-| Lost connection | A failed or late poll → "Connection lost. Checking on your render…" (already in the Stitch design), then refetch. Never show a stage older than the last answer as current |
+| Live connection (PP6) | Only problems are shown: "Reconnecting…" → "Catching up…" (GET) → hidden. If the status cannot be read: "Connection lost. Checking on your render…". Never show a stage older than the last answer as current |
 | Cancel feedback (PP8) | Per image: requested → "Canceling…"; confirmed → "Canceled"; finished_first → "Finished before the cancel"; not_applied → "Could not cancel" |
 | Errors (PP8) | Per image `error.code` + `message`, other images unaffected |
 | Images (PP9) | Thumbnail first, blur-to-sharp to preview, original on demand; lazy-load off-screen; prefetch only the next likely view; reserve the box from `sizes` |
@@ -122,7 +167,7 @@ These are standards for the app (PP5, PP7, PP8). They are 🔵 until the app exi
 | # | Requirement | Depends on |
 |---|---|---|
 | F1 | Browser timing marks: press, request sent, receipt, each stage first seen, first preview drawn, final image drawn (PP2). Send to the API's log with the job id | App build |
-| F2 | Poll scheduler per the chosen PP6 option, with the lost-connection message | Decision 2 + app |
+| F2 | One private Realtime channel per user, `merge` rule, GET on subscribe/reconnect/done, `setAuth` on refresh, cleanup on sign-out, GET fallback when Realtime is down | App |
 | F3 | Skeletons, instant feedback, stage/ETA/slow/cancel copy as in the patterns above | App |
 | F4 | Blur-to-sharp, lazy loading, controlled prefetch, HTTP cache headers check on R2 links | App; measure before adding server work |
 | F5 | Network tests: throttled 3G profile, offline mid-render, delayed responses, API 503 with `Retry-After` | App |
@@ -131,15 +176,33 @@ These are standards for the app (PP5, PP7, PP8). They are 🔵 until the app exi
 
 | Gap | Status |
 |---|---|
-| ETA and slow flags inactive: `ETA_POLICY` unset | ⏸️ [Decision 1](#decisions-waiting-for-you) |
+| ETA and slow flags inactive: `ETA_POLICY` unset | By owner decision until P7 data exists |
 | No ETA while `waiting_for_gpu` (no turnover model) or `waiting_in_batch` | By design; see table above |
 | No real timings yet; the old B3/P4 numbers are from the previous Modal API | P7 |
 | Sample query runs per poll once a policy is set (bounded by the window, indexed) | Cache per pool per minute if P7 shows cost; ❔ |
 | Migration and grants untested on real Postgres | P7 step 0 |
-| Poll gap unmeasured | Needs F1 |
+| Realtime delivery delay unmeasured | Needs F1 + P7 |
+| Realtime migration, RLS policy and public-access setting not applied | P7 step 0 |
 
-## Decisions waiting for you
+## Owner decisions (2026-12-13)
 
-1. **ETA / slow policy (PP3, PP5).** Proposed: show an ETA after **5** measured renders of the same pool, range **p10–p90** of the last **30**, and "slower than usual" at **2×** the median (your earlier 2× rule). Also: show an ETA while `waiting_in_batch` from the images ahead × measured render time — yes or no?
-2. **PP6 delivery.** Keep adaptive polling (recommended for now) and reconsider Supabase Realtime Broadcast after P7 measurements — or choose another option from the table.
-3. **PP4 wording.** Proposed: "2 earlier requests waiting" (never "position 3").
+| Item | Decision |
+|---|---|
+| PP3, PP5 | Wait for P7 measurements and enough real renders before setting any ETA or delay threshold. No provisional numbers |
+| PP4 | "2 earlier requests waiting", with the number updated live |
+| PP6 | Supabase Realtime over adaptive polling, using Supabase's native, recommended mechanism |
+| UI | Resume Stitch design work; review before any frontend implementation |
+
+## UI designs (Google Stitch)
+
+🎨 **Ready for your review (2026-12-13).** Edited in the existing RenderLab project (web app screen and DESIGN.md design system), one focused edit at a time, each snapshotted before and audited after (no IDs, functions or brand images lost). Nothing was imported into code or deployed.
+
+| Edit | What changed |
+|---|---|
+| E1 design system | New "Progress, loading and feedback patterns" section in DESIGN.md: instant feedback, non-blocking work, stage stepper, ETA rule, delay note, live connection chip, batch tiles, cancel results, skeletons, image reveal, empty/error/recovery. Existing tokens unchanged |
+| E2 single image | Invented percentages removed from activity entries and Home "In progress". Stage stepper on Create and Edit: Preparing → Starting a GPU / Waiting for a GPU ("2 earlier requests waiting") → Generating ("Step 12 of 28", blurred "Preview") → Saving → Done (blur-to-sharp). ETA shown only in some simulated runs. Amber delay note. Cancel → "Canceling…" → "Canceled" / "Finished before the cancel" |
+| E3 batch | Per-image tiles with their own stage, step, done, failed + "Try again as a new render", canceled; "2 of 4 done"; honest stop summary |
+| E4 app-wide | Skeletons on Home, Library, viewer and Account; "Still loading…" and error + Retry; thumbnails first with blur-to-sharp; lazy loading; empty states; busy states on every action; connection chip in Activity |
+| E5 corrections | Image toolbar hidden while a render runs (it covered the stage line). A batch shows the batch's GPU state on every tile until a GPU takes it; "waiting in batch" only after that |
+
+A "Prototype · Demo states" menu lets you trigger each state. **Prototype limits:** timings and the "N images ahead" count are simulated; the app will show only what the backend sends.

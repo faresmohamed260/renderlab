@@ -304,6 +304,8 @@ class EndToEndTimeline(unittest.TestCase):
         from test_fault_injection import FakeR2, FakeCall, sqlite_queue
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         q, r2 = sqlite_queue(tmp.name), FakeR2()
+        sent = []
+        q.publish = lambda db, owner, value: sent.append((value["stage"], value.get("step"))) or True  # PP6
         task = task_for("alice", "k")
         steps = [[("accepted.json", b"{}")], [("started.json", b"{}"), ("progress.json", b'{"step":1,"total":4}')],
                  [("manifest.json", json.dumps({"version": 1, "task": task, "status": "succeeded",
@@ -348,6 +350,8 @@ class EndToEndTimeline(unittest.TestCase):
         timeline = next(l for l in logs if l.get("event") == "render_timeline")
         self.assertEqual(timeline["outcome"], "succeeded")
         self.assertIn("image_ready", timeline)
+        self.assertEqual(sent, [("starting_gpu", None), ("starting_gpu", None), ("waiting_in_batch", None), ("generating", None),
+                                ("generating", 1), ("saving", None), ("done", None)])  # PP6: each change once (+1 first wait check)
 
     def test_timeline_failures_never_affect_the_render(self):
         import history_app

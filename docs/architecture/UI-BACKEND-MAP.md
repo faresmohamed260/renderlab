@@ -13,6 +13,8 @@ What the Stitch design shows, and whether the backend already supports it. The s
 
 **Interaction states** audited 2026-12-09 across all views from the design's scripts (toasts, dialogs, hidden panels), compared with each backend flow. Rows start with "States:".
 
+**2026-12-13:** Perceived Performance edits E1–E5 (design system + web app screen); prompts and before/after snapshots kept outside the repo in the Stitch snapshot folder `2026-12-13-pp`. Rows marked "Stitch E…" were re-checked after those edits.
+
 **Re-audit** whenever Stitch changes. List the screens, read each one, then update the rows here. Never edit in Stitch.
 
 ## Map
@@ -75,7 +77,7 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | Account | Security history (sign-ins, changes) | 🟢 Covered | Email alerts + devices list | Owner decision 2026-12-09: no history screen; `renderlab_security_events` stays backend-only (kept 1 year) |
 | States: app | Toast messages (≈49 across the app) | 🟢 Covered | | Success and error variants (re-audit) |
 | States: app | "RenderLab is temporarily unavailable" banner (API down / 5xx / network), auto-hides when back | 🔵 UI missing | `GET /health`; any 502/503/504 or network failure | Found 2026-12-09 ([runbook](OPERATIONS-RUNBOOK.md#1--api-down-or-erroring)). Sign-in keeps working (Supabase is separate), so users land in an app that can't load. Calm message, "your renders are safe", no data loss wording |
-| States: library | Library couldn't load (error + Try again instead of endless skeleton) | 🔵 UI missing | `GET /v1/jobs` fails | Found 2026-12-09 with the banner above |
+| States: library | Library couldn't load (error + Try again instead of endless skeleton) | 🟢 Covered | `GET /v1/jobs` fails | Stitch E4 2026-12-13: "Couldn't load your library." + Retry; "Still loading…" after a slow load |
 | States: app | Error vs success styling for messages | 🟢 Covered | Backend refusals | Re-audit: red error variant used for every refusal |
 | States: app | Busy state on buttons (Saving…, spinner, disabled) | 🟢 Covered | Every call is a network request | Re-audit: Saving…/Verifying…/Exporting…/Deleting…/Generating spinner |
 | States: app | Re-confirm identity dialog (password or Google, then 2-step code) | 🟢 Covered | Recent sign-in rule (10 min) + AAL2 | Re-audit: used before new backup codes and delete account; includes backup-code and wrong-password states |
@@ -86,9 +88,11 @@ What the Stitch design shows, and whether the backend already supports it. The s
 | States: studio | Failed generation on the stage (message + Retry) | 🟢 Covered | Job error state | Re-audit: Create and Edit stages, Try again + Edit settings |
 | States: studio | Input refused (file type, too large, bad size) | 🟢 Covered | `app_validate` refusals | Re-audit: dropzone hint + width/height error |
 | States: studio | Stop a running batch | 🟢 Covered | `/v1/jobs/{id}/cancel` | Re-audit: Stop pill; "Stopped. 2 of 4 images were finished and kept." |
-| States: studio | Informed progress: named stage ("Waiting for the render ahead" → "Preparing" → "Generating" → "Saving to your library") with the usual time ("usually about 46 s"); slow only past ~2× usual for that stage | 🔵 UI missing | `progress` on `GET /v1/jobs/{id}` ([stages](OPERATIONS-RUNBOOK.md#progress-stages)); built + tested, deployed and live-verified 2026-12-09 (preparing → generating → saving, no gaps) | Owner 2026-12-09: never sound like the system doesn't know what's happening. Same on the Home "In progress" card |
+| States: studio | Per-image batch tiles (own stage, failed + retry as new render, canceled) and cancel results (Canceling… → Canceled / Finished before the cancel / Could not cancel) | 🟢 Covered | Per-image progress + `cancel` state (PP8) | Stitch E3/E5 2026-12-13 |
+| States: studio | Stage progress: Preparing → Starting a GPU / Waiting for a GPU ("2 earlier requests waiting") → Generating ("Step 12 of 28", blurred Preview) → Saving → Done; ETA only when sent; amber "Taking longer than usual — still working." | 🟢 Covered | `GET /v1/jobs/{id}` per-image `stage`, `step/total`, `waiting.ahead`, `eta`, `slow` + PP6 live messages ([PERCEIVED-PERFORMANCE](PERCEIVED-PERFORMANCE.md)) | Stitch E2/E5 2026-12-13; invented percentages removed. ETA and slow stay off until P7 data (owner decision) |
 | States: studio | "We couldn't confirm this render" final state (+ Try again as a new render, user's choice) | 🔵 UI missing | Recover settles uncertain (rare) | Found 2026-12-09. Frontend calls recover automatically once on `needs_recovery`/`submission_unknown` (safe: never re-runs); this state only if that can't confirm |
 | States: studio | Interrupted job: "Checking…" then recovered or failed | 🟢 Covered | `/v1/jobs/{id}/recover` | Re-audit: "Connection lost. Checking on your render…"; no auto-retry |
+| States: studio | Live connection chip: Reconnecting… → Catching up… | 🟢 Covered | Supabase Realtime private channel + GET resync (PP6, migration at P7) | Stitch E2/E4 2026-12-13; also in Activity entries |
 | States: library | Delete confirmation dialog | 🟢 Covered | | |
 | States: library | "Deleting…" pending, then gone or failed | 🟢 Covered | Async deletion receipt | Re-audit: overlay, then error toast on failure |
 | States: library | Empty state | 🟢 Covered | | |

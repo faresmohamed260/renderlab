@@ -13,6 +13,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from progress_events import EVENT, topic_for
+from render_stage import task_for
 import perceived
 from managed_batch import child_key, owner_key
 
@@ -160,11 +162,15 @@ class Progress:
             if pool not in cache:
                 cache[pool] = self._segments(pool)
             return cache[pool]
-        images = [self._image(i, r, rows, now, segs_for) for i, r in enumerate(rows)]
+        images = [{**self._image(i, r, rows, now, segs_for), "task": task_for(owner, k)}  # PP6: live messages
+                  for (i, r), k in zip(enumerate(rows), keys)]                                # name this id
         if all(r is None for r in rows):  # reserved, nothing admitted to the render queue yet
             images = [{**img, "stageSince": _iso(reserved_at)} for img in images]
         current = next((img for img in images if img["stage"] != "done"), images[-1])
         value = {k: current.get(k) for k in ("stage", "stageSince", "step", "total", "slow")}
+        if count == 1:
+            value["task"] = current["task"]
+        value["live"] = {"topic": topic_for(owner), "event": EVENT} if topic_for(owner) else None
         value["eta"] = current.get("eta") if count == 1 else None  # a batch shows each image's own ETA
         if "waiting" in current:
             value["waiting"] = current["waiting"]

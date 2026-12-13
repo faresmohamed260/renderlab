@@ -91,5 +91,7 @@ def render_queue():
         dsn = os.environ["RENDERLAB_QUEUE_DSN"]
         config = connection_config(dsn, PROJECT_REF, conninfo_to_dict(dsn).get("host", ""), f.name, ROLE,
                                    "renderlab-render-queue")
-        _queue = RenderQueue(QueueDatabase(config).transaction)
+        from progress_events import RealtimeSend
+        # PP6: live progress messages in the same transactions (needs perceived-performance-realtime.sql, P7)
+        _queue = RenderQueue(QueueDatabase(config).transaction, publish=RealtimeSend())
     return _queue

@@ -1714,7 +1714,7 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None):
     call = modal.FunctionCall.from_id(call_id)
     began = clock_from = time.monotonic()
     deadline, shown, stage = began + timeout, 0, "claimed"
-    pool_name = None
+    pool_name = waiting = None
     while time.monotonic() < deadline:
         try:
             status, body = signer.request("GET", render_key(task, "manifest.json"), timeout=30)[:2]
@@ -1749,6 +1749,11 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None):
                         _mark(queue, task, "pool_wait")  # PP2/PP3: this start included a queue wait
                 except Exception as exc:  # unknown: the clock keeps running (the pre-single-path behaviour)
                     log_event("pool_full_unknown", task, error=type(exc).__name__)
+            if stage == "claimed" and getattr(queue, "publish", None) is not None:
+                try:  # PP4/PP6: live "N earlier requests waiting"; a message only when the count changes
+                    waiting = queue.refresh_waiting(task, waiting)
+                except Exception as exc:
+                    log_event("waiting_refresh_skipped", task, error=type(exc).__name__)
             if stage == "claimed" and start_limit and time.monotonic() - clock_from > start_limit:
                 # Abort first (a GPU that starts now finds it and stops), then look once more.
                 _put_abort(signer, task)

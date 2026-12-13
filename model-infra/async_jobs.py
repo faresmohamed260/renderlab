@@ -3,6 +3,7 @@
 SQLite is a receipt journal, not an inference queue. Only the trusted native
 writer executes, deduplicates, verifies and recovers creative actions.
 """
+from perceived import cancel_state
 import json
 import re
 import sqlite3
@@ -81,11 +82,7 @@ def image_cancel_states(progress, cancel):
     for image in batch.get("images") or []:
         if chosen is not None and image.get("index") not in chosen:
             continue
-        if image.get("stage") != "done":
-            image["cancel"] = "requested"
-        else:
-            image["cancel"] = {"canceled": "confirmed", "succeeded": "finished_first"}.get(image.get("outcome"),
-                                                                                          "not_applied")
+        image["cancel"] = cancel_state(image.get("stage"), image.get("outcome"))
 
 
 def public_error(stored):

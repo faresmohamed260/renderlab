@@ -3,7 +3,7 @@ import tempfile
 import unittest
 
 from job_progress import HISTORY_VOLUME, INFERENCE_VOLUME, Progress
-from managed_batch import owner_key
+from managed_batch import child_key, owner_key
 from async_jobs import JobStore, Pending
 
 OWNER = "supabase:rashyleshocuvpgcooxy:eaba7d2e-9bf4-4d0e-9377-7cadcda2a293"
@@ -63,6 +63,17 @@ class ProgressStages(unittest.TestCase):
         self.assertEqual(v["stage"], "preparing")
         self.assertTrue(v["stageSince"].startswith("1970-01-01T00:16:40"))
         self.assertNotIn("typicalSeconds", v)  # the old-path guesses are gone (finding G2)
+
+    def test_PP6_each_image_names_its_task_and_the_private_live_topic(self):
+        from render_stage import task_for
+        app_record(self.reader, route={**ROUTE, "batchCount": 2})
+        v = self.progress(OWNER, KEY, 900)
+        self.assertEqual([i["task"] for i in v["batch"]["images"]],
+                         [task_for(OWNER, child_key(OWNER, KEY, i)) for i in range(2)])
+        self.assertEqual(v["live"], {"topic": "renderlab:progress:eaba7d2e-9bf4-4d0e-9377-7cadcda2a293",
+                                     "event": "progress"})
+        app_record(self.reader, owner="apikey:x")
+        self.assertIsNone(self.progress("apikey:x", KEY, 900)["live"])  # no Supabase user: GET only
 
     def test_no_modal_volume_read(self):
         app_record(self.reader)
