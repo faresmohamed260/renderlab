@@ -1,5 +1,7 @@
 # Perceived Performance Engineering — investigation (step 1)
 
+> ➡️ **Decided 2026-12-13 — current status lives in [PERCEIVED-PERFORMANCE](PERCEIVED-PERFORMANCE.md).** This page is the historical proposal/evidence.
+
 > 🟠 **Findings for owner review. Nothing decided, nothing built, $0.** Started 2026-12-13 after P3 closed (owner D5). Same method as [RENDER-FMEA](RENDER-FMEA.md): read the code, separate ✅ confirmed / 🟡 suspected / ❔ unknown, cite measurements, propose; the owner decides UX policy.
 > Yardstick (owner): **press Generate → image on screen**. Scope: [planned programme](AUTH-READINESS.md#planned-programmes).
 

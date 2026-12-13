@@ -7,7 +7,7 @@
 
 | # | Step | Pass when |
 |---|---|---|
-| 0.1 | Apply [`render-queue-single-path.sql`](../../model-infra/render-queue-single-path.sql), then [`render-cancel.sql`](../../model-infra/render-cancel.sql) | Both commit; `render_cancels` and `jobs.cancel` exist; grants as written |
+| 0.1 | Apply [`render-queue-single-path.sql`](../../model-infra/render-queue-single-path.sql), then [`render-cancel.sql`](../../model-infra/render-cancel.sql), then [`perceived-performance.sql`](../../model-infra/perceived-performance.sql) | All commit; `render_cancels`, `jobs.cancel` and `render_tasks.timeline` exist; grants as written |
 | 0.2 | Deploy the Oracle writer and API, and Modal `renderlab-render`, together | Writer and API start (they read the new column/table); `/health` ok |
 | 0.3 | Confirm 0 GPU containers, then open the spend guard with the owner's cap | `gpu_budget.py open --cap <owner cap>` |
 
@@ -64,6 +64,17 @@
 | G7 | Wrong storage secret on a GPU copy | Job fails `storage_unavailable` with the reason shown |
 | F17 | Node error end to end on a GPU | Job shows `render_error` + node type in the API |
 | Half-open | Breaker trial on a live pool | One trial; closes on success, reopens on failure |
+
+## 6. Perceived Performance (PP1–PP9)
+
+Rides on the renders above; no extra GPU work. Source of truth: [PERCEIVED-PERFORMANCE](PERCEIVED-PERFORMANCE.md#acceptance-criteria-measurable).
+
+| # | Check | Pass when |
+|---|---|---|
+| PP-a | Timeline on every P7 render (AC2) | One `render_timeline` line per image with all events (`pool_wait` only if the pool was full) |
+| PP-b | Stages from the API during a single and a batch of 4 (AC1, PP8) | Polled stages follow the recorded events in order; per-image cancel states correct |
+| PP-c | Two requests against a full pool (AC4/AC5) | `waiting.ahead` counts the earlier one only; `earlier_waiting` logged; `queue_count_drift` noted |
+| PP-d | API role reads after the migration | Progress answers carry stages (not dropped by a permission error) |
 
 ## Stays offline (cannot be produced safely or cheaply)
 

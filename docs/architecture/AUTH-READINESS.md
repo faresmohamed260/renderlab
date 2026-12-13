@@ -159,7 +159,7 @@ Owner decision: no new accounts until the owner declares RenderLab finished. Sup
 
 Steps only the owner can take; each bullet shows on the dashboard as "Your move". Remove it when done.
 
-- Perceived Performance: approve or reject each of PP1–PP9 in the [detailed proposals](PERCEIVED-PERFORMANCE-PROPOSALS.md#your-decisions-one-per-proposal) (choices needed on PP3, PP4, PP5, PP6). PP4 queue position: approve B + C + E + D′ and the wording in [PP4-QUEUE-POSITION](PP4-QUEUE-POSITION.md#6-recommendation-and-what-is-needed-from-you). Nothing is decided or built yet.
+- Perceived Performance: 3 decisions in [PERCEIVED-PERFORMANCE](PERCEIVED-PERFORMANCE.md#decisions-waiting-for-you): ETA/slow policy values (proposed 5 samples, p10–p90 of 30, slow at 2× median), PP6 delivery (recommended: keep adaptive polling, revisit Supabase Realtime after P7), PP4 wording.
 - P2 tidy-up (1 min, optional): request a password reset for yourself to confirm sign-in emails still arrive after narrowing the Supabase key; delete "RenderLab Modal production monitor" in Resend.
 - B5 check (2 min, when convenient): Oracle Console → Compute → Instances → `renderlab-api` (then `renderlab-prompt`) → Metrics → CPU utilization: tell the agent the peaks each hour (about 20–25% or about 45–50%). That shows which number Oracle counts.
 
@@ -172,7 +172,7 @@ Recorded on the owner's direction; not milestones yet.
 
 | Programme | Starts when | Scope | Rules |
 |---|---|---|---|
-| Perceived Performance Engineering (owner 2026-12-12) | **Started 2026-12-13** (P3 closed): [investigation](PERCEIVED-PERFORMANCE-INVESTIGATION.md) and [detailed proposals PP1–PP9](PERCEIVED-PERFORMANCE-PROPOSALS.md) done, waiting for the owner; no decisions taken | Skeleton loading · progressive image reveal and blur-to-sharp · loading hints and informative microcopy · consistent user-feedback thresholds · stage-specific progress · non-blocking interactions · immediate visual acknowledgement of every action · graceful handling of slow backend steps | Same method and proof standard as [RENDER-FMEA](RENDER-FMEA.md). Feedback thresholds are independent of backend timeouts: when something takes longer than usual, tell the user without failing an active job. Never fabricate progress or misstate system state. |
+| Perceived Performance Engineering (owner 2026-12-12) | **In progress**: PP1–PP9 approved 2026-12-13; backend built offline and tested (full gate 666), PP6 research done; [source of truth](PERCEIVED-PERFORMANCE.md); live proof at P7 | Skeleton loading · progressive image reveal and blur-to-sharp · loading hints and informative microcopy · consistent user-feedback thresholds · stage-specific progress · non-blocking interactions · immediate visual acknowledgement of every action · graceful handling of slow backend steps | Same method and proof standard as [RENDER-FMEA](RENDER-FMEA.md). Feedback thresholds are independent of backend timeouts: when something takes longer than usual, tell the user without failing an active job. Never fabricate progress or misstate system state. |
 
 ## Paused work
 

@@ -2,9 +2,8 @@ import os
 import tempfile
 import unittest
 
-from job_progress import (HISTORY_VOLUME, INFERENCE_VOLUME, COLD_MODEL_LOAD, PREPARING, SAVING, Progress,
-                          _claim_name, typical)
-from managed_batch import child_key, owner_key
+from job_progress import HISTORY_VOLUME, INFERENCE_VOLUME, Progress
+from managed_batch import owner_key
 from async_jobs import JobStore, Pending
 
 OWNER = "supabase:rashyleshocuvpgcooxy:eaba7d2e-9bf4-4d0e-9377-7cadcda2a293"
@@ -30,53 +29,53 @@ class FakeReader:
         return hit[1] if hit else None
 
 
+class NoTasks:
+    """Render queue with no rows for this action (reserved, not admitted yet)."""
+    def __init__(self):
+        self.asked = []
+
+    def tasks(self, owner, keys):
+        self.asked.append(keys)
+        return {}
+
+
 def app_record(reader, route=ROUTE, owner=OWNER, key=KEY, mtime=1000):
     reader.put(HISTORY_VOLUME, "app-actions/" + owner_key(owner, key) + ".json",
                {"owner": owner, "key": key, "route": route}, mtime)
 
 
-def claim(reader, key=KEY, phase="accepted", job="11111111-1111-1111-1111-111111111111", mtime=1050):
-    reader.put(INFERENCE_VOLUME, "submission-keys/" + _claim_name(OWNER, key) + ".json",
-               {"phase": phase, "job_id": job} if phase == "accepted" else {"phase": phase}, mtime)
-    return job
-
-
 class ProgressStages(unittest.TestCase):
+    """PP1: stages come from the render queue (test_perceived.py covers every stage on real SQL). Here: the
+    writer-record part and the guarantees around it."""
     def setUp(self):
-        self.reader = FakeReader()
-        self.progress = Progress(self.reader)
+        self.reader, self.tasks = FakeReader(), NoTasks()
+        self.progress = Progress(self.reader, tasks=self.tasks)
 
-    def test_queued_until_history_starts(self):
+    def test_received_until_the_writer_reserves(self):
         v = self.progress(OWNER, KEY, 900)
-        self.assertEqual(v["stage"], "queued")
-        self.assertIsNone(v["typicalSeconds"])
+        self.assertEqual((v["stage"], v["eta"], v["slow"], v["batch"]), ("received", None, None, None))
         self.assertTrue(v["stageSince"].startswith("1970-01-01T00:15:00"))
+        self.assertEqual(self.tasks.asked, [])
 
-    def test_preparing_then_generating_then_saving(self):
+    def test_reserved_but_not_admitted_is_preparing_since_the_reservation(self):
         app_record(self.reader)
         v = self.progress(OWNER, KEY, 900)
-        self.assertEqual((v["stage"], v["typicalSeconds"]), ("preparing", PREPARING))
-        claim(self.reader, phase="reserved")
-        self.assertEqual(self.progress(OWNER, KEY, 900)["stage"], "preparing")
-        job = claim(self.reader)
-        v = self.progress(OWNER, KEY, 900)
-        self.assertEqual((v["stage"], v["typicalSeconds"]), ("generating", 14 + COLD_MODEL_LOAD))
-        self.assertTrue(v["stageSince"].startswith("1970-01-01T00:17:30"))
-        self.reader.put(INFERENCE_VOLUME, "receipts/" + job + ".json", {"status": "succeeded"}, 1100)
-        v = self.progress(OWNER, KEY, 900)
-        self.assertEqual((v["stage"], v["typicalSeconds"], v["batch"]), ("saving", SAVING, None))
+        self.assertEqual(v["stage"], "preparing")
+        self.assertTrue(v["stageSince"].startswith("1970-01-01T00:16:40"))
+        self.assertNotIn("typicalSeconds", v)  # the old-path guesses are gone (finding G2)
 
-    def test_unmeasured_workflow_has_no_usual_time(self):
-        app_record(self.reader, route={**ROUTE, "workflowId": "unmeasured"})
-        claim(self.reader)
-        self.assertIsNone(self.progress(OWNER, KEY, 900)["typicalSeconds"])
+    def test_no_modal_volume_read(self):
+        app_record(self.reader)
+        self.progress(OWNER, KEY, 900)
+        self.assertFalse(any(v == INFERENCE_VOLUME for v, _ in self.reader.files))
+        self.assertEqual(self.reader.reads, 1)
 
     def test_route_cached_after_first_read(self):
         app_record(self.reader)
         self.progress(OWNER, KEY, 900)
         before = self.reader.reads
         self.progress(OWNER, KEY, 900)
-        self.assertEqual(self.reader.reads - before, 1)  # only the claim is re-read
+        self.assertEqual(self.reader.reads - before, 0)
 
     def test_identity_mismatch_refused(self):
         self.reader.put(HISTORY_VOLUME, "app-actions/" + owner_key(OWNER, KEY) + ".json",
@@ -84,22 +83,12 @@ class ProgressStages(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.progress(OWNER, KEY, 900)
 
-    def test_batch_counts_and_current_child_stage(self):
+    def test_batch_before_admission_lists_every_image(self):
         app_record(self.reader, route={**ROUTE, "batchCount": 3})
         v = self.progress(OWNER, KEY, 900)
-        self.assertEqual((v["stage"], v["batch"]), ("preparing", {"done": 0, "total": 3}))
-        self.reader.put(HISTORY_VOLUME, "batches/" + owner_key(OWNER, KEY) + ".json",
-                        {"children": [{"status": "succeeded"}, {"status": "dispatching"}, {"status": "planned"}]}, 1000)
-        claim(self.reader, key=child_key(OWNER, KEY, 1))
-        v = self.progress(OWNER, KEY, 900)
-        self.assertEqual((v["stage"], v["batch"]), ("generating", {"done": 1, "total": 3}))
-        self.reader.put(HISTORY_VOLUME, "batches/" + owner_key(OWNER, KEY) + ".json",
-                        {"children": [{"status": "succeeded"}, {"status": "succeeded"}, {"status": "skipped"}]}, 1000)
-        self.assertEqual(self.progress(OWNER, KEY, 900)["stage"], "saving")
-
-    def test_typical_table(self):
-        self.assertEqual(typical("queued", ROUTE), None)
-        self.assertEqual(typical("generating", {"workflowId": "fibo-edit-4", "variant": "lite"}), 38 + COLD_MODEL_LOAD)
+        self.assertEqual((v["stage"], v["batch"]["done"], v["batch"]["total"]), ("preparing", 0, 3))
+        self.assertEqual([i["index"] for i in v["batch"]["images"]], [0, 1, 2])
+        self.assertEqual(len(self.tasks.asked[0]), 3)
 
 
 class RealReaderMissingFiles(unittest.TestCase):

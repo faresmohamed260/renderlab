@@ -1,5 +1,7 @@
 # PP4 — Queue position and ETA: what is possible
 
+> ➡️ **Decided 2026-12-13 — current status lives in [PERCEIVED-PERFORMANCE](PERCEIVED-PERFORMANCE.md).** This page is the historical proposal/evidence.
+
 > 🟠 **Investigation for owner review. Nothing built, $0, no paid tests.** Owner ask (2026-12-13): a reliable, live-updating queue position next to the ETA, without bringing back our own GPU scheduler. Part of [Perceived Performance PP4](PERCEIVED-PERFORMANCE-PROPOSALS.md#pp4--honest-wait-message).
 > ✅ confirmed · 🟡 inferred · ❔ unknown.
 

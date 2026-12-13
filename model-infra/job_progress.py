@@ -1,64 +1,37 @@
-"""Coarse, read-only progress stage for an admitted creative job.
+"""Read-only render progress for an admitted creative job (PP1/PP3/PP4/PP5/PP8, owner 2026-12-13).
 
-Derived only from state the pipeline already commits; never wakes a GPU, never contacts the
-single history writer, never writes. Stages, in order:
+Derived only from events the pipeline already commits: the writer's app-action record (route) and the render
+queue rows in Supabase (stage, step, PP2 timeline). Never wakes a GPU, never contacts the history writer, never
+writes. Stage meanings: perceived.py. Before the writer reserves the action the stage is `received`.
 
-  queued      the request is admitted but the history writer has not started it yet
-  preparing   app action reserved; inputs being prepared / GPU worker starting
-  generating  the GPU accepted the render (committed claim)
-  saving      the GPU finished (terminal receipt); output being archived
-
-`typicalSeconds` is the usual duration of the current stage, from measured evidence (see
-docs/architecture/OPERATIONS-RUNBOOK.md#progress-stages); None when not measured.
+Replaces the old Modal-volume claim reads, which the single path never writes (investigation finding G1: the
+stage would have stayed "preparing" for the whole render). ETA and slow flags are None until the owner approves
+an EtaPolicy (perceived.ETA_POLICY) and measured samples exist.
 """
-import hashlib
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import perceived
 from managed_batch import child_key, owner_key
 
 HISTORY_VOLUME = "renderlab-history-state"
-INFERENCE_VOLUME = "renderlab-inference-state"
-
-# Warm GPU seconds per (workflowId, variant), A5 qualification (docs/architecture/a5-qualification-results.json).
-WARM_GENERATING = {
-    ("fibo-generate", "lite"): 14, ("fibo-generate", "full"): 18,
-    ("fibo-edit-1", "lite"): 15, ("fibo-edit-1", "full"): 9,
-    ("fibo-edit-2", "lite"): 22, ("fibo-edit-2", "full"): 14,
-    ("fibo-edit-3", "lite"): 30, ("fibo-edit-3", "full"): 20,
-    ("fibo-edit-4", "lite"): 38, ("fibo-edit-4", "full"): 26,
-    ("birefnet-remove-background", "full"): 2,
-    ("kandinsky-imagesr-upscale", "full"): 8,
-}
-# Production observation 2026-12-09 (job fda19363…, cold start): model load inside the first render
-# added ~32 s; preparing (inputs + GPU worker start) took ~45 s; archiving took ~10 s.
-COLD_MODEL_LOAD = 32
-PREPARING = 45
-SAVING = 10
-STAGES = ("queued", "preparing", "generating", "saving")
-CHILD_DONE = frozenset({"succeeded", "failed", "canceled", "skipped"})
-
-
-def _claim_name(owner, key):
-    # Same derivation as history_app.read_claim (gateway key, hashed again).
-    gateway = hashlib.sha256(json.dumps([owner, key], ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
-    return hashlib.sha256(gateway.encode()).hexdigest()
+INFERENCE_VOLUME = "renderlab-inference-state"  # no longer read (kept for VolumeReader compatibility)
 
 
 def _iso(ts):
     return datetime.fromtimestamp(ts, timezone.utc).isoformat() if ts else None
 
 
-def typical(stage, route):
-    if stage == "preparing":
-        return PREPARING
-    if stage == "saving":
-        return SAVING
-    if stage == "generating":
-        warm = WARM_GENERATING.get((route.get("workflowId"), route.get("variant")))
-        return warm + COLD_MODEL_LOAD if warm is not None else None
-    return None
+def _error(row):
+    """A failed image's fixed public reason (never free text)."""
+    from render_worker import FAILURE_MESSAGES
+    try:
+        code = json.loads(row.get("error") or "{}").get("error")
+    except (TypeError, ValueError, AttributeError):
+        return None
+    return {"code": code, "message": FAILURE_MESSAGES[code]} if code in FAILURE_MESSAGES else None
 
 
 class VolumeReader:
@@ -109,8 +82,9 @@ class VolumeReader:
 
 
 class Progress:
-    def __init__(self, reader):
-        self.reader = reader
+    def __init__(self, reader, tasks=None, policy=None, clock=time.time):
+        self.reader, self.tasks, self.clock = reader, tasks, clock
+        self.policy = policy if policy is not None else perceived.ETA_POLICY
         self.routes = {}  # immutable once committed; cached per (owner, key)
 
     def _route(self, owner, key):
@@ -127,37 +101,75 @@ class Progress:
         self.routes[(owner, key)] = value
         return value
 
-    def _single(self, owner, key, reserved_at):
-        claim_path = "submission-keys/" + _claim_name(owner, key) + ".json"
-        claim = self.reader.json(INFERENCE_VOLUME, claim_path)
-        if not claim or claim.get("phase") != "accepted" or not isinstance(claim.get("job_id"), str):
-            return "preparing", reserved_at
-        receipt = "receipts/" + claim["job_id"] + ".json"
-        done = self.reader.mtime(INFERENCE_VOLUME, receipt)
-        if done:
-            return "saving", done
-        return "generating", self.reader.mtime(INFERENCE_VOLUME, claim_path)
+    def _segments(self, pool):
+        if self.policy is None or self.tasks is None or not pool:
+            return {}
+        return perceived.segments(self.tasks.samples(pool, self.policy.window))
+
+    def _image(self, index, row, rows, now, segs_for):
+        if row is None:
+            return {"index": index, "stage": "preparing", "stageSince": None, "step": None, "total": None,
+                    "eta": None, "slow": None}
+        waiting = None
+        stage = perceived.stage_of(row)
+        if stage == "starting_gpu":  # published, no GPU yet: is it a start or a wait for a busy pool?
+            group = row.get("gpu_group") or row["id"]
+            if group not in self._waits:  # one batch = one call: ask once per poll
+                self._waits[group] = self.tasks.waiting(row)
+            waiting = self._waits[group]
+            stage = perceived.stage_of(row, pool_full=waiting["full"])
+        since = perceived.stage_since(row, stage)
+        elapsed = now - since if since else None
+        segs = segs_for(row.get("pool")) if stage != "done" else {}
+        image = {"index": index, "stage": stage, "stageSince": _iso(since),
+                 "step": row.get("progress_step") if stage == "generating" else None,
+                 "total": row.get("progress_total") if stage == "generating" else None,
+                 "eta": perceived.eta(stage, elapsed, segs, self.policy),
+                 "slow": perceived.slow(stage, elapsed, segs, self.policy)}
+        if stage == "waiting_for_gpu":
+            image["waiting"] = {"ahead": waiting["ahead"]}  # confirmed earlier requests, not a position
+        if stage == "waiting_in_batch":  # exact: one GPU renders this batch's images in order
+            group = row.get("gpu_group")
+            image["imagesAhead"] = sum(1 for r in rows if r is not None and r is not row and r.get("gpu_group") == group
+                                       and r["_index"] < index and perceived.stage_of(r) != "done")
+        if stage == "done":
+            image["outcome"] = row.get("outcome")
+            if row.get("outcome") in ("failed", "interrupted"):
+                image["error"] = _error(row)
+        return image
 
     def __call__(self, owner, key, created):
         found = self._route(owner, key)
         if not found:
-            return {"stage": "queued", "stageSince": _iso(created), "typicalSeconds": None, "batch": None}
+            return {"stage": "received", "stageSince": _iso(created), "step": None, "total": None, "eta": None,
+                    "slow": None, "batch": None}
         route, reserved_at = found
-        batch = None
-        if route.get("batchCount", 1) > 1:
-            parent = self.reader.json(HISTORY_VOLUME, "batches/" + owner_key(owner, key) + ".json")
-            children = parent.get("children") if parent else None
-            if not isinstance(children, list) or not children:
-                stage, since = "preparing", reserved_at
-                batch = {"done": 0, "total": route["batchCount"]}
-            else:
-                done = sum(c.get("status") in CHILD_DONE for c in children)
-                batch = {"done": done, "total": len(children)}
-                current = next((i for i, c in enumerate(children) if c.get("status") not in CHILD_DONE), None)
-                if current is None:
-                    stage, since = "saving", None
-                else:
-                    stage, since = self._single(owner, child_key(owner, key, current), reserved_at)
-        else:
-            stage, since = self._single(owner, key, reserved_at)
-        return {"stage": stage, "stageSince": _iso(since), "typicalSeconds": typical(stage, route), "batch": batch}
+        count = route.get("batchCount", 1)
+        keys = [key] if count == 1 else [child_key(owner, key, i) for i in range(count)]
+        found_rows = self.tasks.tasks(owner, keys) if self.tasks is not None else {}
+        rows = []
+        for i, k in enumerate(keys):
+            row = found_rows.get(k)
+            if row is not None:
+                row = {**row, "_index": i}
+            rows.append(row)
+        now, cache = self.clock(), {}
+        self._waits = {}
+
+        def segs_for(pool):
+            if pool not in cache:
+                cache[pool] = self._segments(pool)
+            return cache[pool]
+        images = [self._image(i, r, rows, now, segs_for) for i, r in enumerate(rows)]
+        if all(r is None for r in rows):  # reserved, nothing admitted to the render queue yet
+            images = [{**img, "stageSince": _iso(reserved_at)} for img in images]
+        current = next((img for img in images if img["stage"] != "done"), images[-1])
+        value = {k: current.get(k) for k in ("stage", "stageSince", "step", "total", "slow")}
+        value["eta"] = current.get("eta") if count == 1 else None  # a batch shows each image's own ETA
+        if "waiting" in current:
+            value["waiting"] = current["waiting"]
+        value["batch"] = None if count == 1 else {
+            "done": sum(img["stage"] == "done" for img in images), "total": count, "images": images}
+        if count == 1 and current["stage"] == "done" and "error" in current:
+            value["error"] = current["error"]
+        return value

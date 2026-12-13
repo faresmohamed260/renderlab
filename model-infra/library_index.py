@@ -186,8 +186,13 @@ class LibraryWriter(_Database):
         return len(present)
 
 
+# PP9 (owner 2026-12-13): stored pixel sizes of each derivative travel with the list, so the app can reserve each
+# image's box before it loads (no layout jumps). Read from the same rows; no extra query, no image processing.
 _ROW_SQL = ("SELECT r.id, r.view, r.objects, COALESCE((SELECT jsonb_object_agg(d.file || ':' || d.kind, d.key) "
-            "FROM derivatives d WHERE d.run_id = r.id), '{}'::jsonb) AS derivs FROM runs r ")
+            "FROM derivatives d WHERE d.run_id = r.id), '{}'::jsonb) AS derivs, "
+            "COALESCE((SELECT jsonb_object_agg(d.file || ':' || d.kind, jsonb_build_array(d.width, d.height)) "
+            "FROM derivatives d WHERE d.run_id = r.id AND d.width IS NOT NULL AND d.height IS NOT NULL), "
+            "'{}'::jsonb) AS dims FROM runs r ")
 
 
 class LibraryReader(_Database):
@@ -244,6 +249,11 @@ class MediaLinks:
                 if file and file in (row.get("objects") or {}) and MEDIA_FILE.fullmatch(file):
                     item["links"] = {s: self.url(row, file, s) for s in ("thumb", "preview", "original")}
                     item["linksExpireIn"] = self.seconds
+                    sizes = {k: {"width": v[0], "height": v[1]} for k in ("thumb", "preview")
+                             if isinstance(v := (row.get("dims") or {}).get(file + ":" + k), list) and len(v) == 2
+                             and all(type(n) is int and n > 0 for n in v)}
+                    if sizes:
+                        item["sizes"] = sizes  # measured pixels of each stored size; absent when not stored
         return view
 
 

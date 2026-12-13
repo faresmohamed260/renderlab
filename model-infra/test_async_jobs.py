@@ -450,22 +450,31 @@ if __name__=="__main__":unittest.main()
 
 
 class QueuePlaceTests(unittest.TestCase):
-    """P4 phase 7: a queued render shows how many are ahead and an estimated wait (count only)."""
-    def test_place_in_line(self):
+    """PP4 (owner 2026-12-13): the old "renders ahead x 75 s" estimate is gone (renders run in parallel per pool;
+    it overstated the wait). The confirmed count of earlier waiting requests comes from the render queue
+    (job_progress / render_progress); the receipt store adds nothing of its own."""
+    def test_no_invented_queue_estimate(self):
         tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
-        now={"t":1000}
-        store=JobStore(Path(tmp.name)/"r.db",Transport(),clock=lambda:now["t"])
-        store.progress=lambda owner,key,created:{"stage":"queued","stageSince":None,"typicalSeconds":None,"batch":None}
-        ids=[]
-        for i in range(3):
-            now["t"]+=1
-            ids.append(store.submit({"owner":"o"+str(i),"key":"k"+str(i),"request":{"n":i}})["id"])
-        third=store.status("o2",ids[2])
-        self.assertEqual(third["progress"]["queue"],{"ahead":2,"estimatedWaitSeconds":150})
-        self.assertEqual(store.status("o0",ids[0])["progress"]["queue"]["ahead"],0)
-        store.queue_backlog=lambda:1  # Modal reports fewer waiting (others already finished)
-        self.assertEqual(store.status("o2",ids[2])["progress"]["queue"]["ahead"],1)
-        store.queue_backlog=lambda:(_ for _ in ()).throw(OSError())
-        self.assertEqual(store.status("o2",ids[2])["progress"]["queue"]["ahead"],2)
-        store.progress=lambda *a:{"stage":"generating","stageSince":None,"typicalSeconds":46,"batch":None}
-        self.assertNotIn("queue",store.status("o2",ids[2])["progress"])
+        store=JobStore(Path(tmp.name)/"r.db",Transport(),clock=lambda:1000)
+        store.progress=lambda owner,key,created:{"stage":"received","stageSince":None,"batch":None}
+        jid=store.submit({"owner":"o","key":"k","request":{"n":1}})["id"]
+        progress=store.status("o",jid)["progress"]
+        self.assertNotIn("queue",progress)
+        self.assertFalse(hasattr(store,"queue_ahead"))
+
+    def test_per_image_cancel_feedback(self):
+        from async_jobs import image_cancel_states
+        def batch():
+            return {"batch":{"images":[{"index":0,"stage":"done","outcome":"succeeded"},
+                                        {"index":1,"stage":"generating"},
+                                        {"index":2,"stage":"done","outcome":"canceled"},
+                                        {"index":3,"stage":"done","outcome":"failed"}]}}
+        p=batch(); image_cancel_states(p,{"state":"requested","images":[1,2]})
+        self.assertEqual([i.get("cancel") for i in p["batch"]["images"]],[None,"requested","confirmed",None])
+        p=batch(); image_cancel_states(p,{"state":"requested","images":None})
+        self.assertEqual([i.get("cancel") for i in p["batch"]["images"]],
+                         ["finished_first","requested","confirmed","not_applied"])
+        p=batch(); image_cancel_states(p,None)
+        self.assertTrue(all("cancel" not in i for i in p["batch"]["images"]))
+        image_cancel_states({"stage":"generating","batch":None},{"images":None})  # single image: no batch, no error
+        image_cancel_states(None,{"images":None})

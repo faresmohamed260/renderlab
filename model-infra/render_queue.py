@@ -12,6 +12,7 @@
 
 SQL uses `?` placeholders (sqlite in tests; postgres_jobs._Connection translates to `%s`).
 """
+import json
 import re
 import time
 import uuid
@@ -23,6 +24,11 @@ PHASES = ("dispatching", "submitted", "rendered", "settled")
 # test_fault_injection checks it equals the render app's own value.
 GPU_CALL_LIMIT_SECONDS = 2100
 OUTCOMES = ("succeeded", "failed", "interrupted", "canceled")
+# PP2 (owner 2026-12-13): first time each lifecycle event was observed, per task, in render_tasks.timeline (JSON,
+# epoch seconds from the queue clock). Written inside the transaction that records the event itself (no extra
+# database trip), never overwritten. The source of measured ETAs (PP3) and delay notices (PP5).
+TIMELINE_EVENTS = ("spawned", "prompt_done", "published", "pool_wait", "gpu_accepted", "rendering",
+                   "first_preview", "image_ready", "recorded")
 POOL_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 GPU_TYPES = {"T4", "L4", "A10G", "L40S", "A100-40GB", "A100-80GB", "H100", "H200", "B200"}
 # The submit function claims the task, starts its GPU and records the result itself.
@@ -67,7 +73,7 @@ SCHEMA = (
         created REAL NOT NULL, dispatched REAL, finished REAL,
         gpu_group TEXT, progress_step INTEGER, progress_total INTEGER,
         owner_boot TEXT, stage TEXT, stage_at REAL, error TEXT,
-        record_attempts INTEGER NOT NULL DEFAULT 0, record_after REAL, record_note TEXT)""",
+        record_attempts INTEGER NOT NULL DEFAULT 0, record_after REAL, record_note TEXT, timeline TEXT)""",
     # D1 (owner 2026-12-13): the user's cancel decision, saved in the render queue (Supabase Postgres) BEFORE the
     # GPU's R2 stop marker. A row may exist before its task row (a cancel in the first moment). delivered: when the
     # R2 marker was written (the GPU's only signal); superseded: a system stop had already decided the outcome.
@@ -94,6 +100,69 @@ class RenderQueue:
         """`transaction` is a context manager factory yielding a connection with execute(sql, params)."""
         self.transaction = transaction
         self.clock = clock
+
+    def _timeline_add(self, db, task_id, *events, at=None, times=None):
+        """Add events not yet in the task's timeline (first observation wins). Inside the caller's transaction.
+        times: {event: epoch} for events observed earlier than now."""
+        times = dict(times or {})
+        events = tuple(events) + tuple(e for e in times if e not in events)
+        if any(e not in TIMELINE_EVENTS for e in events):
+            raise QueueError("Invalid timeline event")
+        row = db.execute("SELECT timeline FROM render_tasks WHERE id=?", (task_id,)).fetchone()
+        if row is None:
+            return False
+        try:
+            line = json.loads(row["timeline"]) if row["timeline"] else {}
+        except ValueError:
+            line = {}
+        when = self.clock() if at is None else at
+        new = {e: round(times.get(e) or when, 3) for e in events if e not in line}
+        if new:
+            db.execute("UPDATE render_tasks SET timeline=? WHERE id=?",
+                       (json.dumps({**line, **new}, separators=(",", ":")), task_id))
+        return bool(new)
+
+    def waiting_calls(self, pool):
+        """PP4 D': GPU calls of this pool that Modal holds but no GPU has taken (our durable evidence); compared
+        with Modal's own backlog count to detect drift. Never used for a decision."""
+        with self.transaction() as db:
+            row = db.execute("""SELECT count(DISTINCT COALESCE(gpu_group, id)) AS n FROM render_tasks
+                WHERE pool=? AND phase='submitted' AND stage='claimed' AND created>?""",
+                             (pool, self.clock() - GPU_CALL_LIMIT_SECONDS)).fetchone()
+        return int(row["n"])
+
+    def mark(self, task_id, *events, at=None, times=None):
+        """PP2: record lifecycle events that have no state change of their own (prompt written, request
+        published, waited for a full pool). Best effort for the caller: a failure here never affects a render."""
+        with self.transaction() as db:
+            return self._timeline_add(db, task_id, *events, at=at, times=times)
+
+    def timeline(self, task_id):
+        with self.transaction() as db:
+            row = db.execute("SELECT created, timeline FROM render_tasks WHERE id=?", (task_id,)).fetchone()
+        if row is None:
+            return None
+        try:
+            line = json.loads(row["timeline"]) if row["timeline"] else {}
+        except ValueError:
+            line = {}
+        return {"admitted": row["created"], **line}
+
+    def overtaken_by(self, task_id):
+        """PP4 option C: at the moment this task's GPU accepted it, how many calls of the same pool submitted
+        EARLIER were still waiting (no GPU, not settled, not canceled). >0 means Modal served this one out of submit
+        order (open item N3). A measurement only; it never changes any decision."""
+        with self.transaction() as db:
+            me = db.execute("SELECT pool, created, COALESCE(gpu_group, id) AS g FROM render_tasks WHERE id=?",
+                            (task_id,)).fetchone()
+            if me is None:
+                return None
+            row = db.execute("""SELECT count(DISTINCT COALESCE(t.gpu_group, t.id)) AS n FROM render_tasks t
+                WHERE t.pool=? AND t.created<? AND COALESCE(t.gpu_group, t.id)<>? AND t.phase='submitted'
+                AND t.stage='claimed' AND t.created>?
+                AND NOT EXISTS (SELECT 1 FROM render_cancels c WHERE c.task_id=t.id AND c.superseded=0)""",
+                             (me["pool"], me["created"], me["g"], self.clock() - GPU_CALL_LIMIT_SECONDS)).fetchone()
+        return int(row["n"])
 
     def create_schema(self):
         with self.transaction() as db:
@@ -280,6 +349,8 @@ class RenderQueue:
             cur = db.execute(f"""UPDATE render_tasks SET stage=?, stage_at=? WHERE id=?
                 AND (stage IS NULL OR stage IN ({",".join("?" * len(lower)) or "''"}))""",
                              (stage, self.clock(), task_id, *lower))
+            if cur.rowcount == 1 and stage != "claimed":
+                self._timeline_add(db, task_id, stage)
             return cur.rowcount == 1
 
     def set_error(self, task_id, note_json):
@@ -296,6 +367,8 @@ class RenderQueue:
         with self.transaction() as db:
             cur = db.execute("""UPDATE render_tasks SET progress_step=?, progress_total=?
                 WHERE id=? AND phase='submitted' AND COALESCE(progress_step, 0) <= ?""", (step, total, task_id, step))
+            if cur.rowcount == 1:
+                self._timeline_add(db, task_id, "first_preview")
             return cur.rowcount == 1
 
     def direct_started(self, task_id, call_id):
@@ -304,6 +377,8 @@ class RenderQueue:
         with self.transaction() as db:
             cur = db.execute("UPDATE render_tasks SET phase='submitted', call_id=? WHERE id=? AND phase='dispatching'",
                              (call_id, task_id))
+            if cur.rowcount == 1:
+                self._timeline_add(db, task_id, "spawned")
             return cur.rowcount == 1
 
     # ---- results ----------------------------------------------------------------------------
@@ -507,6 +582,8 @@ class RenderQueue:
         with self.transaction() as db:
             cur = db.execute("UPDATE render_tasks SET phase='rendered', manifest=? WHERE id=? AND phase='submitted'",
                              (manifest_json, task_id))
+            if cur.rowcount == 1:
+                self._timeline_add(db, task_id, "image_ready")
             return cur.rowcount == 1
 
     def settle(self, task_id, outcome):

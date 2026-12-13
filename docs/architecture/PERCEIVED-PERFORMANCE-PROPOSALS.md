@@ -1,5 +1,7 @@
 # Perceived Performance Engineering — proposals PP1–PP9 in detail
 
+> ➡️ **Decided 2026-12-13 — current status lives in [PERCEIVED-PERFORMANCE](PERCEIVED-PERFORMANCE.md).** This page is the historical proposal/evidence.
+
 > 🟠 **For owner review, one proposal at a time. Nothing built, nothing decided, $0.** Follows the [investigation](PERCEIVED-PERFORMANCE-INVESTIGATION.md) (findings G1–G10). Same standard as [RENDER-FMEA](RENDER-FMEA.md): ✅ confirmed · 🟡 suspected · ❔ unknown; numbers cite their source; nothing marked done without a measurement.
 > **Rules for every proposal:** never fake progress, never hide a failure, never show a state the backend has not reported, never fail a job because of a display timer, never re-run a render.
 

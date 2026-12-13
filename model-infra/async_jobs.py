@@ -70,6 +70,24 @@ def cancel_view(stored, status):
     return {"state": state, "images": images if isinstance(images, list) else None}
 
 
+def image_cancel_states(progress, cancel):
+    """PP8: each image's own cancel feedback, from the saved cancel (D1) and that image's recorded outcome.
+    requested: saved, the image has not ended; confirmed: it ended canceled; finished_first: it finished before
+    the stop reached it; not_applied: it ended another way. Images outside the cancel get no field."""
+    batch = (progress or {}).get("batch") if isinstance(progress, dict) else None
+    if not cancel or not isinstance(batch, dict):
+        return
+    chosen = cancel.get("images")
+    for image in batch.get("images") or []:
+        if chosen is not None and image.get("index") not in chosen:
+            continue
+        if image.get("stage") != "done":
+            image["cancel"] = "requested"
+        else:
+            image["cancel"] = {"canceled": "confirmed", "succeeded": "finished_first"}.get(image.get("outcome"),
+                                                                                          "not_applied")
+
+
 def public_error(stored):
     try:
         note = json.loads(stored) if stored else {}
@@ -249,31 +267,12 @@ class JobStore:
     # Optional read-only stage reader (job_progress.Progress); never affects the receipt.
     progress = None
 
-    # P4 phase 7: optional callable returning how many renders wait in the writer queue (Modal backlog).
-    queue_backlog = None
-    QUEUE_WINDOW = 2 * 3600       # ignore receipts older than this (never polled to completion)
-    QUEUE_JOB_SECONDS = 75        # typical whole render (measured 45-90 s; runbook progress stages)
-
-    def queue_ahead(self, created):
-        """Renders submitted before this one that are not finished yet (all owners; a count only)."""
-        with self.read_transaction() as db:
-            row = db.execute("""SELECT count(*) AS n FROM attempts WHERE operation='run' AND phase='submitted'
-                AND created<? AND created>?""", (created, created - self.QUEUE_WINDOW)).fetchone()
-        ahead = int(row["n"])
-        if self.queue_backlog is not None:
-            try:
-                ahead = min(ahead, int(self.queue_backlog()))
-            except Exception:
-                pass
-        return {"ahead": ahead, "estimatedWaitSeconds": ahead * self.QUEUE_JOB_SECONDS}
-
     def _with_progress(self, job, attempt):
         value = self.view(job, attempt)
         if self.progress is not None and attempt["operation"] == "run":
             try:
                 value["progress"] = self.progress(job["owner"], job["action_key"], attempt["created"])
-                if value["progress"].get("stage") == "queued":
-                    value["progress"]["queue"] = self.queue_ahead(attempt["created"])
+                image_cancel_states(value["progress"], value.get("cancel"))
             except Exception:
                 pass  # Progress is a hint; the durable receipt answer stands without it.
         return value

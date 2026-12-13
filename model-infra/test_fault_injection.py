@@ -2093,5 +2093,5 @@ class ModalAuditR2R3R4(unittest.TestCase):
             report = history_app.render_gpu_watch(queue=q, list_containers=lambda: [], stop=lambda c: None,
                                                   clock=lambda: 1000.0, report_file=Path(d) / "w.json",
                                                   pool_stats=lambda pool: counts)
-        self.assertEqual(report["pools"], {"fibo-2": {"modal": counts, "reading": "container_not_ready"}})
+        self.assertEqual(report["pools"], {"fibo-2": {"modal": counts, "reading": "container_not_ready", "waiting_ours": 0}})
         self.assertEqual(report["stopped"], [])

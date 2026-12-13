@@ -488,18 +488,6 @@ def create_app(provider, session_active, invoke, *, allowed_origins=(), qualific
     return app
 
 
-def writer_backlog(history, seconds=5):
-    """P4 phase 7: renders waiting for the single history writer (Modal backlog), cached a few seconds."""
-    import time
-    cache = {"at": -1e9, "value": None}
-
-    def backlog():
-        if time.monotonic() - cache["at"] > seconds:
-            cache["value"], cache["at"] = history().get_current_stats().backlog, time.monotonic()
-        return cache["value"]
-    return backlog
-
-
 def build_runtime():
     """The one production API (Oracle host). Server-only configuration; no credentials in source or browser.
     Every signed-in account is served; the job writer is the local service on this server (Unix socket)."""
@@ -540,9 +528,6 @@ def build_runtime():
                             expected_host=os.environ["RENDERLAB_AUTH_JOB_DB_HOST"],
                             ca_file=os.environ["RENDERLAB_AUTH_JOB_DB_CA"],
                             transport=transport, require_management_schema=True)
-    from job_progress import Progress, VolumeReader
-    jobs.progress = Progress(VolumeReader(local_history=os.environ.get("RENDERLAB_HISTORY_DIR_LOCAL")))
-    jobs.queue_backlog = writer_backlog(history)
     # Token signature checked locally (Supabase public ES256 keys), session checked in the database on every
     # request, so sign-out stays instant with no calls to Supabase per request.
     from auth_boundary import LocalSupabaseIdentity
@@ -560,6 +545,11 @@ def build_runtime():
             return writer_function("history_inspect").remote(payload)
         return invoke(payload)
     reader = LibraryReader(config, READER_ROLE, pool_size=2)
+    # PP1/PP4/PP8: progress from the render queue rows (same read role, one statement each), not Modal volumes.
+    from job_progress import Progress, VolumeReader
+    from render_progress import ProgressReads
+    jobs.progress = Progress(VolumeReader(local_history=os.environ.get("RENDERLAB_HISTORY_DIR_LOCAL")),
+                             tasks=ProgressReads(reader))
     # Read-only R2 key (object read, this bucket only): media and export links are signed here, no network.
     r2 = (os.environ["R2_ACCOUNT_ID"], os.environ["R2_BUCKET_NAME"],
           os.environ["R2_READ_ACCESS_KEY_ID"], os.environ["R2_READ_SECRET_ACCESS_KEY"])

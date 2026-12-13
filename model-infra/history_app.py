@@ -516,6 +516,16 @@ def _watch_pool_stats(queue, read):
     for pool in pools:
         stats = read(pool)
         out[pool["id"]] = {"modal": stats, "reading": pool_stats_reading(stats)}
+        # PP4 D': our waiting calls vs Modal's backlog (same read, no extra Modal call). Modal's counts lag
+        # (>= 45 s seen after a cancel), so one difference is not an error; persistent drift is visible here.
+        try:
+            ours = queue.waiting_calls(pool["id"])
+            out[pool["id"]]["waiting_ours"] = ours
+            if isinstance(stats, dict) and "backlog" in stats and stats["backlog"] != ours:
+                print(json.dumps({"event": "queue_count_drift", "pool": pool["id"], "ours": ours,
+                                  "modal_backlog": stats["backlog"]}), flush=True)
+        except Exception as exc:
+            out[pool["id"]]["waiting_ours"] = {"error": type(exc).__name__}
     return out
 
 
@@ -1428,13 +1438,14 @@ def _render_direct(request):
                 raise RuntimeError("Direct task claim lost")
         return time.monotonic()
 
-    staged = None
+    staged = prompt_wall = None
     try:
         with ThreadPoolExecutor(max_workers=1) as claimer:
             claimed = claimer.submit(claim)
             step["stage"] = "prompt"
             try:  # prompt writing while the GPUs start
                 staged = _prestage(owner, key, app_request)
+                prompt_wall = time.time()
             except Exception as exc:
                 if _definite(exc):  # the prompt server or storage said why: fail now, never write it twice
                     raise
@@ -1446,6 +1457,8 @@ def _render_direct(request):
         step["stage"] = "saving"
         history_action.remote({"action": "render_direct_start", "owner": owner, "key": key, "request": app_request,
                                "staged": staged})
+        for task in tasks:  # PP2: the request is published (the GPU may render it now); never affects the render
+            _mark(queue, task, "published", times={"prompt_done": prompt_wall} if staged is not None else None)
     except CanceledBeforeStart:
         # D1: nothing was published and no GPU call exists. Settle every image canceled; never re-run.
         log_event("render_canceled_before_start", group, images=count)
@@ -1507,6 +1520,7 @@ def _render_direct(request):
                                                  "outcome": outcome})
                     queue.settle(task, _record_outcome(run, outcome))
                     queue.set_stage(task, "recorded")
+                    _log_timeline(queue, task, outcome)
                     return {"gpu": round(gpu_s, 2), "recorded": round(time.monotonic() - t3, 2), "outcome": outcome}
                 except Exception as exc:
                     log_event("direct_record_retry", task, attempt=attempt, error=type(exc).__name__)
@@ -1716,7 +1730,7 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None):
                 stage = "gpu_accepted"
                 queue.set_stage(task, stage)
                 log_event("gpu_accepted", task, seconds=round(time.monotonic() - began, 2),
-                          boot=_accepted_boot(signer, task))
+                          boot=_accepted_boot(signer, task), earlier_waiting=_overtaken(queue, task))
                 _start_ok(queue, task)
             if stage == "gpu_accepted" and signer.request("HEAD", render_key(task, "started.json"), timeout=30)[0] == 200:
                 stage = "rendering"
@@ -1732,6 +1746,7 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None):
                     pool_name = pool_name or _task_pool(queue, task)
                     if pool_name and queue.pool_full(pool_name):
                         clock_from = time.monotonic()  # waiting for a free GPU in Modal's queue: not a failed start
+                        _mark(queue, task, "pool_wait")  # PP2/PP3: this start included a queue wait
                 except Exception as exc:  # unknown: the clock keeps running (the pre-single-path behaviour)
                     log_event("pool_full_unknown", task, error=type(exc).__name__)
             if stage == "claimed" and start_limit and time.monotonic() - clock_from > start_limit:
@@ -1779,6 +1794,36 @@ def _deliver(signer, queue, task, call_id, timeout, start_limit=None):
                      waited_for_pool=round(clock_from - began, 2))
     _start_failed(queue, task)
     return None, "gpu_unavailable"
+
+
+def _mark(queue, task, *events, times=None):
+    """PP2 timeline event; best effort (a failure is logged and never affects the render)."""
+    try:
+        queue.mark(task, *events, times=times)
+    except Exception as exc:
+        print(json.dumps({"event": "timeline_mark_skipped", "task": task, "error": type(exc).__name__}), flush=True)
+
+
+def _overtaken(queue, task):
+    """PP4 option C: calls of the same pool submitted earlier and still waiting when this one was taken by a GPU
+    (>0: Modal served out of submit order, open item N3). Measurement only; None when it cannot be read."""
+    try:
+        return queue.overtaken_by(task)
+    except Exception:
+        return None
+
+
+def _log_timeline(queue, task, outcome):
+    """PP2: one structured line per image with every recorded event, in seconds after admission."""
+    try:
+        line = queue.timeline(task)
+        if line:
+            t0 = line.pop("admitted")
+            print(json.dumps({"event": "render_timeline", "task": task, "outcome": outcome,
+                              **{k: round(v - t0, 2) for k, v in sorted(line.items(), key=lambda kv: kv[1])}}),
+                  flush=True)
+    except Exception as exc:
+        print(json.dumps({"event": "render_timeline_skipped", "task": task, "error": type(exc).__name__}), flush=True)
 
 
 def _pool_of(queue, task):

@@ -20,6 +20,7 @@ class FakeTable:
     def __init__(self):
         self.rows = {}
         self.derivs = {}
+        self.dims = {}
         self.fail = False
 
     @contextmanager
@@ -37,7 +38,8 @@ class FakeTable:
         if sql.startswith("SELECT r.id, r.view"):
             def out(k, r):
                 d = {f + ":" + kind: key for (rid, f, kind), key in self.derivs.items() if rid == k}
-                return {"id": k, "view": r["view"], "objects": r["objects"], "derivs": d}
+                dims = {f + ":" + kind: v for (rid, f, kind), v in self.dims.items() if rid == k}
+                return {"id": k, "view": r["view"], "objects": r["objects"], "derivs": d, "dims": dims}
             if "WHERE r.id=%s" in sql:
                 rid, owner = params
                 r = self.rows.get(rid)
@@ -210,6 +212,19 @@ class B3Tests(unittest.TestCase):
         self.assertIn("exp=300", out["links"]["original"])
         self.assertNotIn("links", invoke({"action": "get", "owner": "alice", "id": A})["inputs"][0])
         self.assertIsNone(invoke({"action": "get", "owner": "bob", "id": A}))
+
+    def test_PP9_stored_sizes_travel_with_the_item_for_layout_stability(self):
+        self.writer.apply([item(A, outputs=[{"file": "out-01.png"}])])
+        invoke = reading_invoke(self.reader, lambda p: None, links=self.links)
+        self.assertNotIn("sizes", invoke({"action": "get", "owner": "alice", "id": A})["outputs"][0])  # none stored
+        self.db.dims[(A, "out-01.png", "thumb")] = [256, 171]
+        self.db.dims[(A, "out-01.png", "preview")] = [1280, 853]
+        self.db.dims[(A, "out-01.png", "bogus")] = [1, 1]
+        out = invoke({"action": "get", "owner": "alice", "id": A})["outputs"][0]
+        self.assertEqual(out["sizes"], {"thumb": {"width": 256, "height": 171}, "preview": {"width": 1280, "height": 853}})
+        self.db.dims[(A, "out-01.png", "preview")] = [0, "x"]  # never a made-up size
+        out = invoke({"action": "get", "owner": "alice", "id": A})["outputs"][0]
+        self.assertEqual(out["sizes"], {"thumb": {"width": 256, "height": 171}})
 
     def test_redirect_owner_scoped(self):
         self.writer.apply([item(A)])
