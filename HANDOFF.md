@@ -2,9 +2,13 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
-## Current checkpoint - 2026-12-14
+## Current checkpoint - 2026-12-15
 
-B5 day 3 of 7: both servers above the idle line (22.8% / 22.9%); backups fresh.
+B5 day 4 of 7: both servers above the idle line (22.8% / 22.9%); backups fresh.
+
+Detail (2026-12-15, scheduled `renderlab-b5-monitor`, read-only, $0): `status_data.safety_check()` = warn (expected while the 7-day record builds): backup 9 min old; renderlab-api p95 CPU 22.8% over 3.6 days, renderlab-prompt p95 22.9% over 3.6 days (Oracle idle line 20%). No restarts needed, nothing changed. **Next action:** keep monitoring daily; B5 can close on or after 2026-12-18 once both servers have 7 days above 20%.
+
+Previous (2026-12-14): B5 day 3 of 7: both servers above the idle line (22.8% / 22.9%); backups fresh.
 
 Detail (2026-12-14, scheduled `renderlab-b5-monitor`, read-only, $0): `status_data.safety_check()` = warn (expected while the 7-day record builds): backup 6 min old; renderlab-api p95 CPU 22.8% over 2.6 days, renderlab-prompt p95 22.9% over 2.6 days (Oracle idle line 20%). No restarts needed, nothing changed. **Next action:** keep monitoring daily; B5 can close on or after 2026-12-18 once both servers have 7 days above 20%.
 
