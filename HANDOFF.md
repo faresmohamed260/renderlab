@@ -2,7 +2,13 @@
 
 [Dashboard](docs/README.md) | [Engineering instructions](AGENTS.md) | [Visual library](docs/visuals/README.md)
 
-## Current checkpoint - 2026-12-18
+## Current checkpoint - 2026-12-20
+
+B5 is done: both Oracle servers stayed above the idle line for 7 full days (22.8% / 22.8%); backups fresh. You can delete the scheduled task "renderlab-b5-monitor".
+
+Detail (2026-12-20, scheduled `renderlab-b5-monitor`, read-only on servers, $0): `status_data.safety_check()` = ok: backup 30 min old; renderlab-api p95 CPU 22.8% over 7 days, renderlab-prompt p95 22.8% over 7 days (Oracle idle line 20%). B5 marked 🟢 Complete in [AUTH-READINESS](docs/architecture/AUTH-READINESS.md) (now 19/34), system map refreshed. No 2026-12-19 checkpoint exists (that run did not record one). No restarts needed; keep-busy and the hourly backup keep running as before. The Oracle Console CPU-graph look stays as an optional owner check. **Next action:** owner deletes scheduled task `renderlab-b5-monitor`; the dashboard "Server safety" check keeps watching backups and p95.
+
+### Earlier - 2026-12-18
 
 B5 day 7 not yet complete: both servers above the idle line (22.8% / 22.8%) with 6.6 of 7 days recorded; backups fresh.
 
